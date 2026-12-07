@@ -1,30 +1,14 @@
+// Defaults with zero specificity, so Global Styles always override them.
+:where(.wp-block-mbre-notice) {
+	padding: var(--wp--preset--spacing--40) var(--wp--preset--spacing--50);
+	border-radius: var(--wp--preset--border-radius--medium);
+}
+
 .wp-block-mbre-notice {
 	display: flex;
 	gap: var(--wp--preset--spacing--30);
 	align-items: flex-start;
 	box-sizing: border-box;
-	padding: var(--wp--preset--spacing--40) var(--wp--preset--spacing--50);
-	border-radius: var(--wp--preset--border-radius--medium);
-
-	&.is-tone-info {
-		background-color: var(--wp--preset--color--surface);
-		color: var(--wp--preset--color--contrast);
-	}
-
-	&.is-tone-success {
-		background-color: var(--wp--preset--color--primary-tint);
-		color: var(--wp--preset--color--contrast);
-	}
-
-	&.is-tone-warning {
-		background-color: var(--wp--preset--color--accent);
-		color: var(--wp--preset--color--on-accent);
-	}
-
-	// The theme's green link has too little contrast on the warning background.
-	a {
-		color: inherit;
-	}
 
 	// The mask cuts the icon shape out of a box filled with the text color.
 	&.has-icon::before {
@@ -33,7 +17,39 @@
 		width: 1.5em;
 		height: 1.5em;
 		background-color: currentcolor;
-		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z'/%3E%3C/svg%3E") center / contain no-repeat;
+		mask-size: contain;
+	}
+
+	&.is-tone-info {
+		background-color: var(--wp--preset--color--surface);
+		color: var(--wp--preset--color--contrast);
+
+		&::before {
+			mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z'/%3E%3C/svg%3E");
+		}
+	}
+
+	&.is-tone-success {
+		background-color: var(--wp--preset--color--primary-tint);
+		color: var(--wp--preset--color--contrast);
+
+		&::before {
+			mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8l-9 9Z'/%3E%3C/svg%3E");
+		}
+	}
+
+	&.is-tone-warning {
+		background-color: var(--wp--preset--color--accent);
+		color: var(--wp--preset--color--on-accent);
+
+		&::before {
+			mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 21h22L12 2 1 21Zm12-3h-2v-2h2v2Zm0-4h-2v-4h2v4Z'/%3E%3C/svg%3E");
+		}
+	}
+
+	// Same link color in every tone: the theme's green fails AA on yellow.
+	a {
+		color: inherit;
 	}
 }
 

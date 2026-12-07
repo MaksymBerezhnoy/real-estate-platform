@@ -6,19 +6,21 @@ import {
 import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
+import getClassName from './get-class-name';
+
 /**
  * Block in the editor: the settings sidebar and the editable text.
  *
  * @param {Object}                       props               Block props.
  * @param {Object}                       props.attributes    Current attribute values.
  * @param {(attributes: Object) => void} props.setAttributes Updates attribute values.
+ * @return {Element} Editor markup.
  */
 export default function Edit( { attributes, setAttributes } ) {
 	const { content, tone, showIcon } = attributes;
-	const className = showIcon
-		? `is-tone-${ tone } has-icon`
-		: `is-tone-${ tone }`;
-	const blockProps = useBlockProps( { className } );
+	const blockProps = useBlockProps( {
+		className: getClassName( attributes ),
+	} );
 
 	return (
 		<>

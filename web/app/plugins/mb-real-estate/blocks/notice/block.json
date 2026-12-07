@@ -10,9 +10,10 @@
 	"textdomain": "mb-real-estate",
 	"attributes": {
 		"content": {
-			"type": "string",
-			"source": "html",
-			"selector": ".wp-block-mbre-notice__content"
+			"type": "rich-text",
+			"source": "rich-text",
+			"selector": ".wp-block-mbre-notice__content",
+			"role": "content"
 		},
 		"tone": {
 			"type": "string",
