@@ -116,9 +116,10 @@
 
 	&__row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: var(--wp--preset--spacing--20);
+		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--20);
 	}
 
 	&__price {
@@ -135,10 +136,13 @@
 		font-size: var(--wp--preset--font-size--x-small);
 	}
 
-	// Stays on the right when nothing precedes it in the row.
 	&__note {
-		margin-inline-start: auto;
 		white-space: nowrap;
+
+		// Stays on the right when there is nothing before it.
+		&:first-child {
+			margin-inline-start: auto;
+		}
 	}
 
 	&__facts {
