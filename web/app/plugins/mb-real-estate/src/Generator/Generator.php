@@ -31,6 +31,11 @@ final class Generator {
 	private readonly PropertySampler $sampler;
 
 	/**
+	 * Properties created between two flushes of the runtime object cache.
+	 */
+	private const BATCH = 500;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Reference         $reference    Reference data.
@@ -63,21 +68,50 @@ final class Generator {
 
 		$this->photos?->import();
 
-		for ( $index = 0; $index < $count; $index++ ) {
-			$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
-			$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
+		global $wpdb;
 
-			$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
+		// Term counts are recalculated once at the end instead of after every property.
+		wp_defer_term_counting( true );
 
-			$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
-			$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms );
+		try {
+			for ( $index = 0; $index < $count; $index++ ) {
+				$this->create( $seed, $index, $terms, $planner, $history );
 
-			$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
+				// The object cache and, with SAVEQUERIES, the query log would otherwise grow with every post.
+				if ( 0 === ( $index + 1 ) % self::BATCH ) {
+					wp_cache_flush_runtime();
+					$wpdb->queries = array();
+				}
 
-			if ( null !== $tick ) {
-				$tick();
+				if ( null !== $tick ) {
+					$tick();
+				}
 			}
+		} finally {
+			wp_defer_term_counting( false );
 		}
+	}
+
+	/**
+	 * Creates one property from its random streams.
+	 *
+	 * @param int                               $seed    Random seed.
+	 * @param int                               $index   Zero-based property index.
+	 * @param array<string, array<string, int>> $terms   Term IDs by taxonomy and slug.
+	 * @param GalleryPlanner                    $planner Gallery planner.
+	 * @param HistorySampler                    $history History sampler.
+	 * @return void
+	 */
+	private function create( int $seed, int $index, array $terms, GalleryPlanner $planner, HistorySampler $history ): void {
+		$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
+		$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
+
+		$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
+
+		$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
+		$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms );
+
+		$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
 	}
 
 	/**

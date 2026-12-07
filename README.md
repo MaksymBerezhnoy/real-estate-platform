@@ -28,6 +28,24 @@ WordPress core, third-party plugins and themes are Composer dependencies: they a
 into `web/wp/` and `web/app/` and are not stored in Git. To add a plugin, run
 `ddev composer require wp-plugin/<slug>`.
 
+## Demo data
+
+The catalog is filled by a WP-CLI generator. It needs the photo set, which is not stored in Git:
+
+```bash
+bin/download-photos.sh
+ddev wp mbre generate --count=10000 --seed=42 --today=2026-12-01
+```
+
+The same `--seed`, `--count` and `--today` always produce the same properties. Useful flags:
+
+- `--reset` deletes every existing property with its gallery first (asks for confirmation;
+  `--yes` skips the question). With `--count=0` the command only deletes.
+- `--skip-photos` creates properties without galleries and does not need the photo set.
+
+The properties, agencies and descriptions are fictional. The sources and licenses of the
+reference data are listed in [data/README.md](data/README.md).
+
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan and PHPUnit in GitHub Actions. The same commands run
