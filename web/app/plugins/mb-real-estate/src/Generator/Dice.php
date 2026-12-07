@@ -70,6 +70,16 @@ final class Dice {
 	}
 
 	/**
+	 * Returns the values in a random order.
+	 *
+	 * @param array<int, int> $values Values.
+	 * @return array<int, int>
+	 */
+	public function shuffle( array $values ): array {
+		return $this->randomizer->shuffleArray( $values );
+	}
+
+	/**
 	 * Picks a key with a probability proportional to its weight.
 	 *
 	 * @param array<int|string, int> $weights Weights by key.

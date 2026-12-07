@@ -1,0 +1,191 @@
+<?php
+/**
+ * Tests for the generated galleries.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Generator;
+
+use MB\RealEstate\Generator\Descriptions;
+use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\PhotoLibrary;
+use MB\RealEstate\Generator\Reference;
+use MB\RealEstate\Generator\StreetMap;
+use MB\RealEstate\Media\SharedPhotos;
+use MB\RealEstate\PostTypes\Property;
+use WP_UnitTestCase;
+
+/**
+ * Gallery tests, run with the placeholder images in tests/fixtures.
+ */
+final class PhotoLibraryTest extends WP_UnitTestCase {
+
+	private const PROPERTIES = 4;
+
+	/**
+	 * Generates a few properties with galleries.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
+		$directory = dirname( __DIR__, 7 ) . '/data';
+		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures';
+		$generator = new Generator(
+			Reference::from_directory( $directory ),
+			StreetMap::from_directory( $directory ),
+			Descriptions::from_directory( $directory ),
+			new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' )
+		);
+
+		$generator->run( self::PROPERTIES, 7 );
+	}
+
+	/**
+	 * Removes the copied files; the database is rolled back by the test case.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		$this->rmdir( $this->shared_directory() );
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Every property has an ordered gallery whose first photo is the featured image.
+	 *
+	 * @return void
+	 */
+	public function test_property_has_an_ordered_gallery(): void {
+		foreach ( $this->properties() as $property ) {
+			$gallery = $this->gallery( $property->ID );
+
+			// The fixtures have one facade per type and five room photos.
+			$this->assertGreaterThanOrEqual( 5, count( $gallery ) );
+			$this->assertSame( $gallery[0]->ID, get_post_thumbnail_id( $property->ID ) );
+			$this->assertSame( range( 0, count( $gallery ) - 1 ), array_column( $gallery, 'menu_order' ) );
+			$this->assertSame( $property->post_name . '-photo-01', $gallery[0]->post_name );
+
+			$files = array_map( 'get_attached_file', array_column( $gallery, 'ID' ) );
+
+			$this->assertSame( $files, array_unique( $files ) );
+		}
+	}
+
+	/**
+	 * Attachments of different properties point to the same files and have image sizes.
+	 *
+	 * @return void
+	 */
+	public function test_attachments_share_files_with_sizes(): void {
+		$attachments = array();
+
+		foreach ( $this->properties() as $property ) {
+			$attachments = array_merge( $attachments, $this->gallery( $property->ID ) );
+		}
+
+		$files = array_unique( array_map( 'get_attached_file', array_column( $attachments, 'ID' ) ) );
+
+		$this->assertLessThanOrEqual( 7, count( $files ) );
+		$this->assertGreaterThan( count( $files ), count( $attachments ) );
+
+		foreach ( $files as $file ) {
+			$this->assertStringStartsWith( $this->shared_directory(), $file );
+			$this->assertFileExists( $file );
+		}
+
+		$thumbnail = image_get_intermediate_size( $attachments[0]->ID, 'thumbnail' );
+
+		$this->assertIsArray( $thumbnail );
+		$this->assertSame( 150, $thumbnail['width'] );
+		$this->assertFileExists( $this->shared_directory() . '/' . $thumbnail['file'] );
+	}
+
+	/**
+	 * Deleting an attachment keeps the shared file and its sizes for the other attachments.
+	 *
+	 * @return void
+	 */
+	public function test_deleting_an_attachment_keeps_the_shared_file(): void {
+		( new SharedPhotos() )->register();
+
+		$attachment = $this->gallery( $this->properties()[0]->ID )[0];
+		$file       = get_attached_file( $attachment->ID );
+		$thumbnail  = $this->shared_directory() . '/' . image_get_intermediate_size( $attachment->ID, 'thumbnail' )['file'];
+
+		wp_delete_attachment( $attachment->ID, true );
+
+		$this->assertNull( get_post( $attachment->ID ) );
+		$this->assertFileExists( $file );
+		$this->assertFileExists( $thumbnail );
+	}
+
+	/**
+	 * A second run reuses the copied files instead of creating the sizes again.
+	 *
+	 * @return void
+	 */
+	public function test_import_is_cached(): void {
+		$cache = get_option( PhotoLibrary::OPTION );
+
+		$this->assertCount( 7, $cache );
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$modified = filemtime( $this->shared_directory() . '/kitchen.jpg' );
+
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+		clearstatcache();
+
+		$this->assertSame( $modified, filemtime( $this->shared_directory() . '/kitchen.jpg' ) );
+		$this->assertSame( $cache, get_option( PhotoLibrary::OPTION ) );
+	}
+
+	/**
+	 * Returns the directory of the shared files.
+	 *
+	 * @return string
+	 */
+	private function shared_directory(): string {
+		return wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
+	}
+
+	/**
+	 * Returns the generated properties in creation order.
+	 *
+	 * @return array<int, \WP_Post>
+	 */
+	private function properties(): array {
+		return get_posts(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+			)
+		);
+	}
+
+	/**
+	 * Returns the attachments of a property in gallery order.
+	 *
+	 * @param int $property_id Property ID.
+	 * @return array<int, \WP_Post>
+	 */
+	private function gallery( int $property_id ): array {
+		return get_posts(
+			array(
+				'post_type'   => 'attachment',
+				'post_parent' => $property_id,
+				'numberposts' => -1,
+				'orderby'     => 'menu_order',
+				'order'       => 'ASC',
+			)
+		);
+	}
+}
