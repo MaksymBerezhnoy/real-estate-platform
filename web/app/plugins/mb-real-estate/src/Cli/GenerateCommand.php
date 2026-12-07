@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\PhotoLibrary;
+use MB\RealEstate\Generator\Purger;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use RuntimeException;
@@ -51,12 +52,20 @@ final class GenerateCommand {
 	 * : Reference date of the listing history, YYYY-MM-DD. Listings are dated within two years
 	 * before it. Defaults to the current date; pass it to repeat a run on another day.
 	 *
+	 * [--reset]
+	 * : Delete every existing property with its gallery first. Asks for confirmation unless
+	 * --yes is passed. With --count=0 the command only deletes.
+	 *
+	 * [--yes]
+	 * : Answer yes to the confirmation of --reset.
+	 *
 	 * [--skip-photos]
 	 * : Create properties without galleries. The photo set is not needed then.
 	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp mbre generate --count=1000 --seed=42
+	 *     wp mbre generate --count=10000 --seed=42 --today=2026-12-01 --reset --yes
 	 *
 	 * @param array<int, string>         $args       Positional arguments.
 	 * @param array<string, string|bool> $assoc_args Named arguments.
@@ -66,8 +75,11 @@ final class GenerateCommand {
 		$count = (int) $assoc_args['count'];
 		$seed  = (int) $assoc_args['seed'];
 
-		if ( $count < 1 || $count > self::MAX_COUNT ) {
-			WP_CLI::error( sprintf( 'The count must be between 1 and %d.', self::MAX_COUNT ) );
+		$reset = isset( $assoc_args['reset'] );
+		$min   = $reset ? 0 : 1;
+
+		if ( $count < $min || $count > self::MAX_COUNT ) {
+			WP_CLI::error( sprintf( 'The count must be between %d and %d.', $min, self::MAX_COUNT ) );
 		}
 
 		$today = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $assoc_args['today'] ?? current_time( 'Y-m-d' ) ) );
@@ -78,7 +90,17 @@ final class GenerateCommand {
 
 		// Bedrock keeps wp-content in web/app, two levels below the project root.
 		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
-		$progress  = make_progress_bar( 'Generating properties', $count );
+		$started   = microtime( true );
+
+		if ( $reset ) {
+			$this->reset( $assoc_args );
+		}
+
+		if ( 0 === $count ) {
+			return;
+		}
+
+		$progress = make_progress_bar( 'Generating properties', $count );
 
 		try {
 			$generator = new Generator(
@@ -95,6 +117,36 @@ final class GenerateCommand {
 
 		$progress->finish();
 
-		WP_CLI::success( sprintf( 'Created %d properties with seed %d.', $count, $seed ) );
+		WP_CLI::success(
+			sprintf(
+				'Created %d properties with seed %d in %d s, peak memory %d MB.',
+				$count,
+				$seed,
+				(int) round( microtime( true ) - $started ),
+				(int) round( memory_get_peak_usage( true ) / MB_IN_BYTES )
+			)
+		);
+	}
+
+	/**
+	 * Deletes every property after a confirmation.
+	 *
+	 * @param array<string, string|bool> $assoc_args Named arguments.
+	 * @return void
+	 */
+	private function reset( array $assoc_args ): void {
+		$purger   = new Purger();
+		$existing = $purger->count();
+
+		if ( 0 === $existing ) {
+			return;
+		}
+
+		WP_CLI::confirm( sprintf( 'Delete all %d properties with their galleries?', $existing ), $assoc_args );
+
+		$progress = make_progress_bar( 'Deleting properties', $existing );
+
+		$purger->purge( array( $progress, 'tick' ) );
+		$progress->finish();
 	}
 }
