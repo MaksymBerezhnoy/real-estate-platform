@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-card",
+	"version": "0.1.0",
+	"title": "Property Card",
+	"category": "theme",
+	"icon": "admin-home",
+	"description": "Shows the photo, price and key parameters of the current property.",
+	"textdomain": "mb-real-estate",
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}
