@@ -1,0 +1,41 @@
+.wp-block-mbre-notice {
+	display: flex;
+	gap: var(--wp--preset--spacing--30);
+	align-items: flex-start;
+	box-sizing: border-box;
+	padding: var(--wp--preset--spacing--40) var(--wp--preset--spacing--50);
+	border-radius: var(--wp--preset--border-radius--medium);
+
+	&.is-tone-info {
+		background-color: var(--wp--preset--color--surface);
+		color: var(--wp--preset--color--contrast);
+	}
+
+	&.is-tone-success {
+		background-color: var(--wp--preset--color--primary-tint);
+		color: var(--wp--preset--color--contrast);
+	}
+
+	&.is-tone-warning {
+		background-color: var(--wp--preset--color--accent);
+		color: var(--wp--preset--color--on-accent);
+	}
+
+	// The theme's green link has too little contrast on the warning background.
+	a {
+		color: inherit;
+	}
+}
+
+.wp-block-mbre-notice__icon {
+	flex: none;
+	width: 1.5em;
+	height: 1.5em;
+	fill: currentcolor;
+}
+
+.wp-block-mbre-notice__content {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
