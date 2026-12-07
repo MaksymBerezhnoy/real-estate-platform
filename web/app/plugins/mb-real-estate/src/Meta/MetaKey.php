@@ -23,6 +23,7 @@ enum MetaKey: string {
 	case Latitude      = 'mbre_latitude';
 	case Longitude     = 'mbre_longitude';
 	case Address       = 'mbre_address';
+	case Sold          = 'mbre_sold';
 
 	/**
 	 * Longest stored text value in characters.
@@ -38,6 +39,7 @@ enum MetaKey: string {
 		return match ( $this ) {
 			self::Area, self::Latitude, self::Longitude => 'number',
 			self::Address => 'string',
+			self::Sold => 'boolean',
 			default => 'integer',
 		};
 	}
@@ -58,11 +60,12 @@ enum MetaKey: string {
 			self::Latitude      => __( 'Latitude in decimal degrees.', 'mb-real-estate' ),
 			self::Longitude     => __( 'Longitude in decimal degrees.', 'mb-real-estate' ),
 			self::Address       => __( 'Street and house number.', 'mb-real-estate' ),
+			self::Sold          => __( 'Whether the property is sold.', 'mb-real-estate' ),
 		};
 	}
 
 	/**
-	 * Returns the inclusive range of allowed values, null for a text key.
+	 * Returns the inclusive range of allowed values, null for a key that is not numeric.
 	 *
 	 * @return array{0: int|float, 1: int|float}|null
 	 */
@@ -74,19 +77,20 @@ enum MetaKey: string {
 			self::Floor, self::FloorsTotal   => array( 0, 200 ),
 			self::Latitude                   => array( -90.0, 90.0 ),
 			self::Longitude                  => array( -180.0, 180.0 ),
-			self::Address                    => null,
+			self::Address, self::Sold        => null,
 		};
 	}
 
 	/**
 	 * Returns the value of a property that has no value saved.
 	 *
-	 * @return int|float|string
+	 * @return int|float|string|bool
 	 */
-	public function default(): int|float|string {
+	public function default(): int|float|string|bool {
 		return match ( $this->type() ) {
 			'integer' => 0,
 			'number'  => 0.0,
+			'boolean' => false,
 			default   => '',
 		};
 	}
@@ -98,6 +102,10 @@ enum MetaKey: string {
 	 */
 	public function schema(): array {
 		$range = $this->range();
+
+		if ( 'boolean' === $this->type() ) {
+			return array( 'type' => 'boolean' );
+		}
 
 		if ( null === $range ) {
 			return array(
@@ -117,10 +125,14 @@ enum MetaKey: string {
 	 * Casts a raw value to the meta type and limits it to the allowed range or length.
 	 *
 	 * @param mixed $value Raw value.
-	 * @return int|float|string
+	 * @return int|float|string|bool
 	 */
-	public function sanitize( mixed $value ): int|float|string {
+	public function sanitize( mixed $value ): int|float|string|bool {
 		$range = $this->range();
+
+		if ( 'boolean' === $this->type() ) {
+			return filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+		}
 
 		if ( null === $range ) {
 			return mb_substr( sanitize_text_field( is_scalar( $value ) ? (string) $value : '' ), 0, self::MAX_LENGTH );

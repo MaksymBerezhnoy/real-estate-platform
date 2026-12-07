@@ -37,19 +37,19 @@ final class MetaKeyTest extends TestCase {
 	 *
 	 * @dataProvider data_sanitize
 	 *
-	 * @param MetaKey   $key      Meta key.
-	 * @param mixed     $raw      Raw value.
-	 * @param int|float $expected Sanitized value.
+	 * @param MetaKey        $key      Meta key.
+	 * @param mixed          $raw      Raw value.
+	 * @param int|float|bool $expected Sanitized value.
 	 * @return void
 	 */
-	public function test_sanitize_casts_and_clamps( MetaKey $key, mixed $raw, int|float $expected ): void {
+	public function test_sanitize_casts_and_clamps( MetaKey $key, mixed $raw, int|float|bool $expected ): void {
 		$this->assertSame( $expected, $key->sanitize( $raw ) );
 	}
 
 	/**
 	 * Data provider for the sanitizer.
 	 *
-	 * @return array<string, array{0: MetaKey, 1: mixed, 2: int|float}>
+	 * @return array<string, array{0: MetaKey, 1: mixed, 2: int|float|bool}>
 	 */
 	public static function data_sanitize(): array {
 		return array(
@@ -68,6 +68,10 @@ final class MetaKeyTest extends TestCase {
 			'latitude below the pole is capped'       => array( MetaKey::Latitude, -500, -90.0 ),
 			'longitude is capped at the antimeridian' => array( MetaKey::Longitude, -500, -180.0 ),
 			'valid coordinate is unchanged'           => array( MetaKey::Longitude, 30.5155, 30.5155 ),
+			'true stays true'                         => array( MetaKey::Sold, true, true ),
+			'string one becomes true'                 => array( MetaKey::Sold, '1', true ),
+			'empty string becomes false'              => array( MetaKey::Sold, '', false ),
+			'text becomes false'                      => array( MetaKey::Sold, 'abc', false ),
 		);
 	}
 
@@ -78,6 +82,13 @@ final class MetaKeyTest extends TestCase {
 	 */
 	public function test_range_matches_type(): void {
 		foreach ( MetaKey::cases() as $key ) {
+			if ( 'boolean' === $key->type() ) {
+				$this->assertNull( $key->range(), $key->value );
+				$this->assertSame( array( 'type' => 'boolean' ), $key->schema(), $key->value );
+				$this->assertFalse( $key->default(), $key->value );
+				continue;
+			}
+
 			if ( 'string' === $key->type() ) {
 				$this->assertNull( $key->range(), $key->value );
 				$this->assertSame( MetaKey::MAX_LENGTH, $key->schema()['maxLength'], $key->value );

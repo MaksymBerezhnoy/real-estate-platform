@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+use DateTimeImmutable;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -49,14 +50,16 @@ final class Generator {
 	/**
 	 * Creates the given number of properties.
 	 *
-	 * @param int           $count Number of properties.
-	 * @param int           $seed  Random seed.
-	 * @param callable|null $tick  Called after each created property.
+	 * @param int               $count Number of properties.
+	 * @param int               $seed  Random seed.
+	 * @param DateTimeImmutable $today Reference date of the listing history.
+	 * @param callable|null     $tick  Called after each created property.
 	 * @return void
 	 */
-	public function run( int $count, int $seed, ?callable $tick = null ): void {
+	public function run( int $count, int $seed, DateTimeImmutable $today, ?callable $tick = null ): void {
 		$terms   = $this->seed_terms();
 		$planner = new GalleryPlanner();
+		$history = new HistorySampler( $today );
 
 		$this->photos?->import();
 
@@ -66,7 +69,8 @@ final class Generator {
 
 			$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
 
-			$post_id = $this->insert( $draft, $address, $description, $index, $terms );
+			$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
+			$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms );
 
 			$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
 
@@ -145,29 +149,33 @@ final class Generator {
 	 * @param PropertyDraft                                     $draft Sampled parameters.
 	 * @param Address                                           $address Address with coordinates.
 	 * @param array{text: string, features: array<int, string>} $description Description text and feature keys.
+	 * @param History                                           $history Publication date, status and previous price.
 	 * @param int                                               $index Zero-based property index.
 	 * @param array<string, array<string, int>>                 $terms Term IDs by taxonomy and slug.
 	 * @return int Property ID.
 	 *
 	 * @throws RuntimeException When the property cannot be saved.
 	 */
-	private function insert( PropertyDraft $draft, Address $address, array $description, int $index, array $terms ): int {
+	private function insert( PropertyDraft $draft, Address $address, array $description, History $history, int $index, array $terms ): int {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => Property::POST_TYPE,
-				'post_status'  => 'publish',
+				'post_status'  => $history->is_draft ? 'draft' : 'publish',
+				'post_date'    => $history->published->format( 'Y-m-d H:i:s' ),
 				'post_title'   => sprintf( $this->reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $address->label(), $draft->area ),
 				'post_content' => sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $description['text'] ) ),
 				'post_name'    => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
 				'meta_input'   => array(
-					MetaKey::Price->value       => $draft->price,
-					MetaKey::Area->value        => $draft->area,
-					MetaKey::Rooms->value       => $draft->rooms,
-					MetaKey::Floor->value       => $draft->floor,
-					MetaKey::FloorsTotal->value => $draft->floors_total,
-					MetaKey::Address->value     => $address->label(),
-					MetaKey::Latitude->value    => $address->latitude,
-					MetaKey::Longitude->value   => $address->longitude,
+					MetaKey::Price->value         => $draft->price,
+					MetaKey::PreviousPrice->value => $history->previous_price,
+					MetaKey::Sold->value          => $history->is_sold,
+					MetaKey::Area->value          => $draft->area,
+					MetaKey::Rooms->value         => $draft->rooms,
+					MetaKey::Floor->value         => $draft->floor,
+					MetaKey::FloorsTotal->value   => $draft->floors_total,
+					MetaKey::Address->value       => $address->label(),
+					MetaKey::Latitude->value      => $address->latitude,
+					MetaKey::Longitude->value     => $address->longitude,
 				),
 			),
 			true
