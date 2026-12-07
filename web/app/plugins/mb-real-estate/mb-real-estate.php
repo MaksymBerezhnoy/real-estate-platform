@@ -17,6 +17,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate;
 
+use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
@@ -64,6 +65,10 @@ function boot(): void {
 	);
 
 	$plugin->boot();
+
+	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+		\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
 

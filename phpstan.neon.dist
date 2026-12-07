@@ -10,6 +10,10 @@ parameters:
         - vendor/wp-phpunit/wp-phpunit/includes
     # Excluded from analysis only: an analyseAndScan exclusion of */vendor/* would hide
     # the test library from scanDirectories too.
+    # WP-CLI is not a Composer dependency of the project: its classes come from stubs.
+    scanFiles:
+        - vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+        - vendor/php-stubs/wp-cli-stubs/wp-cli-tools-stubs.php
     excludePaths:
         analyse:
             - '*/vendor/*'

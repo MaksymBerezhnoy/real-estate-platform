@@ -1,0 +1,76 @@
+<?php
+/**
+ * WP-CLI data generator command.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Cli;
+
+use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\Reference;
+use RuntimeException;
+use WP_CLI;
+
+use function WP_CLI\Utils\make_progress_bar;
+
+/**
+ * Implements "wp mbre generate".
+ */
+final class GenerateCommand {
+
+	private const MAX_COUNT = 1_000_000;
+
+	/**
+	 * Generates plausible properties with reference districts and agencies.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--count=<number>]
+	 * : Number of properties to create.
+	 * ---
+	 * default: 100
+	 * ---
+	 *
+	 * [--seed=<number>]
+	 * : Random seed. The same seed and count produce the same properties.
+	 * ---
+	 * default: 1
+	 * ---
+	 *
+	 * [--data-dir=<path>]
+	 * : Directory with the reference data. Defaults to "data" in the project root.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mbre generate --count=1000 --seed=42
+	 *
+	 * @param array<int, string>    $args       Positional arguments.
+	 * @param array<string, string> $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function __invoke( array $args, array $assoc_args ): void {
+		$count = (int) $assoc_args['count'];
+		$seed  = (int) $assoc_args['seed'];
+
+		if ( $count < 1 || $count > self::MAX_COUNT ) {
+			WP_CLI::error( sprintf( 'The count must be between 1 and %d.', self::MAX_COUNT ) );
+		}
+
+		// Bedrock keeps wp-content in web/app, two levels below the project root.
+		$directory = $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data';
+		$progress  = make_progress_bar( 'Generating properties', $count );
+
+		try {
+			( new Generator( Reference::from_directory( $directory ) ) )->run( $count, $seed, array( $progress, 'tick' ) );
+		} catch ( RuntimeException $exception ) {
+			WP_CLI::error( $exception->getMessage() );
+		}
+
+		$progress->finish();
+
+		WP_CLI::success( sprintf( 'Created %d properties with seed %d.', $count, $seed ) );
+	}
+}

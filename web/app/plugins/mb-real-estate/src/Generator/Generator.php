@@ -1,0 +1,155 @@
+<?php
+/**
+ * Data generator.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Generator;
+
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
+
+/**
+ * Creates reference terms and properties from sampled parameters.
+ */
+final class Generator {
+
+	/**
+	 * Property parameter sampler.
+	 *
+	 * @var PropertySampler
+	 */
+	private readonly PropertySampler $sampler;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Reference $reference Reference data.
+	 */
+	public function __construct( private readonly Reference $reference ) {
+		$this->sampler = new PropertySampler( $reference );
+	}
+
+	/**
+	 * Creates the given number of properties.
+	 *
+	 * @param int           $count Number of properties.
+	 * @param int           $seed  Random seed.
+	 * @param callable|null $tick  Called after each created property.
+	 * @return void
+	 */
+	public function run( int $count, int $seed, ?callable $tick = null ): void {
+		$terms = $this->seed_terms();
+
+		for ( $index = 0; $index < $count; $index++ ) {
+			$this->insert( $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) ), $index, $terms );
+
+			if ( null !== $tick ) {
+				$tick();
+			}
+		}
+	}
+
+	/**
+	 * Creates the missing reference terms.
+	 *
+	 * @return array<string, array<string, int>> Term IDs by taxonomy and slug.
+	 */
+	public function seed_terms(): array {
+		$city  = $this->reference->city;
+		$kyiv  = $this->ensure_term( Location::TAXONOMY, $city['slug'], $city['name'] );
+		$terms = array();
+
+		foreach ( $this->reference->property_types as $slug => $type ) {
+			$terms[ PropertyType::TAXONOMY ][ $slug ] = $this->ensure_term( PropertyType::TAXONOMY, $slug, $type['name'] );
+		}
+
+		foreach ( $this->reference->districts as $slug => $district ) {
+			$terms[ Location::TAXONOMY ][ $slug ] = $this->ensure_term( Location::TAXONOMY, $slug, $district['name'], $kyiv );
+		}
+
+		foreach ( $this->reference->agencies as $slug => $agency ) {
+			$terms[ Agency::TAXONOMY ][ $slug ] = $this->ensure_term( Agency::TAXONOMY, $slug, $agency['name'] );
+		}
+
+		return $terms;
+	}
+
+	/**
+	 * Returns the ID of a term, creating the term when it does not exist.
+	 *
+	 * @param string $taxonomy  Taxonomy name.
+	 * @param string $slug      Term slug.
+	 * @param string $name      Term name.
+	 * @param int    $parent_id Parent term ID.
+	 * @return int
+	 *
+	 * @throws RuntimeException When the term cannot be created.
+	 */
+	private function ensure_term( string $taxonomy, string $slug, string $name, int $parent_id = 0 ): int {
+		$existing = get_term_by( 'slug', $slug, $taxonomy );
+
+		if ( $existing instanceof \WP_Term ) {
+			return $existing->term_id;
+		}
+
+		$created = wp_insert_term(
+			$name,
+			$taxonomy,
+			array(
+				'slug'   => $slug,
+				'parent' => $parent_id,
+			)
+		);
+
+		if ( is_wp_error( $created ) ) {
+			throw new RuntimeException( esc_html( $created->get_error_message() ) );
+		}
+
+		return (int) $created['term_id'];
+	}
+
+	/**
+	 * Saves one property with its meta and terms.
+	 *
+	 * @param PropertyDraft                     $draft Sampled parameters.
+	 * @param int                               $index Zero-based property index.
+	 * @param array<string, array<string, int>> $terms Term IDs by taxonomy and slug.
+	 * @return void
+	 *
+	 * @throws RuntimeException When the property cannot be saved.
+	 */
+	private function insert( PropertyDraft $draft, int $index, array $terms ): void {
+		$post_id = wp_insert_post(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'publish',
+				'post_title'  => sprintf( $this->reference->title_format, $this->reference->property_types[ $draft->type ]['name'], $draft->area ),
+				'post_name'   => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
+				'meta_input'  => array(
+					MetaKey::Price->value       => $draft->price,
+					MetaKey::Area->value        => $draft->area,
+					MetaKey::Rooms->value       => $draft->rooms,
+					MetaKey::Floor->value       => $draft->floor,
+					MetaKey::FloorsTotal->value => $draft->floors_total,
+				),
+			),
+			true
+		);
+
+		if ( is_wp_error( $post_id ) ) {
+			throw new RuntimeException( esc_html( $post_id->get_error_message() ) );
+		}
+
+		wp_set_object_terms( $post_id, $terms[ PropertyType::TAXONOMY ][ $draft->type ], PropertyType::TAXONOMY );
+		wp_set_object_terms( $post_id, $terms[ Location::TAXONOMY ][ $draft->district ], Location::TAXONOMY );
+		wp_set_object_terms( $post_id, $terms[ Agency::TAXONOMY ][ $draft->agency ], Agency::TAXONOMY );
+	}
+}
