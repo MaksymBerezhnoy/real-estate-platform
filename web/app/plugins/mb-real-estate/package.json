@@ -1,0 +1,19 @@
+{
+	"name": "mb-real-estate",
+	"private": true,
+	"description": "Block build tooling for the MB Real Estate plugin.",
+	"license": "GPL-2.0-or-later",
+	"engines": {
+		"node": "24"
+	},
+	"scripts": {
+		"build": "wp-scripts build --source-path=blocks --output-path=build",
+		"start": "wp-scripts start --source-path=blocks --output-path=build",
+		"lint:js": "wp-scripts lint-js --no-error-on-unmatched-pattern blocks",
+		"lint:css": "wp-scripts lint-style --allow-empty-input 'blocks/**/*.{css,pcss,scss}'",
+		"format": "wp-scripts format blocks"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^37.3.0"
+	}
+}
