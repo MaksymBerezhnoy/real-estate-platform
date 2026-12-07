@@ -9,12 +9,14 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Generator;
 
+use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_UnitTestCase;
@@ -41,7 +43,11 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory       = dirname( __DIR__, 7 ) . '/data';
-		$this->generator = new Generator( Reference::from_directory( $directory ), StreetMap::from_directory( $directory ) );
+		$this->generator = new Generator(
+			Reference::from_directory( $directory ),
+			StreetMap::from_directory( $directory ),
+			Descriptions::from_directory( $directory )
+		);
 	}
 
 	/**
@@ -56,6 +62,8 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$this->assertSame( $first, $second );
 		$this->assertCount( 2, $first[ PropertyType::TAXONOMY ] );
 		$this->assertCount( 10, $first[ Location::TAXONOMY ] );
+		$this->assertCount( 33, $first[ Feature::TAXONOMY ] );
+		$this->assertSame( 'two-bathrooms', get_term( $first[ Feature::TAXONOMY ]['two_bathrooms'] )->slug );
 
 		$kyiv = get_term_by( 'slug', 'kyiv', Location::TAXONOMY );
 
@@ -73,7 +81,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every property is published with its meta, address and one term per taxonomy.
+	 * Every property is published with its meta, address, description, features and one term per taxonomy.
 	 *
 	 * @return void
 	 */
@@ -100,6 +108,10 @@ final class GeneratorTest extends WP_UnitTestCase {
 				get_post_meta( $post->ID, MetaKey::FloorsTotal->value, true ),
 				get_post_meta( $post->ID, MetaKey::Floor->value, true )
 			);
+
+			$this->assertStringStartsWith( '<!-- wp:paragraph -->', $post->post_content );
+			$this->assertGreaterThan( 200, mb_strlen( wp_strip_all_tags( $post->post_content ) ) );
+			$this->assertNotEmpty( wp_get_object_terms( $post->ID, Feature::TAXONOMY ) );
 
 			$address = get_post_meta( $post->ID, MetaKey::Address->value, true );
 
@@ -149,7 +161,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the slug, price, address and district of every generated property.
+	 * Returns the slug, price, address, text, features and district of every generated property.
 	 *
 	 * @return array<int, array<int, mixed>>
 	 */
@@ -159,6 +171,8 @@ final class GeneratorTest extends WP_UnitTestCase {
 				$post->post_name,
 				get_post_meta( $post->ID, MetaKey::Price->value, true ),
 				get_post_meta( $post->ID, MetaKey::Address->value, true ),
+				$post->post_content,
+				wp_get_object_terms( $post->ID, Feature::TAXONOMY, array( 'fields' => 'slugs' ) ),
 				wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'slugs' ) ),
 			),
 			$this->properties()

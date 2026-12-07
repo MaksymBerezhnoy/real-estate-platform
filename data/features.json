@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "description": "Names of the property features for the mbre_feature taxonomy. The keys match the feature tags in descriptions/descriptions.json."
+  },
+  "features": [
+    { "key": "balcony", "slug": "balcony", "name_uk": "Балкон або лоджія", "name_en": "Balcony or loggia" },
+    { "key": "terrace", "slug": "terrace", "name_uk": "Тераса", "name_en": "Terrace" },
+    { "key": "parking", "slug": "parking", "name_uk": "Паркомісце", "name_en": "Parking" },
+    { "key": "garage", "slug": "garage", "name_uk": "Гараж", "name_en": "Garage" },
+    { "key": "view", "slug": "view", "name_uk": "Відкритий краєвид", "name_en": "Open view" },
+    { "key": "garden", "slug": "garden", "name_uk": "Сад", "name_en": "Garden" },
+    { "key": "fireplace", "slug": "fireplace", "name_uk": "Камін", "name_en": "Fireplace" },
+    { "key": "storage", "slug": "storage", "name_uk": "Комора", "name_en": "Storage room" },
+    { "key": "wardrobe", "slug": "wardrobe", "name_uk": "Гардеробна", "name_en": "Walk-in wardrobe" },
+    { "key": "two_bathrooms", "slug": "two-bathrooms", "name_uk": "Два санвузли", "name_en": "Two bathrooms" },
+    { "key": "furnished", "slug": "furnished", "name_uk": "З меблями", "name_en": "Furnished" },
+    { "key": "appliances", "slug": "appliances", "name_uk": "З технікою", "name_en": "Appliances included" },
+    { "key": "open_plan", "slug": "open-plan", "name_uk": "Кухня-вітальня", "name_en": "Open-plan kitchen" },
+    { "key": "high_ceilings", "slug": "high-ceilings", "name_uk": "Високі стелі", "name_en": "High ceilings" },
+    { "key": "panoramic_windows", "slug": "panoramic-windows", "name_uk": "Панорамні вікна", "name_en": "Panoramic windows" },
+    { "key": "autonomous_heating", "slug": "autonomous-heating", "name_uk": "Автономне опалення", "name_en": "Individual heating" },
+    { "key": "backup_power", "slug": "backup-power", "name_uk": "Резервне живлення", "name_en": "Backup power" },
+    { "key": "shelter", "slug": "shelter", "name_uk": "Укриття", "name_en": "Shelter" },
+    { "key": "security", "slug": "security", "name_uk": "Охорона", "name_en": "Security" },
+    { "key": "playground", "slug": "playground", "name_uk": "Дитячий майданчик", "name_en": "Playground" },
+    { "key": "metro", "slug": "metro", "name_uk": "Метро поруч", "name_en": "Metro nearby" },
+    { "key": "park", "slug": "park", "name_uk": "Парк поруч", "name_en": "Park nearby" },
+    { "key": "school", "slug": "school", "name_uk": "Школа або садок поруч", "name_en": "School or kindergarten nearby" },
+    { "key": "shops", "slug": "shops", "name_uk": "Магазини поруч", "name_en": "Shops nearby" },
+    { "key": "quiet", "slug": "quiet", "name_uk": "Тиха вулиця", "name_en": "Quiet street" },
+    { "key": "sauna", "slug": "sauna", "name_uk": "Сауна", "name_en": "Sauna" },
+    { "key": "pool", "slug": "pool", "name_uk": "Басейн", "name_en": "Swimming pool" },
+    { "key": "bbq_area", "slug": "bbq-area", "name_uk": "Зона барбекю", "name_en": "Barbecue area" },
+    { "key": "basement", "slug": "basement", "name_uk": "Підвал", "name_en": "Basement" },
+    { "key": "solar_panels", "slug": "solar-panels", "name_uk": "Сонячні панелі", "name_en": "Solar panels" },
+    { "key": "smart_home", "slug": "smart-home", "name_uk": "Розумний дім", "name_en": "Smart home" },
+    { "key": "historic_building", "slug": "historic-building", "name_uk": "Історичний будинок", "name_en": "Historic building" },
+    { "key": "low_rise_building", "slug": "low-rise-building", "name_uk": "Малоповерховий будинок", "name_en": "Low-rise building" }
+  ]
+}

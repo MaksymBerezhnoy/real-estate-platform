@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Cli;
 
+use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
@@ -65,7 +66,13 @@ final class GenerateCommand {
 		$progress  = make_progress_bar( 'Generating properties', $count );
 
 		try {
-			( new Generator( Reference::from_directory( $directory ), StreetMap::from_directory( $directory ) ) )->run( $count, $seed, array( $progress, 'tick' ) );
+			$generator = new Generator(
+				Reference::from_directory( $directory ),
+				StreetMap::from_directory( $directory ),
+				Descriptions::from_directory( $directory )
+			);
+
+			$generator->run( $count, $seed, array( $progress, 'tick' ) );
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}

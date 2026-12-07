@@ -49,28 +49,50 @@ final class PropertySampler {
 	);
 
 	/**
-	 * House area range in square meters per room.
+	 * House area range in square meters by room count.
 	 */
-	public const HOUSE_AREA_PER_ROOM = array( 28.0, 55.0 );
+	public const HOUSE_AREA = array(
+		3 => array( 85.0, 190.0 ),
+		4 => array( 105.0, 260.0 ),
+		5 => array( 130.0, 330.0 ),
+		6 => array( 205.0, 380.0 ),
+		7 => array( 300.0, 450.0 ),
+	);
 
 	/**
-	 * Building height weights by property type.
+	 * Storey weights of a house by the smallest area they apply to: a small house is not tall.
 	 */
-	private const FLOORS_TOTAL = array(
-		self::APARTMENT => array(
-			5  => 18,
-			9  => 26,
-			12 => 8,
-			16 => 20,
-			22 => 10,
-			25 => 12,
-			33 => 6,
+	private const HOUSE_STOREYS = array(
+		300 => array(
+			2 => 70,
+			3 => 30,
 		),
-		self::HOUSE     => array(
-			1 => 35,
-			2 => 50,
+		200 => array(
+			1 => 10,
+			2 => 75,
 			3 => 15,
 		),
+		120 => array(
+			1 => 30,
+			2 => 70,
+		),
+		0   => array(
+			1 => 55,
+			2 => 45,
+		),
+	);
+
+	/**
+	 * Height weights of an apartment building.
+	 */
+	private const APARTMENT_FLOORS = array(
+		5  => 18,
+		9  => 26,
+		12 => 8,
+		16 => 20,
+		22 => 10,
+		25 => 12,
+		33 => 6,
 	);
 
 	/**
@@ -102,13 +124,13 @@ final class PropertySampler {
 		$district = (string) $dice->pick( $this->weights( $this->reference->districts, $is_house ? 'house_weight' : 'apartment_weight' ) );
 		$rooms    = (int) $dice->pick( self::ROOMS[ $type ] );
 
-		list( $min, $max ) = $is_house ? self::HOUSE_AREA_PER_ROOM : self::APARTMENT_AREA[ $rooms ];
-		$area              = round( $dice->centered( $min, $max ) * ( $is_house ? $rooms : 1 ), 1 );
+		list( $min, $max ) = $is_house ? self::HOUSE_AREA[ $rooms ] : self::APARTMENT_AREA[ $rooms ];
+		$area              = round( $dice->centered( $min, $max ), 1 );
 
 		$price_per_m2 = $this->reference->districts[ $district ]['price_per_m2'] * ( $is_house ? self::HOUSE_PRICE_FACTOR : 1 );
 		$price        = (int) round( $area * $price_per_m2 * $dice->centered( 0.75, 1.3 ) / self::PRICE_STEP ) * self::PRICE_STEP;
 
-		$floors_total = (int) $dice->pick( self::FLOORS_TOTAL[ $type ] );
+		$floors_total = (int) $dice->pick( $is_house ? $this->house_storeys( $area ) : self::APARTMENT_FLOORS );
 
 		return new PropertyDraft(
 			$type,
@@ -120,6 +142,22 @@ final class PropertySampler {
 			$is_house ? 0 : $dice->integer( 1, $floors_total ),
 			$floors_total,
 		);
+	}
+
+	/**
+	 * Returns the storey weights of a house of the given area.
+	 *
+	 * @param float $area Total area in square meters.
+	 * @return array<int, int>
+	 */
+	private function house_storeys( float $area ): array {
+		foreach ( self::HOUSE_STOREYS as $min_area => $weights ) {
+			if ( $area >= $min_area ) {
+				return $weights;
+			}
+		}
+
+		return self::HOUSE_STOREYS[0];
 	}
 
 	/**

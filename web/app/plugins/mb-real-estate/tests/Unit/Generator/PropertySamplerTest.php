@@ -92,14 +92,20 @@ final class PropertySamplerTest extends TestCase {
 
 			if ( PropertySampler::HOUSE === $draft->type ) {
 				$this->assertSame( 0, $draft->floor );
-				$this->assertGreaterThanOrEqual( PropertySampler::HOUSE_AREA_PER_ROOM[0] * $draft->rooms, $draft->area );
-				continue;
+				$this->assertLessThanOrEqual( $draft->area < 120 ? 2 : 3, $draft->floors_total );
 			}
 
-			list( $min, $max ) = PropertySampler::APARTMENT_AREA[ $draft->rooms ];
+			list( $min, $max ) = PropertySampler::HOUSE === $draft->type
+				? PropertySampler::HOUSE_AREA[ $draft->rooms ]
+				: PropertySampler::APARTMENT_AREA[ $draft->rooms ];
 
 			$this->assertGreaterThanOrEqual( $min, $draft->area );
 			$this->assertLessThanOrEqual( $max, $draft->area );
+
+			if ( PropertySampler::HOUSE === $draft->type ) {
+				continue;
+			}
+
 			$this->assertGreaterThanOrEqual( 1, $draft->floor );
 			$this->assertLessThanOrEqual( $draft->floors_total, $draft->floor );
 		}

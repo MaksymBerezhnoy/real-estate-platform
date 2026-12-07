@@ -12,6 +12,7 @@ namespace MB\RealEstate\Generator;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use RuntimeException;
@@ -31,10 +32,15 @@ final class Generator {
 	/**
 	 * Constructor.
 	 *
-	 * @param Reference $reference Reference data.
-	 * @param StreetMap $streets   Streets and boundaries.
+	 * @param Reference    $reference    Reference data.
+	 * @param StreetMap    $streets      Streets and boundaries.
+	 * @param Descriptions $descriptions Pre-written descriptions.
 	 */
-	public function __construct( private readonly Reference $reference, private readonly StreetMap $streets ) {
+	public function __construct(
+		private readonly Reference $reference,
+		private readonly StreetMap $streets,
+		private readonly Descriptions $descriptions,
+	) {
 		$this->sampler = new PropertySampler( $reference );
 	}
 
@@ -53,7 +59,9 @@ final class Generator {
 			$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
 			$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
 
-			$this->insert( $draft, $address, $index, $terms );
+			$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
+
+			$this->insert( $draft, $address, $description, $index, $terms );
 
 			if ( null !== $tick ) {
 				$tick();
@@ -81,6 +89,10 @@ final class Generator {
 
 		foreach ( $this->reference->agencies as $slug => $agency ) {
 			$terms[ Agency::TAXONOMY ][ $slug ] = $this->ensure_term( Agency::TAXONOMY, $slug, $agency['name'] );
+		}
+
+		foreach ( $this->reference->features as $key => $feature ) {
+			$terms[ Feature::TAXONOMY ][ $key ] = $this->ensure_term( Feature::TAXONOMY, $feature['slug'], $feature['name'] );
 		}
 
 		return $terms;
@@ -123,22 +135,24 @@ final class Generator {
 	/**
 	 * Saves one property with its meta and terms.
 	 *
-	 * @param PropertyDraft                     $draft   Sampled parameters.
-	 * @param Address                           $address Address with coordinates.
-	 * @param int                               $index   Zero-based property index.
-	 * @param array<string, array<string, int>> $terms   Term IDs by taxonomy and slug.
+	 * @param PropertyDraft                                     $draft Sampled parameters.
+	 * @param Address                                           $address Address with coordinates.
+	 * @param array{text: string, features: array<int, string>} $description Description text and feature keys.
+	 * @param int                                               $index Zero-based property index.
+	 * @param array<string, array<string, int>>                 $terms Term IDs by taxonomy and slug.
 	 * @return void
 	 *
 	 * @throws RuntimeException When the property cannot be saved.
 	 */
-	private function insert( PropertyDraft $draft, Address $address, int $index, array $terms ): void {
+	private function insert( PropertyDraft $draft, Address $address, array $description, int $index, array $terms ): void {
 		$post_id = wp_insert_post(
 			array(
-				'post_type'   => Property::POST_TYPE,
-				'post_status' => 'publish',
-				'post_title'  => sprintf( $this->reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $address->label(), $draft->area ),
-				'post_name'   => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
-				'meta_input'  => array(
+				'post_type'    => Property::POST_TYPE,
+				'post_status'  => 'publish',
+				'post_title'   => sprintf( $this->reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $address->label(), $draft->area ),
+				'post_content' => sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $description['text'] ) ),
+				'post_name'    => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
+				'meta_input'   => array(
 					MetaKey::Price->value       => $draft->price,
 					MetaKey::Area->value        => $draft->area,
 					MetaKey::Rooms->value       => $draft->rooms,
@@ -159,5 +173,10 @@ final class Generator {
 		wp_set_object_terms( $post_id, $terms[ PropertyType::TAXONOMY ][ $draft->type ], PropertyType::TAXONOMY );
 		wp_set_object_terms( $post_id, $terms[ Location::TAXONOMY ][ $draft->district ], Location::TAXONOMY );
 		wp_set_object_terms( $post_id, $terms[ Agency::TAXONOMY ][ $draft->agency ], Agency::TAXONOMY );
+		wp_set_object_terms(
+			$post_id,
+			array_map( static fn ( string $key ): int => $terms[ Feature::TAXONOMY ][ $key ], $description['features'] ),
+			Feature::TAXONOMY
+		);
 	}
 }
