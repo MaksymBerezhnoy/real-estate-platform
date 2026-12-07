@@ -19,14 +19,12 @@ final class Reference {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                                                                                          $title_format   Title format: type name, area.
-	 * @param array{slug: string, name: string}                                                               $city           City.
-	 * @param array<string, array{name: string, weight: int}>                                                 $property_types Property types by slug.
-	 * @param array<string, array{name: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts      Districts by slug.
-	 * @param array<string, array{name: string, weight: int}>                                                 $agencies       Agencies by slug.
+	 * @param array{slug: string, name: string}                                                               $city City.
+	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $property_types Property types by slug. The title format takes rooms, address and area.
+	 * @param array<string, array{name: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts Districts by slug.
+	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $agencies Agencies by slug.
 	 */
 	public function __construct(
-		public readonly string $title_format,
 		public readonly array $city,
 		public readonly array $property_types,
 		public readonly array $districts,
@@ -42,10 +40,10 @@ final class Reference {
 	 * @throws RuntimeException When a file is missing or inconsistent.
 	 */
 	public static function from_directory( string $directory ): self {
-		$market = self::read_json( $directory . '/market.json' );
+		$market = JsonFile::read( $directory . '/market.json' );
 		$names  = array();
 
-		foreach ( self::read_json( $directory . '/osm/districts.geojson' )['features'] as $feature ) {
+		foreach ( JsonFile::read( $directory . '/osm/districts.geojson' )['features'] as $feature ) {
 			$names[ $feature['properties']['slug'] ] = $feature['properties']['name_uk'];
 		}
 
@@ -53,7 +51,8 @@ final class Reference {
 
 		foreach ( $market['districts'] as $district ) {
 			if ( ! isset( $names[ $district['slug'] ] ) ) {
-				throw new RuntimeException( esc_html( sprintf( 'District "%s" has no boundary in districts.geojson.', $district['slug'] ) ) );
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'District "%s" has no boundary in districts.geojson.', $district['slug'] ) );
 			}
 
 			$districts[ $district['slug'] ] = array(
@@ -65,7 +64,6 @@ final class Reference {
 		}
 
 		return new self(
-			$market['title_format_uk'],
 			array(
 				'slug' => $market['city']['slug'],
 				'name' => $market['city']['name_uk'],
@@ -79,36 +77,20 @@ final class Reference {
 	/**
 	 * Indexes a list of named, weighted entries by slug.
 	 *
-	 * @param list<array{slug: string, name_uk: string, weight: int}> $entries Entries.
-	 * @return array<string, array{name: string, weight: int}>
+	 * @param list<array<string, mixed>> $entries Entries.
+	 * @return array<string, array{name: string, weight: int, title_format: string}>
 	 */
 	private static function named_weights( array $entries ): array {
 		$indexed = array();
 
 		foreach ( $entries as $entry ) {
 			$indexed[ $entry['slug'] ] = array(
-				'name'   => $entry['name_uk'],
-				'weight' => (int) $entry['weight'],
+				'name'         => $entry['name_uk'],
+				'weight'       => (int) $entry['weight'],
+				'title_format' => (string) ( $entry['title_format_uk'] ?? '' ),
 			);
 		}
 
 		return $indexed;
-	}
-
-	/**
-	 * Reads and decodes a JSON file.
-	 *
-	 * @param string $path File path.
-	 * @return array<string, mixed>
-	 *
-	 * @throws RuntimeException When the file cannot be read.
-	 */
-	private static function read_json( string $path ): array {
-		if ( ! is_readable( $path ) ) {
-			throw new RuntimeException( esc_html( sprintf( 'Reference file "%s" is missing.', $path ) ) );
-		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file, not a URL.
-		return (array) json_decode( (string) file_get_contents( $path ), true, 512, JSON_THROW_ON_ERROR );
 	}
 }

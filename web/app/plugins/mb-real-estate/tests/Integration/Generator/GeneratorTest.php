@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Generator;
 
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\Reference;
+use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -39,7 +40,8 @@ final class GeneratorTest extends WP_UnitTestCase {
 		parent::set_up();
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
-		$this->generator = new Generator( Reference::from_directory( dirname( __DIR__, 7 ) . '/data' ) );
+		$directory       = dirname( __DIR__, 7 ) . '/data';
+		$this->generator = new Generator( Reference::from_directory( $directory ), StreetMap::from_directory( $directory ) );
 	}
 
 	/**
@@ -71,7 +73,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every property is published with its meta and one term per taxonomy.
+	 * Every property is published with its meta, address and one term per taxonomy.
 	 *
 	 * @return void
 	 */
@@ -98,6 +100,13 @@ final class GeneratorTest extends WP_UnitTestCase {
 				get_post_meta( $post->ID, MetaKey::FloorsTotal->value, true ),
 				get_post_meta( $post->ID, MetaKey::Floor->value, true )
 			);
+
+			$address = get_post_meta( $post->ID, MetaKey::Address->value, true );
+
+			$this->assertNotSame( '', $address );
+			$this->assertStringEndsWith( $address, $post->post_title );
+			$this->assertEqualsWithDelta( 50.45, get_post_meta( $post->ID, MetaKey::Latitude->value, true ), 0.25 );
+			$this->assertEqualsWithDelta( 30.55, get_post_meta( $post->ID, MetaKey::Longitude->value, true ), 0.35 );
 
 			foreach ( array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY ) as $taxonomy ) {
 				$this->assertCount( 1, wp_get_object_terms( $post->ID, $taxonomy ) );
@@ -140,7 +149,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the slug, price and district of every generated property.
+	 * Returns the slug, price, address and district of every generated property.
 	 *
 	 * @return array<int, array<int, mixed>>
 	 */
@@ -149,6 +158,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 			static fn ( \WP_Post $post ): array => array(
 				$post->post_name,
 				get_post_meta( $post->ID, MetaKey::Price->value, true ),
+				get_post_meta( $post->ID, MetaKey::Address->value, true ),
 				wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'slugs' ) ),
 			),
 			$this->properties()

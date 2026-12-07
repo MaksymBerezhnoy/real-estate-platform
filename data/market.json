@@ -4,11 +4,10 @@
     "note": "Weights and prices are rough estimates chosen to make the catalog plausible. They are not market statistics. Agency names are fictional.",
     "currency": "USD"
   },
-  "title_format_uk": "%1$s, %2$s м²",
   "city": { "slug": "kyiv", "name_uk": "Київ", "name_en": "Kyiv" },
   "property_types": [
-    { "slug": "apartment", "name_uk": "Квартира", "name_en": "Apartment", "weight": 85 },
-    { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15 }
+    { "slug": "apartment", "name_uk": "Квартира", "name_en": "Apartment", "weight": 85, "title_format_uk": "%1$d-кімнатна квартира, %2$s" },
+    { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15, "title_format_uk": "Будинок %3$s м², %2$s" }
   ],
   "districts": [
     { "slug": "darnytskyi", "price_per_m2": 1200, "apartment_weight": 15, "house_weight": 20 },

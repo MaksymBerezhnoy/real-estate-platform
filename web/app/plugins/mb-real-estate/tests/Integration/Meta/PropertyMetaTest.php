@@ -52,6 +52,7 @@ final class PropertyMetaTest extends WP_UnitTestCase {
 
 		$this->assertSame( 0, get_post_meta( $property_id, MetaKey::Price->value, true ) );
 		$this->assertSame( 0.0, get_post_meta( $property_id, MetaKey::Area->value, true ) );
+		$this->assertSame( '', get_post_meta( $property_id, MetaKey::Address->value, true ) );
 	}
 
 	/**
@@ -64,9 +65,15 @@ final class PropertyMetaTest extends WP_UnitTestCase {
 
 		update_post_meta( $property_id, MetaKey::Latitude->value, '500' );
 		update_post_meta( $property_id, MetaKey::Rooms->value, '-3' );
+		update_post_meta( $property_id, MetaKey::Address->value, " <b>Khreshchatyk Street</b>, 22\n" . str_repeat( 'x', 300 ) );
 
 		$this->assertEquals( 90.0, get_post_meta( $property_id, MetaKey::Latitude->value, true ) );
 		$this->assertEquals( 0, get_post_meta( $property_id, MetaKey::Rooms->value, true ) );
+
+		$address = get_post_meta( $property_id, MetaKey::Address->value, true );
+
+		$this->assertStringStartsWith( 'Khreshchatyk Street, 22 x', $address );
+		$this->assertSame( MetaKey::MAX_LENGTH, mb_strlen( $address ) );
 	}
 
 	/**

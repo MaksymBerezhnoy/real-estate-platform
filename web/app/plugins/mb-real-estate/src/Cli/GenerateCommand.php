@@ -11,6 +11,7 @@ namespace MB\RealEstate\Cli;
 
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\Reference;
+use MB\RealEstate\Generator\StreetMap;
 use RuntimeException;
 use WP_CLI;
 
@@ -24,7 +25,7 @@ final class GenerateCommand {
 	private const MAX_COUNT = 1_000_000;
 
 	/**
-	 * Generates plausible properties with reference districts and agencies.
+	 * Generates plausible properties with real streets, reference districts and agencies.
 	 *
 	 * ## OPTIONS
 	 *
@@ -64,7 +65,7 @@ final class GenerateCommand {
 		$progress  = make_progress_bar( 'Generating properties', $count );
 
 		try {
-			( new Generator( Reference::from_directory( $directory ) ) )->run( $count, $seed, array( $progress, 'tick' ) );
+			( new Generator( Reference::from_directory( $directory ), StreetMap::from_directory( $directory ) ) )->run( $count, $seed, array( $progress, 'tick' ) );
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}

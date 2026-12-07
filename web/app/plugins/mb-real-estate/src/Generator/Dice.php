@@ -48,6 +48,17 @@ final class Dice {
 	}
 
 	/**
+	 * Returns a uniform float from the range.
+	 *
+	 * @param float $min Lower bound.
+	 * @param float $max Upper bound.
+	 * @return float
+	 */
+	public function uniform( float $min, float $max ): float {
+		return $this->randomizer->getFloat( $min, $max );
+	}
+
+	/**
 	 * Returns a float from the range, values near the middle are more likely.
 	 *
 	 * @param float $min Lower bound.
