@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\PostTypes;
 
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_UnitTestCase;
@@ -45,12 +46,12 @@ final class PropertyTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The three taxonomies are attached to the post type and exposed in the REST API.
+	 * The four taxonomies are attached to the post type and exposed in the REST API.
 	 *
 	 * @return void
 	 */
 	public function test_taxonomies_are_attached_and_in_rest(): void {
-		$expected = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY );
+		$expected = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY );
 		$attached = get_object_taxonomies( Property::POST_TYPE );
 
 		foreach ( $expected as $name ) {

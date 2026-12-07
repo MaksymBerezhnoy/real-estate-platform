@@ -23,12 +23,14 @@ final class Reference {
 	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $property_types Property types by slug. The title format takes rooms, address and area.
 	 * @param array<string, array{name: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts Districts by slug.
 	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $agencies Agencies by slug.
+	 * @param array<string, array{slug: string, name: string}>                                                $features Features by the key used in the descriptions.
 	 */
 	public function __construct(
 		public readonly array $city,
 		public readonly array $property_types,
 		public readonly array $districts,
 		public readonly array $agencies,
+		public readonly array $features,
 	) {}
 
 	/**
@@ -63,6 +65,15 @@ final class Reference {
 			);
 		}
 
+		$features = array();
+
+		foreach ( JsonFile::read( $directory . '/features.json' )['features'] as $feature ) {
+			$features[ $feature['key'] ] = array(
+				'slug' => $feature['slug'],
+				'name' => $feature['name_uk'],
+			);
+		}
+
 		return new self(
 			array(
 				'slug' => $market['city']['slug'],
@@ -71,6 +82,7 @@ final class Reference {
 			self::named_weights( $market['property_types'] ),
 			$districts,
 			self::named_weights( $market['agencies'] ),
+			$features,
 		);
 	}
 

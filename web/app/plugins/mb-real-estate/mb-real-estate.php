@@ -22,6 +22,7 @@ use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 
@@ -60,6 +61,7 @@ function boot(): void {
 		new PropertyType(),
 		new Location(),
 		new Agency(),
+		new Feature(),
 		new Property(),
 		new PropertyMeta(),
 	);
@@ -81,6 +83,7 @@ function activate(): void {
 	( new PropertyType() )->register_taxonomy();
 	( new Location() )->register_taxonomy();
 	( new Agency() )->register_taxonomy();
+	( new Feature() )->register_taxonomy();
 	( new Property() )->register_post_type();
 
 	flush_rewrite_rules();
@@ -97,6 +100,7 @@ function deactivate(): void {
 	unregister_taxonomy( PropertyType::TAXONOMY );
 	unregister_taxonomy( Location::TAXONOMY );
 	unregister_taxonomy( Agency::TAXONOMY );
+	unregister_taxonomy( Feature::TAXONOMY );
 
 	flush_rewrite_rules();
 }

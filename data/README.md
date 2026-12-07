@@ -12,6 +12,12 @@ with their weights (a few large ones and many small ones).
 The weights and prices are rough estimates chosen to make the catalog plausible. They are not
 market statistics. The agency names are fictional.
 
+## Features
+
+[features.json](features.json) holds the Ukrainian and English names of the 33 property features
+(balcony, parking, shelter and so on). The keys match the feature tags of the descriptions; the
+generator creates one `mbre_feature` term per feature.
+
 ## Photos
 
 Property galleries are built from a shared set of stock photos. The image files are not stored
