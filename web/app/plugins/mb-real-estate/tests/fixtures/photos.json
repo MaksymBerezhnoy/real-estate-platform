@@ -1,0 +1,40 @@
+{
+    "description": "Placeholder images drawn for the tests of this project. Not part of the photo set.",
+    "photos": [
+        {
+            "file": "apartment-building.jpg",
+            "category": "apartment-building",
+            "sha256": "b73b219c95ebf9729df85cbae528a247b4a4c8ffaf3c9160f67d9e185cb96456"
+        },
+        {
+            "file": "house-facade.jpg",
+            "category": "house-facade",
+            "sha256": "82f2a870c932ca3e18fa20165ca63ab8c008024f59996db68f682dcd0a546910"
+        },
+        {
+            "file": "living-room.jpg",
+            "category": "living-room",
+            "sha256": "4e1a159c0346b6642ef0a351c8175ef32aee89874eb155bf858d13cba7fc5578"
+        },
+        {
+            "file": "living-room-2.jpg",
+            "category": "living-room",
+            "sha256": "f3f12c651583524d6bd798f8efbb778382c7afabe89b2bc634a61ec92944fa2a"
+        },
+        {
+            "file": "kitchen.jpg",
+            "category": "kitchen",
+            "sha256": "147db01364231832a7f0ce76a42de21bfcec306d6682aac479d7d1f557f16461"
+        },
+        {
+            "file": "bedroom.jpg",
+            "category": "bedroom",
+            "sha256": "ce0dd9290ed50d86eacaed64c70cdf74a03119dbd84e0ad29a9989c667afe6c1"
+        },
+        {
+            "file": "bathroom.jpg",
+            "category": "bathroom",
+            "sha256": "e9c091b3cd9815745e91a1daff0f6431eabd11985ca55a6fc55ea972c6c47682"
+        }
+    ]
+}

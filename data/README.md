@@ -32,6 +32,10 @@ The script skips files that are already present and verifies every download agai
 SHA-256 checksum in the manifest. A checksum mismatch means the source file has changed and the
 manifest entry has to be reviewed.
 
+The generator copies the set to `web/app/uploads/mbre-photos/` on its first run and creates the
+WordPress image sizes once per file. Every property then gets its own attachment records that
+point to these shared files. `wp mbre generate --skip-photos` works without the set.
+
 Each manifest entry records the file name, the room category, the source page, the author, the
 license, the image size and the checksum.
 

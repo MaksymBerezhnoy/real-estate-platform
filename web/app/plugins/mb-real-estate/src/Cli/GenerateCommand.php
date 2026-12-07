@@ -11,6 +11,7 @@ namespace MB\RealEstate\Cli;
 
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use RuntimeException;
@@ -26,7 +27,7 @@ final class GenerateCommand {
 	private const MAX_COUNT = 1_000_000;
 
 	/**
-	 * Generates plausible properties with real streets, reference districts and agencies.
+	 * Generates plausible properties with real streets, descriptions and photo galleries.
 	 *
 	 * ## OPTIONS
 	 *
@@ -45,12 +46,15 @@ final class GenerateCommand {
 	 * [--data-dir=<path>]
 	 * : Directory with the reference data. Defaults to "data" in the project root.
 	 *
+	 * [--skip-photos]
+	 * : Create properties without galleries. The photo set is not needed then.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp mbre generate --count=1000 --seed=42
 	 *
-	 * @param array<int, string>    $args       Positional arguments.
-	 * @param array<string, string> $assoc_args Named arguments.
+	 * @param array<int, string>         $args       Positional arguments.
+	 * @param array<string, string|bool> $assoc_args Named arguments.
 	 * @return void
 	 */
 	public function __invoke( array $args, array $assoc_args ): void {
@@ -62,14 +66,15 @@ final class GenerateCommand {
 		}
 
 		// Bedrock keeps wp-content in web/app, two levels below the project root.
-		$directory = $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data';
+		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
 		$progress  = make_progress_bar( 'Generating properties', $count );
 
 		try {
 			$generator = new Generator(
 				Reference::from_directory( $directory ),
 				StreetMap::from_directory( $directory ),
-				Descriptions::from_directory( $directory )
+				Descriptions::from_directory( $directory ),
+				isset( $assoc_args['skip-photos'] ) ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' )
 			);
 
 			$generator->run( $count, $seed, array( $progress, 'tick' ) );

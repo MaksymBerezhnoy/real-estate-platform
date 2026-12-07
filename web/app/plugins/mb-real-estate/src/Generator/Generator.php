@@ -32,14 +32,16 @@ final class Generator {
 	/**
 	 * Constructor.
 	 *
-	 * @param Reference    $reference    Reference data.
-	 * @param StreetMap    $streets      Streets and boundaries.
-	 * @param Descriptions $descriptions Pre-written descriptions.
+	 * @param Reference         $reference    Reference data.
+	 * @param StreetMap         $streets      Streets and boundaries.
+	 * @param Descriptions      $descriptions Pre-written descriptions.
+	 * @param PhotoLibrary|null $photos       Photo set, null to create properties without galleries.
 	 */
 	public function __construct(
 		private readonly Reference $reference,
 		private readonly StreetMap $streets,
 		private readonly Descriptions $descriptions,
+		private readonly ?PhotoLibrary $photos = null,
 	) {
 		$this->sampler = new PropertySampler( $reference );
 	}
@@ -53,7 +55,10 @@ final class Generator {
 	 * @return void
 	 */
 	public function run( int $count, int $seed, ?callable $tick = null ): void {
-		$terms = $this->seed_terms();
+		$terms   = $this->seed_terms();
+		$planner = new GalleryPlanner();
+
+		$this->photos?->import();
 
 		for ( $index = 0; $index < $count; $index++ ) {
 			$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
@@ -61,7 +66,9 @@ final class Generator {
 
 			$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
 
-			$this->insert( $draft, $address, $description, $index, $terms );
+			$post_id = $this->insert( $draft, $address, $description, $index, $terms );
+
+			$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
 
 			if ( null !== $tick ) {
 				$tick();
@@ -140,11 +147,11 @@ final class Generator {
 	 * @param array{text: string, features: array<int, string>} $description Description text and feature keys.
 	 * @param int                                               $index Zero-based property index.
 	 * @param array<string, array<string, int>>                 $terms Term IDs by taxonomy and slug.
-	 * @return void
+	 * @return int Property ID.
 	 *
 	 * @throws RuntimeException When the property cannot be saved.
 	 */
-	private function insert( PropertyDraft $draft, Address $address, array $description, int $index, array $terms ): void {
+	private function insert( PropertyDraft $draft, Address $address, array $description, int $index, array $terms ): int {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => Property::POST_TYPE,
@@ -178,5 +185,7 @@ final class Generator {
 			array_map( static fn ( string $key ): int => $terms[ Feature::TAXONOMY ][ $key ], $description['features'] ),
 			Feature::TAXONOMY
 		);
+
+		return $post_id;
 	}
 }

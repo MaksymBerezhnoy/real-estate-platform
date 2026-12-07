@@ -19,6 +19,7 @@ namespace MB\RealEstate;
 
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\I18n\TextDomain;
+use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -64,6 +65,7 @@ function boot(): void {
 		new Feature(),
 		new Property(),
 		new PropertyMeta(),
+		new SharedPhotos(),
 	);
 
 	$plugin->boot();
