@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "description": "Reference numbers for the data generator: district weights, price per square meter and fictional agencies.",
+    "note": "Weights and prices are rough estimates chosen to make the catalog plausible. They are not market statistics. Agency names are fictional.",
+    "currency": "USD"
+  },
+  "title_format_uk": "%1$s, %2$s м²",
+  "city": { "slug": "kyiv", "name_uk": "Київ", "name_en": "Kyiv" },
+  "property_types": [
+    { "slug": "apartment", "name_uk": "Квартира", "name_en": "Apartment", "weight": 85 },
+    { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15 }
+  ],
+  "districts": [
+    { "slug": "darnytskyi", "price_per_m2": 1200, "apartment_weight": 15, "house_weight": 20 },
+    { "slug": "desnianskyi", "price_per_m2": 950, "apartment_weight": 13, "house_weight": 12 },
+    { "slug": "dniprovskyi", "price_per_m2": 1250, "apartment_weight": 12, "house_weight": 4 },
+    { "slug": "holosiivskyi", "price_per_m2": 1750, "apartment_weight": 12, "house_weight": 22 },
+    { "slug": "obolonskyi", "price_per_m2": 1500, "apartment_weight": 10, "house_weight": 8 },
+    { "slug": "pecherskyi", "price_per_m2": 2900, "apartment_weight": 4, "house_weight": 1 },
+    { "slug": "podilskyi", "price_per_m2": 1650, "apartment_weight": 6, "house_weight": 8 },
+    { "slug": "shevchenkivskyi", "price_per_m2": 2300, "apartment_weight": 9, "house_weight": 2 },
+    { "slug": "solomianskyi", "price_per_m2": 1400, "apartment_weight": 9, "house_weight": 7 },
+    { "slug": "sviatoshynskyi", "price_per_m2": 1100, "apartment_weight": 10, "house_weight": 16 }
+  ],
+  "agencies": [
+    { "slug": "kashtan-neruhomist", "name_uk": "Каштан Нерухомість", "name_en": "Kashtan Real Estate", "weight": 18 },
+    { "slug": "stolychnyi-kvartal", "name_uk": "Столичний Квартал", "name_en": "Stolychnyi Kvartal", "weight": 14 },
+    { "slug": "sim-pahorbiv", "name_uk": "Сім Пагорбів", "name_en": "Seven Hills Realty", "weight": 11 },
+    { "slug": "livyi-bereh-dim", "name_uk": "Лівий Берег Дім", "name_en": "Left Bank Home", "weight": 9 },
+    { "slug": "oselia-plus", "name_uk": "Оселя Плюс", "name_en": "Oselia Plus", "weight": 4 },
+    { "slug": "podil-estate", "name_uk": "Поділ Естейт", "name_en": "Podil Estate", "weight": 4 },
+    { "slug": "dniprovski-kruchi", "name_uk": "Дніпровські Кручі", "name_en": "Dnipro Hills", "weight": 3 },
+    { "slug": "lypky-group", "name_uk": "Липки Груп", "name_en": "Lypky Group", "weight": 3 },
+    { "slug": "obolon-home", "name_uk": "Оболонь Хоум", "name_en": "Obolon Home", "weight": 3 },
+    { "slug": "teremky-dim", "name_uk": "Теремки Дім", "name_en": "Teremky Home", "weight": 2 },
+    { "slug": "nova-darnytsia", "name_uk": "Нова Дарниця", "name_en": "Nova Darnytsia", "weight": 2 },
+    { "slug": "zatyshok-kyiv", "name_uk": "Затишок Київ", "name_en": "Zatyshok Kyiv", "weight": 2 },
+    { "slug": "maiak-neruhomist", "name_uk": "Маяк Нерухомість", "name_en": "Maiak Real Estate", "weight": 2 },
+    { "slug": "syrets-estate", "name_uk": "Сирець Естейт", "name_en": "Syrets Estate", "weight": 2 },
+    { "slug": "rusanivka-home", "name_uk": "Русанівка Хоум", "name_en": "Rusanivka Home", "weight": 1 },
+    { "slug": "kvartal-44", "name_uk": "Квартал 44", "name_en": "Kvartal 44", "weight": 1 },
+    { "slug": "svitlytsia", "name_uk": "Світлиця", "name_en": "Svitlytsia", "weight": 1 },
+    { "slug": "barvy-mista", "name_uk": "Барви Міста", "name_en": "Barvy Mista", "weight": 1 },
+    { "slug": "kliuchi-ta-dveri", "name_uk": "Ключі та Двері", "name_en": "Keys and Doors", "weight": 1 },
+    { "slug": "vydubychi-neruhomist", "name_uk": "Видубичі Нерухомість", "name_en": "Vydubychi Real Estate", "weight": 1 }
+  ]
+}

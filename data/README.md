@@ -3,6 +3,15 @@
 Reference data used by the data generator. Every third-party asset is listed here with its
 source and license.
 
+## Market reference
+
+[market.json](market.json) holds the numbers the generator draws from: the share of listings
+and the price per square meter of each district, the property types, and the list of agencies
+with their weights (a few large ones and many small ones).
+
+The weights and prices are rough estimates chosen to make the catalog plausible. They are not
+market statistics. The agency names are fictional.
+
 ## Photos
 
 Property galleries are built from a shared set of stock photos. The image files are not stored
