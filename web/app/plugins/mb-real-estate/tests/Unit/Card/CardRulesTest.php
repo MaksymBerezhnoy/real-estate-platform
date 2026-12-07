@@ -63,6 +63,7 @@ final class CardRulesTest extends TestCase {
 		$this->assertSame( Badge::PriceReduced, Badge::choose( 100, 120, 90 ) );
 		$this->assertSame( Badge::Fresh, Badge::choose( 100, 0, 1 ) );
 		$this->assertSame( Badge::Fresh, Badge::choose( 100, 100, 0 ) );
+		$this->assertNull( Badge::choose( 0, 120, 90 ) );
 		$this->assertNull( Badge::choose( 100, 0, 2 ) );
 		$this->assertNull( Badge::choose( 100, 0, null ) );
 	}
@@ -100,6 +101,10 @@ final class CardRulesTest extends TestCase {
 			array( 29, AgeUnit::Week, 4 ),
 			array( 30, AgeUnit::Month, 1 ),
 			array( 60, AgeUnit::Month, 2 ),
+			array( 364, AgeUnit::Month, 12 ),
+			array( 365, AgeUnit::Year, 1 ),
+			array( 729, AgeUnit::Year, 1 ),
+			array( 730, AgeUnit::Year, 2 ),
 		);
 	}
 
