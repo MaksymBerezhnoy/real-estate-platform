@@ -72,13 +72,21 @@ final class MetaKeyTest extends TestCase {
 	}
 
 	/**
-	 * Every key has a range whose lower bound is not above the upper bound and matches its type.
+	 * A numeric key has a range that matches its type; a text key has a length limit instead.
 	 *
 	 * @return void
 	 */
 	public function test_range_matches_type(): void {
 		foreach ( MetaKey::cases() as $key ) {
+			if ( 'string' === $key->type() ) {
+				$this->assertNull( $key->range(), $key->value );
+				$this->assertSame( MetaKey::MAX_LENGTH, $key->schema()['maxLength'], $key->value );
+				$this->assertSame( '', $key->default(), $key->value );
+				continue;
+			}
+
 			list( $min, $max ) = $key->range();
+			$this->assertSame( $min, $key->schema()['minimum'], $key->value );
 
 			$this->assertLessThanOrEqual( $max, $min, $key->value );
 

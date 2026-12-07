@@ -22,6 +22,12 @@ enum MetaKey: string {
 	case FloorsTotal   = 'mbre_floors_total';
 	case Latitude      = 'mbre_latitude';
 	case Longitude     = 'mbre_longitude';
+	case Address       = 'mbre_address';
+
+	/**
+	 * Longest stored text value in characters.
+	 */
+	public const MAX_LENGTH = 200;
 
 	/**
 	 * Returns the meta type as understood by register_post_meta().
@@ -31,6 +37,7 @@ enum MetaKey: string {
 	public function type(): string {
 		return match ( $this ) {
 			self::Area, self::Latitude, self::Longitude => 'number',
+			self::Address => 'string',
 			default => 'integer',
 		};
 	}
@@ -50,15 +57,16 @@ enum MetaKey: string {
 			self::FloorsTotal   => __( 'Number of floors in the building.', 'mb-real-estate' ),
 			self::Latitude      => __( 'Latitude in decimal degrees.', 'mb-real-estate' ),
 			self::Longitude     => __( 'Longitude in decimal degrees.', 'mb-real-estate' ),
+			self::Address       => __( 'Street and house number.', 'mb-real-estate' ),
 		};
 	}
 
 	/**
-	 * Returns the inclusive range of allowed values.
+	 * Returns the inclusive range of allowed values, null for a text key.
 	 *
-	 * @return array{0: int|float, 1: int|float}
+	 * @return array{0: int|float, 1: int|float}|null
 	 */
-	public function range(): array {
+	public function range(): ?array {
 		return match ( $this ) {
 			self::Price, self::PreviousPrice => array( 0, 1_000_000_000 ),
 			self::Area                       => array( 0.0, 100_000.0 ),
@@ -66,17 +74,59 @@ enum MetaKey: string {
 			self::Floor, self::FloorsTotal   => array( 0, 200 ),
 			self::Latitude                   => array( -90.0, 90.0 ),
 			self::Longitude                  => array( -180.0, 180.0 ),
+			self::Address                    => null,
 		};
 	}
 
 	/**
-	 * Casts a raw value to the meta type and clamps it to the allowed range.
+	 * Returns the value of a property that has no value saved.
+	 *
+	 * @return int|float|string
+	 */
+	public function default(): int|float|string {
+		return match ( $this->type() ) {
+			'integer' => 0,
+			'number'  => 0.0,
+			default   => '',
+		};
+	}
+
+	/**
+	 * Returns the REST schema of the value.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function schema(): array {
+		$range = $this->range();
+
+		if ( null === $range ) {
+			return array(
+				'type'      => $this->type(),
+				'maxLength' => self::MAX_LENGTH,
+			);
+		}
+
+		return array(
+			'type'    => $this->type(),
+			'minimum' => $range[0],
+			'maximum' => $range[1],
+		);
+	}
+
+	/**
+	 * Casts a raw value to the meta type and limits it to the allowed range or length.
 	 *
 	 * @param mixed $value Raw value.
-	 * @return int|float
+	 * @return int|float|string
 	 */
-	public function sanitize( mixed $value ): int|float {
-		list( $min, $max ) = $this->range();
+	public function sanitize( mixed $value ): int|float|string {
+		$range = $this->range();
+
+		if ( null === $range ) {
+			return mb_substr( sanitize_text_field( is_scalar( $value ) ? (string) $value : '' ), 0, self::MAX_LENGTH );
+		}
+
+		list( $min, $max ) = $range;
 
 		$number  = is_numeric( $value ) ? (float) $value : 0.0;
 		$clamped = max( $min, min( $max, $number ) );

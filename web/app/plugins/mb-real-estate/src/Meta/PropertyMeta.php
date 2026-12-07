@@ -33,8 +33,6 @@ final class PropertyMeta implements Service {
 	 */
 	public function register_meta(): void {
 		foreach ( MetaKey::cases() as $key ) {
-			list( $min, $max ) = $key->range();
-
 			register_post_meta(
 				Property::POST_TYPE,
 				$key->value,
@@ -42,15 +40,11 @@ final class PropertyMeta implements Service {
 					'type'              => $key->type(),
 					'description'       => $key->description(),
 					'single'            => true,
-					'default'           => 'integer' === $key->type() ? 0 : 0.0,
+					'default'           => $key->default(),
 					'sanitize_callback' => array( $key, 'sanitize' ),
 					'auth_callback'     => array( $this, 'can_edit' ),
 					'show_in_rest'      => array(
-						'schema' => array(
-							'type'    => $key->type(),
-							'minimum' => $min,
-							'maximum' => $max,
-						),
+						'schema' => $key->schema(),
 					),
 				)
 			);

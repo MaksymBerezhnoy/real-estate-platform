@@ -32,8 +32,9 @@ final class Generator {
 	 * Constructor.
 	 *
 	 * @param Reference $reference Reference data.
+	 * @param StreetMap $streets   Streets and boundaries.
 	 */
-	public function __construct( private readonly Reference $reference ) {
+	public function __construct( private readonly Reference $reference, private readonly StreetMap $streets ) {
 		$this->sampler = new PropertySampler( $reference );
 	}
 
@@ -49,7 +50,10 @@ final class Generator {
 		$terms = $this->seed_terms();
 
 		for ( $index = 0; $index < $count; $index++ ) {
-			$this->insert( $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) ), $index, $terms );
+			$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
+			$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
+
+			$this->insert( $draft, $address, $index, $terms );
 
 			if ( null !== $tick ) {
 				$tick();
@@ -119,19 +123,20 @@ final class Generator {
 	/**
 	 * Saves one property with its meta and terms.
 	 *
-	 * @param PropertyDraft                     $draft Sampled parameters.
-	 * @param int                               $index Zero-based property index.
-	 * @param array<string, array<string, int>> $terms Term IDs by taxonomy and slug.
+	 * @param PropertyDraft                     $draft   Sampled parameters.
+	 * @param Address                           $address Address with coordinates.
+	 * @param int                               $index   Zero-based property index.
+	 * @param array<string, array<string, int>> $terms   Term IDs by taxonomy and slug.
 	 * @return void
 	 *
 	 * @throws RuntimeException When the property cannot be saved.
 	 */
-	private function insert( PropertyDraft $draft, int $index, array $terms ): void {
+	private function insert( PropertyDraft $draft, Address $address, int $index, array $terms ): void {
 		$post_id = wp_insert_post(
 			array(
 				'post_type'   => Property::POST_TYPE,
 				'post_status' => 'publish',
-				'post_title'  => sprintf( $this->reference->title_format, $this->reference->property_types[ $draft->type ]['name'], $draft->area ),
+				'post_title'  => sprintf( $this->reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $address->label(), $draft->area ),
 				'post_name'   => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
 				'meta_input'  => array(
 					MetaKey::Price->value       => $draft->price,
@@ -139,6 +144,9 @@ final class Generator {
 					MetaKey::Rooms->value       => $draft->rooms,
 					MetaKey::Floor->value       => $draft->floor,
 					MetaKey::FloorsTotal->value => $draft->floors_total,
+					MetaKey::Address->value     => $address->label(),
+					MetaKey::Latitude->value    => $address->latitude,
+					MetaKey::Longitude->value   => $address->longitude,
 				),
 			),
 			true
