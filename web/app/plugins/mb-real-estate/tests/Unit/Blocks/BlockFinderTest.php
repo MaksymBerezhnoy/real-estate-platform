@@ -34,11 +34,11 @@ final class BlockFinderTest extends TestCase {
 	}
 
 	/**
-	 * A build directory without blocks gives an empty list.
+	 * A build directory without subdirectories gives an empty list.
 	 *
 	 * @return void
 	 */
-	public function test_find_returns_nothing_when_there_are_no_blocks(): void {
+	public function test_find_returns_nothing_when_there_are_no_subdirectories(): void {
 		$this->assertSame( array(), ( new BlockFinder( self::FIXTURES . '/not-a-block' ) )->find() );
 	}
 

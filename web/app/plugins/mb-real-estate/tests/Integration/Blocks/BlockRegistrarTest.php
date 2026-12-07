@@ -41,20 +41,25 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The booted plugin registers blocks on init.
+	 * Registering the service hooks block registration on init.
+	 *
+	 * @return void
+	 */
+	public function test_register_hooks_register_blocks_on_init(): void {
+		$registrar = new BlockRegistrar( new BlockFinder( self::FIXTURES ) );
+
+		$registrar->register();
+
+		$this->assertSame( 10, has_action( 'init', array( $registrar, 'register_blocks' ) ) );
+	}
+
+	/**
+	 * The booted plugin has its block registrar on init.
 	 *
 	 * @return void
 	 */
 	public function test_booted_plugin_hooks_registrar_on_init(): void {
-		global $wp_filter;
-
-		$registrars = array_filter(
-			$wp_filter['init']->callbacks[10],
-			static fn ( array $callback ): bool => is_array( $callback['function'] )
-				&& $callback['function'][0] instanceof BlockRegistrar
-		);
-
-		$this->assertCount( 1, $registrars );
+		$this->assertContains( BlockRegistrar::class, $this->get_init_callback_classes() );
 	}
 
 	/**
@@ -82,5 +87,26 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 		( new BlockRegistrar( new BlockFinder( self::FIXTURES . '/missing' ) ) )->register_blocks();
 
 		$this->assertSame( $before, array_keys( $registry->get_all_registered() ) );
+	}
+
+	/**
+	 * Returns the classes of object callbacks hooked on init.
+	 *
+	 * @return list<string>
+	 */
+	private function get_init_callback_classes(): array {
+		global $wp_filter;
+
+		$classes = array();
+
+		foreach ( $wp_filter['init']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && is_object( $callback['function'][0] ) ) {
+					$classes[] = get_class( $callback['function'][0] );
+				}
+			}
+		}
+
+		return $classes;
 	}
 }
