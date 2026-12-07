@@ -64,26 +64,34 @@ $mbre_class       = $mbre_card->is_sold ? 'mbre-property-card mbre-property-card
 		<?php if ( '' !== $mbre_card->price ) { ?>
 			<p class="mbre-property-card__row">
 				<span class="mbre-property-card__price"><?php echo esc_html( $mbre_card->price ); ?></span>
-				<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->price_per_meter ); ?></span>
+				<?php if ( '' !== $mbre_card->price_per_meter ) { ?>
+					<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->price_per_meter ); ?></span>
+				<?php } ?>
 			</p>
 		<?php } ?>
-		<ul class="mbre-property-card__facts">
-			<?php if ( '' !== $mbre_card->rooms ) { ?>
-				<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7"/><path d="M3 15h18"/><path d="M7 9V7h10v2"/></svg><?php echo esc_html( $mbre_card->rooms ); ?></li>
-			<?php } ?>
-			<?php if ( '' !== $mbre_card->area ) { ?>
-				<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v4"/><path d="M4 15h4"/></svg><?php echo esc_html( $mbre_card->area ); ?></li>
-			<?php } ?>
-			<?php if ( '' !== $mbre_card->floor ) { ?>
-				<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10 8h4"/><path d="M10 12h4"/><path d="M10 16h4"/></svg><?php echo esc_html( $mbre_card->floor ); ?></li>
-			<?php } ?>
-		</ul>
+		<?php if ( '' !== $mbre_card->rooms . $mbre_card->area . $mbre_card->floor ) { ?>
+			<ul class="mbre-property-card__facts">
+				<?php if ( '' !== $mbre_card->rooms ) { ?>
+					<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7"/><path d="M3 15h18"/><path d="M7 9V7h10v2"/></svg><?php echo esc_html( $mbre_card->rooms ); ?></li>
+				<?php } ?>
+				<?php if ( '' !== $mbre_card->area ) { ?>
+					<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v4"/><path d="M4 15h4"/></svg><?php echo esc_html( $mbre_card->area ); ?></li>
+				<?php } ?>
+				<?php if ( '' !== $mbre_card->floor ) { ?>
+					<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1"/><path d="M10 8h4"/><path d="M10 12h4"/><path d="M10 16h4"/></svg><?php echo esc_html( $mbre_card->floor ); ?></li>
+				<?php } ?>
+			</ul>
+		<?php } ?>
 		<?php if ( '' !== $mbre_card->address ) { ?>
 			<p class="mbre-property-card__address"><?php echo esc_html( $mbre_card->address ); ?></p>
 		<?php } ?>
 		<p class="mbre-property-card__row mbre-property-card__footer">
-			<span><?php echo esc_html( $mbre_card->agency ); ?></span>
-			<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->age ); ?></span>
+			<?php if ( '' !== $mbre_card->agency ) { ?>
+				<span><?php echo esc_html( $mbre_card->agency ); ?></span>
+			<?php } ?>
+			<?php if ( '' !== $mbre_card->age ) { ?>
+				<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->age ); ?></span>
+			<?php } ?>
 		</p>
 	</div>
 </article>

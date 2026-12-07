@@ -74,6 +74,9 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 		foreach ( array( '<img', '__photos', '__badge', '__price', 'rooms', 'm²' ) as $text ) {
 			$this->assertStringNotContainsString( $text, $html );
 		}
+
+		$this->assertDoesNotMatchRegularExpression( '/<(span|p|ul)\b[^>]*>\s*<\/\1>/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/<(span|p|ul)\b[^>]*>\s*<\/\1>/', $this->render( $this->create_property( array( MetaKey::Price->value => 100 ) ) ) );
 	}
 
 	/**
