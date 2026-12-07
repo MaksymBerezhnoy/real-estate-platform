@@ -23,7 +23,7 @@ use WP_Term;
 final class PropertyCardFactory {
 
 	/**
-	 * Returns the card of a published property, null for anything else.
+	 * Returns the card of a published property without a password, null for anything else.
 	 *
 	 * @param int                    $post_id Property ID.
 	 * @param DateTimeImmutable|null $now     Current date and time, the site clock by default.
@@ -37,14 +37,19 @@ final class PropertyCardFactory {
 			return null;
 		}
 
+		// The card would reveal the price and the address that the password hides.
+		if ( '' !== $post->post_password ) {
+			return null;
+		}
+
 		$price           = (int) $this->meta( $post_id, MetaKey::Price );
 		$area            = (float) $this->meta( $post_id, MetaKey::Area );
 		$rooms           = (int) $this->meta( $post_id, MetaKey::Rooms );
 		$price_per_meter = Figures::price_per_meter( $price, $area );
-		$published       = get_post_datetime( $post );
+		$published       = get_post_datetime( $post, 'date', 'gmt' );
 		$age             = $published ? ListingAge::between( $published, $now ?? current_datetime() ) : null;
 		$badge           = Badge::choose( $price, (int) $this->meta( $post_id, MetaKey::PreviousPrice ), $age?->days );
-		$title           = $this->plain_text( get_the_title( $post ) );
+		$title           = $this->plain_text( wp_strip_all_tags( get_the_title( $post ) ) );
 		$address         = array( (string) $this->meta( $post_id, MetaKey::Address ), $this->district( $post_id ) );
 
 		return new PropertyCard(
@@ -83,7 +88,7 @@ final class PropertyCardFactory {
 	}
 
 	/**
-	 * Returns the terms of a property.
+	 * Returns the terms of a property sorted by name: the card shows the first one that fits.
 	 *
 	 * @param int    $post_id  Property ID.
 	 * @param string $taxonomy Taxonomy name.
@@ -163,7 +168,7 @@ final class PropertyCardFactory {
 	}
 
 	/**
-	 * Returns the floor of an apartment or the number of floors of a house, which has no floor of its own.
+	 * Returns the floor of an apartment or the number of floors of a house; floor 0 means a house.
 	 *
 	 * @param int $floor        Floor, 0 for a house.
 	 * @param int $floors_total Number of floors in the building.
@@ -196,6 +201,7 @@ final class PropertyCardFactory {
 				AgeUnit::Day   => 0 === $age->count ? __( 'Today', 'mb-real-estate' ) : __( 'Yesterday', 'mb-real-estate' ),
 				AgeUnit::Week  => __( 'A week ago', 'mb-real-estate' ),
 				AgeUnit::Month => __( 'A month ago', 'mb-real-estate' ),
+				AgeUnit::Year  => __( 'A year ago', 'mb-real-estate' ),
 			};
 		}
 
@@ -206,6 +212,8 @@ final class PropertyCardFactory {
 			AgeUnit::Week  => _n( '%d week ago', '%d weeks ago', $age->count, 'mb-real-estate' ),
 			/* translators: %d: number of months. */
 			AgeUnit::Month => _n( '%d month ago', '%d months ago', $age->count, 'mb-real-estate' ),
+			/* translators: %d: number of years. */
+			AgeUnit::Year  => _n( '%d year ago', '%d years ago', $age->count, 'mb-real-estate' ),
 		};
 
 		return sprintf( $format, $age->count );

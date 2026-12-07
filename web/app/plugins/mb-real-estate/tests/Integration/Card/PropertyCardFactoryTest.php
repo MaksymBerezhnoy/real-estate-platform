@@ -138,6 +138,8 @@ final class PropertyCardFactoryTest extends WP_UnitTestCase {
 			'2026-12-18' => '2 weeks ago',
 			'2027-01-03' => 'A month ago',
 			'2027-02-02' => '2 months ago',
+			'2027-12-04' => 'A year ago',
+			'2028-12-04' => '2 years ago',
 		);
 
 		foreach ( $labels as $date => $label ) {
@@ -145,6 +147,58 @@ final class PropertyCardFactoryTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( 'New', $this->card( $post_id, '2026-12-05' )->badge_label );
+	}
+
+	/**
+	 * A change of the site time zone does not move the moment of publication.
+	 *
+	 * @return void
+	 */
+	public function test_age_survives_a_time_zone_change(): void {
+		$post_id = $this->create_property( array(), array( 'post_date' => '2026-12-04 23:30:00' ) );
+
+		// 23:30 UTC is already 5 December in Kyiv.
+		update_option( 'timezone_string', 'Europe/Kyiv' );
+
+		$this->assertSame( 'Today', $this->card( $post_id, '2026-12-05' )->age );
+	}
+
+	/**
+	 * Without a given moment the age is counted from the site clock.
+	 *
+	 * @return void
+	 */
+	public function test_site_clock_is_the_default(): void {
+		$factory = new PropertyCardFactory();
+		$recent  = $this->create_property( array(), array( 'post_date' => current_datetime()->modify( '-1 hour' )->format( 'Y-m-d H:i:s' ) ) );
+		$old     = $this->create_property( array(), array( 'post_date' => current_datetime()->modify( '-800 days' )->format( 'Y-m-d H:i:s' ) ) );
+
+		$this->assertSame( Badge::Fresh, $factory->create( $recent )->badge );
+		$this->assertSame( '2 years ago', $factory->create( $old )->age );
+	}
+
+	/**
+	 * The area has one decimal at most and no zero decimal.
+	 *
+	 * @return void
+	 */
+	public function test_area_is_rounded(): void {
+		$this->assertSame( '62 m²', $this->card( $this->create_property( array( MetaKey::Area->value => 62 ) ) )->area );
+		$this->assertSame( '63 m²', $this->card( $this->create_property( array( MetaKey::Area->value => 62.96 ) ) )->area );
+	}
+
+	/**
+	 * Markup added by a title filter does not reach the card.
+	 *
+	 * @return void
+	 */
+	public function test_title_has_no_markup(): void {
+		$post_id = $this->create_property( array(), array( 'post_title' => 'Flat & terrace' ) );
+		add_filter( 'the_title', static fn ( string $title ): string => "<em>$title</em>" );
+
+		$card = $this->card( $post_id );
+
+		$this->assertSame( array( 'Flat & terrace', 'Photo: Flat & terrace' ), array( $card->title, $card->image_alt ) );
 	}
 
 	/**
@@ -159,6 +213,7 @@ final class PropertyCardFactoryTest extends WP_UnitTestCase {
 		$this->assertNull( $this->card( PHP_INT_MAX ) );
 		$this->assertNull( $this->card( self::factory()->post->create() ) );
 		$this->assertNull( $this->card( $this->create_property( array(), array( 'post_status' => 'draft' ) ) ) );
+		$this->assertNull( $this->card( $this->create_property( array(), array( 'post_password' => 'secret' ) ) ) );
 	}
 
 	/**
