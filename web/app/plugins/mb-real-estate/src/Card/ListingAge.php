@@ -41,9 +41,10 @@ final class ListingAge {
 		$days          = max( 0, (int) $published_day->diff( $now->setTime( 0, 0 ) )->format( '%r%a' ) );
 
 		return match ( true ) {
-			$days < 7  => new self( $days, AgeUnit::Day, $days ),
-			$days < 30 => new self( $days, AgeUnit::Week, intdiv( $days, 7 ) ),
-			default    => new self( $days, AgeUnit::Month, intdiv( $days, 30 ) ),
+			$days < 7   => new self( $days, AgeUnit::Day, $days ),
+			$days < 30  => new self( $days, AgeUnit::Week, intdiv( $days, 7 ) ),
+			$days < 365 => new self( $days, AgeUnit::Month, intdiv( $days, 30 ) ),
+			default     => new self( $days, AgeUnit::Year, intdiv( $days, 365 ) ),
 		};
 	}
 }
