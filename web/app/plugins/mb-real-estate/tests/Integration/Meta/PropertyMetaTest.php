@@ -53,6 +53,7 @@ final class PropertyMetaTest extends WP_UnitTestCase {
 		$this->assertSame( 0, get_post_meta( $property_id, MetaKey::Price->value, true ) );
 		$this->assertSame( 0.0, get_post_meta( $property_id, MetaKey::Area->value, true ) );
 		$this->assertSame( '', get_post_meta( $property_id, MetaKey::Address->value, true ) );
+		$this->assertFalse( get_post_meta( $property_id, MetaKey::Sold->value, true ) );
 	}
 
 	/**
@@ -91,6 +92,7 @@ final class PropertyMetaTest extends WP_UnitTestCase {
 				MetaKey::Price->value    => 118000,
 				MetaKey::Area->value     => 62.5,
 				MetaKey::Latitude->value => 50.4657,
+				MetaKey::Sold->value     => true,
 			)
 		);
 
@@ -101,6 +103,7 @@ final class PropertyMetaTest extends WP_UnitTestCase {
 		$this->assertSame( 118000, $meta[ MetaKey::Price->value ] );
 		$this->assertSame( 62.5, $meta[ MetaKey::Area->value ] );
 		$this->assertSame( 50.4657, $meta[ MetaKey::Latitude->value ] );
+		$this->assertTrue( $meta[ MetaKey::Sold->value ] );
 	}
 
 	/**

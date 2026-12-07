@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Generator;
 
+use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\PhotoLibrary;
@@ -43,7 +44,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 			new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' )
 		);
 
-		$generator->run( self::PROPERTIES, 7 );
+		$generator->run( self::PROPERTIES, 7, new DateTimeImmutable( '2026-12-01' ) );
 	}
 
 	/**
@@ -164,6 +165,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 		return get_posts(
 			array(
 				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'any',
 				'numberposts' => -1,
 				'orderby'     => 'ID',
 				'order'       => 'ASC',

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Generator;
 
+use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\Reference;
@@ -25,6 +26,8 @@ use WP_UnitTestCase;
  * Generator tests, run against the reference data in the repository.
  */
 final class GeneratorTest extends WP_UnitTestCase {
+
+	private const TODAY = '2026-12-01';
 
 	/**
 	 * Generator under test.
@@ -91,6 +94,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$this->generator->run(
 			12,
 			7,
+			new DateTimeImmutable( self::TODAY ),
 			static function () use ( &$ticks ): void {
 				++$ticks;
 			}
@@ -108,6 +112,15 @@ final class GeneratorTest extends WP_UnitTestCase {
 				get_post_meta( $post->ID, MetaKey::FloorsTotal->value, true ),
 				get_post_meta( $post->ID, MetaKey::Floor->value, true )
 			);
+
+			$price    = get_post_meta( $post->ID, MetaKey::Price->value, true );
+			$previous = get_post_meta( $post->ID, MetaKey::PreviousPrice->value, true );
+
+			$this->assertContains( $post->post_status, array( 'publish', 'draft' ) );
+			$this->assertLessThan( self::TODAY, $post->post_date );
+			$this->assertGreaterThan( '2024-11-30', $post->post_date );
+			$this->assertTrue( 0 === (int) $previous || $previous > $price );
+			$this->assertContains( get_post_meta( $post->ID, MetaKey::Sold->value, true ), array( '1', '', false ) );
 
 			$this->assertStringStartsWith( '<!-- wp:paragraph -->', $post->post_content );
 			$this->assertGreaterThan( 200, mb_strlen( wp_strip_all_tags( $post->post_content ) ) );
@@ -132,14 +145,14 @@ final class GeneratorTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_same_seed_repeats_the_data(): void {
-		$this->generator->run( 6, 7 );
+		$this->generator->run( 6, 7, new DateTimeImmutable( self::TODAY ) );
 		$first = $this->snapshot();
 
 		foreach ( $this->properties() as $post ) {
 			wp_delete_post( $post->ID, true );
 		}
 
-		$this->generator->run( 6, 7 );
+		$this->generator->run( 6, 7, new DateTimeImmutable( self::TODAY ) );
 
 		$this->assertSame( $first, $this->snapshot() );
 	}
@@ -153,6 +166,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 		return get_posts(
 			array(
 				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'any',
 				'numberposts' => -1,
 				'orderby'     => 'ID',
 				'order'       => 'ASC',
@@ -171,6 +185,10 @@ final class GeneratorTest extends WP_UnitTestCase {
 				$post->post_name,
 				get_post_meta( $post->ID, MetaKey::Price->value, true ),
 				get_post_meta( $post->ID, MetaKey::Address->value, true ),
+				$post->post_status,
+				$post->post_date,
+				get_post_meta( $post->ID, MetaKey::PreviousPrice->value, true ),
+				get_post_meta( $post->ID, MetaKey::Sold->value, true ),
 				$post->post_content,
 				wp_get_object_terms( $post->ID, Feature::TAXONOMY, array( 'fields' => 'slugs' ) ),
 				wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'slugs' ) ),

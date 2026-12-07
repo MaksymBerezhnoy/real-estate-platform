@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Cli;
 
+use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\PhotoLibrary;
@@ -46,6 +47,10 @@ final class GenerateCommand {
 	 * [--data-dir=<path>]
 	 * : Directory with the reference data. Defaults to "data" in the project root.
 	 *
+	 * [--today=<date>]
+	 * : Reference date of the listing history, YYYY-MM-DD. Listings are dated within two years
+	 * before it. Defaults to the current date; pass it to repeat a run on another day.
+	 *
 	 * [--skip-photos]
 	 * : Create properties without galleries. The photo set is not needed then.
 	 *
@@ -65,6 +70,12 @@ final class GenerateCommand {
 			WP_CLI::error( sprintf( 'The count must be between 1 and %d.', self::MAX_COUNT ) );
 		}
 
+		$today = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $assoc_args['today'] ?? current_time( 'Y-m-d' ) ) );
+
+		if ( false === $today ) {
+			WP_CLI::error( 'The date must have the YYYY-MM-DD format.' );
+		}
+
 		// Bedrock keeps wp-content in web/app, two levels below the project root.
 		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
 		$progress  = make_progress_bar( 'Generating properties', $count );
@@ -77,7 +88,7 @@ final class GenerateCommand {
 				isset( $assoc_args['skip-photos'] ) ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' )
 			);
 
-			$generator->run( $count, $seed, array( $progress, 'tick' ) );
+			$generator->run( $count, $seed, $today, array( $progress, 'tick' ) );
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}
