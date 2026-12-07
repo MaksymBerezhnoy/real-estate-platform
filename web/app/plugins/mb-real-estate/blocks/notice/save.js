@@ -1,7 +1,5 @@
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 
-import Icon from './icon';
-
 /**
  * Markup stored in the post content.
  *
@@ -10,11 +8,13 @@ import Icon from './icon';
  */
 export default function save( { attributes } ) {
 	const { content, tone, showIcon } = attributes;
-	const blockProps = useBlockProps.save( { className: `is-tone-${ tone }` } );
+	const className = showIcon
+		? `is-tone-${ tone } has-icon`
+		: `is-tone-${ tone }`;
+	const blockProps = useBlockProps.save( { className } );
 
 	return (
 		<div { ...blockProps }>
-			{ showIcon && <Icon /> }
 			<RichText.Content
 				tagName="p"
 				className="wp-block-mbre-notice__content"

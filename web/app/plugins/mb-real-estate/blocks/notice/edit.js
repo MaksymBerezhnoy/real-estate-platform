@@ -6,8 +6,6 @@ import {
 import { PanelBody, SelectControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
-import Icon from './icon';
-
 /**
  * Block in the editor: the settings sidebar and the editable text.
  *
@@ -17,7 +15,10 @@ import Icon from './icon';
  */
 export default function Edit( { attributes, setAttributes } ) {
 	const { content, tone, showIcon } = attributes;
-	const blockProps = useBlockProps( { className: `is-tone-${ tone }` } );
+	const className = showIcon
+		? `is-tone-${ tone } has-icon`
+		: `is-tone-${ tone }`;
+	const blockProps = useBlockProps( { className } );
 
 	return (
 		<>
@@ -55,7 +56,6 @@ export default function Edit( { attributes, setAttributes } ) {
 			</InspectorControls>
 
 			<div { ...blockProps }>
-				{ showIcon && <Icon /> }
 				<RichText
 					tagName="p"
 					className="wp-block-mbre-notice__content"
