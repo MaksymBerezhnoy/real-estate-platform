@@ -46,10 +46,27 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
+## Blocks
+
+Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
+`@wordpress/scripts` into `build/`, which is not stored in Git. Node.js 24 is required:
+
+```bash
+cd web/app/plugins/mb-real-estate
+npm ci
+npm run build      # production build
+npm run start      # development build, rebuilds on every change
+npm run lint:js    # ESLint
+npm run lint:css   # Stylelint
+```
+
+The plugin registers every block it finds in `build/`. Without a build the site works, but the
+project's blocks are not registered.
+
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan and PHPUnit in GitHub Actions. The same commands run
-locally:
+Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters and build in GitHub
+Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
