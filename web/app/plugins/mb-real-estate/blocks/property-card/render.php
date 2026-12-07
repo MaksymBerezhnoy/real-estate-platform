@@ -35,9 +35,8 @@ $mbre_class       = $mbre_card->is_sold ? 'mbre-property-card mbre-property-card
 				'medium_large',
 				false,
 				array(
-					'class'   => 'mbre-property-card__image',
-					'alt'     => $mbre_card->image_alt,
-					'loading' => 'lazy',
+					'class' => 'mbre-property-card__image',
+					'alt'   => $mbre_card->image_alt,
 				)
 			);
 			?>
@@ -70,7 +69,7 @@ $mbre_class       = $mbre_card->is_sold ? 'mbre-property-card mbre-property-card
 			</p>
 		<?php } ?>
 		<?php if ( '' !== $mbre_card->rooms . $mbre_card->area . $mbre_card->floor ) { ?>
-			<ul class="mbre-property-card__facts">
+			<ul class="mbre-property-card__facts" role="list">
 				<?php if ( '' !== $mbre_card->rooms ) { ?>
 					<li><svg class="mbre-property-card__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7"/><path d="M3 15h18"/><path d="M7 9V7h10v2"/></svg><?php echo esc_html( $mbre_card->rooms ); ?></li>
 				<?php } ?>
@@ -85,13 +84,15 @@ $mbre_class       = $mbre_card->is_sold ? 'mbre-property-card mbre-property-card
 		<?php if ( '' !== $mbre_card->address ) { ?>
 			<p class="mbre-property-card__address"><?php echo esc_html( $mbre_card->address ); ?></p>
 		<?php } ?>
-		<p class="mbre-property-card__row mbre-property-card__footer">
-			<?php if ( '' !== $mbre_card->agency ) { ?>
-				<span><?php echo esc_html( $mbre_card->agency ); ?></span>
-			<?php } ?>
-			<?php if ( '' !== $mbre_card->age ) { ?>
-				<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->age ); ?></span>
-			<?php } ?>
-		</p>
+		<?php if ( '' !== $mbre_card->agency . $mbre_card->age ) { ?>
+			<p class="mbre-property-card__row mbre-property-card__footer">
+				<?php if ( '' !== $mbre_card->agency ) { ?>
+					<span><?php echo esc_html( $mbre_card->agency ); ?></span>
+				<?php } ?>
+				<?php if ( '' !== $mbre_card->age ) { ?>
+					<span class="mbre-property-card__note"><?php echo esc_html( $mbre_card->age ); ?></span>
+				<?php } ?>
+			</p>
+		<?php } ?>
 	</div>
 </article>

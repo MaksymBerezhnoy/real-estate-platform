@@ -28,7 +28,7 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_apartment_card(): void {
-		$post_id  = $this->create_property(
+		$post_id = $this->create_property(
 			array(
 				MetaKey::Price->value         => 118_000,
 				MetaKey::PreviousPrice->value => 125_000,
@@ -39,20 +39,13 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 				MetaKey::Address->value       => 'Nyzhnii Val Street, 20',
 			)
 		);
-		$photo_id = self::factory()->attachment->create(
-			array(
-				'file'           => 'cover.jpg',
-				'post_parent'    => $post_id,
-				'post_mime_type' => 'image/jpeg',
-			)
-		);
-		update_post_meta( $post_id, '_thumbnail_id', $photo_id );
+		$this->add_cover( $post_id );
 
 		$html = $this->render( $post_id );
 
 		$this->assertStringContainsString( 'href="' . esc_url( get_permalink( $post_id ) ) . '"', $html );
 		$this->assertSame( 1, substr_count( $html, '<a ' ) );
-		$this->assertMatchesRegularExpression( '/<img [^>]*cover\.jpg[^>]*alt="Photo: Flat"[^>]*loading="lazy"/', $html );
+		$this->assertMatchesRegularExpression( '/<img [^>]*cover\.jpg[^>]*alt="Photo: Flat"/', $html );
 		$this->assertStringContainsString( 'mbre-property-card__badge--price-reduced">Price reduced<', $html );
 
 		foreach ( array( '1 photo', "\$118\u{00A0}000", "\$1\u{00A0}903 per m²", '2 rooms', '62 m²', '5/9 fl.', 'Nyzhnii Val Street, 20' ) as $text ) {
@@ -80,20 +73,54 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress decides how covers load: the first ones in the main loop are eager, all others lazy.
+	 *
+	 * @return void
+	 */
+	public function test_cover_loading_is_left_to_wordpress(): void {
+		global $wp_query;
+
+		$post_id = $this->create_property();
+		$this->add_cover( $post_id );
+
+		$outside = $this->render( $post_id );
+
+		$this->assertStringContainsString( 'loading="lazy"', $outside );
+		$this->assertStringNotContainsString( 'fetchpriority', $outside );
+
+		// Both counters live for the whole request, so earlier tests may have moved them.
+		wp_high_priority_element_flag( true );
+		wp_increase_content_media_count( -wp_increase_content_media_count( 0 ) );
+		$wp_query->in_the_loop = true;
+
+		$first = $this->render( $post_id );
+
+		$this->assertStringContainsString( 'fetchpriority="high"', $first );
+		$this->assertStringNotContainsString( 'loading="lazy"', $first );
+
+		wp_increase_content_media_count( wp_omit_loading_attr_threshold() );
+
+		$this->assertStringContainsString( 'loading="lazy"', $this->render( $post_id ) );
+	}
+
+	/**
 	 * Special characters in stored values are escaped.
 	 *
 	 * @return void
 	 */
 	public function test_output_is_escaped(): void {
-		$post_id = $this->create_property( array(), array( 'post_title' => 'Flat &lt;script&gt; & "terrace"' ) );
+		$post_id = $this->create_property( array(), array( 'post_title' => 'Flat &lt;script&gt; & &quot;terrace&quot;' ) );
 
 		// Saved past the sanitize callback, the way a direct database write would.
 		remove_all_filters( 'sanitize_post_meta_' . MetaKey::Address->value . '_for_' . Property::POST_TYPE );
 		update_post_meta( $post_id, MetaKey::Address->value, '<script>alert(1)</script>' );
 
+		$this->add_cover( $post_id );
+
 		$html = $this->render( $post_id );
 
 		$this->assertStringNotContainsString( '<script', $html );
+		$this->assertMatchesRegularExpression( '/ alt="Photo: Flat &lt;script&gt; &amp; [^"<>]*terrace[^"<>]*"/', $html );
 		$this->assertStringContainsString( 'Flat &lt;script&gt; &amp; ', $html );
 		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt;', $html );
 	}
@@ -146,6 +173,32 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 				'meta_input' => $meta,
 			)
 		);
+	}
+
+	/**
+	 * Gives a property a cover photo large enough to be a priority image.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	private function add_cover( int $post_id ): void {
+		$photo_id = self::factory()->attachment->create(
+			array(
+				'file'           => 'cover.jpg',
+				'post_parent'    => $post_id,
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+
+		wp_update_attachment_metadata(
+			$photo_id,
+			array(
+				'file'   => 'cover.jpg',
+				'width'  => 768,
+				'height' => 512,
+			)
+		);
+		update_post_meta( $post_id, '_thumbnail_id', $photo_id );
 	}
 
 	/**
