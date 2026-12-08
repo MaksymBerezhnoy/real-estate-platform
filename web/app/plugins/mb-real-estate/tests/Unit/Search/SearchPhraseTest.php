@@ -48,6 +48,8 @@ final class SearchPhraseTest extends TestCase {
 			'two words'            => array( 'жуля верна', '+жуля* +верна*', array() ),
 			'apostrophe'           => array( "лук\u{02BC}ян", "+лук\u{02BC}ян*", array() ),
 			'house number'         => array( 'садова, 12', '+садова*', array( '12(?!\p{N})' ) ),
+			'three-digit number'   => array( 'садова 120', '+садова*', array( '120(?!\p{N})' ) ),
+			'number and letter'    => array( '12а', '+12а*', array() ),
 			'short word'           => array( 'протасів яр', '+протасів*', array( 'яр' ) ),
 			'stopword'             => array( 'the park', '+park*', array( 'the' ) ),
 			'operators'            => array( '-садова* "верна" +(x) @5', '+садова* +верна*', array( 'x', '5(?!\p{N})' ) ),
