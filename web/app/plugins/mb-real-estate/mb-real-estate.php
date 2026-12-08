@@ -20,6 +20,7 @@ namespace MB\RealEstate;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
+use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
@@ -71,6 +72,7 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
+		new PropertyPanel( __DIR__ . '/build/editor' ),
 	);
 
 	$plugin->boot();

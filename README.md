@@ -48,8 +48,9 @@ reference data are listed in [data/README.md](data/README.md).
 
 ## Blocks
 
-Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
-`@wordpress/scripts` into `build/`, which is not stored in Git. Node.js 24 is required:
+Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property fields panel of the
+block editor in `editor/` next to it. Both are built with `@wordpress/scripts` into `build/`, which
+is not stored in Git. Node.js 24 is required:
 
 ```bash
 cd web/app/plugins/mb-real-estate
@@ -61,7 +62,7 @@ npm run lint:css   # Stylelint
 ```
 
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
-project's blocks are not registered.
+project's blocks are not registered and the property fields panel is not shown.
 
 ## Code quality
 

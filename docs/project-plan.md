@@ -120,7 +120,7 @@ real-estate-platform/            # Bedrock
 └── web/app/
     ├── plugins/mb-real-estate/
     │   ├── composer.json        # PSR-4: MB\RealEstate\ => src/
-    │   ├── package.json         # @wordpress/scripts: blocks/ => build/
+    │   ├── package.json         # @wordpress/scripts: blocks/, editor/ => build/
     │   ├── mb-real-estate.php
     │   ├── src/
     │   │   ├── PostTypes/       # mbre_property
@@ -131,11 +131,13 @@ real-estate-platform/            # Bedrock
     │   │   ├── Rest/            # search, index rebuild, AI parse (stage 2)
     │   │   ├── Admin/           # Tools page: index status and rebuild
     │   │   ├── Blocks/          # block registration
+    │   │   ├── Editor/          # property fields panel: script loading
     │   │   ├── Card/            # property card data: badge, listing age, figures
     │   │   └── Cli/             # data generator, index rebuild
     │   ├── blocks/              # property-search, property-card, property-grid,
     │   │                        # mortgage-calculator, property-map (stage 2)
-    │   ├── build/               # built blocks, not in Git
+    │   ├── editor/              # React panel of property fields in the editor sidebar
+    │   ├── build/               # built blocks and editor scripts, not in Git
     │   ├── admin/               # React app for the Tools page
     │   └── tests/               # PHPUnit
     └── themes/mb-real-estate-theme/
