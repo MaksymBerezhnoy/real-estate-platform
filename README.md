@@ -64,9 +64,14 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   before its end (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
-  nothing to migrate.
+  nothing to migrate. WP-Cron then refills it in the background; activating
+  the plugin does the same.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
+
+A rebuild goes in batches into a second table, which then replaces the live one with a single
+`RENAME TABLE`. Properties saved meanwhile are written to both tables. The action
+`mbre_index_rebuilt` fires at the end.
 
 ## Blocks
 

@@ -149,15 +149,41 @@ final class IndexSync implements Service {
 		$this->changed = array();
 
 		foreach ( $batches as $post_ids ) {
-			$rows = $this->builder->build_many( $post_ids );
+			$rows    = $this->builder->build_many( $post_ids );
+			$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
 
+			$this->update_running_rebuild( $rows, $removed );
 			$this->table->write( $this->table->name(), $rows );
-			$this->table->delete( $this->table->name(), array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) ) );
+			$this->table->delete( $this->table->name(), $removed );
 
-			// After a bulk operation the object cache would otherwise grow with every batch.
 			if ( count( $batches ) > 1 ) {
-				wp_cache_flush_runtime();
+				RowBuilder::release_memory();
 			}
 		}
+	}
+
+	/**
+	 * Repeats the changes in the table that a running rebuild fills: it may have passed these properties.
+	 *
+	 * @param array<int, array<string, int|float|string>> $rows    Changed rows.
+	 * @param array<int, int>                             $removed IDs of properties without a row.
+	 * @return void
+	 */
+	private function update_running_rebuild( array $rows, array $removed ): void {
+		global $wpdb;
+
+		$name = $this->table->build_name();
+
+		if ( ! $this->table->exists( $name ) ) {
+			return;
+		}
+
+		// The rebuild may finish right now and rename the table. The live table is written after this one.
+		$suppressed = $wpdb->suppress_errors( true );
+
+		$this->table->write( $name, $rows );
+		$this->table->delete( $name, $removed );
+
+		$wpdb->suppress_errors( $suppressed );
 	}
 }

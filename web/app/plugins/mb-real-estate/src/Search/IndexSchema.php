@@ -82,9 +82,15 @@ final class IndexSchema implements Service {
 	 */
 	private function recreate(): void {
 		$this->table->drop( $this->table->name() );
+		$this->table->drop( $this->table->build_name() );
 
 		if ( $this->table->create( $this->table->name() ) ) {
 			update_option( self::VERSION_OPTION, self::VERSION );
+
+			/**
+			 * Fires after the index table has been created again, empty.
+			 */
+			do_action( 'mbre_index_recreated' );
 		}
 	}
 

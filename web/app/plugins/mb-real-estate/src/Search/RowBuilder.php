@@ -36,6 +36,18 @@ final class RowBuilder {
 	}
 
 	/**
+	 * Frees what a batch has left in the object cache and, with SAVEQUERIES, in the query log.
+	 *
+	 * @return void
+	 */
+	public static function release_memory(): void {
+		global $wpdb;
+
+		wp_cache_flush_runtime();
+		$wpdb->queries = array();
+	}
+
+	/**
 	 * Builds the row of a property.
 	 *
 	 * @param WP_Post $post Post.

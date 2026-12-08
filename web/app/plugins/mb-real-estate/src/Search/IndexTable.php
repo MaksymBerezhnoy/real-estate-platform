@@ -28,6 +28,44 @@ final class IndexTable {
 	}
 
 	/**
+	 * Returns the name of the table that a running rebuild fills.
+	 *
+	 * @return string
+	 */
+	public function build_name(): string {
+		return $this->name() . '_build';
+	}
+
+	/**
+	 * Checks whether a table exists.
+	 *
+	 * @param string $name Table name.
+	 * @return bool
+	 */
+	public function exists( string $name ): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $name ) ) );
+	}
+
+	/**
+	 * Replaces the live table with the rebuilt one in a single atomic statement.
+	 *
+	 * @return bool Whether the tables were swapped.
+	 */
+	public function swap(): bool {
+		global $wpdb;
+
+		$old = $this->name() . '_old';
+
+		$this->drop( $old );
+		$swapped = $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i, %i TO %i', $this->name(), $old, $this->build_name(), $this->name() ) );
+		$this->drop( $old );
+
+		return false !== $swapped;
+	}
+
+	/**
 	 * Creates a table with the index schema.
 	 *
 	 * @param string $name Table name.
