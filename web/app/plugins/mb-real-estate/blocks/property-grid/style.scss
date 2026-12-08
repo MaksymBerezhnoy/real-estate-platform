@@ -84,6 +84,10 @@
 		outline-offset: 2px;
 	}
 
+	&__room span {
+		min-width: 48px;
+	}
+
 	&__rooms {
 		gap: var(--wp--preset--spacing--10);
 		min-width: 0;

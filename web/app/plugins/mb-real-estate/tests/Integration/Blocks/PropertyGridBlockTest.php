@@ -23,6 +23,7 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block_Type;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -289,6 +290,126 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'This page does not exist', $after );
 		$this->assertStringContainsString( 'Properties found: 5', $after );
 		$this->assertStringNotContainsString( 'aria-current', $after );
+
+		$this->assertSame( array( 'Property 5', 'Property 4' ), $this->titles( $this->render_panel( $query + array( 'mbre_page' => 'abc' ), $attributes ) ) );
+	}
+
+	/**
+	 * Far pages are replaced by an ellipsis, except for the first and the last one.
+	 *
+	 * @return void
+	 */
+	public function test_panel_long_pagination(): void {
+		$this->index( $this->create_properties( 7 ) );
+
+		foreach ( array(
+			1 => '1 2 … 7 Next',
+			4 => '1 … 3 4 5 … 7 Next',
+			7 => '1 … 6 7',
+		) as $page => $expected ) {
+			$html = $this->render_panel( array( 'mbre_page' => (string) $page ), '{"showFilters":true,"count":1}' );
+
+			$this->assertSame( 1, preg_match( '/<nav.*<\/nav>/s', $html, $nav ) );
+			$this->assertSame( $expected, trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $nav[0] ) ) ) );
+		}
+	}
+
+	/**
+	 * The text finds a property by its title. FULLTEXT finds committed rows only, so the test cleans up itself.
+	 *
+	 * @return void
+	 */
+	public function test_panel_text(): void {
+		$ids = array_map(
+			static fn ( string $title ): int => self::factory()->post->create(
+				array(
+					'post_type'  => Property::POST_TYPE,
+					'post_title' => $title,
+				)
+			),
+			array( 'Khreshchatyk', 'Obolon' )
+		);
+		$this->index( $ids );
+		self::commit_transaction();
+
+		try {
+			$html = $this->render_panel( array( 'mbre_text' => 'khresh' ) );
+		} finally {
+			$table = new IndexTable();
+			$table->delete( $table->name(), $ids );
+			array_map( static fn ( int $post_id ) => wp_delete_post( $post_id, true ), $ids );
+			self::commit_transaction();
+		}
+
+		$this->assertStringContainsString( 'Properties found: 1', $html );
+		$this->assertStringContainsString( '>Khreshchatyk<', $html );
+		$this->assertStringNotContainsString( 'Obolon', $html );
+	}
+
+	/**
+	 * Two panels on one page have no equal IDs.
+	 *
+	 * @return void
+	 */
+	public function test_two_panels(): void {
+		preg_match_all( '/ id="([^"]+)"/', $this->render_panel() . $this->render_panel(), $matches );
+
+		$this->assertNotEmpty( $matches[1] );
+		$this->assertSame( array_unique( $matches[1] ), $matches[1] );
+	}
+
+	/**
+	 * The editor preview shows the panel.
+	 *
+	 * @return void
+	 */
+	public function test_panel_in_the_editor_preview(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->index( $this->create_properties( 1 ) );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/mbre/property-grid' );
+		$request->set_param( 'context', 'edit' );
+		$request->set_param( 'attributes', array( 'showFilters' => true ) );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringContainsString( '<form', $response->get_data()['rendered'] );
+		$this->assertSame( array( 'Property 1' ), $this->titles( $response->get_data()['rendered'] ) );
+	}
+
+	/**
+	 * A page without an answer is an error for caches and crawlers, but only on the page itself.
+	 *
+	 * @return void
+	 */
+	public function test_panel_status(): void {
+		global $wp_actions;
+
+		$codes = array();
+		add_filter(
+			'status_header',
+			static function ( string $header, int $code ) use ( &$codes ): string {
+				$codes[] = $code;
+
+				return $header;
+			},
+			10,
+			2
+		);
+		$this->index( $this->create_properties( 1 ) );
+		$after = array( 'mbre_page' => '2' );
+
+		unset( $wp_actions['template_redirect'] );
+		$this->render_panel( $after );
+
+		$wp_actions['template_redirect'] = 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Running the action would redirect.
+		$this->render_panel();
+		$this->render_panel( $after );
+		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		$this->render_panel();
+
+		// Nothing from the first two.
+		$this->assertSame( array( 404, 503 ), $codes );
 	}
 
 	/**
@@ -347,6 +468,28 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'Property 1' ), $this->titles( $html ) );
 		$this->assertSame( 1, substr_count( $html, '<li class="mbre-property-grid__item">' ) );
+		$this->assertStringContainsString( 'no longer available', $this->render_panel( array(), '{"showFilters":true,"count":1}' ) );
+	}
+
+	/**
+	 * A property with a password is counted but has no card.
+	 *
+	 * @return void
+	 */
+	public function test_panel_with_a_protected_property(): void {
+		$ids = $this->create_properties( 2 );
+		wp_update_post(
+			array(
+				'ID'            => $ids[1],
+				'post_password' => 'secret',
+			)
+		);
+		$this->index( $ids );
+
+		$html = $this->render_panel();
+
+		$this->assertSame( array( 'Property 1' ), $this->titles( $html ) );
+		$this->assertStringContainsString( 'Properties found: 2', $html );
 	}
 
 	/**

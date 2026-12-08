@@ -39,6 +39,58 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A part of a district is not an option, but its properties keep the district in the list.
+	 *
+	 * @return void
+	 */
+	public function test_only_the_second_level_is_a_district(): void {
+		list( , $city, $district ) = $this->create_terms();
+
+		$other = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $city,
+			)
+		);
+		$part  = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $other,
+			)
+		);
+		wp_set_object_terms( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $part, Location::TAXONOMY );
+
+		$this->assertEqualsCanonicalizing( array( '', $district, $other ), array_keys( ( new GridFilters( array(), GridSort::Newest ) )->options['district'] ) );
+	}
+
+	/**
+	 * A parameter named like a query var of WordPress would change the main query.
+	 *
+	 * @return void
+	 */
+	public function test_parameters_are_not_query_vars(): void {
+		$filters = new GridFilters( array(), GridSort::Newest );
+		$names   = array_map( static fn ( string $field ): string => GridFilters::PREFIX . $field, array( ...array_keys( $filters->values ), 'page' ) );
+
+		// The test library drops the registered query vars from $wp.
+		$query_vars = array_merge( $GLOBALS['wp']->public_query_vars, array_column( get_taxonomies( array(), 'objects' ), 'query_var' ), array_column( get_post_types( array(), 'objects' ), 'query_var' ) );
+
+		$this->assertContains( 'mbre_agency', $query_vars );
+		$this->assertSame( array(), array_intersect( $names, $query_vars ) );
+	}
+
+	/**
+	 * A page that is not a positive number means the first one.
+	 *
+	 * @return void
+	 */
+	public function test_bad_page(): void {
+		foreach ( array( 'abc', '-2', '0', '1.5', '', array( '2' ) ) as $page ) {
+			$this->assertSame( 1, ( new GridFilters( array( 'mbre_page' => $page ), GridSort::Newest ) )->criteria( 12 )->page );
+		}
+	}
+
+	/**
 	 * Every filter reaches the search and the links.
 	 *
 	 * @return void
