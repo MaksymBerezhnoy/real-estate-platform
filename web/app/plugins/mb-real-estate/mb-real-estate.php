@@ -20,11 +20,19 @@ namespace MB\RealEstate;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
+use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\BackgroundFill;
+use MB\RealEstate\Search\IndexRebuilder;
+use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -60,6 +68,13 @@ require_once __DIR__ . '/vendor/autoload.php';
  * @return void
  */
 function boot(): void {
+	$index_table = new IndexTable();
+	$index_state = new IndexState();
+	$row_builder = new RowBuilder();
+	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
+	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
+
+	$schema = new IndexSchema( $index_table, $index_state );
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new PropertyType(),
@@ -71,15 +86,29 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
+		$schema,
+		new IndexSync( $index_table, $index_state, $row_builder ),
+		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
 	);
 
 	$plugin->boot();
 
-	if ( defined( 'WP_CLI' ) && WP_CLI ) {
-		\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+	if ( $is_cli ) {
+		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, $index_state ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
+
+/**
+ * Registers the WP-CLI commands.
+ *
+ * @param IndexCommand $index_command Search index command.
+ * @return void
+ */
+function register_commands( IndexCommand $index_command ): void {
+	\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+	\WP_CLI::add_command( 'mbre index', $index_command );
+}
 
 /**
  * Registers the content types and rebuilds rewrite rules on activation.
@@ -93,16 +122,25 @@ function activate(): void {
 	( new Feature() )->register_taxonomy();
 	( new Property() )->register_post_type();
 
+	// The next request looks for the index table. A valid index keeps its rows.
+	delete_option( IndexSchema::CHECKED_OPTION );
+
+	if ( ! ( new IndexState() )->is_complete() ) {
+		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
+	}
+
 	flush_rewrite_rules();
 }
 register_activation_hook( MBRE_PLUGIN_FILE, __NAMESPACE__ . '\\activate' );
 
 /**
- * Removes the plugin's rewrite rules on deactivation.
+ * Removes the plugin's cron events and rewrite rules on deactivation.
  *
  * @return void
  */
 function deactivate(): void {
+	wp_unschedule_hook( BackgroundFill::HOOK );
+
 	unregister_post_type( Property::POST_TYPE );
 	unregister_taxonomy( PropertyType::TAXONOMY );
 	unregister_taxonomy( Location::TAXONOMY );

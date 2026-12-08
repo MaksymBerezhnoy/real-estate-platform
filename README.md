@@ -46,6 +46,85 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
+## Search index
+
+Post meta and taxonomies are the source of truth. The catalog search reads a derived copy of
+them: the table `{prefix}mbre_property_index` with one row per published property. One indexed
+table replaces the join per filter that `meta_query` and `tax_query` need.
+
+- **Sold properties** stay published and keep their rows with a flag, so that the catalog and the
+  map can hide them by default.
+- **Text search** covers the title and the address with a `FULLTEXT` index. The text is stored in
+  lower case with every apostrophe as U+02BC, which MariaDB treats as a letter; the other
+  apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
+  long title can cut the address off. Words under three characters are not in a `FULLTEXT`
+  index: the search query has to check house numbers with a separate condition.
+- **Charset.** The table gets the charset and collation of the site from
+  `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
+- **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
+  changed; its row is written once, at the end of the request. The block editor saves meta and
+  terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
+  every 300 properties. Rows that cannot be written are logged, and the index is marked as not
+  complete.
+- **Known stale rows.** The hooks do not see these changes; repair the index with
+  `wp mbre index rebuild`:
+  - a term deleted or removed from a property directly (`wp_delete_term()`,
+    `wp_remove_object_terms()`);
+  - another parent of a location term;
+  - `set_post_type()` and `delete_post_meta_by_key()`;
+  - two concurrent saves of one property: the request that read it first may write last;
+  - direct SQL and imports that skip the WordPress API;
+  - changes made while the plugin was inactive;
+  - the last batch of a killed process (Ctrl+C during the generator).
+- **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
+  expects another one, the table is dropped and created again: the data is derived, so there is
+  nothing to migrate. The same happens when the table is missing, for example after a database
+  restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
+  minutes before the next attempt.
+- **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
+  After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
+  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
+  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
+  cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
+  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
+  triggers cron needs the manual rebuild.
+- **Language.** Until Polylang is added every row has the site language. Rebuild the index after
+  changing it.
+
+```bash
+ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
+ddev wp mbre index status    # versions, rows, problems, running and last rebuild; --format=json
+```
+
+A rebuild goes in batches into a second table, which then replaces the live one with a single
+`RENAME TABLE`. Properties saved meanwhile are written to both tables. A table that was just
+created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
+no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
+`mbre_index_rebuilt` fires at the end with the number of rows and the duration.
+
+With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
+it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
+cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
+later in the same process would keep its old copy in the shared cache.
+
+### Searching from PHP
+
+```php
+$result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
+```
+
+- `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
+  old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
+- Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
+  property is left out when the search sorts by that value or limits it from above.
+- **Text.** Every word must start a word of the title or the address; a number of one or two digits
+  must match as a whole. Short words and stopwords are not in the `FULLTEXT` index and are
+  checked by a regular expression in the rows found. So are common words ("вулиця") next to a rarer
+  one, because the index would return most of the table for them. A common word alone stays slow.
+- `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
+  an error then, not an empty catalog. After a failed write it still answers, with
+  `is_complete = false`.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with

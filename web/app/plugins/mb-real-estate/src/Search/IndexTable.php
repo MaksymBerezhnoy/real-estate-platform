@@ -1,0 +1,256 @@
+<?php
+/**
+ * Search index table.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Search;
+
+use MB\RealEstate\PostTypes\Property;
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- A custom table has no WordPress API, and it is itself a cache.
+
+/**
+ * Creates, fills and reads the table with one row per published property.
+ */
+final class IndexTable {
+
+	/**
+	 * Returns the name of the table that the search reads.
+	 *
+	 * @return string
+	 */
+	public function name(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'mbre_property_index';
+	}
+
+	/**
+	 * Returns the name of the table that a running rebuild fills.
+	 *
+	 * @return string
+	 */
+	public function build_name(): string {
+		return $this->name() . '_build';
+	}
+
+	/**
+	 * Replaces the live table with the rebuilt one in a single atomic statement.
+	 *
+	 * @return bool Whether the rebuilt table is the live one now.
+	 */
+	public function swap(): bool {
+		global $wpdb;
+
+		$old = $this->name() . '_old';
+
+		if ( ! $this->exists( $this->name() ) ) {
+			return false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $this->build_name(), $this->name() ) );
+		}
+
+		$this->drop( $old );
+		$swapped = $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i, %i TO %i', $this->name(), $old, $this->build_name(), $this->name() ) );
+		$this->drop( $old );
+
+		return false !== $swapped;
+	}
+
+	/**
+	 * Checks whether a table exists.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @param string $name Table name.
+	 * @return bool
+	 */
+	public function exists( string $name ): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $name ) ) );
+	}
+
+	/**
+	 * Creates a table with the index schema.
+	 *
+	 * @param string $name Table name.
+	 * @return bool Whether the table was created.
+	 */
+	public function create( string $name ): bool {
+		global $wpdb;
+
+		$sql = 'CREATE TABLE %i (
+			post_id       BIGINT UNSIGNED NOT NULL,
+			lang          CHAR(2) CHARACTER SET ascii NOT NULL DEFAULT \'uk\',
+			type_id       INT UNSIGNED NOT NULL DEFAULT 0,
+			district_id   INT UNSIGNED NOT NULL DEFAULT 0,
+			agency_id     INT UNSIGNED NOT NULL DEFAULT 0,
+			price         INT UNSIGNED NOT NULL DEFAULT 0,
+			area          DECIMAL(8,2) UNSIGNED NOT NULL DEFAULT 0,
+			rooms         TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			floor         TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			floors_total  TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			is_sold       TINYINT(1) NOT NULL DEFAULT 0,
+			published_at  DATETIME NOT NULL,
+			lat           DECIMAL(9,6) NOT NULL DEFAULT 0,
+			lng           DECIMAL(9,6) NOT NULL DEFAULT 0,
+			search_text   VARCHAR(255) NOT NULL DEFAULT \'\',
+			PRIMARY KEY (post_id),
+			KEY newest (lang, published_at, post_id),
+			KEY by_price (lang, price, post_id),
+			KEY by_area (lang, area, post_id),
+			KEY district_newest (lang, district_id, published_at),
+			KEY type_rooms_price (lang, type_id, rooms, price),
+			KEY agency_newest (agency_id, published_at),
+			FULLTEXT KEY search_text (search_text)
+		) ENGINE=InnoDB ' . $wpdb->get_charset_collate();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The only variable part is the charset clause of WordPress.
+		return false !== $wpdb->query( $wpdb->prepare( $sql, $name ) );
+	}
+
+	/**
+	 * Drops a table if it exists.
+	 *
+	 * @param string $name Table name.
+	 * @return void
+	 */
+	public function drop( string $name ): void {
+		global $wpdb;
+
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $name ) );
+	}
+
+	/**
+	 * Writes rows with one statement.
+	 *
+	 * @param string                                      $name          Table name.
+	 * @param array<int, array<string, int|float|string>> $rows          Rows with the same columns.
+	 * @param bool                                        $keep_existing Whether a row that is already there wins.
+	 * @return bool Whether the statement succeeded.
+	 */
+	public function write( string $name, array $rows, bool $keep_existing = false ): bool {
+		global $wpdb;
+
+		if ( array() === $rows ) {
+			return true;
+		}
+
+		$columns = array_keys( reset( $rows ) );
+		$tuples  = array();
+		$values  = array();
+
+		foreach ( $rows as $row ) {
+			$formats  = array_map( static fn ( int|float|string $value ): string => is_int( $value ) ? '%d' : ( is_float( $value ) ? '%F' : '%s' ), $row );
+			$tuples[] = '(' . implode( ', ', $formats ) . ')';
+			array_push( $values, ...array_values( $row ) );
+		}
+
+		$sql = ( $keep_existing ? 'INSERT' : 'REPLACE' ) . ' INTO %i (' . implode( ', ', $columns ) . ') VALUES ' . implode( ', ', $tuples );
+
+		// Unlike INSERT IGNORE, this skips existing rows without hiding other errors.
+		if ( $keep_existing ) {
+			$sql .= ' ON DUPLICATE KEY UPDATE post_id = post_id';
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from column names and placeholders.
+		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, ...$values ) );
+	}
+
+	/**
+	 * Deletes the rows of the given properties.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @param string          $name     Table name.
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return bool Whether the statement succeeded.
+	 */
+	public function delete( string $name, array $post_ids ): bool {
+		global $wpdb;
+
+		if ( array() === $post_ids ) {
+			return true;
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- A list of %d placeholders.
+		return false !== $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE post_id IN ($placeholders)", $name, ...$post_ids ) );
+	}
+
+	/**
+	 * Deletes those of the given rows whose property is not published any more.
+	 *
+	 * One statement, so that a property published again meanwhile cannot lose its new row.
+	 *
+	 * @param string          $name     Table name.
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return bool Whether the statement succeeded.
+	 */
+	public function delete_unpublished( string $name, array $post_ids ): bool {
+		global $wpdb;
+
+		if ( array() === $post_ids ) {
+			return true;
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
+		$sql          = "DELETE i FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND p.post_type = %s AND p.post_status = 'publish' WHERE i.post_id IN ($placeholders) AND p.ID IS NULL";
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name and placeholders.
+		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, Property::POST_TYPE, ...$post_ids ) );
+	}
+
+	/**
+	 * Returns the number of rows that the search sees.
+	 *
+	 * @return int
+	 */
+	public function count(): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->name() ) );
+	}
+
+	/**
+	 * Takes the lock that guards table replacement and forgets options cached before it.
+	 *
+	 * @param int $timeout Seconds to wait for another process.
+	 * @return bool Whether the lock was taken.
+	 */
+	public function lock( int $timeout ): bool {
+		global $wpdb;
+
+		$locked = '1' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $this->lock_name(), $timeout ) );
+
+		if ( $locked ) {
+			wp_cache_delete_multiple( array( 'alloptions', 'notoptions' ), 'options' );
+		}
+
+		return $locked;
+	}
+
+	/**
+	 * Releases the lock.
+	 *
+	 * @return void
+	 */
+	public function unlock(): void {
+		global $wpdb;
+
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->lock_name() ) );
+	}
+
+	/**
+	 * Returns the lock name. Locks are shared by all databases of a server.
+	 *
+	 * @return string
+	 */
+	private function lock_name(): string {
+		return 'mbre_index_' . md5( DB_NAME . '.' . $this->name() );
+	}
+}

@@ -1,0 +1,333 @@
+<?php
+/**
+ * Search index rebuild.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Search;
+
+use MB\RealEstate\PostTypes\Property;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Rebuilds the index in batches: into a second table that replaces the live one at the end.
+ *
+ * A live table that is empty because it was just created is filled directly. The position is
+ * stored in an option, so every batch may run in a separate request.
+ *
+ * @phpstan-type Run array{token: string, started: float, updated: int, is_background: bool, is_direct: bool, last_id: int, processed: int, total: int}
+ */
+final class IndexRebuilder {
+
+	public const REBUILT_OPTION = 'mbre_index_rebuilt_at';
+
+	/**
+	 * Holds the running rebuild.
+	 */
+	public const RUN_OPTION = 'mbre_index_rebuild';
+
+	/**
+	 * Seconds without a step after which a rebuild counts as abandoned.
+	 */
+	public const ABANDONED_AFTER = 5 * MINUTE_IN_SECONDS;
+
+	private const LOCK_TIMEOUT = 30;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IndexTable   $table   Index table.
+	 * @param IndexState   $state   Index completeness.
+	 * @param RowBuilder   $builder Row builder.
+	 * @param positive-int $batch   Properties per batch.
+	 */
+	public function __construct(
+		private readonly IndexTable $table,
+		private readonly IndexState $state,
+		private readonly RowBuilder $builder,
+		private readonly int $batch = 300,
+	) {
+	}
+
+	/**
+	 * Rebuilds the whole index.
+	 *
+	 * @param callable(int): void|null $tick  Called after each batch with the number of its properties.
+	 * @param bool                     $force Whether to take over from a rebuild that is still running.
+	 * @return RebuildProgress
+	 *
+	 * @throws Throwable A RuntimeException when the index cannot be rebuilt, or the failure of the callback.
+	 */
+	public function run( ?callable $tick = null, bool $force = false ): RebuildProgress {
+		$progress = $this->start( $force );
+
+		try {
+			while ( ! $progress->is_done ) {
+				$previous = $progress->processed;
+				$progress = $this->step( $progress->token );
+
+				if ( null !== $tick ) {
+					$tick( $progress->processed - $previous );
+				}
+			}
+		} catch ( Throwable $exception ) {
+			$this->discard( $progress->token );
+			throw $exception;
+		}
+
+		return $progress;
+	}
+
+	/**
+	 * Removes a failed rebuild, so that the next one can start at once.
+	 *
+	 * @param string $token Token of the rebuild. Another one is left alone.
+	 * @return void
+	 */
+	private function discard( string $token ): void {
+		if ( ! $this->table->lock( 0 ) ) {
+			return;
+		}
+
+		if ( $token === $this->progress()?->token ) {
+			$this->table->drop( $this->table->build_name() );
+			delete_option( self::RUN_OPTION );
+		}
+
+		$this->table->unlock();
+	}
+
+	/**
+	 * Starts a rebuild. It replaces an abandoned one and one started in the background.
+	 *
+	 * @param bool $force         Whether to replace any other rebuild too.
+	 * @param bool $is_background Whether the rebuild runs in the background.
+	 * @return RebuildProgress
+	 *
+	 * @throws RuntimeException When another rebuild is running or the table cannot be created.
+	 */
+	public function start( bool $force = false, bool $is_background = false ): RebuildProgress {
+		return $this->with_lock(
+			function () use ( $force, $is_background ): RebuildProgress {
+				$running = $this->progress();
+
+				if ( ! $force && null !== $running && ! $running->is_background && ! $running->is_abandoned ) {
+					throw new RuntimeException( 'Another index rebuild is running.' );
+				}
+
+				$this->table->drop( $this->table->build_name() );
+
+				// Nobody can rely on an empty table that is known to be incomplete: no second table is needed.
+				$is_direct = ! $this->state->is_complete() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
+
+				if ( ! $is_direct && ! $this->table->create( $this->table->build_name() ) ) {
+					throw new RuntimeException( 'The table for the new index cannot be created.' );
+				}
+
+				return $this->save(
+					array(
+						'token'         => wp_generate_uuid4(),
+						'started'       => microtime( true ),
+						'updated'       => time(),
+						'is_background' => $is_background,
+						'is_direct'     => $is_direct,
+						'last_id'       => 0,
+						'processed'     => 0,
+						'total'         => (int) wp_count_posts( Property::POST_TYPE )->publish,
+					)
+				);
+			}
+		);
+	}
+
+	/**
+	 * Processes the next batch; the last one puts the new index in place.
+	 *
+	 * @param string $token Token of the rebuild from start().
+	 * @return RebuildProgress
+	 *
+	 * @throws RuntimeException When the rebuild was replaced by another one or a batch cannot be written.
+	 */
+	public function step( string $token ): RebuildProgress {
+		$progress = $this->with_lock(
+			function () use ( $token ): RebuildProgress {
+				$run = $this->load();
+
+				if ( null === $run || $token !== $run['token'] ) {
+					throw new RuntimeException( 'This index rebuild is no longer running: it was finished or replaced.' );
+				}
+
+				$post_ids = $this->next_ids( $run['last_id'] );
+				$name     = $run['is_direct'] ? $this->table->name() : $this->table->build_name();
+
+				// Rows that the synchronization has written since the start are newer: they stay.
+				// A property unpublished after its row was built has no row to delete yet: it is deleted here.
+				if ( ! $this->table->write( $name, $this->builder->build_many( $post_ids ), true ) || ! $this->table->delete_unpublished( $name, $post_ids ) ) {
+					throw new RuntimeException( 'A batch of the new index cannot be written.' );
+				}
+
+				$this->release_memory();
+
+				$run['updated']    = time();
+				$run['processed'] += count( $post_ids );
+				$run['last_id']    = (int) end( $post_ids );
+
+				// Properties published since the start may exceed the first estimate.
+				$run['total'] = max( $run['total'], $run['processed'] );
+
+				return count( $post_ids ) < $this->batch ? $this->finish( $run ) : $this->save( $run );
+			}
+		);
+
+		if ( $progress->is_done ) {
+			/**
+			 * Fires after a rebuilt index is in place.
+			 *
+			 * @param int   $rows    Number of rows in the index.
+			 * @param float $seconds Duration of the rebuild.
+			 */
+			do_action( 'mbre_index_rebuilt', $this->table->count(), microtime( true ) - $progress->started );
+		}
+
+		return $progress;
+	}
+
+	/**
+	 * Returns the progress of the running rebuild without continuing it.
+	 *
+	 * @return RebuildProgress|null Null when no rebuild is running.
+	 */
+	public function progress(): ?RebuildProgress {
+		$run = $this->load();
+
+		return null === $run ? null : $this->describe( $run );
+	}
+
+	/**
+	 * Puts the new index in place.
+	 *
+	 * @param array<string, mixed> $run Rebuild.
+	 * @phpstan-param Run $run
+	 * @return RebuildProgress
+	 *
+	 * @throws RuntimeException When the tables cannot be swapped.
+	 */
+	private function finish( array $run ): RebuildProgress {
+		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
+			throw new RuntimeException( 'The new index cannot replace the old one.' );
+		}
+
+		delete_option( self::RUN_OPTION );
+		update_option( self::REBUILT_OPTION, time(), false );
+		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION );
+		$this->state->mark_complete( $run['started'] );
+
+		return $this->describe( $run, true );
+	}
+
+	/**
+	 * Returns the next published properties in ID order.
+	 *
+	 * @param int $last_id Last processed property ID.
+	 * @return array<int, int>
+	 */
+	private function next_ids( int $last_id ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot continue from an ID, and an offset gets slower with every batch.
+		$post_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID LIMIT %d",
+				Property::POST_TYPE,
+				$last_id,
+				$this->batch
+			)
+		);
+
+		return array_map( 'intval', $post_ids );
+	}
+
+	/**
+	 * Returns the running rebuild as other processes left it.
+	 *
+	 * @return Run|null
+	 */
+	private function load(): ?array {
+		wp_cache_delete_multiple( array( self::RUN_OPTION, 'notoptions' ), 'options' );
+		$run = get_option( self::RUN_OPTION );
+
+		return is_array( $run ) ? $run : null;
+	}
+
+	/**
+	 * Saves the running rebuild.
+	 *
+	 * @param array<string, mixed> $run Rebuild.
+	 * @phpstan-param Run $run
+	 * @return RebuildProgress
+	 */
+	private function save( array $run ): RebuildProgress {
+		update_option( self::RUN_OPTION, $run, false );
+
+		return $this->describe( $run );
+	}
+
+	/**
+	 * Describes a rebuild to the caller.
+	 *
+	 * @param array<string, mixed> $run Rebuild.
+	 * @param bool                 $is_done Whether the new index is in place.
+	 * @phpstan-param Run $run
+	 * @return RebuildProgress
+	 */
+	private function describe( array $run, bool $is_done = false ): RebuildProgress {
+		return new RebuildProgress(
+			$run['token'],
+			$run['started'],
+			$run['processed'],
+			$run['total'],
+			$run['is_background'],
+			time() - $run['updated'] > self::ABANDONED_AFTER,
+			$is_done
+		);
+	}
+
+	/**
+	 * Frees what a batch has left in the object cache and, with SAVEQUERIES, in the query log.
+	 *
+	 * @return void
+	 */
+	private function release_memory(): void {
+		global $wpdb;
+
+		if ( wp_cache_supports( 'flush_runtime' ) ) {
+			wp_cache_flush_runtime();
+		}
+
+		$wpdb->queries = array();
+	}
+
+	/**
+	 * Runs a part of the rebuild while no other process changes the tables.
+	 *
+	 * @param callable(): RebuildProgress $callback Part of the rebuild.
+	 * @return RebuildProgress
+	 *
+	 * @throws RuntimeException When another process holds the lock for too long.
+	 */
+	private function with_lock( callable $callback ): RebuildProgress {
+		if ( ! $this->table->lock( self::LOCK_TIMEOUT ) ) {
+			throw new RuntimeException( 'Another process is changing the index.' );
+		}
+
+		try {
+			return $callback();
+		} finally {
+			$this->table->unlock();
+		}
+	}
+}
