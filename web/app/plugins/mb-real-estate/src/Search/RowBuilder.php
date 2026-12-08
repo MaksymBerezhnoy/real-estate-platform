@@ -23,11 +23,14 @@ use WP_Term;
 final class RowBuilder {
 
 	/**
-	 * Whether a long language code was reported: once is enough for a whole rebuild.
+	 * Constructor.
 	 *
-	 * @var bool
+	 * @param IndexLanguage $language Language of the rows.
 	 */
-	private bool $is_long_code_reported = false;
+	public function __construct(
+		private readonly IndexLanguage $language = new IndexLanguage(),
+	) {
+	}
 
 	/**
 	 * Builds the rows of several properties with their posts, meta and terms loaded at once.
@@ -56,7 +59,7 @@ final class RowBuilder {
 
 		return array(
 			'post_id'      => $post->ID,
-			'lang'         => $this->language( $post->ID ),
+			'lang'         => $this->language->of_property( $post->ID ),
 			'type_id'      => $this->term_id( $post, PropertyType::TAXONOMY ),
 			'district_id'  => $this->district_id( $post ),
 			'agency_id'    => $this->term_id( $post, Agency::TAXONOMY ),
@@ -129,30 +132,5 @@ final class RowBuilder {
 		$terms = get_the_terms( $post, $taxonomy );
 
 		return is_array( $terms ) ? $terms : array();
-	}
-
-	/**
-	 * Returns the language of a property: from Polylang, otherwise from the site.
-	 *
-	 * The column holds two letters and a longer code is cut. For a Polylang slug that is reported,
-	 * because two languages (pt-br and pt-pt) would become one.
-	 *
-	 * @param int $post_id Property ID.
-	 * @return string
-	 */
-	private function language( int $post_id ): string {
-		$language = '';
-
-		// Polylang changes get_locale() with the language of the request, so it is not used there.
-		if ( function_exists( 'pll_get_post_language' ) && function_exists( 'pll_default_language' ) ) {
-			$language = (string) ( pll_get_post_language( $post_id ) ?: pll_default_language() ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- Both return false or an empty string without a language.
-
-			if ( strlen( $language ) > 2 && ! $this->is_long_code_reported ) {
-				$this->is_long_code_reported = true;
-				_doing_it_wrong( __METHOD__, 'The property index needs two-letter Polylang language codes.', '0.1.0' );
-			}
-		}
-
-		return substr( '' === $language ? get_locale() : $language, 0, 2 );
 	}
 }

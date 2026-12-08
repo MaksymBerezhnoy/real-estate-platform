@@ -88,8 +88,9 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
   requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
   triggers cron needs the manual rebuild.
-- **Language.** Until Polylang is added every row has the site language. Rebuild the index after
-  changing it.
+- **Language.** Until Polylang is added every row has the site language from the settings, not
+  the one of `switch_to_locale()`. Rebuild the index after changing it. Polylang language codes must
+  have two letters: the column holds no more.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -106,6 +107,30 @@ With a persistent object cache (Redis, Memcached) a rebuild loads every publishe
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
+
+### Searching from PHP
+
+```php
+$result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
+```
+
+- `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
+  old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
+- Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
+  property is left out when that value has a limit. A sort order alone keeps it, so the total does
+  not change: it comes first in "cheapest" and last in "most expensive" and "largest".
+- **Text.** Every word must start a word of the title or the address; a number must
+  match as a whole, so 12 finds houses 12, 12а and 12-а, but not 120. The title and the address share
+  one column: "садова 2" also finds a "2-кімнатна" flat on that street. Words after the tenth are
+  dropped. Short words and stopwords are not in the `FULLTEXT` index; they and numbers are checked by
+  a regular expression in the rows found. A text of only such words checks every row of the
+  language. Also checked this way are common words ("вулиця") next to a rarer
+  one, because the index would return most of the table for them. A common word alone stays slow.
+- `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
+  an error then, not an empty catalog. After a failed write it still answers, with
+  `is_complete = false`.
+- **Check the posts.** The IDs can include a property that is not published any more (an outdated row)
+  or has a password. The caller must skip both; the total still counts them.
 
 ## Blocks
 
