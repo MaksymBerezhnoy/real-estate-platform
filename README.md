@@ -59,7 +59,9 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   apostrophes would split a Ukrainian word in two.
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
-  nothing to migrate.
+  nothing to migrate. The same happens when the table is missing, for example after a database
+  restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
+  minutes before the next attempt.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 

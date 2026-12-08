@@ -26,6 +26,7 @@ use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
@@ -63,6 +64,7 @@ require_once __DIR__ . '/vendor/autoload.php';
  */
 function boot(): void {
 	$index_table = new IndexTable();
+	$index_state = new IndexState();
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -75,7 +77,7 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
-		new IndexSchema( $index_table ),
+		new IndexSchema( $index_table, $index_state ),
 	);
 
 	$plugin->boot();
@@ -97,6 +99,9 @@ function activate(): void {
 	( new Agency() )->register_taxonomy();
 	( new Feature() )->register_taxonomy();
 	( new Property() )->register_post_type();
+
+	// The next request looks for the index table. A valid index keeps its rows.
+	delete_option( IndexSchema::CHECKED_OPTION );
 
 	flush_rewrite_rules();
 }
