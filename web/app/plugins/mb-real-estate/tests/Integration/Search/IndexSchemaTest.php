@@ -149,6 +149,22 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		update_option( IndexSchema::CHECKED_OPTION, time() - HOUR_IN_SECONDS );
 		$this->schema->maybe_upgrade();
 		$this->assertTrue( $this->table->exists( $this->table->name() ) );
+		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+	}
+
+	/**
+	 * A damaged option counts as a problem and is cleared by the next rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_state_is_a_problem(): void {
+		foreach ( array( 'text', array(), array( 'reason' => 5 ) ) as $value ) {
+			update_option( 'mbre_index_incomplete', $value );
+			$this->assertSame( 'Unknown problem.', $this->state->problem() );
+
+			$this->state->mark_complete( microtime( true ) );
+			$this->assertTrue( $this->state->is_complete() );
+		}
 	}
 
 	/**

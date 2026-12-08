@@ -130,7 +130,9 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$this->table->drop( $this->table->name() );
 
 		$this->command->status( array(), array() );
-		$this->assertContains( 'Index rows: the table does not exist', FakeCli::take() );
+		$output = FakeCli::take();
+		$this->assertContains( 'Index rows: the table does not exist', $output );
+		$this->assertStringEndsWith( 'Run "wp mbre index rebuild".', (string) end( $output ) );
 
 		$this->command->rebuild( array(), array() );
 		$this->assertSame( 3, $this->table->count() );
@@ -172,7 +174,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$output = FakeCli::take();
 		$this->assertContains( 'Running rebuild: 2 of 3', $output );
 		$this->assertContains( 'Warning: Test.', $output );
-		$this->assertStringStartsWith( 'Warning: The index does not match', (string) end( $output ) );
+		$this->assertSame( 'Warning: The index does not match the published properties. A rebuild is running.', end( $output ) );
 
 		$this->command->status( array(), array( 'format' => 'json' ) );
 		$status = json_decode( FakeCli::take()[0], true );

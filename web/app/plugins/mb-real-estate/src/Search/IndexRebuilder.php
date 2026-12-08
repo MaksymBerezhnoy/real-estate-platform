@@ -11,6 +11,7 @@ namespace MB\RealEstate\Search;
 
 use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
+use Throwable;
 
 /**
  * Rebuilds the index in batches: into a second table that replaces the live one at the end.
@@ -59,21 +60,45 @@ final class IndexRebuilder {
 	 * @param bool                     $force Whether to take over from a rebuild that is still running.
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the index cannot be rebuilt.
+	 * @throws Throwable A RuntimeException when the index cannot be rebuilt, or the failure of the callback.
 	 */
 	public function run( ?callable $tick = null, bool $force = false ): RebuildProgress {
 		$progress = $this->start( $force );
 
-		while ( ! $progress->is_done ) {
-			$previous = $progress->processed;
-			$progress = $this->step( $progress->token );
+		try {
+			while ( ! $progress->is_done ) {
+				$previous = $progress->processed;
+				$progress = $this->step( $progress->token );
 
-			if ( null !== $tick ) {
-				$tick( $progress->processed - $previous );
+				if ( null !== $tick ) {
+					$tick( $progress->processed - $previous );
+				}
 			}
+		} catch ( Throwable $exception ) {
+			$this->discard( $progress->token );
+			throw $exception;
 		}
 
 		return $progress;
+	}
+
+	/**
+	 * Removes a failed rebuild, so that the next one can start at once.
+	 *
+	 * @param string $token Token of the rebuild. Another one is left alone.
+	 * @return void
+	 */
+	private function discard( string $token ): void {
+		if ( ! $this->table->lock( 0 ) ) {
+			return;
+		}
+
+		if ( $token === $this->progress()?->token ) {
+			$this->table->drop( $this->table->build_name() );
+			delete_option( self::RUN_OPTION );
+		}
+
+		$this->table->unlock();
 	}
 
 	/**

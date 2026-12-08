@@ -16,6 +16,7 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use WP_UnitTestCase;
 
 /**
@@ -129,7 +130,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_cli_fills_the_table_at_the_end_of_the_process(): void {
-		$fill = new BackgroundFill( $this->rebuilder, $this->state, true );
+		$fill = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
 		$fill->start();
 
 		$this->assertSame( PHP_INT_MAX, has_action( 'shutdown', array( $fill, 'fill_now' ) ) );
@@ -142,6 +143,47 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$fill->fill_now();
 		$this->assertSame( 1, did_action( 'mbre_index_rebuilt' ), 'A complete index is not filled again.' );
+	}
+
+	/**
+	 * WP-CLI does not rebuild an index that the synchronization has filled without a failure.
+	 *
+	 * @return void
+	 */
+	public function test_cli_accepts_rows_written_by_the_synchronization(): void {
+		$fill = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
+		$this->table->write( $this->table->name(), ( new RowBuilder() )->build_many( $this->post_ids ) );
+
+		$fill->fill_now();
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( 0, did_action( 'mbre_index_rebuilt' ) );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		$this->state->mark_incomplete( 'A failed write.' );
+		$fill->fill_now();
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( 1, did_action( 'mbre_index_rebuilt' ) );
+	}
+
+	/**
+	 * A failed filling in WP-CLI is visible in the terminal and leaves the cron runs planned.
+	 *
+	 * @return void
+	 */
+	public function test_cli_shows_a_failed_filling(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'INSERT INTO `' . ( new IndexTable() )->name() ) ? '' : $query;
+		FakeCli::take();
+
+		add_filter( 'query', $breaker );
+		( new BackgroundFill( $this->rebuilder, $this->table, $this->state, true ) )->fill_now();
+		remove_filter( 'query', $breaker );
+
+		$this->assertStringStartsWith( 'Warning: The property index is not filled', FakeCli::take()[0] );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**
@@ -216,7 +258,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return BackgroundFill
 	 */
 	private function fill(): BackgroundFill {
-		return new BackgroundFill( $this->rebuilder, $this->state, false, 0 );
+		return new BackgroundFill( $this->rebuilder, $this->table, $this->state, false, 0 );
 	}
 
 	/**
