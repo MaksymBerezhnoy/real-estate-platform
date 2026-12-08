@@ -26,6 +26,9 @@
 			"default": 3
 		}
 	},
+	"providesContext": {
+		"mbre/headingLevel": "headingLevel"
+	},
 	"allowedBlocks": [ "mbre/property-card" ],
 	"supports": {
 		"align": [ "wide" ],
