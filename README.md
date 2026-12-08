@@ -76,6 +76,11 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   nothing to migrate. The same happens when the table is missing, for example after a database
   restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
   minutes before the next attempt.
+- **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
+  After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
+  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
+  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait, and always
+  when WP-Cron is off; it also cancels the background work.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 
