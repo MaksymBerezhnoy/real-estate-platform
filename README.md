@@ -146,9 +146,13 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   last one (400).
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
-- A property behind a password is left out of the items, so a page can be shorter than `per_page`.
-  It is still in the index and in `X-WP-Total`.
-- 503 means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
+- **Password-protected properties** are withheld from the items but counted in `X-WP-Total`, so a
+  page can be shorter than `per_page`, and narrow filters can reveal that such a property exists and
+  what it costs. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only
+  the content and the excerpt.
+- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
+  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
 ## Blocks

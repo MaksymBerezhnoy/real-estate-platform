@@ -53,7 +53,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 			$this->post_ids[] = self::factory()->post->create(
 				array(
 					'post_type'  => Property::POST_TYPE,
-					'post_title' => "Home & garden $number",
+					'post_title' => "<em>Home</em> & \"garden\" $number",
 					'post_date'  => "2026-01-0$number 00:00:00",
 					'meta_input' => array(
 						MetaKey::Price->value    => 1000 * $number,
@@ -101,7 +101,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 				array(
 					'id'             => $this->post_ids[0],
 					'link'           => get_permalink( $this->post_ids[0] ),
-					'title'          => 'Home & garden 1',
+					'title'          => 'Home & “garden” 1',
 					'date_gmt'       => '2026-01-01T00:00:00',
 					'price'          => 1000,
 					'previous_price' => 0,
@@ -116,10 +116,22 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 			),
 			$response->get_data()
 		);
+	}
 
-		$schema = call_user_func( rest_get_server()->get_route_options( '/mbre/v1/properties' )['schema'] );
-		$this->assertSame( array_keys( $response->get_data()[0] ), array_keys( $schema['properties'] ) );
-		$this->assertTrue( rest_validate_value_from_schema( $response->get_data()[0], $schema ) );
+	/**
+	 * An OPTIONS request describes the arguments and the fields.
+	 *
+	 * @return void
+	 */
+	public function test_schema(): void {
+		$items = $this->request( array() )->get_data();
+		$help  = rest_handle_options_request( null, rest_get_server(), new WP_REST_Request( 'OPTIONS', '/mbre/v1/properties' ) )->get_data();
+
+		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'text', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
+
+		$schema = $help['schema'];
+		$this->assertSame( array_keys( $items[0] ), array_keys( $schema['properties'] ) );
+		$this->assertTrue( rest_validate_value_from_schema( $items[0], $schema ) );
 	}
 
 	/**
@@ -203,6 +215,10 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$url = rest_url( 'mbre/v1/properties' );
 		$this->assertStringContainsString( '<' . add_query_arg( array_merge( $arguments, array( 'page' => 1 ) ), $url ) . '>; rel="prev"', $headers['Link'] );
 		$this->assertStringContainsString( '<' . add_query_arg( array_merge( $arguments, array( 'page' => 3 ) ), $url ) . '>; rel="next"', $headers['Link'] );
+
+		$last = $this->request( array_merge( $arguments, array( 'page' => '3' ) ) )->get_headers()['Link'];
+		$this->assertStringContainsString( 'rel="prev"', $last );
+		$this->assertStringNotContainsString( 'rel="next"', $last );
 	}
 
 	/**
@@ -244,7 +260,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A property behind a password and one with an outdated row are left out.
+	 * A property behind a password and one with an outdated row are left out, but still counted.
 	 *
 	 * @return void
 	 */
@@ -255,7 +271,9 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$wpdb->update( $wpdb->posts, array( 'post_status' => 'draft' ), array( 'ID' => $this->post_ids[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.
 		array_map( 'clean_post_cache', $this->post_ids );
 
-		$this->assertSame( array( $this->post_ids[2] ), $this->found( array() ) );
+		$response = $this->request( array() );
+		$this->assertSame( array( $this->post_ids[2] ), array_column( $response->get_data(), 'id' ) );
+		$this->assertSame( '3', $response->get_headers()['X-WP-Total'] );
 	}
 
 	/**
@@ -269,7 +287,13 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 			get_option( 'permalink_structure' );
 			( new IndexState() )->problem();
 			$before = get_num_queries();
-			$this->request( array( 'per_page' => $per_page ) );
+			// The cheapest property, the only one with terms, is on the page in both cases.
+			$this->request(
+				array(
+					'per_page' => $per_page,
+					'sort'     => 'price-asc',
+				)
+			);
 
 			return get_num_queries() - $before;
 		};
@@ -287,8 +311,33 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$this->assertSame( '1', $this->request( array() )->get_headers()[ PropertiesController::INCOMPLETE_HEADER ] );
 
 		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		$this->assert_unavailable( $this->request( array() ) );
+	}
+
+	/**
+	 * A failed query gives an error, not an empty list.
+	 *
+	 * @return void
+	 */
+	public function test_failed_query(): void {
+		$log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The expected error is not for the console.
+
+		add_filter( 'query', static fn ( string $query ): string => str_replace( 'mbre_property_index', 'mbre_missing', $query ) );
 		$response = $this->request( array() );
+		ini_set( 'error_log', (string) $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored.
+
+		$this->assert_unavailable( $response );
+	}
+
+	/**
+	 * Asserts that the response asks to come back later.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @return void
+	 */
+	private function assert_unavailable( WP_REST_Response $response ): void {
 		$this->assertSame( array( 503, 'mbre_search_unavailable' ), array( $response->get_status(), $response->get_data()['code'] ) );
+		$this->assertSame( '60', $response->get_headers()['Retry-After'] );
 	}
 
 	/**

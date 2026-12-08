@@ -33,6 +33,26 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	public const INCOMPLETE_HEADER = 'X-MBRE-Index-Incomplete';
 
 	/**
+	 * Seconds after which a client may repeat a request that the index could not answer.
+	 */
+	private const RETRY_AFTER = 60;
+
+	/**
+	 * Public meta by response field. A new meta key stays private until it is added here.
+	 */
+	private const META_FIELDS = array(
+		'price'          => MetaKey::Price,
+		'previous_price' => MetaKey::PreviousPrice,
+		'area'           => MetaKey::Area,
+		'rooms'          => MetaKey::Rooms,
+		'floor'          => MetaKey::Floor,
+		'floors_total'   => MetaKey::FloorsTotal,
+		'latitude'       => MetaKey::Latitude,
+		'longitude'      => MetaKey::Longitude,
+		'address'        => MetaKey::Address,
+	);
+
+	/**
 	 * Constructor.
 	 *
 	 * @param PropertySearch $search Property search.
@@ -84,14 +104,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		$result   = $this->search->search( $criteria );
 
 		if ( null === $result ) {
-			return new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
+			$error = new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
+
+			// A WP_Error cannot carry headers.
+			$response = rest_convert_error_to_response( $error );
+			$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+
+			return $response;
 		}
 
 		if ( $result->total > 0 && $criteria->page > $result->total_pages ) {
 			return new WP_Error( 'mbre_invalid_page_number', __( 'The page number is larger than the number of pages.', 'mb-real-estate' ), array( 'status' => 400 ) );
 		}
 
-		_prime_post_caches( $result->ids, false );
+		// The terms are for the permalink filter of Polylang.
+		_prime_post_caches( $result->ids );
 
 		$posts    = array_filter( array_map( 'get_post', $result->ids ), array( $this, 'is_public' ) );
 		$prepare  = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
@@ -125,18 +152,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response
 	 */
 	public function prepare_item_for_response( $item, $request ) {
-		$data = array(
+		$fields = $this->get_fields_for_response( $request );
+		$data   = array(
 			'id'       => $item->ID,
 			'link'     => (string) get_permalink( $item ),
 			'title'    => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 			'date_gmt' => (string) mysql_to_rfc3339( $item->post_date_gmt ),
 		);
 
-		foreach ( $this->meta_fields() as $name => $key ) {
-			$data[ $name ] = $key->sanitize( get_post_meta( $item->ID, $key->value, true ) );
-		}
+		$data = array_filter( $data, static fn ( string $name ): bool => rest_is_field_included( $name, $fields ), ARRAY_FILTER_USE_KEY );
 
-		$data = array_intersect_key( $data, array_flip( $this->get_fields_for_response( $request ) ) );
+		foreach ( self::META_FIELDS as $name => $key ) {
+			if ( rest_is_field_included( $name, $fields ) ) {
+				$data[ $name ] = $key->sanitize( get_post_meta( $item->ID, $key->value, true ) );
+			}
+		}
 
 		return new WP_REST_Response( $this->add_additional_fields_to_object( $data, $request ) );
 	}
@@ -147,6 +177,10 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return array<string, mixed>
 	 */
 	public function get_item_schema() {
+		if ( $this->schema ) {
+			return $this->add_additional_fields_schema( $this->schema );
+		}
+
 		$properties = array(
 			'id'       => array(
 				'description' => __( 'Property ID.', 'mb-real-estate' ),
@@ -168,23 +202,18 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			),
 		);
 
-		foreach ( $this->meta_fields() as $name => $key ) {
+		foreach ( self::META_FIELDS as $name => $key ) {
 			$properties[ $name ] = array( 'description' => $key->description() ) + $key->schema();
 		}
 
-		$common = array(
-			'context'  => array( 'view' ),
-			'readonly' => true,
+		$this->schema = array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'mbre-property-search',
+			'type'       => 'object',
+			'properties' => array_map( static fn ( array $property ): array => $property + array( 'readonly' => true ), $properties ),
 		);
 
-		return $this->add_additional_fields_schema(
-			array(
-				'$schema'    => 'http://json-schema.org/draft-04/schema#',
-				'title'      => 'mbre-property-search',
-				'type'       => 'object',
-				'properties' => array_map( static fn ( array $property ): array => $property + $common, $properties ),
-			)
-		);
+		return $this->add_additional_fields_schema( $this->schema );
 	}
 
 	/**
@@ -254,22 +283,5 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 */
 	private function is_public( ?WP_Post $post ): bool {
 		return null !== $post && Property::POST_TYPE === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password;
-	}
-
-	/**
-	 * Returns the meta keys in the response by field name. Sold properties are not found, so there is no such field.
-	 *
-	 * @return array<string, MetaKey>
-	 */
-	private function meta_fields(): array {
-		$fields = array();
-
-		foreach ( MetaKey::cases() as $key ) {
-			if ( MetaKey::Sold !== $key ) {
-				$fields[ substr( $key->value, strlen( 'mbre_' ) ) ] = $key;
-			}
-		}
-
-		return $fields;
 	}
 }
