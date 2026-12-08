@@ -25,6 +25,8 @@ use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -60,6 +62,8 @@ require_once __DIR__ . '/vendor/autoload.php';
  * @return void
  */
 function boot(): void {
+	$index_table = new IndexTable();
+
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new PropertyType(),
@@ -71,6 +75,7 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
+		new IndexSchema( $index_table ),
 	);
 
 	$plugin->boot();
