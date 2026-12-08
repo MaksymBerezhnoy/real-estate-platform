@@ -56,7 +56,11 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   map can hide them by default.
 - **Text search** covers the title and the address with a `FULLTEXT` index. The text is stored in
   lower case with every apostrophe as U+02BC, which MariaDB treats as a letter; the other
-  apostrophes would split a Ukrainian word in two.
+  apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
+  long title can cut the address off. Words under three characters are not in a `FULLTEXT`
+  index: the search query has to check house numbers with a separate condition.
+- **Charset.** The table gets the charset and collation of the site from
+  `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
   nothing to migrate. The same happens when the table is missing, for example after a database
