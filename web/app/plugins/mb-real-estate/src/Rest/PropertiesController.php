@@ -1,0 +1,287 @@
+<?php
+/**
+ * Property search endpoint.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Rest;
+
+use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchSort;
+use WP_Error;
+use WP_Post;
+use WP_REST_Controller;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+/**
+ * Answers GET /mbre/v1/properties.
+ */
+final class PropertiesController extends WP_REST_Controller implements Service {
+
+	/**
+	 * Header of a response from an index that may lack some properties.
+	 */
+	public const INCOMPLETE_HEADER = 'X-MBRE-Index-Incomplete';
+
+	/**
+	 * Seconds after which a client may repeat a request that the index could not answer.
+	 */
+	private const RETRY_AFTER = 60;
+
+	/**
+	 * Public meta by response field. A new meta key stays private until it is added here.
+	 */
+	private const META_FIELDS = array(
+		'price'          => MetaKey::Price,
+		'previous_price' => MetaKey::PreviousPrice,
+		'area'           => MetaKey::Area,
+		'rooms'          => MetaKey::Rooms,
+		'floor'          => MetaKey::Floor,
+		'floors_total'   => MetaKey::FloorsTotal,
+		'latitude'       => MetaKey::Latitude,
+		'longitude'      => MetaKey::Longitude,
+		'address'        => MetaKey::Address,
+	);
+
+	/**
+	 * Constructor.
+	 *
+	 * @param PropertySearch $search Property search.
+	 */
+	public function __construct( private readonly PropertySearch $search ) {
+		$this->namespace = 'mbre/v1';
+		$this->rest_base = 'properties';
+	}
+
+	/**
+	 * Registers the service's hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+	}
+
+	/**
+	 * Registers the route.
+	 *
+	 * @return void
+	 */
+	public function register_routes(): void {
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base,
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_items' ),
+					// Public: reads only what the catalog shows to every visitor.
+					'permission_callback' => '__return_true',
+					'args'                => $this->get_collection_params(),
+				),
+				'schema' => array( $this, 'get_public_item_schema' ),
+			)
+		);
+	}
+
+	/**
+	 * Returns a page of properties.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_items( $request ) {
+		$criteria = SearchCriteria::from_input( $request->get_params() );
+		$result   = $this->search->search( $criteria );
+
+		if ( null === $result ) {
+			$error = new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
+
+			// A WP_Error cannot carry headers.
+			$response = rest_convert_error_to_response( $error );
+			$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+
+			return $response;
+		}
+
+		if ( $result->total > 0 && $criteria->page > $result->total_pages ) {
+			return new WP_Error( 'mbre_invalid_page_number', __( 'The page number is larger than the number of pages.', 'mb-real-estate' ), array( 'status' => 400 ) );
+		}
+
+		// The terms are for the permalink filter of Polylang.
+		_prime_post_caches( $result->ids );
+
+		$posts    = array_filter( array_map( 'get_post', $result->ids ), array( $this, 'is_public' ) );
+		$prepare  = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
+		$response = new WP_REST_Response( array_values( array_map( $prepare, $posts ) ) );
+
+		$response->header( 'X-WP-Total', (string) $result->total );
+		$response->header( 'X-WP-TotalPages', (string) $result->total_pages );
+
+		if ( ! $result->is_complete ) {
+			$response->header( self::INCOMPLETE_HEADER, '1' );
+		}
+
+		$url = add_query_arg( urlencode_deep( $request->get_query_params() ), rest_url( $this->namespace . '/' . $this->rest_base ) );
+
+		if ( $criteria->page > 1 ) {
+			$response->link_header( 'prev', add_query_arg( 'page', $criteria->page - 1, $url ) );
+		}
+
+		if ( $criteria->page < $result->total_pages ) {
+			$response->link_header( 'next', add_query_arg( 'page', $criteria->page + 1, $url ) );
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Returns the fields of a property.
+	 *
+	 * @param WP_Post         $item    Property.
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function prepare_item_for_response( $item, $request ) {
+		$fields = $this->get_fields_for_response( $request );
+		$data   = array(
+			'id'       => $item->ID,
+			'link'     => (string) get_permalink( $item ),
+			'title'    => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'date_gmt' => (string) mysql_to_rfc3339( $item->post_date_gmt ),
+		);
+
+		$data = array_filter( $data, static fn ( string $name ): bool => rest_is_field_included( $name, $fields ), ARRAY_FILTER_USE_KEY );
+
+		foreach ( self::META_FIELDS as $name => $key ) {
+			if ( rest_is_field_included( $name, $fields ) ) {
+				$data[ $name ] = $key->sanitize( get_post_meta( $item->ID, $key->value, true ) );
+			}
+		}
+
+		return new WP_REST_Response( $this->add_additional_fields_to_object( $data, $request ) );
+	}
+
+	/**
+	 * Returns the schema of a property.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_item_schema() {
+		if ( $this->schema ) {
+			return $this->add_additional_fields_schema( $this->schema );
+		}
+
+		$properties = array(
+			'id'       => array(
+				'description' => __( 'Property ID.', 'mb-real-estate' ),
+				'type'        => 'integer',
+			),
+			'link'     => array(
+				'description' => __( 'Property page URL.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'format'      => 'uri',
+			),
+			'title'    => array(
+				'description' => __( 'Title as plain text.', 'mb-real-estate' ),
+				'type'        => 'string',
+			),
+			'date_gmt' => array(
+				'description' => __( 'Publication date in GMT.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'format'      => 'date-time',
+			),
+		);
+
+		foreach ( self::META_FIELDS as $name => $key ) {
+			$properties[ $name ] = array( 'description' => $key->description() ) + $key->schema();
+		}
+
+		$this->schema = array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'mbre-property-search',
+			'type'       => 'object',
+			'properties' => array_map( static fn ( array $property ): array => $property + array( 'readonly' => true ), $properties ),
+		);
+
+		return $this->add_additional_fields_schema( $this->schema );
+	}
+
+	/**
+	 * Returns the schema of the arguments. A value outside it is answered with the status 400.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function get_collection_params() {
+		$price  = MetaKey::Price->schema();
+		$area   = MetaKey::Area->schema();
+		$params = array(
+			'type'      => array( 'description' => __( 'Property type term ID.', 'mb-real-estate' ) ),
+			'district'  => array( 'description' => __( 'District term ID.', 'mb-real-estate' ) ),
+			'agency'    => array( 'description' => __( 'Agency term ID.', 'mb-real-estate' ) ),
+			'rooms'     => array(
+				'description' => __( 'Number of rooms; 4 means four or more.', 'mb-real-estate' ),
+				'maximum'     => SearchCriteria::MAX_ROOMS,
+			),
+			'price_min' => array( 'description' => __( 'Lowest price in US dollars.', 'mb-real-estate' ) ) + $price,
+			'price_max' => array( 'description' => __( 'Highest price in US dollars.', 'mb-real-estate' ) ) + $price,
+			'area_min'  => array( 'description' => __( 'Smallest area in square meters.', 'mb-real-estate' ) ) + $area,
+			'area_max'  => array( 'description' => __( 'Largest area in square meters.', 'mb-real-estate' ) ) + $area,
+		);
+
+		// 0 means "any" in every filter.
+		$filter = array(
+			'type'    => 'integer',
+			'minimum' => 0,
+			'default' => 0,
+		);
+
+		return array_map( static fn ( array $param ): array => $param + $filter, $params ) + array(
+			'text'     => array(
+				'description' => __( 'Words from the title or the address.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'maxLength'   => SearchCriteria::MAX_TEXT_LENGTH,
+				'default'     => '',
+			),
+			'sort'     => array(
+				'description' => __( 'Sort order.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'enum'        => array_column( SearchSort::cases(), 'value' ),
+				'default'     => SearchSort::Newest->value,
+			),
+			'page'     => array(
+				'description' => __( 'Page number.', 'mb-real-estate' ),
+				'type'        => 'integer',
+				'minimum'     => 1,
+				'maximum'     => SearchCriteria::MAX_PAGE,
+				'default'     => 1,
+			),
+			'per_page' => array(
+				'description' => __( 'Properties per page.', 'mb-real-estate' ),
+				'type'        => 'integer',
+				'minimum'     => 1,
+				'maximum'     => SearchCriteria::MAX_PER_PAGE,
+				'default'     => SearchCriteria::PER_PAGE,
+			),
+		);
+	}
+
+	/**
+	 * Checks that the index row is not outdated and that no password hides the property.
+	 *
+	 * @param WP_Post|null $post Post.
+	 * @return bool
+	 */
+	private function is_public( ?WP_Post $post ): bool {
+		return null !== $post && Property::POST_TYPE === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password;
+	}
+}

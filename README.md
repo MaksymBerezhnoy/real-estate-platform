@@ -132,6 +132,29 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 - **Check the posts.** The IDs can include a property that is not published any more (an outdated row)
   or has a password. The caller must skip both; the total still counts them.
 
+### Search endpoint
+
+```bash
+curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms=2&price_max=100000&sort=price-asc&_fields=id,title,price'
+```
+
+- The arguments are the fields of `SearchCriteria`: `type`, `district`, `agency` (term IDs), `rooms`,
+  `price_min`, `price_max`, `area_min`, `area_max`, `text`, `sort` (`newest`, `price-asc`,
+  `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the PHP call, the endpoint
+  answers a wrong value with 400. An `OPTIONS` request returns both schemas.
+- `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
+  last one (400).
+- **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
+  nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
+- **Password-protected properties** are withheld from the items but counted in `X-WP-Total`, so a
+  page can be shorter than `per_page`, and narrow filters can reveal that such a property exists and
+  what it costs. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only
+  the content and the excerpt.
+- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
+  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
+  failed and some properties may be missing.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
