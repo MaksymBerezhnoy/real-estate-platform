@@ -56,7 +56,11 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   map can hide them by default.
 - **Text search** covers the title and the address with a `FULLTEXT` index. The text is stored in
   lower case with every apostrophe as U+02BC, which MariaDB treats as a letter; the other
-  apostrophes would split a Ukrainian word in two.
+  apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
+  long title can cut the address off. Words under three characters are not in a `FULLTEXT`
+  index: the search query has to check house numbers with a separate condition.
+- **Charset.** The table gets the charset and collation of the site from
+  `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
@@ -68,6 +72,7 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
     `wp_remove_object_terms()`);
   - another parent of a location term;
   - `set_post_type()` and `delete_post_meta_by_key()`;
+  - two concurrent saves of one property: the request that read it first may write last;
   - direct SQL and imports that skip the WordPress API;
   - changes made while the plugin was inactive;
   - the last batch of a killed process (Ctrl+C during the generator).
@@ -89,6 +94,11 @@ A rebuild goes in batches into a second table, which then replaces the live one 
 created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
 no step for five minutes counts as abandoned and is replaced by the next. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
+
+With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
+it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
+cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
+later in the same process would keep its old copy in the shared cache.
 
 ## Blocks
 

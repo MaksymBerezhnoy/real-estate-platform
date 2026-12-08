@@ -132,7 +132,7 @@ final class IndexSchema implements Service {
 	private function recreate(): bool {
 		global $wpdb;
 
-		$this->state->mark_incomplete( 'The table was created again and is not filled yet.' );
+		$this->state->mark_incomplete( IndexState::NOT_FILLED );
 		$this->table->drop( $this->table->name() );
 
 		// A running rebuild has another schema or has already passed a part of the properties.
