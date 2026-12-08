@@ -130,6 +130,18 @@
 		letter-spacing: -0.01em;
 	}
 
+	// The price stands in for the link text and gets the link hover color.
+	@media (hover: hover) {
+
+		&:hover {
+			box-shadow: var(--wp--preset--shadow--small);
+		}
+
+		&:hover &__price {
+			color: var(--wp--preset--color--primary-hover);
+		}
+	}
+
 	&__note,
 	&__footer {
 		color: var(--wp--preset--color--muted);
