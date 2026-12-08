@@ -22,6 +22,9 @@ final class GridFilters {
 
 	/**
 	 * Prefix of the query string parameters. The rest of the name is a field of SearchCriteria.
+	 *
+	 * Reserved are the keys of the post type and the taxonomies, such as mbre_agency: these are
+	 * query vars and would change the main query.
 	 */
 	public const PREFIX = 'mbre_';
 
@@ -136,14 +139,14 @@ final class GridFilters {
 	}
 
 	/**
-	 * Returns the names of the terms in use. A location is a district when it has a parent.
+	 * Returns the names of the terms in use. A location is a district when its parent is a city, as in the search index.
 	 *
 	 * @param string $taxonomy Taxonomy.
 	 * @return array<int, string>
 	 */
 	private function terms( string $taxonomy ): array {
 		$terms = get_terms( array( 'taxonomy' => $taxonomy ) );
-		$terms = is_array( $terms ) ? array_filter( $terms, static fn ( WP_Term $term ): bool => Location::TAXONOMY !== $taxonomy || 0 !== $term->parent ) : array();
+		$terms = is_array( $terms ) ? array_filter( $terms, static fn ( WP_Term $term ): bool => Location::TAXONOMY !== $taxonomy || 1 === count( get_ancestors( $term->term_id, $taxonomy, 'taxonomy' ) ) ) : array();
 
 		return wp_list_pluck( $terms, 'name', 'term_id' );
 	}
