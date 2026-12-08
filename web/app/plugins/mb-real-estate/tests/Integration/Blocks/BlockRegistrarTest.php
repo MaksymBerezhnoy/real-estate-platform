@@ -31,7 +31,7 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		$registry = WP_Block_Type_Registry::get_instance();
 
-		foreach ( self::FIXTURE_BLOCKS as $block_name ) {
+		foreach ( array( ...self::FIXTURE_BLOCKS, 'mbre/sample-grid' ) as $block_name ) {
 			if ( $registry->is_registered( $block_name ) ) {
 				$registry->unregister( $block_name );
 			}
@@ -73,6 +73,21 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 		foreach ( self::FIXTURE_BLOCKS as $block_name ) {
 			$this->assertTrue( WP_Block_Type_Registry::get_instance()->is_registered( $block_name ) );
 		}
+	}
+
+	/**
+	 * Only the grid renders its inner blocks itself.
+	 *
+	 * @return void
+	 */
+	public function test_only_the_grid_skips_inner_blocks(): void {
+		( new BlockRegistrar( new BlockFinder( self::FIXTURES ) ) )->register_blocks();
+		( new BlockRegistrar( new BlockFinder( self::FIXTURES . '/../skip-inner-blocks' ) ) )->register_blocks();
+
+		$registry = WP_Block_Type_Registry::get_instance();
+
+		$this->assertFalse( get_object_vars( $registry->get_registered( 'mbre/sample-one' ) )['skip_inner_blocks'] );
+		$this->assertTrue( get_object_vars( $registry->get_registered( 'mbre/sample-grid' ) )['skip_inner_blocks'] );
 	}
 
 	/**
