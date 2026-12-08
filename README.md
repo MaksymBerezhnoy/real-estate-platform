@@ -57,6 +57,11 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
 - **Text search** covers the title and the address with a `FULLTEXT` index. The text is stored in
   lower case with every apostrophe as U+02BC, which MariaDB treats as a letter; the other
   apostrophes would split a Ukrainian word in two.
+- **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
+  changed; its row is written once, at the end of the request. The block editor saves meta and
+  terms after `save_post`, so a row built in that hook would be stale. Rebuild
+  the index after changes the hooks do not see: a deleted term, direct SQL, or a process killed
+  before its end (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
   nothing to migrate.
