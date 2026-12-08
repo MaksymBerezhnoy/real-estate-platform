@@ -111,7 +111,7 @@ real-estate-platform/            # Bedrock
 ├── composer.json
 ├── .env.example                 # includes the language model API key name (stage 2)
 ├── .github/workflows/
-│   ├── ci.yml                   # PHPCS, PHPStan, block lint and build, PHPUnit, Playwright
+│   ├── ci.yml                   # PHPCS, PHPStan, block lint, tests and build, PHPUnit, Playwright
 │   └── performance.yml          # k6, Lighthouse CI
 ├── config/
 ├── tests/

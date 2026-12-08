@@ -13,7 +13,7 @@ import Field from './field';
 const POST_TYPE = 'mbre_property';
 
 // Printed by the PropertyPanel PHP class from the MetaKey enum.
-const fields = window.mbrePropertyFields;
+const fields = window.mbrePropertyFields ?? [];
 
 const PropertyFields = ( { postId } ) => {
 	const [ meta, setMeta ] = useEntityProp(

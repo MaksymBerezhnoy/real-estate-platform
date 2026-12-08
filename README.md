@@ -59,6 +59,7 @@ npm run build      # production build
 npm run start      # development build, rebuilds on every change
 npm run lint:js    # ESLint
 npm run lint:css   # Stylelint
+npm run test:js    # unit tests, Node.js test runner
 ```
 
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
@@ -66,8 +67,8 @@ project's blocks are not registered and the property fields panel is not shown.
 
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters and build in GitHub
-Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters, unit tests and build in
+GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards

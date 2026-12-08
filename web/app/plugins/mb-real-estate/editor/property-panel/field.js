@@ -1,21 +1,13 @@
 import { TextControl, ToggleControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 
-// Same rules as MetaKey::sanitize(): empty becomes 0, the rest is limited to the range. One value
-// outside the REST schema would make the whole post fail to save.
-const toAllowedNumber = ( text, { type, minimum, maximum } ) => {
-	const number = Math.min(
-		maximum,
-		Math.max( minimum, Number( text ) || 0 )
-	);
-
-	return type === 'integer' ? Math.round( number ) : number;
-};
+import { toAllowedNumber } from './number';
 
 const NumberField = ( { schema, value, onChange, ...props } ) => {
-	// Text being typed, null when the field shows the stored value. An unfinished "-" or "50."
-	// is not a number yet, so the stored value alone would overwrite it on every key press.
+	// Text being typed, so that an unfinished "-" or "50.0" is not overwritten on every key press.
+	// It is shown only while it means the stored number: a corrected value appears at once.
 	const [ draft, setDraft ] = useState( null );
+	const isDraftShown = draft !== null && Number( draft ) === value;
 
 	return (
 		<TextControl
@@ -24,7 +16,7 @@ const NumberField = ( { schema, value, onChange, ...props } ) => {
 			min={ schema.minimum }
 			max={ schema.maximum }
 			step={ schema.type === 'integer' ? 1 : 'any' }
-			value={ draft ?? value ?? '' }
+			value={ isDraftShown ? draft : ( value ?? '' ) }
 			onChange={ ( text ) => {
 				setDraft( text );
 				onChange( toAllowedNumber( text, schema ) );

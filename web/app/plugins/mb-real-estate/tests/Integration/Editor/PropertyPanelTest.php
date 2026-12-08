@@ -75,16 +75,34 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A translated label cannot break out of the inline script.
+	 *
+	 * @return void
+	 */
+	public function test_inline_data_has_no_html(): void {
+		add_filter( 'gettext', static fn (): string => '<!--<script></script>' );
+		set_current_screen( Property::POST_TYPE );
+		( new PropertyPanel( self::FIXTURES ) )->enqueue();
+
+		$inline = wp_scripts()->get_inline_script_data( PropertyPanel::HANDLE, 'before' );
+		$this->assertStringContainsString( 'mbrePropertyFields', $inline );
+		$this->assertStringNotContainsString( '<', $inline );
+	}
+
+	/**
 	 * Other editors and a missing build do not get the script.
 	 *
 	 * @dataProvider data_no_script
 	 *
-	 * @param string $screen     Screen ID.
-	 * @param string $build_path Directory of built editor scripts.
+	 * @param string|null $screen     Screen ID, null when there is no current screen.
+	 * @param string      $build_path Directory of built editor scripts.
 	 * @return void
 	 */
-	public function test_script_is_not_enqueued( string $screen, string $build_path ): void {
-		set_current_screen( $screen );
+	public function test_script_is_not_enqueued( ?string $screen, string $build_path ): void {
+		if ( null !== $screen ) {
+			set_current_screen( $screen );
+		}
+
 		( new PropertyPanel( $build_path ) )->enqueue();
 
 		$this->assertFalse( wp_script_is( PropertyPanel::HANDLE ) );
@@ -93,10 +111,11 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 	/**
 	 * Data provider for the cases without the script.
 	 *
-	 * @return array<string, array{0: string, 1: string}>
+	 * @return array<string, array{0: string|null, 1: string}>
 	 */
 	public static function data_no_script(): array {
 		return array(
+			'no screen'     => array( null, self::FIXTURES ),
 			'page editor'   => array( 'page', self::FIXTURES ),
 			'site editor'   => array( 'site-editor', self::FIXTURES ),
 			'missing build' => array( Property::POST_TYPE, self::FIXTURES . '/missing' ),
