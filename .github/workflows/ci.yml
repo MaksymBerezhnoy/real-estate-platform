@@ -48,6 +48,33 @@ jobs:
       - name: Run PHPStan
         run: composer analyse
 
+  blocks:
+    name: Blocks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/app/plugins/mb-real-estate
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/app/plugins/mb-real-estate/.nvmrc
+          cache: npm
+          cache-dependency-path: web/app/plugins/mb-real-estate/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint JavaScript
+        run: npm run lint:js
+
+      - name: Lint styles
+        run: npm run lint:css
+
+      - name: Build blocks
+        run: npm run build
+
   phpunit:
     name: PHPUnit
     runs-on: ubuntu-latest
@@ -79,6 +106,10 @@ jobs:
           tools: composer:v2
 
       - uses: ramsey/composer-install@v4
+
+      # Without WordPress loaded, so a WordPress call in a pure class fails here.
+      - name: Run unit tests without WordPress
+        run: composer test:unit
 
       - name: Run PHPUnit
         run: composer test

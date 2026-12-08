@@ -74,6 +74,7 @@
     "check": [
       "@lint",
       "@analyse",
+      "@test:unit",
       "@test"
     ],
     "post-install-cmd": [
