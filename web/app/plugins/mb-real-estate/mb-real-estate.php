@@ -17,6 +17,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate;
 
+use MB\RealEstate\Blocks\BlockFinder;
+use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
@@ -68,6 +70,7 @@ function boot(): void {
 		new PropertyMeta(),
 		new SharedPhotos(),
 		new GalleryCleanup(),
+		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
 	);
 
 	$plugin->boot();

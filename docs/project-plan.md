@@ -111,7 +111,7 @@ real-estate-platform/            # Bedrock
 ├── composer.json
 ├── .env.example                 # includes the language model API key name (stage 2)
 ├── .github/workflows/
-│   ├── ci.yml                   # PHPCS, PHPStan, PHPUnit, Playwright
+│   ├── ci.yml                   # PHPCS, PHPStan, block lint and build, PHPUnit, Playwright
 │   └── performance.yml          # k6, Lighthouse CI
 ├── config/
 ├── tests/
@@ -120,6 +120,7 @@ real-estate-platform/            # Bedrock
 └── web/app/
     ├── plugins/mb-real-estate/
     │   ├── composer.json        # PSR-4: MB\RealEstate\ => src/
+    │   ├── package.json         # @wordpress/scripts: blocks/ => build/
     │   ├── mb-real-estate.php
     │   ├── src/
     │   │   ├── PostTypes/       # mbre_property
@@ -133,6 +134,7 @@ real-estate-platform/            # Bedrock
     │   │   └── Cli/             # data generator, index rebuild
     │   ├── blocks/              # property-search, property-card, property-grid,
     │   │                        # mortgage-calculator, property-map (stage 2)
+    │   ├── build/               # built blocks, not in Git
     │   ├── admin/               # React app for the Tools page
     │   └── tests/               # PHPUnit
     └── themes/mb-real-estate-theme/
