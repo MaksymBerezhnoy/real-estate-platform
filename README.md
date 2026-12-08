@@ -61,6 +61,21 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   index: the search query has to check house numbers with a separate condition.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
+- **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
+  changed; its row is written once, at the end of the request. The block editor saves meta and
+  terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
+  every 300 properties. Rows that cannot be written are logged, and the index is marked as not
+  complete.
+- **Known stale rows.** The hooks do not see these changes; repair the index with
+  `wp mbre index rebuild`:
+  - a term deleted or removed from a property directly (`wp_delete_term()`,
+    `wp_remove_object_terms()`);
+  - another parent of a location term;
+  - `set_post_type()` and `delete_post_meta_by_key()`;
+  - two concurrent saves of one property: the request that read it first may write last;
+  - direct SQL and imports that skip the WordPress API;
+  - changes made while the plugin was inactive;
+  - the last batch of a killed process (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
   nothing to migrate. The same happens when the table is missing, for example after a database

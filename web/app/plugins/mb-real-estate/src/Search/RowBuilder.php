@@ -30,6 +30,20 @@ final class RowBuilder {
 	private bool $is_long_code_reported = false;
 
 	/**
+	 * Builds the rows of several properties with their posts, meta and terms loaded at once.
+	 *
+	 * @param array<int, int> $post_ids Post IDs.
+	 * @return array<int, array<string, int|float|string>> Rows of the published properties among them.
+	 */
+	public function build_many( array $post_ids ): array {
+		_prime_post_caches( $post_ids );
+
+		$posts = array_filter( array_map( 'get_post', $post_ids ) );
+
+		return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
+	}
+
+	/**
 	 * Builds the row of a property.
 	 *
 	 * @param WP_Post $post Post.
