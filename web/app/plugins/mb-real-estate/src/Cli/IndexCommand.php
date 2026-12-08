@@ -87,6 +87,10 @@ final class IndexCommand {
 	/**
 	 * Shows whether the index is in order.
 	 *
+	 * After a deployment with a new index schema this command, like any other WP-CLI command,
+	 * creates the table again and fills it before the process ends. The status shown is the one
+	 * before the filling.
+	 *
 	 * ## OPTIONS
 	 *
 	 * [--format=<format>]
@@ -141,7 +145,8 @@ final class IndexCommand {
 		$problems          = array( $this->schema->error(), $this->state->problem() );
 
 		if ( $rows !== $published ) {
-			$problems[] = 'The index does not match the published properties. Run "wp mbre index rebuild".';
+			$is_running = null !== $progress && ! $progress->is_abandoned;
+			$problems[] = 'The index does not match the published properties.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
 		}
 
 		return array(
