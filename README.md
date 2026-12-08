@@ -84,6 +84,17 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 
+A rebuild goes in batches into a second table, which then replaces the live one with a single
+`RENAME TABLE`. Properties saved meanwhile are written to both tables. A table that was just
+created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
+no step for five minutes counts as abandoned and is replaced by the next. The action
+`mbre_index_rebuilt` fires at the end with the number of rows and the duration.
+
+With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
+it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
+cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
+later in the same process would keep its old copy in the shared cache.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
