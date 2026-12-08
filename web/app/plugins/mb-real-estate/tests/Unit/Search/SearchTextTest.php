@@ -1,0 +1,66 @@
+<?php
+/**
+ * Tests for the searchable text.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Unit\Search;
+
+use MB\RealEstate\Search\SearchText;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Searchable text tests.
+ */
+final class SearchTextTest extends TestCase {
+
+	/**
+	 * Case, apostrophes and whitespace do not distinguish two spellings.
+	 *
+	 * @dataProvider provide_spellings
+	 *
+	 * @param string $text     Source text.
+	 * @param string $expected Normalized text.
+	 * @return void
+	 */
+	public function test_spellings_are_normalized( string $text, string $expected ): void {
+		$this->assertSame( $expected, SearchText::normalize( $text ) );
+	}
+
+	/**
+	 * Provides source and normalized texts.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function provide_spellings(): array {
+		return array(
+			'Ukrainian capitals' => array( 'Вулиця ЇЖАКЕВИЧА, 12', 'вулиця їжакевича, 12' ),
+			'U+2019'             => array( "Лук\u{2019}янівська", "лук\u{02BC}янівська" ),
+			'U+02BC'             => array( "Лук\u{02BC}янівська", "лук\u{02BC}янівська" ),
+			'ASCII apostrophe'   => array( "Лук'янівська", "лук\u{02BC}янівська" ),
+			'spaces'             => array( "  Жуля \n Верна ", 'жуля верна' ),
+		);
+	}
+
+	/**
+	 * The text is the title followed by the address.
+	 *
+	 * @return void
+	 */
+	public function test_title_and_address_are_joined(): void {
+		$this->assertSame( 'будинок вулиця садова, 3', SearchText::for_property( 'Будинок', 'вулиця Садова, 3' ) );
+		$this->assertSame( 'будинок', SearchText::for_property( 'Будинок', '' ) );
+	}
+
+	/**
+	 * A long text is cut to the column length in characters, not bytes.
+	 *
+	 * @return void
+	 */
+	public function test_text_fits_the_column(): void {
+		$this->assertSame( str_repeat( 'ж', 255 ), SearchText::for_property( str_repeat( 'Ж', 300 ), 'Садова' ) );
+	}
+}
