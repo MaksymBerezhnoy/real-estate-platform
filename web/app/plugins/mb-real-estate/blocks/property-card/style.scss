@@ -130,6 +130,28 @@
 		letter-spacing: -0.01em;
 	}
 
+	// The price stands in for the link text and gets the link hover color.
+	@mixin active {
+		box-shadow: var(--wp--preset--shadow--small);
+
+		.mbre-property-card__price {
+			color: var(--wp--preset--color--primary-hover);
+		}
+	}
+
+	&:has(:focus-visible) {
+
+		@include active;
+	}
+
+	@media (hover: hover) {
+
+		&:hover {
+
+			@include active;
+		}
+	}
+
 	&__note,
 	&__footer {
 		color: var(--wp--preset--color--muted);

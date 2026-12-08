@@ -8,7 +8,12 @@
 	"icon": "admin-home",
 	"description": "Shows the photo, price and key parameters of the current property.",
 	"textdomain": "mb-real-estate",
-	"usesContext": [ "postId", "postType" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"mbre/headingLevel",
+		"mbre/imageSizes"
+	],
 	"supports": {
 		"html": false
 	},
