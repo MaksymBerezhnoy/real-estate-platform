@@ -20,6 +20,11 @@ defined( 'ABSPATH' ) || exit;
 
 $mbre_ids = ( new PropertyGridQuery() )->ids( (int) ( $attributes['count'] ?? 0 ), GridSort::from_attribute( $attributes['sort'] ?? null ) );
 
+// The editor preview shows its own placeholder when the response is empty.
+if ( array() === $mbre_ids && wp_is_serving_rest_request() ) {
+	return;
+}
+
 CardCache::prime( $mbre_ids );
 
 // The saved card is the template of every item. A grid without one, such as the editor preview, gets a default card.

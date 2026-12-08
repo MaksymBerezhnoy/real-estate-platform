@@ -3,6 +3,7 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import { getBlockType } from '@wordpress/blocks';
 import {
 	Disabled,
 	PanelBody,
@@ -31,7 +32,7 @@ const SORT_OPTIONS = [
 	{ value: 'area-desc', label: __( 'Largest first', 'mb-real-estate' ) },
 ];
 
-const HEADING_OPTIONS = [ 2, 3, 4 ].map( ( level ) => ( {
+const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 	value: String( level ),
 	label: `H${ level }`,
 } ) );
@@ -39,7 +40,7 @@ const HEADING_OPTIONS = [ 2, 3, 4 ].map( ( level ) => ( {
 const EmptyGrid = () => (
 	<Placeholder
 		icon={ metadata.icon }
-		label={ __( 'Property Grid', 'mb-real-estate' ) }
+		label={ getBlockType( metadata.name ).title }
 		instructions={ __(
 			'There are no published properties to show.',
 			'mb-real-estate'
@@ -68,9 +69,10 @@ export default function Edit( {
 						min={ 1 }
 						max={ MAX_COUNT }
 						value={ count }
-						onChange={ ( value ) =>
-							setAttributes( { count: value } )
-						}
+						onChange={ (
+							// Undefined when the number field is cleared.
+							value = metadata.attributes.count.default
+						) => setAttributes( { count: value } ) }
 					/>
 					<SelectControl
 						__next40pxDefaultSize

@@ -1,19 +1,18 @@
 .mbre-property-grid {
-	display: grid;
-	// GridImageSizes repeats the column widths: change both.
-	grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-	gap: var(--wp--preset--spacing--60);
-	padding: 0;
-	list-style: none;
+
+	&__list {
+		display: grid;
+		// GridImageSizes repeats the column widths: change both.
+		grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+		gap: var(--wp--preset--spacing--60);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 
 	// Cards in a row have the same height.
 	&__item {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 	}
-}
-
-// No specificity: the block gap of the parent layout wins over it.
-:where(.mbre-property-grid) {
-	margin-block: 0;
 }
