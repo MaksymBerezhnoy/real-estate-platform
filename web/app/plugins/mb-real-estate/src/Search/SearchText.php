@@ -1,0 +1,54 @@
+<?php
+/**
+ * Searchable text.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Search;
+
+/**
+ * Brings titles, addresses and search phrases to one spelling.
+ */
+final class SearchText {
+
+	/**
+	 * Length of the search_text column in characters.
+	 */
+	private const MAX_LENGTH = 255;
+
+	/**
+	 * U+02BC. MariaDB takes it for a letter; the other apostrophes would split a word in two.
+	 */
+	private const APOSTROPHE = "\u{02BC}";
+
+	/**
+	 * Signs typed instead of an apostrophe.
+	 */
+	private const LOOK_ALIKES = array( "'", '`', "\u{2019}", "\u{2018}", "\u{00B4}", "\u{02BB}" );
+
+	/**
+	 * Returns the searchable text of a property.
+	 *
+	 * @param string $title   Title.
+	 * @param string $address Address.
+	 * @return string
+	 */
+	public static function for_property( string $title, string $address ): string {
+		return rtrim( mb_substr( self::normalize( $title . ' ' . $address ), 0, self::MAX_LENGTH, 'UTF-8' ) );
+	}
+
+	/**
+	 * Lowercases a text and unifies its apostrophes and spaces. A search phrase must go through it too.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function normalize( string $text ): string {
+		$text = str_replace( self::LOOK_ALIKES, self::APOSTROPHE, mb_strtolower( $text, 'UTF-8' ) );
+
+		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+	}
+}
