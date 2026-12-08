@@ -13,6 +13,7 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
@@ -26,6 +27,7 @@ use WP_UnitTestCase;
  */
 final class IndexRebuilderTest extends WP_UnitTestCase {
 
+	use DetachSync;
 	use RealTables;
 
 	/**
@@ -34,6 +36,13 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 * @var IndexTable
 	 */
 	private IndexTable $table;
+
+	/**
+	 * Index completeness.
+	 *
+	 * @var IndexState
+	 */
+	private IndexState $state;
 
 	/**
 	 * Rebuild service under test.
@@ -64,9 +73,11 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->use_real_tables();
+		$this->detach_sync();
 
 		$this->table     = new IndexTable();
-		$this->rebuilder = new IndexRebuilder( $this->table, new RowBuilder(), 2 );
+		$this->state     = new IndexState();
+		$this->rebuilder = $this->new_rebuilder();
 		$this->post_ids  = self::factory()->post->create_many( 5, array( 'post_type' => Property::POST_TYPE ) );
 		$this->draft_id  = self::factory()->post->create(
 			array(
@@ -88,8 +99,8 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		delete_option( IndexSchema::VERSION_OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
-		( new IndexSchema( $this->table ) )->maybe_upgrade();
-		wp_clear_scheduled_hook( IndexRebuilder::CRON_HOOK );
+		( new IndexSchema( $this->table, $this->state ) )->ensure();
+		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
 
 		parent::tear_down();
@@ -98,87 +109,245 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	/**
 	 * The search sees the old index until the last batch, then the complete new one.
 	 *
+	 * Every step runs in a new service, the way separate requests would run it.
+	 *
 	 * @return void
 	 */
 	public function test_index_is_replaced_after_the_last_batch(): void {
-		$stale = 999999;
-		$this->table->write( $this->table->name(), array( $this->row( $stale ) ) );
+		$stale  = 999999;
+		$action = array();
 
-		$progress = $this->rebuilder->start();
-		$this->assertSame( array( 0, 5, false ), array( $progress->processed, $progress->total, $progress->is_done ) );
+		$this->table->write( $this->table->name(), array( $this->row( $stale ) ) );
+		add_action(
+			'mbre_index_rebuilt',
+			function ( int $rows, float $seconds ) use ( &$action ): void {
+				// The lock is free again: another process may take it.
+				$action = array( $rows, $seconds > 0.0 && $seconds < 60.0, $this->is_locked() );
+			},
+			10,
+			2
+		);
+
+		$token = $this->rebuilder->start()->token;
+		$this->assertSame( array( 0, 5, false ), $this->progress() );
 
 		foreach ( array( 2, 4 ) as $processed ) {
-			$progress = $this->rebuilder->step();
-
-			$this->assertSame( $processed, $progress->processed );
-			$this->assertFalse( $progress->is_done );
+			$this->assertFalse( $this->new_rebuilder()->step( $token )->is_done );
+			$this->assertSame( array( $processed, 5, false ), $this->progress() );
 			$this->assertSame( array( $stale ), $this->indexed() );
 		}
 
-		$this->assertTrue( $this->rebuilder->step()->is_done );
+		$this->assertTrue( $this->new_rebuilder()->step( $token )->is_done );
 		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertNull( $this->rebuilder->progress() );
 		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
-		$this->assertSame( 1, did_action( 'mbre_index_rebuilt' ) );
+		$this->assertFalse( $this->table->exists( $this->table->name() . '_old' ) );
+		$this->assertSame( array( 5, true, false ), $action );
 		$this->assertEqualsWithDelta( time(), get_option( IndexRebuilder::REBUILT_OPTION ), 5 );
 	}
 
 	/**
-	 * A property saved or unpublished while the rebuild runs is up to date after the swap.
+	 * Properties saved, unpublished, published and deleted during a rebuild are up to date after it.
 	 *
 	 * @return void
 	 */
 	public function test_changes_during_a_rebuild_are_kept(): void {
-		$sync = new IndexSync( $this->table, new RowBuilder() );
-		$sync->register();
+		global $wpdb;
 
-		$this->rebuilder->start();
-		$this->rebuilder->step();
+		$sync  = $this->new_sync();
+		$token = $this->rebuilder->start()->token;
+		$this->rebuilder->step( $token );
 
 		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77000 );
 		wp_trash_post( $this->post_ids[1] );
+		wp_delete_post( $this->post_ids[2], true );
 		update_post_meta( $this->post_ids[4], MetaKey::Price->value, 88000 );
+		wp_publish_post( $this->draft_id );
+		$added = self::factory()->post->create_many( 3, array( 'post_type' => Property::POST_TYPE ) );
 		$sync->flush();
 
-		$this->rebuilder->step();
-		$this->rebuilder->step();
+		do {
+			$progress = $this->rebuilder->step( $token );
+			$this->assertLessThanOrEqual( $progress->total, $progress->processed );
+		} while ( ! $progress->is_done );
 
-		global $wpdb;
+		$this->assertSame( array( $this->post_ids[0], $this->post_ids[3], $this->post_ids[4], $this->draft_id, ...$added ), $this->indexed() );
+		$this->assertSame( array( '77000', '88000' ), $wpdb->get_col( $wpdb->prepare( 'SELECT price FROM %i WHERE price > 0 ORDER BY post_id', $this->table->name() ) ) );
 
-		$this->assertSame( array( $this->post_ids[0], $this->post_ids[2], $this->post_ids[3], $this->post_ids[4] ), $this->indexed() );
-		$this->assertSame( array( '77000', '0', '0', '88000' ), $wpdb->get_col( $wpdb->prepare( 'SELECT price FROM %i ORDER BY post_id', $this->table->name() ) ) );
+		$this->post_ids = array( ...$this->post_ids, ...$added );
 	}
 
 	/**
-	 * A step without a started rebuild fails instead of publishing an empty index.
+	 * A property unpublished between building and writing its row does not stay in the index.
 	 *
 	 * @return void
 	 */
-	public function test_step_needs_a_started_rebuild(): void {
-		$this->expectException( RuntimeException::class );
+	public function test_property_unpublished_during_a_batch_leaves_no_row(): void {
+		$sync  = $this->new_sync();
+		$token = $this->rebuilder->start()->token;
 
-		$this->rebuilder->step();
+		// The rows are built when their INSERT is about to run.
+		$unpublish = function ( string $query ) use ( &$unpublish, $sync ): string {
+			if ( str_starts_with( $query, 'INSERT INTO `' . $this->table->build_name() ) ) {
+				remove_filter( 'query', $unpublish );
+				wp_trash_post( $this->post_ids[0] );
+				$sync->flush();
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $unpublish );
+
+		do {
+			$progress = $this->rebuilder->step( $token );
+		} while ( ! $progress->is_done );
+
+		$this->assertSame( 'trash', get_post_status( $this->post_ids[0] ) );
+		$this->assertSame( array_slice( $this->post_ids, 1 ), $this->indexed() );
 	}
 
 	/**
-	 * A new schema version drops an unfinished rebuild and schedules a background one, which fills the table.
+	 * An empty table that is known to be incomplete is filled directly and becomes complete.
 	 *
 	 * @return void
 	 */
-	public function test_schema_change_rebuilds_the_index(): void {
-		$this->rebuilder->register();
-		$this->rebuilder->start();
-		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION + 1 );
+	public function test_empty_table_is_filled_directly(): void {
+		$this->state->mark_incomplete( 'Test.' );
 
-		( new IndexSchema( $this->table ) )->maybe_upgrade();
+		$token = $this->rebuilder->start()->token;
+		$this->rebuilder->step( $token );
 
 		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
-		$this->assertSame( array(), $this->indexed() );
-		$this->assertNotFalse( wp_next_scheduled( IndexRebuilder::CRON_HOOK ) );
+		$this->assertSame( array_slice( $this->post_ids, 0, 2 ), $this->indexed() );
+		$this->assertFalse( $this->state->is_complete() );
 
-		$this->rebuilder->run_in_background();
+		$this->rebuilder->step( $token );
+		$this->rebuilder->step( $token );
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
-		$this->assertFalse( wp_next_scheduled( IndexRebuilder::CRON_HOOK ) );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * A problem reported while the rebuild runs is not forgotten at its end.
+	 *
+	 * @return void
+	 */
+	public function test_problem_during_a_rebuild_is_kept(): void {
+		$this->rebuilder->run( fn () => $this->state->mark_incomplete( 'Test.' ) );
+		$this->assertSame( 'Test.', $this->state->problem() );
+
+		$this->rebuilder->run();
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * A missing live table does not stop the rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_missing_live_table_is_replaced(): void {
+		$this->table->drop( $this->table->name() );
+
+		$this->rebuilder->run();
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A second rebuild waits for the first one unless forced; the replaced one cannot go on.
+	 *
+	 * @return void
+	 */
+	public function test_only_one_rebuild_runs(): void {
+		$first = $this->rebuilder->start()->token;
+
+		try {
+			$this->rebuilder->start();
+			$this->fail( 'The second rebuild has started.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'Another index rebuild is running.', $exception->getMessage() );
+		}
+
+		$this->rebuilder->start( true );
+
+		$this->expectExceptionMessage( 'no longer running' );
+		$this->rebuilder->step( $first );
+	}
+
+	/**
+	 * A rebuild without a step for a while counts as abandoned and is replaced.
+	 *
+	 * @return void
+	 */
+	public function test_abandoned_rebuild_is_replaced(): void {
+		$first = $this->rebuilder->start()->token;
+
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - IndexRebuilder::ABANDONED_AFTER - 1;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$this->assertTrue( $this->rebuilder->progress()->is_abandoned );
+		$this->assertNotSame( $first, $this->rebuilder->start()->token );
+	}
+
+	/**
+	 * A new schema version stops a running rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_schema_change_stops_a_rebuild(): void {
+		$token = $this->rebuilder->start()->token;
+		delete_option( IndexSchema::VERSION_OPTION );
+		( new IndexSchema( $this->table, $this->state ) )->ensure();
+
+		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
+
+		$this->expectException( RuntimeException::class );
+		$this->rebuilder->step( $token );
+	}
+
+	/**
+	 * Builds a rebuild service with batches of two properties.
+	 *
+	 * @return IndexRebuilder
+	 */
+	private function new_rebuilder(): IndexRebuilder {
+		return new IndexRebuilder( $this->table, $this->state, new RowBuilder(), 2 );
+	}
+
+	/**
+	 * Registers a synchronization.
+	 *
+	 * @return IndexSync
+	 */
+	private function new_sync(): IndexSync {
+		$sync = new IndexSync( $this->table, $this->state, new RowBuilder() );
+		$sync->register();
+
+		return $sync;
+	}
+
+	/**
+	 * Returns the stored progress.
+	 *
+	 * @return array{int, int, bool}
+	 */
+	private function progress(): array {
+		$progress = $this->new_rebuilder()->progress();
+
+		return array( $progress->processed, $progress->total, $progress->is_abandoned );
+	}
+
+	/**
+	 * Checks whether a table lock of this connection is held.
+	 *
+	 * @return bool
+	 */
+	private function is_locked(): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', 'mbre_index_' . md5( DB_NAME . '.' . $this->table->name() ) ) );
 	}
 
 	/**

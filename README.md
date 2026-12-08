@@ -59,24 +59,41 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   apostrophes would split a Ukrainian word in two.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
-  terms after `save_post`, so a row built in that hook would be stale. Rebuild
-  the index after changes the hooks do not see: a deleted term, direct SQL, or a process killed
-  before its end (Ctrl+C during the generator).
+  terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
+  every 300 properties. Rows that cannot be written are logged, and the index is marked as not
+  complete.
+- **Known stale rows.** The hooks do not see these changes; repair the index with
+  `wp mbre index rebuild`:
+  - a term deleted or removed from a property directly (`wp_delete_term()`,
+    `wp_remove_object_terms()`);
+  - another parent of a location term;
+  - `set_post_type()` and `delete_post_meta_by_key()`;
+  - direct SQL and imports that skip the WordPress API;
+  - changes made while the plugin was inactive;
+  - the last batch of a killed process (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
-  nothing to migrate. WP-Cron then refills it in the background; run the rebuild command right
-  after a deployment to avoid the wait. Activating the plugin does the same.
+  nothing to migrate. The same happens when the table is missing, for example after a database
+  restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
+  minutes before the next attempt.
+- **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
+  After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
+  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
+  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait, and always
+  when WP-Cron is off; it also cancels the background work.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
-ddev wp mbre index status    # number of properties, number of rows, last rebuild
+ddev wp mbre index status    # versions, rows, problems, running and last rebuild; --format=json
 ```
 
 A rebuild goes in batches into a second table, which then replaces the live one with a single
-`RENAME TABLE`. Properties saved meanwhile are written to both tables. The action
-`mbre_index_rebuilt` fires at the end.
+`RENAME TABLE`. Properties saved meanwhile are written to both tables. A table that was just
+created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
+no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
+`mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
 ## Blocks
 

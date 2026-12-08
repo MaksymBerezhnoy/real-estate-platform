@@ -12,7 +12,7 @@ namespace MB\RealEstate\Search;
 use MB\RealEstate\Contracts\Service;
 
 /**
- * Recreates the index table when the schema version in the code changes.
+ * Recreates the index table when it is missing or the schema version in the code changes.
  */
 final class IndexSchema implements Service {
 
@@ -24,11 +24,24 @@ final class IndexSchema implements Service {
 	public const VERSION_OPTION = 'mbre_index_schema_version';
 
 	/**
+	 * Time of the last check that the table exists: a database restore may lose it.
+	 */
+	public const CHECKED_OPTION = 'mbre_index_checked_at';
+
+	private const ERROR_TRANSIENT = 'mbre_index_error';
+
+	private const CHECK_INTERVAL = 5 * MINUTE_IN_SECONDS;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IndexTable $table Index table.
+	 * @param IndexState $state Index completeness.
 	 */
-	public function __construct( private readonly IndexTable $table ) {
+	public function __construct(
+		private readonly IndexTable $table,
+		private readonly IndexState $state,
+	) {
 	}
 
 	/**
@@ -56,52 +69,111 @@ final class IndexSchema implements Service {
 	}
 
 	/**
-	 * Drops and creates the table when its version differs from the code.
+	 * Keeps the table up to date on every request without a query in the usual case.
 	 *
 	 * @return void
 	 */
 	public function maybe_upgrade(): void {
-		if ( $this->is_current() || wp_installing() || ! $this->table->lock( 0 ) ) {
+		if ( wp_installing() ) {
 			return;
 		}
 
+		$was_checked = time() - (int) get_option( self::CHECKED_OPTION ) < self::CHECK_INTERVAL;
+
+		if ( $was_checked && $this->has_current_version() ) {
+			return;
+		}
+
+		if ( null === $this->error() ) {
+			$this->ensure();
+		}
+	}
+
+	/**
+	 * Creates the table again, empty, when it is missing or has another version.
+	 *
+	 * @param int $timeout Seconds to wait for a process that is changing the tables.
+	 * @return bool Whether the table is in place.
+	 */
+	public function ensure( int $timeout = 0 ): bool {
+		if ( $this->is_in_place() ) {
+			update_option( self::CHECKED_OPTION, time() );
+			return true;
+		}
+
+		if ( ! $this->table->lock( $timeout ) ) {
+			return false;
+		}
+
 		try {
-			// Another request may have finished the upgrade before the lock was taken.
-			if ( ! $this->is_current() ) {
-				$this->recreate();
-			}
+			// Another process may have created the table before the lock was taken.
+			return $this->is_in_place() || $this->recreate();
 		} finally {
 			$this->table->unlock();
 		}
 	}
 
 	/**
-	 * Replaces the table with an empty one of the current version.
+	 * Returns the database error of the last attempt to create the table.
 	 *
-	 * @return void
+	 * @return string|null Null when there was none in the last minutes.
 	 */
-	private function recreate(): void {
-		$this->table->drop( $this->table->name() );
-		$this->table->drop( $this->table->build_name() );
+	public function error(): ?string {
+		$error = get_transient( self::ERROR_TRANSIENT );
 
-		if ( $this->table->create( $this->table->name() ) ) {
-			update_option( self::VERSION_OPTION, self::VERSION );
-
-			/**
-			 * Fires after the index table has been created again, empty.
-			 */
-			do_action( 'mbre_index_recreated' );
-		}
+		return is_string( $error ) ? $error : null;
 	}
 
 	/**
-	 * Checks whether the table has the version of the code.
+	 * Replaces the tables with an empty one of the current version.
 	 *
-	 * @phpstan-impure The option changes between two calls.
+	 * @return bool Whether the table was created.
+	 */
+	private function recreate(): bool {
+		global $wpdb;
+
+		$this->state->mark_incomplete( 'The table was created again and is not filled yet.' );
+		$this->table->drop( $this->table->name() );
+
+		// A running rebuild has another schema or has already passed a part of the properties.
+		$this->table->drop( $this->table->build_name() );
+		delete_option( IndexRebuilder::RUN_OPTION );
+
+		if ( ! $this->table->create( $this->table->name() ) ) {
+			// Until it expires, requests do not try again.
+			set_transient( self::ERROR_TRANSIENT, 'The table cannot be created: ' . $wpdb->last_error, self::CHECK_INTERVAL );
+			return false;
+		}
+
+		delete_transient( self::ERROR_TRANSIENT );
+		update_option( self::VERSION_OPTION, self::VERSION );
+		update_option( self::CHECKED_OPTION, time() );
+
+		/**
+		 * Fires after the index table was created again, empty.
+		 */
+		do_action( 'mbre_index_recreated' );
+
+		return true;
+	}
+
+	/**
+	 * Checks whether the table exists and has the version of the code.
+	 *
+	 * @phpstan-impure Another process may create the table between two calls.
 	 *
 	 * @return bool
 	 */
-	private function is_current(): bool {
+	private function is_in_place(): bool {
+		return $this->has_current_version() && $this->table->exists( $this->table->name() );
+	}
+
+	/**
+	 * Checks whether the stored version is the version of the code.
+	 *
+	 * @return bool
+	 */
+	private function has_current_version(): bool {
 		return self::VERSION === (int) get_option( self::VERSION_OPTION );
 	}
 }
