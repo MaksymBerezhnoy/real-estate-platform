@@ -46,9 +46,13 @@ final class IndexState {
 	 * @return void
 	 */
 	public function mark_incomplete( string $reason ): void {
-		$since = microtime( true );
-
-		update_option( self::OPTION, compact( 'reason', 'since' ) );
+		update_option(
+			self::OPTION,
+			array(
+				'reason' => $reason,
+				'since'  => microtime( true ),
+			)
+		);
 	}
 
 	/**
