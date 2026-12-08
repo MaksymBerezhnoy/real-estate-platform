@@ -20,6 +20,7 @@ namespace MB\RealEstate;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
+use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
@@ -89,6 +90,7 @@ function boot(): void {
 
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+		\WP_CLI::add_command( 'mbre index', new IndexCommand( $rebuilder, $index_table ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
