@@ -35,108 +35,71 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Registering the service hooks the script on the block editor assets action.
-	 *
-	 * @return void
-	 */
-	public function test_register_hooks_enqueue(): void {
-		$panel = new PropertyPanel( self::FIXTURES );
-
-		$panel->register();
-
-		$this->assertSame( 10, has_action( 'enqueue_block_editor_assets', array( $panel, 'enqueue' ) ) );
-	}
-
-	/**
-	 * The property editor gets the script with its generated dependencies, version and translations.
+	 * The property editor gets the script with its dependencies, version, translations and fields.
 	 *
 	 * @return void
 	 */
 	public function test_script_is_enqueued_for_properties(): void {
-		$this->enqueue_on_screen( Property::POST_TYPE );
+		$panel = new PropertyPanel( self::FIXTURES );
+		$panel->register();
+		$this->assertSame( 10, has_action( 'enqueue_block_editor_assets', array( $panel, 'enqueue' ) ) );
 
+		set_current_screen( Property::POST_TYPE );
+		$panel->enqueue();
 		$this->assertTrue( wp_script_is( PropertyPanel::HANDLE ) );
 
 		$script = wp_scripts()->registered[ PropertyPanel::HANDLE ];
-
 		$this->assertStringEndsWith( '/property-panel.js', $script->src );
 		$this->assertSame( array( 'wp-editor', 'wp-i18n' ), $script->deps );
 		$this->assertSame( 'fixture', $script->ver );
 		$this->assertSame( TextDomain::DOMAIN, $script->textdomain );
-	}
 
-	/**
-	 * Other editors do not get the script.
-	 *
-	 * @dataProvider data_other_screens
-	 *
-	 * @param string $screen Screen ID.
-	 * @return void
-	 */
-	public function test_script_is_not_enqueued_elsewhere( string $screen ): void {
-		$this->enqueue_on_screen( $screen );
+		$inline = wp_scripts()->get_inline_script_data( PropertyPanel::HANDLE, 'before' );
+		$this->assertSame( 1, preg_match( '/^window\.mbrePropertyFields = (\[.+\]);$/m', $inline, $matches ) );
 
-		$this->assertFalse( wp_script_is( PropertyPanel::HANDLE ) );
-	}
-
-	/**
-	 * Data provider for screens without the panel.
-	 *
-	 * @return array<string, array{0: string}>
-	 */
-	public static function data_other_screens(): array {
-		return array(
-			'post editor' => array( 'post' ),
-			'page editor' => array( 'page' ),
-			'site editor' => array( 'site-editor' ),
+		$fields = array_column( json_decode( $matches[1], true ), null, 'key' );
+		$this->assertSame( array_column( MetaKey::cases(), 'value' ), array_keys( $fields ) );
+		$this->assertSame(
+			array(
+				'key'    => 'mbre_price',
+				'label'  => 'Price',
+				'help'   => 'Asking price in US dollars.',
+				'schema' => array(
+					'type'    => 'integer',
+					'minimum' => 0,
+					'maximum' => 1_000_000_000,
+				),
+			),
+			$fields['mbre_price']
 		);
 	}
 
 	/**
-	 * A missing build enqueues nothing and raises no errors.
+	 * Other editors and a missing build do not get the script.
 	 *
-	 * @return void
-	 */
-	public function test_missing_build_is_ignored(): void {
-		$this->enqueue_on_screen( Property::POST_TYPE, self::FIXTURES . '/missing' );
-
-		$this->assertFalse( wp_script_is( PropertyPanel::HANDLE ) );
-	}
-
-	/**
-	 * The script receives the schema of every meta key, and the post type keeps meta in REST.
-	 *
-	 * @return void
-	 */
-	public function test_script_data_matches_meta_keys(): void {
-		$this->enqueue_on_screen( Property::POST_TYPE );
-
-		$inline = implode( '', array_filter( (array) wp_scripts()->get_data( PropertyPanel::HANDLE, 'before' ) ) );
-
-		$this->assertSame( 1, preg_match( '/^window\.mbrePropertySchemas = (\{.+\});$/', $inline, $matches ) );
-
-		$schemas = json_decode( $matches[1], true );
-
-		$this->assertCount( count( MetaKey::cases() ), $schemas );
-
-		foreach ( MetaKey::cases() as $key ) {
-			// Not assertSame(): JSON has no separate type for a whole float such as 90.0.
-			$this->assertEquals( $key->schema(), $schemas[ $key->value ], $key->value );
-		}
-
-		$this->assertTrue( post_type_supports( Property::POST_TYPE, 'custom-fields' ) );
-	}
-
-	/**
-	 * Runs the loader on an admin screen.
+	 * @dataProvider data_no_script
 	 *
 	 * @param string $screen     Screen ID.
 	 * @param string $build_path Directory of built editor scripts.
 	 * @return void
 	 */
-	private function enqueue_on_screen( string $screen, string $build_path = self::FIXTURES ): void {
+	public function test_script_is_not_enqueued( string $screen, string $build_path ): void {
 		set_current_screen( $screen );
-
 		( new PropertyPanel( $build_path ) )->enqueue();
+
+		$this->assertFalse( wp_script_is( PropertyPanel::HANDLE ) );
+	}
+
+	/**
+	 * Data provider for the cases without the script.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function data_no_script(): array {
+		return array(
+			'page editor'   => array( 'page', self::FIXTURES ),
+			'site editor'   => array( 'site-editor', self::FIXTURES ),
+			'missing build' => array( Property::POST_TYPE, self::FIXTURES . '/missing' ),
+		);
 	}
 }

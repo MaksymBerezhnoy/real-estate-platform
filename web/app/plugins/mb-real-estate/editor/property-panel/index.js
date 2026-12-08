@@ -12,32 +12,8 @@ import Field from './field';
 
 const POST_TYPE = 'mbre_property';
 
-// Types and limits by meta key, printed by the PropertyPanel PHP class.
-const schemas = window.mbrePropertySchemas;
-
-const fields = [
-	{ key: 'mbre_price', label: __( 'Price, USD', 'mb-real-estate' ) },
-	{
-		key: 'mbre_previous_price',
-		label: __( 'Previous price, USD', 'mb-real-estate' ),
-		help: __( '0 if the price was not reduced.', 'mb-real-estate' ),
-	},
-	{ key: 'mbre_area', label: __( 'Area, m²', 'mb-real-estate' ) },
-	{ key: 'mbre_rooms', label: __( 'Rooms', 'mb-real-estate' ) },
-	{
-		key: 'mbre_floor',
-		label: __( 'Floor', 'mb-real-estate' ),
-		help: __( '0 for a house.', 'mb-real-estate' ),
-	},
-	{
-		key: 'mbre_floors_total',
-		label: __( 'Floors in the building', 'mb-real-estate' ),
-	},
-	{ key: 'mbre_address', label: __( 'Address', 'mb-real-estate' ) },
-	{ key: 'mbre_latitude', label: __( 'Latitude', 'mb-real-estate' ) },
-	{ key: 'mbre_longitude', label: __( 'Longitude', 'mb-real-estate' ) },
-	{ key: 'mbre_sold', label: __( 'Sold', 'mb-real-estate' ) },
-];
+// Printed by the PropertyPanel PHP class from the MetaKey enum.
+const fields = window.mbrePropertyFields;
 
 const PropertyFields = ( { postId } ) => {
 	const [ meta, setMeta ] = useEntityProp(
@@ -57,12 +33,10 @@ const PropertyFields = ( { postId } ) => {
 			title={ __( 'Property details', 'mb-real-estate' ) }
 		>
 			<Flex direction="column" gap={ 4 }>
-				{ fields.map( ( { key, label, help } ) => (
+				{ fields.map( ( { key, ...field } ) => (
 					<Field
 						key={ key }
-						label={ label }
-						help={ help }
-						schema={ schemas[ key ] }
+						{ ...field }
 						value={ meta[ key ] }
 						onChange={ ( value ) =>
 							setMeta( { ...meta, [ key ]: value } )

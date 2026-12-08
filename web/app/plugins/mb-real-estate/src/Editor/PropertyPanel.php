@@ -61,24 +61,26 @@ final class PropertyPanel implements Service {
 		);
 		wp_add_inline_script(
 			self::HANDLE,
-			sprintf( 'window.mbrePropertySchemas = %s;', wp_json_encode( $this->get_schemas(), JSON_HEX_TAG ) ),
+			sprintf( 'window.mbrePropertyFields = %s;', wp_json_encode( $this->get_fields(), JSON_HEX_TAG ) ),
 			'before'
 		);
 		wp_set_script_translations( self::HANDLE, TextDomain::DOMAIN, dirname( MBRE_PLUGIN_FILE ) . '/languages' );
 	}
 
 	/**
-	 * Returns the REST schema of every property meta key.
+	 * Returns the fields of the panel, one per property meta key.
 	 *
-	 * @return array<string, array<string, mixed>>
+	 * @return list<array{key: string, label: string, help: string, schema: array<string, mixed>}>
 	 */
-	private function get_schemas(): array {
-		$schemas = array();
-
-		foreach ( MetaKey::cases() as $key ) {
-			$schemas[ $key->value ] = $key->schema();
-		}
-
-		return $schemas;
+	private function get_fields(): array {
+		return array_map(
+			static fn ( MetaKey $key ): array => array(
+				'key'    => $key->value,
+				'label'  => $key->label(),
+				'help'   => $key->description(),
+				'schema' => $key->schema(),
+			),
+			MetaKey::cases()
+		);
 	}
 }

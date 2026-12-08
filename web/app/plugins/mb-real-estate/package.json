@@ -10,7 +10,7 @@
 		"build": "wp-scripts build --source-path=blocks --output-path=build",
 		"start": "wp-scripts start --source-path=blocks --output-path=build",
 		"lint:js": "wp-scripts lint-js --no-error-on-unmatched-pattern blocks editor webpack.config.js",
-		"lint:css": "wp-scripts lint-style \"blocks/**/*.{css,pcss,scss}\" --allow-empty-input",
+		"lint:css": "wp-scripts lint-style \"{blocks,editor}/**/*.{css,pcss,scss}\" --allow-empty-input",
 		"format": "wp-scripts format blocks editor webpack.config.js"
 	},
 	"devDependencies": {
