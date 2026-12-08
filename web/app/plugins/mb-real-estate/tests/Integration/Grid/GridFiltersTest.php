@@ -1,0 +1,135 @@
+<?php
+/**
+ * Tests for the filters of the property grid.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Grid;
+
+use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\GridSort;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use WP_UnitTestCase;
+
+/**
+ * Grid filters tests.
+ */
+final class GridFiltersTest extends WP_UnitTestCase {
+
+	/**
+	 * Types and districts come from the terms in use, a city is not a district.
+	 *
+	 * @return void
+	 */
+	public function test_options_from_terms(): void {
+		list( $type, $city, $district ) = $this->create_terms();
+		self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+
+		$filters = new GridFilters( array(), GridSort::Newest );
+
+		$this->assertSame( array( '', $type ), array_keys( $filters->options['type'] ) );
+		$this->assertSame( array( '', $district ), array_keys( $filters->options['district'] ) );
+		$this->assertArrayNotHasKey( $city, $filters->options['district'] );
+	}
+
+	/**
+	 * Every filter reaches the search and the links.
+	 *
+	 * @return void
+	 */
+	public function test_known_values(): void {
+		list( $type, , $district ) = $this->create_terms();
+
+		$query    = array(
+			'mbre_type'      => (string) $type,
+			'mbre_district'  => (string) $district,
+			'mbre_price_max' => '100000',
+			'mbre_rooms'     => '4',
+			'mbre_text'      => "Сім'ї <b>",
+			'mbre_sort'      => 'price-asc',
+		);
+		$filters  = new GridFilters( $query + array( 'mbre_page' => '3' ), GridSort::Newest );
+		$criteria = $filters->criteria( 6 );
+
+		$this->assertSame( array( $type, $district, 100_000, 4 ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms ) );
+		$this->assertNotSame( '', $criteria->text );
+		$this->assertSame( array( SearchSort::PriceAscending, 3, 6 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
+		$this->assertSame( "Сім'ї <b>", $filters->values['text'] );
+		$this->assertTrue( $filters->is_active() );
+
+		parse_str( substr( $filters->url( 2 ), 1 ), $link );
+		$this->assertEquals( $query + array( 'mbre_page' => '2' ), $link );
+		$this->assertStringNotContainsString( 'mbre_page', $filters->url( 1 ) );
+		$this->assertSame( '?mbre_sort=price-asc', $filters->reset_url() );
+	}
+
+	/**
+	 * A value that the panel cannot show is not applied, so the panel never hides an active filter.
+	 *
+	 * @dataProvider provide_bad_queries
+	 *
+	 * @param array<string, mixed> $query Query string parameters.
+	 * @return void
+	 */
+	public function test_unknown_values_are_ignored( array $query ): void {
+		$filters  = new GridFilters( $query, GridSort::AreaDescending );
+		$criteria = $filters->criteria( 12 );
+
+		$this->assertFalse( $filters->is_active() );
+		$this->assertSame( '?', $filters->url( 1 ) );
+		$this->assertSame( array( 0, 0, 0, 0, '' ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->text ) );
+		$this->assertSame( array( SearchSort::AreaDescending, 1, 12 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
+	}
+
+	/**
+	 * Provides query strings without a usable value.
+	 *
+	 * @return array<string, array{array<string, mixed>}>
+	 */
+	public static function provide_bad_queries(): array {
+		$names = array( 'mbre_type', 'mbre_district', 'mbre_price_max', 'mbre_rooms', 'mbre_sort', 'mbre_page' );
+
+		return array(
+			'nothing'        => array( array() ),
+			'empty form'     => array( array_fill_keys( $names, '' ) + array( 'mbre_text' => ' ' ) ),
+			'unknown values' => array( array_fill_keys( $names, '-7' ) ),
+			'words'          => array( array_fill_keys( $names, 'x"><script>' ) ),
+			'arrays'         => array( array_fill_keys( array( ...$names, 'mbre_text' ), array( '1' ) ) ),
+			'broken UTF-8'   => array( array( 'mbre_text' => "\xC3\x28" ) ),
+			'other names'    => array(
+				array(
+					'rooms'         => '2',
+					'mbre_per_page' => '100',
+					'mbre_agency'   => '5',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Creates a property with a type, a city and a district.
+	 *
+	 * @return array{int, int, int} Term IDs.
+	 */
+	private function create_terms(): array {
+		$type     = self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+		$city     = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		$district = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $city,
+			)
+		);
+		$post_id  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		wp_set_object_terms( $post_id, $type, PropertyType::TAXONOMY );
+		wp_set_object_terms( $post_id, array( $city, $district ), Location::TAXONOMY );
+
+		return array( $type, $city, $district );
+	}
+}
