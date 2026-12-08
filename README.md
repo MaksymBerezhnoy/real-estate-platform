@@ -107,6 +107,8 @@ it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
 
+[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
