@@ -17,6 +17,8 @@
 
 declare(strict_types=1);
 
+namespace MB\RealEstate\Bin\ExportOsm;
+
 const CITY_RELATION_ID = 421866;
 const OVERPASS_ENDPOINTS = array(
 	'https://overpass-api.de/api/interpreter',
@@ -328,7 +330,11 @@ function build_streets( array $elements, array $districts ): array {
 		$indexes[ $district['id'] ] = build_polygon_index( $district['geometry']['coordinates'] );
 	}
 
-	// [district][street name] => street data with raw segments.
+	/**
+	 * Street data with raw segments by district and street name.
+	 *
+	 * @var array<string, array<string, array{segments: array<int, array<int, array{0: float, 1: float}>>, name_en?: string, highway?: array<string, bool>}>> $streets
+	 */
 	$streets = array();
 
 	foreach ( $elements as $element ) {
@@ -564,6 +570,11 @@ function transliterate( string $text ): string {
  * @return array<int, array{role: string, points: array<int, array{0: float, 1: float}>}>
  */
 function assemble_rings( array $members ): array {
+	/**
+	 * Lines not yet stitched, by role.
+	 *
+	 * @var array<string, array<int, array<int, array{0: float, 1: float}>>> $open
+	 */
 	$open  = array( 'outer' => array(), 'inner' => array() );
 	$rings = array();
 
