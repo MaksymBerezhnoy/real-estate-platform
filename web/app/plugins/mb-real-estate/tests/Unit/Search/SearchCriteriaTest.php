@@ -93,6 +93,7 @@ final class SearchCriteriaTest extends TestCase {
 					'per_page'  => 100,
 				),
 			),
+			'beyond integers'  => array( array( 'price_max' => '99999999999999999999' ), array() ),
 			'a phrase'         => array( array( 'text' => "  Сім'ї   ХОХЛОВИХ " ), array( 'text' => "сім\u{02BC}ї хохлових" ) ),
 			'a long phrase'    => array( array( 'text' => str_repeat( 'Ж', 300 ) ), array( 'text' => str_repeat( 'ж', 200 ) ) ),
 		);

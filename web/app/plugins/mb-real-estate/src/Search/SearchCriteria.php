@@ -21,7 +21,7 @@ final class SearchCriteria {
 	public const MAX_PER_PAGE = 100;
 
 	/**
-	 * Last page that can be asked for. Keeps the offset within a sane range.
+	 * Last page that can be asked for.
 	 */
 	public const MAX_PAGE = 100_000;
 
@@ -68,10 +68,7 @@ final class SearchCriteria {
 	}
 
 	/**
-	 * Builds the criteria from untrusted, unslashed input with the property names as keys.
-	 *
-	 * A value that makes no sense is ignored and a number out of range is limited, so an old or
-	 * mistyped link still opens the catalog.
+	 * Builds the criteria from untrusted, unslashed input: limits numbers and ignores nonsense.
 	 *
 	 * @param array<array-key, mixed> $input Input. Unknown keys are ignored.
 	 * @return self
@@ -112,7 +109,7 @@ final class SearchCriteria {
 	 *
 	 * @param mixed $value Raw value.
 	 * @param int   $max   Upper limit.
-	 * @return int 0 when there is no such number.
+	 * @return int 0 for anything else, also for a number that PHP cannot hold as an integer.
 	 */
 	private static function integer( mixed $value, int $max ): int {
 		return max( 0, min( $max, (int) filter_var( $value, FILTER_VALIDATE_INT ) ) );

@@ -83,8 +83,6 @@ final class PropertySearch {
 	 * @return array{0: string, 1: array<int, int|float|string>} Clause with placeholders and their values.
 	 */
 	private function conditions( SearchCriteria $criteria ): array {
-		$by_price = in_array( $criteria->sort, array( SearchSort::PriceAscending, SearchSort::PriceDescending ), true );
-		$by_area  = SearchSort::AreaDescending === $criteria->sort;
 		$phrase   = SearchPhrase::parse( $criteria->text );
 		$filters  = array(
 			'type_id = %d'     => $criteria->type,
@@ -92,9 +90,9 @@ final class PropertySearch {
 			'agency_id = %d'   => $criteria->agency,
 			'price <= %d'      => $criteria->price_max,
 			'area <= %F'       => $criteria->area_max,
-			// 0 is an unknown price or area: it is neither the cheapest nor below a limit.
-			'price >= %d'      => max( $criteria->price_min, $by_price || $criteria->price_max > 0 ? 1 : 0 ),
-			'area >= %F'       => max( $criteria->area_min, $by_area || $criteria->area_max > 0 ? 0.01 : 0.0 ),
+			// 0 is an unknown price or area: it is not below a limit.
+			'price >= %d'      => max( $criteria->price_min, $criteria->price_max > 0 ? 1 : 0 ),
+			'area >= %F'       => max( $criteria->area_min, $criteria->area_max > 0 ? 0.01 : 0.0 ),
 			'MATCH (search_text) AGAINST (%s IN BOOLEAN MODE)' => $phrase->boolean_query(),
 			( SearchCriteria::MAX_ROOMS === $criteria->rooms ? 'rooms >= %d' : 'rooms = %d' ) => $criteria->rooms,
 		);
