@@ -86,7 +86,7 @@ function boot(): void {
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
 		new IndexSchema( $index_table, $index_state ),
 		new IndexSync( $index_table, $index_state, $row_builder ),
-		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
+		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
 	);
 
 	$plugin->boot();

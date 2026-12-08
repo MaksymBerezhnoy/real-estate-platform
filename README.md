@@ -84,8 +84,10 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
 - **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
   After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
   without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
-  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait, and always
-  when WP-Cron is off; it also cancels the background work.
+  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
+  cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
+  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
+  triggers cron needs the manual rebuild.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 

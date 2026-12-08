@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
+use WP_CLI;
 
 /**
  * Fills the index after its table was created again: in WP-CLI before the process ends, otherwise
@@ -29,12 +31,14 @@ final class BackgroundFill implements Service {
 	 * Constructor.
 	 *
 	 * @param IndexRebuilder $rebuilder Rebuild service.
+	 * @param IndexTable     $table     Index table.
 	 * @param IndexState     $state     Index completeness.
 	 * @param bool           $is_cli    Whether this is a WP-CLI process.
 	 * @param int            $limit     Seconds that one cron run may take.
 	 */
 	public function __construct(
 		private readonly IndexRebuilder $rebuilder,
+		private readonly IndexTable $table,
 		private readonly IndexState $state,
 		private readonly bool $is_cli,
 		private readonly int $limit = 20,
@@ -76,7 +80,7 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
-	 * Fills the index completely, unless it was rebuilt meanwhile.
+	 * Fills the index completely, unless this process has already done it.
 	 *
 	 * @return void
 	 */
@@ -85,11 +89,19 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
+		// The generator on a new site: the synchronization has written every property.
+		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === (int) wp_count_posts( Property::POST_TYPE )->publish ) {
+			$this->state->mark_complete( microtime( true ) );
+			$this->cancel();
+			return;
+		}
+
 		try {
 			$this->rebuilder->run();
 		} catch ( RuntimeException $exception ) {
 			// The cron runs are still planned.
 			$this->log( $exception );
+			WP_CLI::warning( 'The property index is not filled: ' . $exception->getMessage() . ' Run "wp mbre index rebuild".' );
 		}
 	}
 
