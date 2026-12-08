@@ -24,7 +24,13 @@ CardCache::prime( $mbre_ids );
 
 // The saved card is the template of every item. A grid without one, such as the editor preview, gets a default card.
 $mbre_cards   = array_filter( $block->parsed_block['innerBlocks'] ?? array(), static fn ( array $inner_block ): bool => 'mbre/property-card' === $inner_block['blockName'] );
-$mbre_card    = array_values( $mbre_cards )[0] ?? parse_blocks( '<!-- wp:mbre/property-card /-->' )[0];
+$mbre_card    = array_values( $mbre_cards )[0] ?? array(
+	'blockName'    => 'mbre/property-card',
+	'attrs'        => array(),
+	'innerBlocks'  => array(),
+	'innerHTML'    => '',
+	'innerContent' => array(),
+);
 $mbre_context = array(
 	'postType'          => Property::POST_TYPE,
 	'mbre/headingLevel' => $attributes['headingLevel'] ?? null,
