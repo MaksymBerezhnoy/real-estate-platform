@@ -3,18 +3,11 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
-import { getBlockType } from '@wordpress/blocks';
-import {
-	Disabled,
-	PanelBody,
-	Placeholder,
-	RangeControl,
-	SelectControl,
-} from '@wordpress/components';
+import { PanelBody, RangeControl, SelectControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import ServerSideRender from '@wordpress/server-side-render';
 
 import metadata from './block.json';
+import Preview from './preview';
 
 const TEMPLATE = [ [ 'mbre/property-card' ] ];
 
@@ -36,17 +29,6 @@ const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 	value: String( level ),
 	label: `H${ level }`,
 } ) );
-
-const EmptyGrid = () => (
-	<Placeholder
-		icon={ metadata.icon }
-		label={ getBlockType( metadata.name ).title }
-		instructions={ __(
-			'There are no published properties to show.',
-			'mb-real-estate'
-		) }
-	/>
-);
 
 export default function Edit( {
 	attributes: { count, sort, headingLevel },
@@ -70,7 +52,7 @@ export default function Edit( {
 						max={ MAX_COUNT }
 						value={ count }
 						onChange={ (
-							// Undefined when the number field is cleared.
+							// RangeControl passes undefined on reset.
 							value = metadata.attributes.count.default
 						) => setAttributes( { count: value } ) }
 					/>
@@ -100,13 +82,7 @@ export default function Edit( {
 					/>
 				</PanelBody>
 			</InspectorControls>
-			<Disabled>
-				<ServerSideRender
-					block={ metadata.name }
-					attributes={ { count, sort } }
-					EmptyResponsePlaceholder={ EmptyGrid }
-				/>
-			</Disabled>
+			<Preview count={ count } sort={ sort } />
 			<div { ...templateProps } />
 		</div>
 	);

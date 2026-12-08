@@ -3,6 +3,7 @@ import {
 	useBlockEditingMode,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import { getBlockType } from '@wordpress/blocks';
 import { Disabled, Placeholder } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -13,7 +14,7 @@ import metadata from './block.json';
 const CardPlaceholder = ( { instructions } ) => (
 	<Placeholder
 		icon={ metadata.icon }
-		label={ __( 'Property Card', 'mb-real-estate' ) }
+		label={ getBlockType( metadata.name ).title }
 		instructions={ instructions }
 	/>
 );
