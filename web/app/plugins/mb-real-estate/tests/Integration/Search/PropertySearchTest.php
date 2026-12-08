@@ -49,15 +49,23 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'rooms'        => 6,
 			'area'         => 80.5,
 			'published_at' => '2026-01-02 00:00:00',
-			'search_text'  => 'house for sale in the park',
+			'search_text'  => 'house for sale in the park, 9а, 1205',
 		),
 		900006 => array(
-			'price' => 0,
-			'area'  => 0.0,
+			'price'       => 0,
+			'area'        => 0.0,
+			'search_text' => 'вулиця лісова, 9-а',
 		),
 		900007 => array( 'is_sold' => 1 ),
 		900008 => array( 'lang' => 'uk' ),
 	);
+
+	/**
+	 * Index problem before the test, null if there was none.
+	 *
+	 * @var mixed
+	 */
+	private mixed $problem;
 
 	/**
 	 * Index completeness.
@@ -106,12 +114,13 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		}
 
 		$this->assertTrue( $table->write( $table->name(), $rows ) );
-		$this->state->mark_complete( microtime( true ) );
+		$this->problem = get_option( 'mbre_index_incomplete', null );
+		delete_option( 'mbre_index_incomplete' );
 		self::commit_transaction();
 	}
 
 	/**
-	 * Deletes the rows.
+	 * Deletes the rows and restores the index problem.
 	 *
 	 * @return void
 	 */
@@ -119,7 +128,12 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
 		$table = new IndexTable();
 		$table->delete( $table->name(), array_keys( self::ROWS ) );
-		$this->state->mark_complete( microtime( true ) );
+		delete_option( 'mbre_index_incomplete' );
+
+		if ( null !== $this->problem ) {
+			update_option( 'mbre_index_incomplete', $this->problem );
+		}
+
 		self::commit_transaction();
 
 		parent::tear_down();
@@ -149,28 +163,28 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	 */
 	public static function provide_searches(): array {
 		return array(
-			'newest, ties by ID'          => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
-			'cheapest, no unknown price'  => array( array( 'sort' => 'price-asc' ), array( 1, 4, 5, 2, 3 ) ),
-			'most expensive'              => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1 ) ),
-			'largest, no unknown area'    => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1 ) ),
-			'type'                        => array( array( 'type' => 1 ), array( 1 ) ),
-			'district'                    => array( array( 'district' => 1 ), array( 2 ) ),
-			'agency'                      => array( array( 'agency' => 1 ), array( 3 ) ),
-			'unknown term'                => array( array( 'type' => PHP_INT_MAX ), array() ),
-			'exact rooms'                 => array( array( 'rooms' => 2 ), array( 6, 3, 2, 1 ) ),
-			'four rooms or more'          => array( array( 'rooms' => 4 ), array( 5, 4 ) ),
-			'price from'                  => array( array( 'price_min' => 200 ), array( 3, 2 ) ),
-			'price to, no unknown price'  => array( array( 'price_max' => 100 ), array( 5, 4, 1 ) ),
-			'area from'                   => array( array( 'area_min' => 80.5 ), array( 5, 4 ) ),
-			'area to, no unknown area'    => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
-			'limits the wrong way round'  => array(
+			'newest, ties by ID'           => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
+			'cheapest, unknown first'      => array( array( 'sort' => 'price-asc' ), array( 6, 1, 4, 5, 2, 3 ) ),
+			'most expensive, unknown last' => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1, 6 ) ),
+			'largest, unknown last'        => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1, 6 ) ),
+			'type'                         => array( array( 'type' => 1 ), array( 1 ) ),
+			'district'                     => array( array( 'district' => 1 ), array( 2 ) ),
+			'agency'                       => array( array( 'agency' => 1 ), array( 3 ) ),
+			'unknown term'                 => array( array( 'type' => PHP_INT_MAX ), array() ),
+			'exact rooms'                  => array( array( 'rooms' => 2 ), array( 6, 3, 2, 1 ) ),
+			'four rooms or more'           => array( array( 'rooms' => 4 ), array( 5, 4 ) ),
+			'price from'                   => array( array( 'price_min' => 200 ), array( 3, 2 ) ),
+			'price to, no unknown price'   => array( array( 'price_max' => 100 ), array( 5, 4, 1 ) ),
+			'area from'                    => array( array( 'area_min' => 80.5 ), array( 5, 4 ) ),
+			'area to, no unknown area'     => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
+			'limits the wrong way round'   => array(
 				array(
 					'price_min' => 200,
 					'price_max' => 100,
 				),
 				array(),
 			),
-			'filters together'            => array(
+			'filters together'             => array(
 				array(
 					'district'  => 1,
 					'rooms'     => 2,
@@ -179,21 +193,25 @@ final class PropertySearchTest extends WP_UnitTestCase {
 				),
 				array( 2 ),
 			),
-			'text: prefix'                => array( array( 'text' => 'САДОВ' ), array( 3, 2 ) ),
-			'text: ASCII apostrophe'      => array( array( 'text' => "сім'ї" ), array( 1 ) ),
-			'text: U+2019'                => array( array( 'text' => "Сім\u{2019}ї Хохлових" ), array( 1 ) ),
-			'text: whole house number'    => array( array( 'text' => 'садов 12' ), array( 2 ) ),
-			'text: only a number'         => array( array( 'text' => '12' ), array( 4, 2 ) ),
-			'text: second number'         => array( array( 'text' => '14' ), array( 4 ) ),
-			'text: only a short word'     => array( array( 'text' => 'яр' ), array( 4 ) ),
-			'text: short, inside a word'  => array( array( 'text' => 'ва' ), array() ),
-			'text: short word and long'   => array( array( 'text' => 'Протасів Яр' ), array( 4 ) ),
-			'text: stopwords'             => array( array( 'text' => 'for the park' ), array( 5 ) ),
-			'text: common word checked'   => array( array( 'text' => 'вул. Садов' ), array( 2 ) ),
-			'text: common words only'     => array( array( 'text' => '2-кімнатна квартира' ), array( 1 ) ),
-			'text: operators are not run' => array( array( 'text' => '-садова* +"(яр' ), array() ),
-			'text: quotes and wildcards'  => array( array( 'text' => "садова%' OR 1=1 --" ), array() ),
-			'text: only signs, no filter' => array( array( 'text' => '***' ), array( 5, 6, 4, 3, 2, 1 ) ),
+			'text: prefix'                 => array( array( 'text' => 'САДОВ' ), array( 3, 2 ) ),
+			'text: ASCII apostrophe'       => array( array( 'text' => "сім'ї" ), array( 1 ) ),
+			'text: U+2019'                 => array( array( 'text' => "Сім\u{2019}ї Хохлових" ), array( 1 ) ),
+			'text: whole house number'     => array( array( 'text' => 'садов 12' ), array( 2 ) ),
+			'text: only a number'          => array( array( 'text' => '12' ), array( 4, 2 ) ),
+			'text: three digits'           => array( array( 'text' => '120' ), array( 3 ) ),
+			'text: number with a letter'   => array( array( 'text' => '9' ), array( 5, 6 ) ),
+			'text: second number'          => array( array( 'text' => '14' ), array( 4 ) ),
+			'text: only a short word'      => array( array( 'text' => 'яр' ), array( 4 ) ),
+			'text: short, inside a word'   => array( array( 'text' => 'ва' ), array() ),
+			'text: short word and long'    => array( array( 'text' => 'Протасів Яр' ), array( 4 ) ),
+			'text: stopwords'              => array( array( 'text' => 'for the park' ), array( 5 ) ),
+			'text: common word checked'    => array( array( 'text' => 'вул. Садов' ), array( 2 ) ),
+			'text: common word alone'      => array( array( 'text' => 'вулиця' ), array( 6, 2, 1 ) ),
+			'text: 11th word dropped'      => array( array( 'text' => 'house for sale in the park 9 1205 h s missing' ), array( 5 ) ),
+			'text: common words only'      => array( array( 'text' => '2-кімнатна квартира' ), array( 1 ) ),
+			'text: operators are not run'  => array( array( 'text' => '-садова* +"(яр' ), array() ),
+			'text: quotes and wildcards'   => array( array( 'text' => "садова%' OR 1=1 --" ), array() ),
+			'text: only signs, no filter'  => array( array( 'text' => '***' ), array( 5, 6, 4, 3, 2, 1 ) ),
 		);
 	}
 
