@@ -11,14 +11,37 @@
 declare( strict_types=1 );
 
 use MB\RealEstate\Card\CardCache;
+use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
 
 defined( 'ABSPATH' ) || exit;
 
-$mbre_ids = ( new PropertyGridQuery() )->ids( (int) ( $attributes['count'] ?? 0 ), GridSort::from_attribute( $attributes['sort'] ?? null ) );
+$mbre_count        = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
+$mbre_sort         = GridSort::from_attribute( $attributes['sort'] ?? null );
+$mbre_show_filters = ! empty( $attributes['showFilters'] );
+
+if ( $mbre_show_filters ) {
+	$mbre_filters  = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
+	$mbre_criteria = $mbre_filters->criteria( $mbre_count );
+	$mbre_result   = ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( $mbre_criteria );
+	$mbre_ids      = array_values( $mbre_result->ids ?? array() );
+	$mbre_id       = wp_unique_prefixed_id( 'mbre-property-grid-' );
+	$mbre_found    = __( 'The search is not available right now', 'mb-real-estate' );
+
+	if ( null !== $mbre_result ) {
+		/* translators: %s: number of properties. */
+		$mbre_found = sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $mbre_result->total ) );
+	}
+} else {
+	$mbre_ids = ( new PropertyGridQuery() )->ids( $mbre_count, $mbre_sort );
+}
 
 CardCache::prime( $mbre_ids );
 
@@ -36,13 +59,31 @@ $mbre_context = array(
 	'mbre/headingLevel' => $attributes['headingLevel'] ?? null,
 	'mbre/imageSizes'   => GridImageSizes::for_align( (string) ( $attributes['align'] ?? '' ) ),
 );
+
+// A card is empty when its property was unpublished after the index had been written.
+$mbre_items = array_filter( array_map( static fn ( int $post_id ): string => ( new WP_Block( $mbre_card, array( 'postId' => $post_id ) + $mbre_context ) )->render(), $mbre_ids ) );
 ?>
 <div <?php echo get_block_wrapper_attributes( array( 'class' => 'mbre-property-grid' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
-	<?php if ( array() !== $mbre_ids ) { ?>
+	<?php
+	if ( $mbre_show_filters ) {
+		require __DIR__ . '/filters.php';
+		?>
+		<div class="mbre-property-grid__results" role="region" aria-label="<?php esc_attr_e( 'Found properties', 'mb-real-estate' ); ?>">
+		<?php
+		require __DIR__ . '/message.php';
+	}
+	?>
+	<?php if ( array() !== $mbre_items ) { ?>
 		<ul class="mbre-property-grid__list" role="list">
-			<?php foreach ( $mbre_ids as $mbre_id ) { ?>
-				<li class="mbre-property-grid__item"><?php echo ( new WP_Block( $mbre_card, array( 'postId' => $mbre_id ) + $mbre_context ) )->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The card escapes its own output. ?></li>
+			<?php foreach ( $mbre_items as $mbre_item ) { ?>
+				<li class="mbre-property-grid__item"><?php echo $mbre_item; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The card escapes its own output. ?></li>
 			<?php } ?>
 		</ul>
 	<?php } ?>
+	<?php
+	if ( $mbre_show_filters ) {
+		require __DIR__ . '/pagination.php';
+		echo '</div>';
+	}
+	?>
 </div>

@@ -14,11 +14,11 @@ const GridPlaceholder = ( props ) => (
 	/>
 );
 
-export default function Preview( { count, sort } ) {
+export default function Preview( { count, sort, showFilters } ) {
 	// Only what changes the picture: other settings would reload it for nothing.
 	const { content, status, error } = useServerSideRender( {
 		block: metadata.name,
-		attributes: { count, sort },
+		attributes: { count, sort, showFilters },
 	} );
 	const [ html, setHtml ] = useState( '' );
 
@@ -41,8 +41,8 @@ export default function Preview( { count, sort } ) {
 		);
 	}
 
-	// The server always prints the wrapper, but the list only when there are properties.
-	if ( ! html.includes( 'mbre-property-grid__list' ) ) {
+	// Without the filters an empty grid is only a wrapper; with them the server explains it itself.
+	if ( ! showFilters && ! html.includes( 'mbre-property-grid__list' ) ) {
 		return (
 			<GridPlaceholder
 				instructions={ __(

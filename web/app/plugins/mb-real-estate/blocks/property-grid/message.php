@@ -1,0 +1,34 @@
+<?php
+/**
+ * Message of the property grid with the filter panel, shown instead of an empty list.
+ *
+ * @package MB\RealEstate
+ *
+ * @var MB\RealEstate\Grid\GridFilters         $mbre_filters  Filters.
+ * @var MB\RealEstate\Search\SearchCriteria    $mbre_criteria Search criteria.
+ * @var MB\RealEstate\Search\SearchResult|null $mbre_result   Search result, null when the index cannot answer.
+ * @var array<int, string>                     $mbre_items    Rendered cards.
+ */
+
+declare( strict_types=1 );
+
+defined( 'ABSPATH' ) || exit;
+
+if ( array() !== $mbre_items ) {
+	return;
+}
+?>
+<div class="mbre-property-grid__message">
+	<?php if ( null === $mbre_result ) { ?>
+		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'Please try again in a few minutes', 'mb-real-estate' ); ?></p>
+	<?php } elseif ( $mbre_criteria->page > 1 && $mbre_result->total > 0 ) { ?>
+		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'This page does not exist', 'mb-real-estate' ); ?></p>
+		<p><a href="<?php echo esc_url( $mbre_filters->url( 1 ) ); ?>"><?php esc_html_e( 'Go to the first page', 'mb-real-estate' ); ?></a></p>
+	<?php } elseif ( $mbre_filters->is_active() ) { ?>
+		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'No properties match these filters', 'mb-real-estate' ); ?></p>
+		<p><?php esc_html_e( 'Try a higher price or another district.', 'mb-real-estate' ); ?></p>
+		<p><a href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>"><?php esc_html_e( 'Reset the filters', 'mb-real-estate' ); ?></a></p>
+	<?php } else { ?>
+		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'There are no properties yet', 'mb-real-estate' ); ?></p>
+	<?php } ?>
+</div>

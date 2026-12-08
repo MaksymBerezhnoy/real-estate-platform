@@ -7,8 +7,8 @@
 		"node": "24"
 	},
 	"scripts": {
-		"build": "wp-scripts build --source-path=blocks --output-path=build",
-		"start": "wp-scripts start --source-path=blocks --output-path=build",
+		"build": "wp-scripts build --source-path=blocks --output-path=build --webpack-copy-php",
+		"start": "wp-scripts start --source-path=blocks --output-path=build --webpack-copy-php",
 		"lint:js": "wp-scripts lint-js --no-error-on-unmatched-pattern blocks editor webpack.config.js",
 		"lint:css": "wp-scripts lint-style \"{blocks,editor}/**/*.{css,pcss,scss}\" --allow-empty-input",
 		"test:js": "node --test \"editor/**/*.test.js\"",

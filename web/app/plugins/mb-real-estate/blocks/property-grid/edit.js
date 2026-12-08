@@ -3,7 +3,12 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
-import { PanelBody, RangeControl, SelectControl } from '@wordpress/components';
+import {
+	PanelBody,
+	RangeControl,
+	SelectControl,
+	ToggleControl,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 import metadata from './block.json';
@@ -31,7 +36,7 @@ const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 } ) );
 
 export default function Edit( {
-	attributes: { count, sort, headingLevel },
+	attributes: { count, sort, headingLevel, showFilters },
 	setAttributes,
 } ) {
 	// Mounted but hidden: the editor saves the card template, the author sees the server preview.
@@ -44,10 +49,26 @@ export default function Edit( {
 		<div { ...useBlockProps() }>
 			<InspectorControls>
 				<PanelBody title={ __( 'Properties', 'mb-real-estate' ) }>
+					<ToggleControl
+						__nextHasNoMarginBottom
+						label={ __( 'Show filters', 'mb-real-estate' ) }
+						help={ __(
+							'Visitors can filter, sort and page through all properties. Use it in one grid per page.',
+							'mb-real-estate'
+						) }
+						checked={ showFilters }
+						onChange={ ( value ) =>
+							setAttributes( { showFilters: value } )
+						}
+					/>
 					<RangeControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
-						label={ __( 'Number of properties', 'mb-real-estate' ) }
+						label={
+							showFilters
+								? __( 'Properties per page', 'mb-real-estate' )
+								: __( 'Number of properties', 'mb-real-estate' )
+						}
 						min={ 1 }
 						max={ MAX_COUNT }
 						value={ count }
@@ -82,7 +103,11 @@ export default function Edit( {
 					/>
 				</PanelBody>
 			</InspectorControls>
-			<Preview count={ count } sort={ sort } />
+			<Preview
+				count={ count }
+				sort={ sort }
+				showFilters={ showFilters }
+			/>
 			<div { ...templateProps } />
 		</div>
 	);

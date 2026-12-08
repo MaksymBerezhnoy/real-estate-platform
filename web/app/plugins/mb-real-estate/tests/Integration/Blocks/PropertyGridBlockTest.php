@@ -14,6 +14,12 @@ use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block_Type;
 use WP_Block_Type_Registry;
 use WP_UnitTestCase;
@@ -64,6 +70,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		array_map( array( $registry, 'unregister' ), self::BLOCKS );
 		array_map( array( $registry, 'register' ), $this->replaced );
 		$this->replaced = array();
+		$_GET           = array();
 
 		parent::tear_down();
 	}
@@ -189,6 +196,197 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Without the panel the query string changes nothing.
+	 *
+	 * @return void
+	 */
+	public function test_query_string_without_the_panel(): void {
+		$this->create_properties( 2 );
+		$before = $this->render();
+		$_GET   = array(
+			'mbre_price_max' => '60000',
+			'mbre_page'      => '2',
+			'mbre_text'      => 'nothing',
+		);
+
+		$this->assertSame( $before, $this->render() );
+		$this->assertStringNotContainsString( '<form', $before );
+	}
+
+	/**
+	 * With the panel the count is the page size and the sort attribute is the default order.
+	 *
+	 * @return void
+	 */
+	public function test_panel_without_a_query_string(): void {
+		$this->index( $this->create_properties( 5 ) );
+
+		$html = $this->render_panel( array(), '{"showFilters":true,"count":2,"sort":"price-asc"}' );
+
+		$this->assertSame( array( 'Property 1', 'Property 2' ), $this->titles( $html ) );
+		$this->assertStringContainsString( 'Properties found: 5', $html );
+		$this->assertMatchesRegularExpression( '/<option value=""\s+selected=\'selected\'>Cheapest first</', $html );
+		$this->assertStringContainsString( 'href="?mbre_page=3"', $html );
+		$this->assertStringNotContainsString( 'Reset', $html );
+	}
+
+	/**
+	 * Each parameter changes the list and stays chosen in the panel.
+	 *
+	 * @return void
+	 */
+	public function test_panel_filters(): void {
+		$ids      = $this->create_properties( 3 );
+		$type     = self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+		$district = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) ),
+			)
+		);
+		wp_set_object_terms( $ids[0], $type, PropertyType::TAXONOMY );
+		wp_set_object_terms( $ids[1], $district, Location::TAXONOMY );
+		update_post_meta( $ids[0], MetaKey::Rooms->value, 2 );
+		update_post_meta( $ids[1], MetaKey::Rooms->value, 5 );
+		update_post_meta( $ids[2], MetaKey::Price->value, 90_000 );
+		$this->index( $ids );
+
+		foreach ( array(
+			array( 'type', $type, array( 'Property 1' ) ),
+			array( 'district', $district, array( 'Property 2' ) ),
+			array( 'rooms', 2, array( 'Property 1' ) ),
+			array( 'rooms', 4, array( 'Property 2' ) ),
+			array( 'price_max', 60_000, array( 'Property 2', 'Property 1' ) ),
+			array( 'sort', 'price-desc', array( 'Property 3', 'Property 2', 'Property 1' ) ),
+		) as list( $field, $value, $expected ) ) {
+			$html = $this->render_panel( array( "mbre_$field" => (string) $value ) );
+
+			$this->assertSame( $expected, $this->titles( $html ), $field );
+			$this->assertMatchesRegularExpression( "/value=\"$value\"\s+(selected|checked)=/", $html );
+			$this->assertSame( 'sort' !== $field, str_contains( $html, 'Reset' ) );
+		}
+	}
+
+	/**
+	 * Pages keep the filters; a page after the last one leads back to the first.
+	 *
+	 * @return void
+	 */
+	public function test_panel_pages(): void {
+		$this->index( $this->create_properties( 5 ) );
+		$query      = array( 'mbre_price_max' => '60000' );
+		$attributes = '{"showFilters":true,"count":2}';
+
+		$last = $this->render_panel( $query + array( 'mbre_page' => '3' ), $attributes );
+		$this->assertSame( array( 'Property 1' ), $this->titles( $last ) );
+		$this->assertMatchesRegularExpression( '/aria-current="page"[^>]*>\s*3\s*</', $last );
+		$this->assertStringContainsString( 'href="?mbre_price_max=60000&#038;mbre_page=2"', $last );
+		$this->assertStringNotContainsString( 'Next', $last );
+
+		$after = $this->render_panel( $query + array( 'mbre_page' => '9' ), $attributes );
+		$this->assertSame( array(), $this->titles( $after ) );
+		$this->assertStringContainsString( 'This page does not exist', $after );
+		$this->assertStringContainsString( 'Properties found: 5', $after );
+		$this->assertStringNotContainsString( 'aria-current', $after );
+	}
+
+	/**
+	 * Nothing found is a message with a reset, and the typed text is escaped.
+	 *
+	 * @return void
+	 */
+	public function test_panel_with_nothing_found(): void {
+		$this->index( $this->create_properties( 1 ) );
+
+		$html = $this->render_panel( array( 'mbre_text' => wp_slash( '"><script>O\'Neil' ) ) );
+
+		$this->assertSame( array(), $this->titles( $html ) );
+		$this->assertStringContainsString( 'No properties match these filters', $html );
+		$this->assertStringContainsString( 'Reset', $html );
+		$this->assertStringContainsString( 'value="&quot;&gt;&lt;script&gt;O&#039;Neil"', $html );
+		$this->assertStringNotContainsString( '<script>', $html );
+	}
+
+	/**
+	 * An index that cannot answer is an error, an incomplete one still shows what it has.
+	 *
+	 * @return void
+	 */
+	public function test_panel_with_a_broken_index(): void {
+		$this->index( $this->create_properties( 1 ) );
+		$state = new IndexState();
+
+		$state->mark_incomplete( 'A failed write.' );
+		$this->assertSame( array( 'Property 1' ), $this->titles( $this->render_panel() ) );
+
+		$state->mark_incomplete( IndexState::NOT_FILLED );
+		$html = $this->render_panel();
+		$this->assertSame( array(), $this->titles( $html ) );
+		$this->assertStringContainsString( 'The search is not available', $html );
+		$this->assertStringNotContainsString( 'Properties found', $html );
+		$this->assertStringNotContainsString( 'No properties match', $html );
+	}
+
+	/**
+	 * A property that is still in the index but not published any more leaves no empty item.
+	 *
+	 * @return void
+	 */
+	public function test_panel_skips_an_unpublished_property(): void {
+		$ids = $this->create_properties( 2 );
+		$this->index( $ids );
+		wp_update_post(
+			array(
+				'ID'          => $ids[1],
+				'post_status' => 'draft',
+			)
+		);
+
+		$html = $this->render_panel();
+
+		$this->assertSame( array( 'Property 1' ), $this->titles( $html ) );
+		$this->assertSame( 1, substr_count( $html, '<li class="mbre-property-grid__item">' ) );
+	}
+
+	/**
+	 * Renders a grid with the panel.
+	 *
+	 * @param array<string, string> $query      Query string parameters.
+	 * @param string                $attributes Attributes as JSON.
+	 * @return string
+	 */
+	private function render_panel( array $query = array(), string $attributes = '{"showFilters":true}' ): string {
+		$_GET = $query;
+
+		return $this->render( $attributes );
+	}
+
+	/**
+	 * Returns the titles of the cards in their order.
+	 *
+	 * @param string $html Grid markup.
+	 * @return list<string>
+	 */
+	private function titles( string $html ): array {
+		preg_match_all( '/>(Property \d+)</', $html, $matches );
+
+		return $matches[1];
+	}
+
+	/**
+	 * Writes properties to the search index.
+	 *
+	 * @param int[] $ids Property IDs.
+	 * @return void
+	 */
+	private function index( array $ids ): void {
+		$table = new IndexTable();
+
+		$this->assertTrue( $table->write( $table->name(), ( new RowBuilder( new IndexLanguage() ) )->build_many( $ids ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+	}
+
+	/**
 	 * Renders a grid.
 	 *
 	 * @param string $attributes   Attributes as JSON.
@@ -219,9 +417,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * Creates published properties with a cover, oldest and cheapest first.
 	 *
 	 * @param int $count Number of properties.
-	 * @return void
+	 * @return list<int>
 	 */
-	private function create_properties( int $count ): void {
+	private function create_properties( int $count ): array {
+		$ids = array();
+
 		for ( $day = 1; $day <= $count; $day++ ) {
 			$post_id  = self::factory()->post->create(
 				array(
@@ -239,6 +439,9 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 				)
 			);
 			update_post_meta( $post_id, '_thumbnail_id', $photo_id );
+			$ids[] = $post_id;
 		}
+
+		return $ids;
 	}
 }
