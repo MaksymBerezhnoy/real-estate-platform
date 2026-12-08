@@ -17,6 +17,8 @@
 
 declare(strict_types=1);
 
+namespace MB\RealEstate\Bin\CheckDescriptions;
+
 const MIN_RECORDS     = 300;
 const MAX_RECORDS     = 500;
 const MIN_WORDS       = 60;
