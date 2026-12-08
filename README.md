@@ -91,10 +91,15 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
 - **Language.** Until Polylang is added every row has the site language. Rebuild the index after
   changing it.
 
+```bash
+ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
+ddev wp mbre index status    # versions, rows, problems, running and last rebuild; --format=json
+```
+
 A rebuild goes in batches into a second table, which then replaces the live one with a single
 `RENAME TABLE`. Properties saved meanwhile are written to both tables. A table that was just
 created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
-no step for five minutes counts as abandoned and is replaced by the next. The action
+no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
