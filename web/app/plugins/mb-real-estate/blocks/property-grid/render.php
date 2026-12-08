@@ -39,6 +39,19 @@ if ( $mbre_show_filters ) {
 		/* translators: %s: number of properties. */
 		$mbre_found = sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $mbre_result->total ) );
 	}
+
+	// Only for the page itself: not in REST, feeds or WP-CLI. A block theme renders its template before any output.
+	if ( did_action( 'template_redirect' ) && ! is_feed() ) {
+		if ( null === $mbre_result ) {
+			status_header( 503 );
+
+			if ( ! headers_sent() ) {
+				header( 'Retry-After: 300' );
+			}
+		} elseif ( $mbre_criteria->page > max( 1, $mbre_result->total_pages ) ) {
+			status_header( 404 );
+		}
+	}
 } else {
 	$mbre_ids = ( new PropertyGridQuery() )->ids( $mbre_count, $mbre_sort );
 }

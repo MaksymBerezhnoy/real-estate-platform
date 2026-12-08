@@ -44,7 +44,7 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 				</label>
 			<?php } ?>
 		</fieldset>
-		<noscript><button class="mbre-property-grid__button" type="submit"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button></noscript>
+		<button class="mbre-property-grid__button" type="submit"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button>
 		<?php if ( $mbre_filters->is_active() ) { ?>
 			<a class="mbre-property-grid__button" href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>"><?php esc_html_e( 'Reset', 'mb-real-estate' ); ?></a>
 		<?php } ?>

@@ -21,9 +21,11 @@ if ( array() !== $mbre_items ) {
 <div class="mbre-property-grid__message">
 	<?php if ( null === $mbre_result ) { ?>
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'Please try again in a few minutes', 'mb-real-estate' ); ?></p>
-	<?php } elseif ( $mbre_criteria->page > 1 && $mbre_result->total > 0 ) { ?>
+	<?php } elseif ( $mbre_result->total > 0 && $mbre_criteria->page > $mbre_result->total_pages ) { ?>
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'This page does not exist', 'mb-real-estate' ); ?></p>
 		<p><a href="<?php echo esc_url( $mbre_filters->url( 1 ) ); ?>"><?php esc_html_e( 'Go to the first page', 'mb-real-estate' ); ?></a></p>
+	<?php } elseif ( $mbre_result->total > 0 ) { ?>
+		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'The properties on this page are no longer available', 'mb-real-estate' ); ?></p>
 	<?php } elseif ( $mbre_filters->is_active() ) { ?>
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'No properties match these filters', 'mb-real-estate' ); ?></p>
 		<p><?php esc_html_e( 'Try a higher price or another district.', 'mb-real-estate' ); ?></p>
