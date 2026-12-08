@@ -41,10 +41,7 @@ final class IndexLanguage {
 	}
 
 	/**
-	 * Returns the code stored in the index.
-	 *
-	 * The column holds two letters and a longer code is cut. For a Polylang slug that is reported,
-	 * because two languages (pt-br and pt-pt) would become one.
+	 * Returns the two letters stored in the index.
 	 *
 	 * @param mixed $language Polylang language, empty or false when there is none.
 	 * @return string
@@ -52,16 +49,27 @@ final class IndexLanguage {
 	private function code( mixed $language ): string {
 		$language = is_string( $language ) ? $language : '';
 
-		// Polylang changes get_locale() with the language of the request, so it is not used there.
 		if ( '' === $language && function_exists( 'pll_default_language' ) ) {
 			$language = (string) pll_default_language();
 		}
 
+		// The longer slugs pt-br and pt-pt would become one language.
 		if ( strlen( $language ) > 2 && ! $this->is_long_code_reported ) {
 			$this->is_long_code_reported = true;
 			_doing_it_wrong( __METHOD__, 'The property index needs two-letter Polylang language codes.', '0.1.0' );
 		}
 
-		return substr( '' === $language ? get_locale() : $language, 0, 2 );
+		return substr( '' === $language ? $this->site_locale() : $language, 0, 2 );
+	}
+
+	/**
+	 * Returns the locale from the settings. get_locale() changes inside switch_to_locale().
+	 *
+	 * @return string
+	 */
+	private function site_locale(): string {
+		$locale = (string) get_option( 'WPLANG', get_site_option( 'WPLANG', '' ) );
+
+		return '' === $locale ? 'en_US' : $locale;
 	}
 }

@@ -11,8 +11,6 @@ namespace MB\RealEstate\Search;
 
 /**
  * Splits a phrase into the words that the FULLTEXT index finds and the words checked row by row.
- *
- * Every word of the phrase must start some word of the property's text, whichever way it is checked.
  */
 final class SearchPhrase {
 
@@ -29,8 +27,7 @@ final class SearchPhrase {
 	private const STOPWORDS = array( 'about', 'are', 'com', 'for', 'from', 'how', 'that', 'the', 'this', 'was', 'what', 'when', 'where', 'who', 'will', 'with', 'und', 'www' );
 
 	/**
-	 * Words of many titles and addresses. The index would return most of the table for them, so
-	 * next to a rarer word they are checked only in the rows that it finds.
+	 * Words of many titles and addresses, slow to look up in the index.
 	 */
 	private const COMMON = array( 'вулиця', 'проспект', 'провулок', 'бульвар', 'площа', 'набережна', 'шосе', 'кімнатна', 'квартира', 'будинок', 'street', 'avenue', 'lane', 'boulevard', 'room', 'apartment', 'house' );
 
@@ -47,8 +44,7 @@ final class SearchPhrase {
 	}
 
 	/**
-	 * Splits a phrase. Everything except letters and digits separates words, so no operator of the
-	 * boolean mode or of a regular expression gets through.
+	 * Splits a phrase. Only letters and digits are left: no operators.
 	 *
 	 * @param string $text Text after SearchText::normalize().
 	 * @return self
@@ -73,9 +69,7 @@ final class SearchPhrase {
 	}
 
 	/**
-	 * Returns regular expressions that a row must match. LIKE cannot tell where a word starts.
-	 *
-	 * A number is compared as a whole: house 12 is not house 120.
+	 * Returns regular expressions that a row must match. A number matches as a whole.
 	 *
 	 * @return array<int, string>
 	 */
@@ -87,13 +81,13 @@ final class SearchPhrase {
 	}
 
 	/**
-	 * Checks whether the FULLTEXT index holds a word.
+	 * Checks whether to look up a word in the FULLTEXT index, which finds words by their beginning.
 	 *
 	 * @param string $word Word.
 	 * @return bool
 	 */
 	private static function is_indexed( string $word ): bool {
-		return mb_strlen( $word, 'UTF-8' ) >= self::MIN_LENGTH && ! in_array( $word, self::STOPWORDS, true );
+		return mb_strlen( $word, 'UTF-8' ) >= self::MIN_LENGTH && ! ctype_digit( $word ) && ! in_array( $word, self::STOPWORDS, true );
 	}
 
 	/**
