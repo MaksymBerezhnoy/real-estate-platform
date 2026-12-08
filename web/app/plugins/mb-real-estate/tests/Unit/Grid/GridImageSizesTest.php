@@ -25,18 +25,24 @@ final class GridImageSizesTest extends TestCase {
 	 * @return void
 	 */
 	public function test_sizes_match_the_columns(): void {
-		$layout = json_decode( (string) file_get_contents( self::THEME_JSON ), true )['settings']['layout']; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
-
-		foreach ( array(
+		$theme   = json_decode( (string) file_get_contents( self::THEME_JSON ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+		$layout  = $theme['settings']['layout'];
+		$spacing = array_column( $theme['settings']['spacing']['spacingSizes'], 'size', 'slug' );
+		$padding = $theme['styles']['spacing']['padding'];
+		$gap     = (int) $spacing['60'];
+		$margins = (int) $spacing[ basename( strtr( $padding['left'], '|', '/' ) ) ] + (int) $spacing[ basename( strtr( $padding['right'], '|', '/' ) ) ];
+		$widths  = array(
 			'wide' => (int) $layout['wideSize'],
 			''     => (int) $layout['contentSize'],
-		) as $align => $max_width ) {
-			for ( $screen = 320; $screen <= 1920; $screen++ ) {
-				// The page padding is 24px on each side, and so is the gap; a column is at least 280px wide.
-				$grid    = min( $max_width, $screen - 48 );
-				$columns = max( 1, intdiv( $grid + 24, 280 + 24 ) );
+		);
 
-				$this->assertEqualsWithDelta( ( $grid - 24 * ( $columns - 1 ) ) / $columns, $this->evaluate( GridImageSizes::for_align( $align ), $screen ), 0.5, "Align '$align', screen {$screen}px" );
+		foreach ( $widths as $align => $max_width ) {
+			for ( $screen = 320; $screen <= 1920; $screen++ ) {
+				// A column is at least 280px wide, as in the prototype.
+				$grid    = min( $max_width, $screen - $margins );
+				$columns = max( 1, intdiv( $grid + $gap, 280 + $gap ) );
+
+				$this->assertEqualsWithDelta( ( $grid - $gap * ( $columns - 1 ) ) / $columns, $this->evaluate( GridImageSizes::for_align( $align ), $screen ), 0.5, "Align '$align', screen {$screen}px" );
 			}
 		}
 	}
