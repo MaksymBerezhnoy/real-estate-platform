@@ -23,6 +23,17 @@ use WP_UnitTestCase;
 final class RowBuilderTest extends WP_UnitTestCase {
 
 	/**
+	 * Forgets the languages of the Polylang fixture.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		unset( $GLOBALS['mbre_test_default_language'], $GLOBALS['mbre_test_post_language'] );
+
+		parent::tear_down();
+	}
+
+	/**
 	 * Every column comes from the post, its meta and its terms.
 	 *
 	 * @return void
@@ -181,9 +192,19 @@ final class RowBuilderTest extends WP_UnitTestCase {
 
 		$GLOBALS['mbre_test_post_language'] = 'pt-br';
 		$this->setExpectedIncorrectUsage( RowBuilder::class . '::language' );
-		$long = ( new RowBuilder() )->build( $post )['lang'];
+		$reports = 0;
+		add_action(
+			'doing_it_wrong_run',
+			static function () use ( &$reports ): void {
+				++$reports;
+			}
+		);
 
-		unset( $GLOBALS['mbre_test_default_language'], $GLOBALS['mbre_test_post_language'] );
+		$builder = new RowBuilder();
+		$builder->build( $post );
+		$long = $builder->build( $post )['lang'];
+
+		$this->assertSame( 1, $reports );
 
 		$this->assertSame( array( 'uk', 'pl', 'pt' ), array( $without_language, $with_language, $long ) );
 	}

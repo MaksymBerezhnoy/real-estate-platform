@@ -23,6 +23,13 @@ use WP_Term;
 final class RowBuilder {
 
 	/**
+	 * Whether a long language code was reported: once is enough for a whole rebuild.
+	 *
+	 * @var bool
+	 */
+	private bool $is_long_code_reported = false;
+
+	/**
 	 * Builds the row of a property.
 	 *
 	 * @param WP_Post $post Post.
@@ -126,7 +133,8 @@ final class RowBuilder {
 		if ( function_exists( 'pll_get_post_language' ) && function_exists( 'pll_default_language' ) ) {
 			$language = (string) ( pll_get_post_language( $post_id ) ?: pll_default_language() ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- Both return false or an empty string without a language.
 
-			if ( strlen( $language ) > 2 ) {
+			if ( strlen( $language ) > 2 && ! $this->is_long_code_reported ) {
+				$this->is_long_code_reported = true;
 				_doing_it_wrong( __METHOD__, 'The property index needs two-letter Polylang language codes.', '0.1.0' );
 			}
 		}
