@@ -25,6 +25,8 @@ use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\BackgroundFill;
+use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
@@ -68,6 +70,8 @@ function boot(): void {
 	$index_table = new IndexTable();
 	$index_state = new IndexState();
 	$row_builder = new RowBuilder();
+	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
+	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -82,11 +86,12 @@ function boot(): void {
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
 		new IndexSchema( $index_table, $index_state ),
 		new IndexSync( $index_table, $index_state, $row_builder ),
+		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
 	);
 
 	$plugin->boot();
 
-	if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	if ( $is_cli ) {
 		\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
 	}
 }
@@ -107,16 +112,22 @@ function activate(): void {
 	// The next request looks for the index table. A valid index keeps its rows.
 	delete_option( IndexSchema::CHECKED_OPTION );
 
+	if ( ! ( new IndexState() )->is_complete() ) {
+		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
+	}
+
 	flush_rewrite_rules();
 }
 register_activation_hook( MBRE_PLUGIN_FILE, __NAMESPACE__ . '\\activate' );
 
 /**
- * Removes the plugin's rewrite rules on deactivation.
+ * Removes the plugin's cron events and rewrite rules on deactivation.
  *
  * @return void
  */
 function deactivate(): void {
+	wp_unschedule_hook( BackgroundFill::HOOK );
+
 	unregister_post_type( Property::POST_TYPE );
 	unregister_taxonomy( PropertyType::TAXONOMY );
 	unregister_taxonomy( Location::TAXONOMY );
