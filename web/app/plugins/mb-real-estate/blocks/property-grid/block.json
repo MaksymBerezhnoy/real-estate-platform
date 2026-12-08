@@ -1,0 +1,33 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-grid",
+	"version": "0.1.0",
+	"title": "Property Grid",
+	"category": "theme",
+	"icon": "grid-view",
+	"description": "Shows published properties as a grid of cards.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"align": {
+			"type": "string",
+			"default": "wide"
+		},
+		"count": {
+			"type": "integer",
+			"default": 8
+		},
+		"sort": {
+			"type": "string",
+			"default": "newest"
+		}
+	},
+	"allowedBlocks": [ "mbre/property-card" ],
+	"supports": {
+		"align": [ "wide", "full" ],
+		"html": false
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

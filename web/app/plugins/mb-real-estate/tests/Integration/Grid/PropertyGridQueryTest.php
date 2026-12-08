@@ -1,0 +1,96 @@
+<?php
+/**
+ * Tests for the query behind the property grid.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Grid;
+
+use MB\RealEstate\Grid\GridSort;
+use MB\RealEstate\Grid\PropertyGridQuery;
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use WP_UnitTestCase;
+
+/**
+ * Property grid query tests.
+ */
+final class PropertyGridQueryTest extends WP_UnitTestCase {
+
+	/**
+	 * Every sort order compares numbers, and equal values put the newer property first.
+	 *
+	 * @return void
+	 */
+	public function test_sort_orders(): void {
+		$old    = $this->create_property( '2024-01-01', 90_000, 62.5 );
+		$middle = $this->create_property( '2024-02-01', 100_000, 110 );
+		$recent = $this->create_property( '2024-03-01', 100_000, 62.4 );
+		$query  = new PropertyGridQuery();
+
+		$this->assertSame( array( $recent, $middle, $old ), $query->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $old, $recent, $middle ), $query->ids( 8, GridSort::PriceAscending ) );
+		$this->assertSame( array( $recent, $middle, $old ), $query->ids( 8, GridSort::PriceDescending ) );
+		$this->assertSame( array( $middle, $old, $recent ), $query->ids( 8, GridSort::AreaDescending ) );
+		$this->assertSame( array( $recent, $middle ), $query->ids( 2, GridSort::Newest ) );
+	}
+
+	/**
+	 * A property without a price is listed by date but not by price.
+	 *
+	 * @return void
+	 */
+	public function test_property_without_a_price(): void {
+		$priced  = $this->create_property( '2024-01-01', 90_000, 50 );
+		$zero    = $this->create_property( '2024-02-01', 0, 50 );
+		$missing = $this->create_property( '2024-03-01', 0, 50 );
+		delete_post_meta( $missing, MetaKey::Price->value );
+
+		$query = new PropertyGridQuery();
+
+		$this->assertSame( array( $missing, $zero, $priced ), $query->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $priced ), $query->ids( 8, GridSort::PriceAscending ) );
+	}
+
+	/**
+	 * Only published properties without a password are listed, even for an administrator.
+	 *
+	 * @return void
+	 */
+	public function test_only_public_properties(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$public = $this->create_property( '2024-01-01', 90_000, 50 );
+		$this->create_property( '2024-02-01', 90_000, 50, array( 'post_status' => 'draft' ) );
+		$this->create_property( '2024-02-01', 90_000, 50, array( 'post_status' => 'private' ) );
+		$this->create_property( '2024-02-01', 90_000, 50, array( 'post_password' => 'secret' ) );
+		self::factory()->post->create();
+
+		$this->assertSame( array( $public ), ( new PropertyGridQuery() )->ids( 8, GridSort::Newest ) );
+	}
+
+	/**
+	 * Creates a property.
+	 *
+	 * @param string                $date  Publication date.
+	 * @param int                   $price Price.
+	 * @param float                 $area  Area.
+	 * @param array<string, string> $args  Post fields.
+	 * @return int
+	 */
+	private function create_property( string $date, int $price, float $area, array $args = array() ): int {
+		return self::factory()->post->create(
+			$args + array(
+				'post_type'  => Property::POST_TYPE,
+				'post_date'  => $date . ' 12:00:00',
+				'meta_input' => array(
+					MetaKey::Price->value => $price,
+					MetaKey::Area->value  => $area,
+				),
+			)
+		);
+	}
+}

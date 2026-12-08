@@ -1,0 +1,22 @@
+.mbre-property-grid {
+	--mbre-gap: var(--wp--preset--spacing--60);
+	--mbre-quarter: calc((100% - 3 * var(--mbre-gap)) / 4);
+
+	display: grid;
+	// As many columns of 280px as fit, but never more than four.
+	grid-template-columns: repeat(auto-fill, minmax(max(min(280px, 100%), var(--mbre-quarter)), 1fr));
+	gap: var(--mbre-gap);
+	padding: 0;
+	list-style: none;
+
+	// Cards in a row have the same height.
+	&__item {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+// No specificity: the block gap of the parent layout wins over it.
+:where(.mbre-property-grid) {
+	margin-block: 0;
+}
