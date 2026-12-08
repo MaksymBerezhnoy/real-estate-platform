@@ -26,19 +26,20 @@ final class PhotoCounter {
 	 * @return array<int, int>
 	 */
 	public static function count( array $post_ids ): array {
-		// Any change of a post gives new keys, as it does for the cached queries of WP_Query.
+		// The counts live for one request: any post change would make them useless anyway.
+		wp_cache_add_non_persistent_groups( self::CACHE_GROUP );
+
 		$last_changed = wp_cache_get_last_changed( 'posts' );
-		$cached       = wp_cache_get_multiple( array_map( static fn ( int $post_id ): string => "$post_id:$last_changed", $post_ids ), self::CACHE_GROUP );
 		$counts       = array();
+		$missing      = array();
 
-		foreach ( $post_ids as $post_id ) {
-			$count = $cached[ "$post_id:$last_changed" ];
-
-			// A persistent cache may return a number as a string.
-			$counts[ $post_id ] = false === $count ? false : (int) $count;
+		foreach ( wp_cache_get_multiple( $post_ids, self::CACHE_GROUP ) as $post_id => $entry ) {
+			if ( is_array( $entry ) && $last_changed === $entry['last_changed'] ) {
+				$counts[ $post_id ] = $entry['count'];
+			} else {
+				$missing[] = $post_id;
+			}
 		}
-
-		$missing = array_keys( $counts, false, true );
 
 		if ( array() === $missing ) {
 			return $counts;
@@ -57,8 +58,9 @@ final class PhotoCounter {
 		$totals  = array_count_values( $parents );
 
 		foreach ( $missing as $post_id ) {
-			$counts[ $post_id ] = $totals[ $post_id ] ?? 0;
-			wp_cache_set( "$post_id:$last_changed", $counts[ $post_id ], self::CACHE_GROUP, DAY_IN_SECONDS );
+			$count              = $totals[ $post_id ] ?? 0;
+			$counts[ $post_id ] = $count;
+			wp_cache_set( $post_id, compact( 'count', 'last_changed' ), self::CACHE_GROUP );
 		}
 
 		return $counts;

@@ -39,6 +39,30 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Properties published at the same moment keep a fixed order: the later ID comes first.
+	 *
+	 * @return void
+	 */
+	public function test_same_date_is_ordered_by_id(): void {
+		$ids = array_map( fn (): int => $this->create_property( '2024-01-01', 90_000, 50 ), range( 1, 3 ) );
+
+		$this->assertSame( array_reverse( $ids ), ( new PropertyGridQuery() )->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array_reverse( $ids ), ( new PropertyGridQuery() )->ids( 8, GridSort::PriceAscending ) );
+	}
+
+	/**
+	 * A property without any meta rows is listed by date.
+	 *
+	 * @return void
+	 */
+	public function test_property_without_meta(): void {
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+
+		$this->assertSame( array(), get_post_meta( $post_id ) );
+		$this->assertSame( array( $post_id ), ( new PropertyGridQuery() )->ids( 8, GridSort::Newest ) );
+	}
+
+	/**
 	 * A property without a price is listed by date but not by price.
 	 *
 	 * @return void

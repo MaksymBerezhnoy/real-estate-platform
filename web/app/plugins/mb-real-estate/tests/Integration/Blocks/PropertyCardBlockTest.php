@@ -129,7 +129,10 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 		$this->add_cover( $post_id );
 
 		$this->assertMatchesRegularExpression( '/ sizes="(auto, )?50vw"/', $this->render( $post_id, array( 'mbre/imageSizes' => '50vw' ) ) );
-		$this->assertMatchesRegularExpression( '/ sizes="(auto, )?\(max-width: 768px\) 100vw, 768px"/', $this->render( $post_id ) );
+
+		foreach ( array( null, '', array( '50vw' ) ) as $unusable ) {
+			$this->assertMatchesRegularExpression( '/ sizes="(auto, )?\(max-width: 768px\) 100vw, 768px"/', $this->render( $post_id, array( 'mbre/imageSizes' => $unusable ) ) );
+		}
 	}
 
 	/**

@@ -15,7 +15,7 @@ use WP_Post;
 use WP_Query;
 
 /**
- * Selects the properties of the grid. The only class to change when the search index replaces post meta.
+ * Selects the properties of the grid.
  */
 final class PropertyGridQuery {
 
@@ -34,7 +34,7 @@ final class PropertyGridQuery {
 	 * @return list<int>
 	 */
 	public function ids( int $count, GridSort $sort ): array {
-		$meta_key   = $sort->meta_key();
+		$meta_key   = $this->meta_key( $sort );
 		$order      = array(
 			'date' => 'DESC',
 			'ID'   => 'DESC',
@@ -55,7 +55,7 @@ final class PropertyGridQuery {
 		);
 
 		if ( null !== $meta_key ) {
-			$order = array( 'sort_value' => GridSort::PriceAscending === $sort ? 'ASC' : 'DESC' ) + $order;
+			$order = array( 'sort_value' => $sort->direction() ) + $order;
 
 			$meta_query['sort_value'] = array(
 				'key'     => $meta_key->value,
@@ -79,6 +79,20 @@ final class PropertyGridQuery {
 		);
 
 		return array_values( array_map( static fn ( int|WP_Post $post ): int => $post instanceof WP_Post ? $post->ID : $post, $query->posts ) );
+	}
+
+	/**
+	 * Returns the meta key to sort by, null to sort by date.
+	 *
+	 * @param GridSort $sort Sort order.
+	 * @return MetaKey|null
+	 */
+	private function meta_key( GridSort $sort ): ?MetaKey {
+		return match ( $sort ) {
+			GridSort::Newest                                    => null,
+			GridSort::PriceAscending, GridSort::PriceDescending => MetaKey::Price,
+			GridSort::AreaDescending                            => MetaKey::Area,
+		};
 	}
 
 	/**

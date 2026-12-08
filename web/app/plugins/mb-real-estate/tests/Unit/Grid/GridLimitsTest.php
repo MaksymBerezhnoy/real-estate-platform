@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the limits of the property grid settings.
+ * Tests for how the property grid limits its attributes.
  *
  * @package MB\RealEstate
  */
@@ -14,9 +14,9 @@ use MB\RealEstate\Grid\PropertyGridQuery;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Grid settings tests.
+ * Grid limits tests.
  */
-final class GridSettingsTest extends TestCase {
+final class GridLimitsTest extends TestCase {
 
 	/**
 	 * A known sort order is kept, anything else means newest first.
@@ -38,7 +38,7 @@ final class GridSettingsTest extends TestCase {
 	 */
 	public function test_count_is_clamped(): void {
 		$this->assertSame( 8, PropertyGridQuery::clamp_count( 8 ) );
-		$this->assertSame( 24, PropertyGridQuery::clamp_count( 10_000 ) );
+		$this->assertSame( PropertyGridQuery::MAX_COUNT, PropertyGridQuery::clamp_count( PropertyGridQuery::MAX_COUNT + 1 ) );
 
 		// WP_Query reads -1 as "all posts" and 0 as the site default.
 		$this->assertSame( 1, PropertyGridQuery::clamp_count( -1 ) );

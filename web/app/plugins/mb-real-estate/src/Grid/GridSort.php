@@ -9,8 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Grid;
 
-use MB\RealEstate\Meta\MetaKey;
-
 /**
  * Sort orders of the property grid. The values are saved in block attributes: do not rename.
  */
@@ -32,15 +30,14 @@ enum GridSort: string {
 	}
 
 	/**
-	 * Returns the meta key to sort by, null to sort by date.
+	 * Returns the SQL sort direction.
 	 *
-	 * @return MetaKey|null
+	 * @return 'ASC'|'DESC'
 	 */
-	public function meta_key(): ?MetaKey {
+	public function direction(): string {
 		return match ( $this ) {
-			self::Newest         => null,
-			self::AreaDescending => MetaKey::Area,
-			default              => MetaKey::Price,
+			self::PriceAscending                                       => 'ASC',
+			self::Newest, self::PriceDescending, self::AreaDescending => 'DESC',
 		};
 	}
 }
