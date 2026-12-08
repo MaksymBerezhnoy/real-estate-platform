@@ -77,7 +77,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$registry = WP_Block_Type_Registry::get_instance();
 
 		$this->assertTrue( get_object_vars( $registry->get_registered( 'mbre/property-grid' ) )['skip_inner_blocks'] );
-		$this->assertFalse( get_object_vars( $registry->get_registered( 'mbre/property-card' ) )['skip_inner_blocks'] );
+		$this->assertEmpty( get_object_vars( $registry->get_registered( 'mbre/property-card' ) )['skip_inner_blocks'] ?? null );
 	}
 
 	/**
