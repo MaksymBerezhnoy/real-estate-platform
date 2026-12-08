@@ -11,7 +11,7 @@
 		"start": "wp-scripts start --source-path=blocks --output-path=build --webpack-copy-php --experimental-modules",
 		"lint:js": "wp-scripts lint-js --no-error-on-unmatched-pattern blocks editor webpack.config.js",
 		"lint:css": "wp-scripts lint-style \"{blocks,editor}/**/*.{css,pcss,scss}\" --allow-empty-input",
-		"test:js": "node --test \"editor/**/*.test.js\"",
+		"test:js": "node --test \"{blocks,editor}/**/*.test.js\"",
 		"format": "wp-scripts format blocks editor webpack.config.js"
 	},
 	"devDependencies": {

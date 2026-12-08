@@ -507,6 +507,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertSame( $text, json_decode( (string) $html->get_attribute( 'data-wp-context' ), true )['text'] );
 		$this->assertTrue( $html->next_tag( array( 'tag_name' => 'input' ) ) );
 		$this->assertSame( $text, $html->get_attribute( 'value' ) );
+		$this->assertTrue( $html->next_tag( array( 'tag_name' => 'button' ) ) );
+		$this->assertNull( $html->get_attribute( 'hidden' ) );
+		$this->assertTrue( $html->next_tag( array( 'class_name' => 'mbre-property-grid__results' ) ) );
+		$this->assertSame( 'false', $html->get_attribute( 'aria-busy' ) );
+		$this->assertContains( 'mbre-property-grid-view-script-module', wp_script_modules()->get_queue() );
 		$this->assertStringNotContainsString( 'data-wp-', $this->render() );
 	}
 
