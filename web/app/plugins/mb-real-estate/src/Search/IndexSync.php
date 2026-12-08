@@ -38,11 +38,13 @@ final class IndexSync implements Service {
 	 * Constructor.
 	 *
 	 * @param IndexTable   $table   Index table.
+	 * @param IndexState   $state   Index completeness.
 	 * @param RowBuilder   $builder Row builder.
-	 * @param positive-int $batch   Rows written with one statement.
+	 * @param positive-int $batch   Changed properties that are written before the end of the request.
 	 */
 	public function __construct(
 		private readonly IndexTable $table,
+		private readonly IndexState $state,
 		private readonly RowBuilder $builder,
 		private readonly int $batch = 300,
 	) {
@@ -68,10 +70,17 @@ final class IndexSync implements Service {
 	/**
 	 * Marks a property as changed.
 	 *
+	 * A bulk operation writes a full batch before the next property, so a killed process loses one
+	 * batch at most.
+	 *
 	 * @param int $post_id Property ID.
 	 * @return void
 	 */
 	public function mark( int $post_id ): void {
+		if ( count( $this->changed ) >= $this->batch && ! isset( $this->changed[ $post_id ] ) ) {
+			$this->flush();
+		}
+
 		$this->changed[ $post_id ] = true;
 	}
 
@@ -96,7 +105,7 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function mark_meta( int|array $meta_id, int $post_id, string $meta_key ): void {
-		if ( str_starts_with( $meta_key, self::META_PREFIX ) && Property::POST_TYPE === get_post_type( $post_id ) ) {
+		if ( str_starts_with( $meta_key, self::META_PREFIX ) && $this->is_property( $post_id ) ) {
 			$this->mark( $post_id );
 		}
 	}
@@ -111,9 +120,19 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function mark_terms( int $post_id, array $terms, array $tt_ids, string $taxonomy ): void {
-		if ( in_array( $taxonomy, self::TAXONOMIES, true ) && Property::POST_TYPE === get_post_type( $post_id ) ) {
+		if ( in_array( $taxonomy, self::TAXONOMIES, true ) && $this->is_property( $post_id ) ) {
 			$this->mark( $post_id );
 		}
+	}
+
+	/**
+	 * Checks whether an ID belongs to a property. For 0 WordPress would return the current post.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return bool
+	 */
+	private function is_property( int $post_id ): bool {
+		return $post_id > 0 && Property::POST_TYPE === get_post_type( $post_id );
 	}
 
 	/**
@@ -145,20 +164,22 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function flush(): void {
-		$batches       = array_chunk( array_keys( $this->changed ), $this->batch );
+		if ( array() === $this->changed ) {
+			return;
+		}
+
+		$post_ids      = array_keys( $this->changed );
 		$this->changed = array();
 
-		foreach ( $batches as $post_ids ) {
-			$rows    = $this->builder->build_many( $post_ids );
-			$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
+		$rows    = $this->builder->build_many( $post_ids );
+		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
+		$failed  = array( ...$this->update_running_rebuild( $rows, $removed ), ...$this->store( $this->table->name(), $rows, $removed ) );
 
-			$this->update_running_rebuild( $rows, $removed );
-			$this->table->write( $this->table->name(), $rows );
-			$this->table->delete( $this->table->name(), $removed );
+		if ( array() !== $failed ) {
+			$message = 'Some changed properties could not be written. Their IDs are in the PHP error log.';
 
-			if ( count( $batches ) > 1 ) {
-				RowBuilder::release_memory();
-			}
+			$this->state->mark_incomplete( $message );
+			error_log( 'MB Real Estate index, not written: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
 		}
 	}
 
@@ -167,23 +188,48 @@ final class IndexSync implements Service {
 	 *
 	 * @param array<int, array<string, int|float|string>> $rows    Changed rows.
 	 * @param array<int, int>                             $removed IDs of properties without a row.
-	 * @return void
+	 * @return array<int, int> IDs of the properties that could not be updated.
 	 */
-	private function update_running_rebuild( array $rows, array $removed ): void {
+	private function update_running_rebuild( array $rows, array $removed ): array {
 		global $wpdb;
 
 		$name = $this->table->build_name();
 
 		if ( ! $this->table->exists( $name ) ) {
-			return;
+			return array();
 		}
 
-		// The rebuild may finish right now and rename the table. The live table is written after this one.
+		// The rebuild may rename the table right now. That is no failure: the live table is written next.
 		$suppressed = $wpdb->suppress_errors( true );
-
-		$this->table->write( $name, $rows );
-		$this->table->delete( $name, $removed );
-
+		$failed     = $this->store( $name, $rows, $removed );
 		$wpdb->suppress_errors( $suppressed );
+
+		return array() !== $failed && $this->table->exists( $name ) ? $failed : array();
+	}
+
+	/**
+	 * Writes and deletes rows. A failed statement is repeated once, a failed batch row by row.
+	 *
+	 * @param string                                      $name    Table name.
+	 * @param array<int, array<string, int|float|string>> $rows    Rows to write.
+	 * @param array<int, int>                             $removed IDs of the rows to delete.
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function store( string $name, array $rows, array $removed ): array {
+		$failed = array();
+
+		if ( ! $this->table->write( $name, $rows ) ) {
+			foreach ( $rows as $row ) {
+				if ( ! $this->table->write( $name, array( $row ) ) ) {
+					$failed[] = (int) $row['post_id'];
+				}
+			}
+		}
+
+		if ( ! $this->table->delete( $name, $removed ) && ! $this->table->delete( $name, $removed ) ) {
+			array_push( $failed, ...$removed );
+		}
+
+		return $failed;
 	}
 }

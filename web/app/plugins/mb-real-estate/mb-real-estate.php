@@ -25,8 +25,8 @@ use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
-use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
@@ -66,8 +66,8 @@ require_once __DIR__ . '/vendor/autoload.php';
  */
 function boot(): void {
 	$index_table = new IndexTable();
+	$index_state = new IndexState();
 	$row_builder = new RowBuilder();
-	$rebuilder   = new IndexRebuilder( $index_table, $row_builder );
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -80,9 +80,8 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
-		new IndexSchema( $index_table ),
-		new IndexSync( $index_table, $row_builder ),
-		$rebuilder,
+		new IndexSchema( $index_table, $index_state ),
+		new IndexSync( $index_table, $index_state, $row_builder ),
 	);
 
 	$plugin->boot();
@@ -105,8 +104,8 @@ function activate(): void {
 	( new Feature() )->register_taxonomy();
 	( new Property() )->register_post_type();
 
-	// Changes made while the plugin was inactive are not in the index: the next request recreates it.
-	delete_option( IndexSchema::VERSION_OPTION );
+	// The next request looks for the index table. A valid index keeps its rows.
+	delete_option( IndexSchema::CHECKED_OPTION );
 
 	flush_rewrite_rules();
 }
