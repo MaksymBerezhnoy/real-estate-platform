@@ -26,6 +26,7 @@ defined( 'ABSPATH' ) || exit;
 $mbre_count        = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
 $mbre_sort         = GridSort::from_attribute( $attributes['sort'] ?? null );
 $mbre_show_filters = ! empty( $attributes['showFilters'] );
+$mbre_wrapper      = array( 'class' => 'mbre-property-grid' );
 
 if ( $mbre_show_filters ) {
 	$mbre_filters  = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
@@ -39,6 +40,22 @@ if ( $mbre_show_filters ) {
 		/* translators: %s: number of properties. */
 		$mbre_found = sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $mbre_result->total ) );
 	}
+
+	// The router replaces the whole block with the one from the new page: the ID must be the same there.
+	$mbre_wrapper += array(
+		'data-wp-interactive'   => 'mbre/property-grid',
+		'data-wp-router-region' => $mbre_id,
+		'data-wp-context'       => (string) wp_json_encode(
+			array(
+				'text'    => $mbre_filters->values['text'],
+				'found'   => $mbre_found,
+				'isBusy'  => false,
+				'focusOn' => '',
+			),
+			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+		),
+		'data-wp-watch'         => 'callbacks.followServer',
+	);
 } else {
 	$mbre_ids = ( new PropertyGridQuery() )->ids( $mbre_count, $mbre_sort );
 }
@@ -63,12 +80,12 @@ $mbre_context = array(
 // A card is empty when its property was unpublished after the index had been written.
 $mbre_items = array_filter( array_map( static fn ( int $post_id ): string => ( new WP_Block( $mbre_card, array( 'postId' => $post_id ) + $mbre_context ) )->render(), $mbre_ids ) );
 ?>
-<div <?php echo get_block_wrapper_attributes( array( 'class' => 'mbre-property-grid' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
+<div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
 	<?php
 	if ( $mbre_show_filters ) {
 		require __DIR__ . '/filters.php';
 		?>
-		<div class="mbre-property-grid__results" role="region" aria-label="<?php esc_attr_e( 'Found properties', 'mb-real-estate' ); ?>">
+		<div class="mbre-property-grid__results" role="region" tabindex="-1" aria-label="<?php esc_attr_e( 'Found properties', 'mb-real-estate' ); ?>" data-wp-bind--aria-busy="context.isBusy" data-wp-watch="callbacks.focusResults">
 		<?php
 		require __DIR__ . '/message.php';
 	}

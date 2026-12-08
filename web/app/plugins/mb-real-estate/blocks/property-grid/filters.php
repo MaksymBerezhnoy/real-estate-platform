@@ -26,10 +26,10 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 	<?php
 };
 ?>
-<form class="mbre-property-grid__panel" role="search" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
+<form class="mbre-property-grid__panel" role="search" tabindex="-1" data-wp-on--submit="actions.submit" data-wp-on--change="actions.change" data-wp-watch="callbacks.focusPanel" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
 	<div class="mbre-property-grid__filters">
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by street or title', 'mb-real-estate' ); ?></label>
-		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>">
+		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>" data-wp-bind--value="context.text" data-wp-on--input="actions.type">
 		<?php
 		$mbre_select( 'type', __( 'Property type', 'mb-real-estate' ) );
 		$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
@@ -46,7 +46,7 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 		</fieldset>
 		<noscript><button class="mbre-property-grid__button" type="submit"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button></noscript>
 		<?php if ( $mbre_filters->is_active() ) { ?>
-			<a class="mbre-property-grid__button" href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>"><?php esc_html_e( 'Reset', 'mb-real-estate' ); ?></a>
+			<a class="mbre-property-grid__button" href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>" data-wp-on--click="actions.reset"><?php esc_html_e( 'Reset', 'mb-real-estate' ); ?></a>
 		<?php } ?>
 	</div>
 	<div class="mbre-property-grid__toolbar">
