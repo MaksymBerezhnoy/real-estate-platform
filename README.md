@@ -90,6 +90,11 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
+With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
+it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
+cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
+later in the same process would keep its old copy in the shared cache.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with

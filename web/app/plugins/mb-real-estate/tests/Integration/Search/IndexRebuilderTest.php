@@ -276,6 +276,28 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed rebuild leaves nothing behind: the next one starts at once.
+	 *
+	 * @return void
+	 */
+	public function test_failed_rebuild_is_discarded(): void {
+		$failure = static function (): void {
+			throw new RuntimeException( 'Test.' );
+		};
+
+		try {
+			$this->rebuilder->run( $failure );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'Test.', $exception->getMessage() );
+		}
+
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
+		$this->assertTrue( $this->rebuilder->run()->is_done );
+	}
+
+	/**
 	 * A rebuild without a step for a while counts as abandoned and is replaced.
 	 *
 	 * @return void
