@@ -131,6 +131,7 @@ real-estate-platform/            # Bedrock
     │   │   ├── Rest/            # search, index rebuild, AI parse (stage 2)
     │   │   ├── Admin/           # Tools page: index status and rebuild
     │   │   ├── Blocks/          # block registration
+    │   │   ├── Card/            # property card data: badge, listing age, figures
     │   │   └── Cli/             # data generator, index rebuild
     │   ├── blocks/              # property-search, property-card, property-grid,
     │   │                        # mortgage-calculator, property-map (stage 2)
