@@ -20,6 +20,11 @@ final class IndexState {
 	private const OPTION = 'mbre_index_incomplete';
 
 	/**
+	 * Problem of a table that was just created.
+	 */
+	public const NOT_FILLED = 'The table was created again and is not filled yet.';
+
+	/**
 	 * Checks whether the search can rely on the index.
 	 *
 	 * @return bool
@@ -34,9 +39,14 @@ final class IndexState {
 	 * @return string|null Null when it is complete.
 	 */
 	public function problem(): ?string {
-		$problem = get_option( self::OPTION );
+		$problem = get_option( self::OPTION, null );
 
-		return is_array( $problem ) ? $problem['reason'] : null;
+		if ( null === $problem ) {
+			return null;
+		}
+
+		// Any other value means that somebody has changed the option: better safe than sorry.
+		return is_array( $problem ) && is_string( $problem['reason'] ?? null ) ? $problem['reason'] : 'Unknown problem.';
 	}
 
 	/**
@@ -63,8 +73,9 @@ final class IndexState {
 	 */
 	public function mark_complete( float $rebuild_started ): void {
 		$problem = get_option( self::OPTION );
+		$since   = is_array( $problem ) ? (float) ( $problem['since'] ?? 0 ) : 0.0;
 
-		if ( is_array( $problem ) && $problem['since'] <= $rebuild_started ) {
+		if ( $since <= $rebuild_started ) {
 			delete_option( self::OPTION );
 		}
 	}
