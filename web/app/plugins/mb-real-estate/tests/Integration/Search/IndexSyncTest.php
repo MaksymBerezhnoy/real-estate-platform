@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Search;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
@@ -25,6 +26,8 @@ use WP_UnitTestCase;
  * Index synchronization tests. Calling flush() stands for the end of a request.
  */
 final class IndexSyncTest extends WP_UnitTestCase {
+
+	use DetachSync;
 
 	/**
 	 * Synchronization under test.
@@ -44,7 +47,8 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		// The test library unregisters all meta after every test.
 		( new PropertyMeta() )->register_meta();
 
-		$this->sync = new IndexSync( new IndexTable(), new RowBuilder(), 2 );
+		$this->sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder(), 2 );
+		$this->detach_sync();
 		$this->sync->register();
 	}
 
@@ -66,34 +70,129 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Changes made outside the editor reach the index: meta, its deletion, terms, the title.
+	 * Every hook marks a property on its own: the others are removed.
+	 *
+	 * @dataProvider provide_hooks
+	 *
+	 * @param string   $hook   The only hook left.
+	 * @param callable $change Changes the given property.
+	 * @return void
+	 */
+	public function test_every_hook_is_needed( string $hook, callable $change ): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$post_id = $this->create_indexed();
+		add_post_meta( $post_id, MetaKey::Rooms->value, 1 );
+		$this->sync->flush();
+
+		$this->detach_sync( $hook );
+		$change( $post_id );
+
+		$this->assertSame( 1, $this->count_writes( array( $this->sync, 'flush' ) ) );
+	}
+
+	/**
+	 * Provides the hooks with a change that fires them.
+	 *
+	 * @return array<string, array{string, callable(int): mixed}>
+	 */
+	public static function provide_hooks(): array {
+		$title = static fn ( int $id ): array => array(
+			'ID'         => $id,
+			'post_title' => 'Будинок',
+		);
+		$rest  = static function ( int $id ): void {
+			$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $id ) );
+			$request->set_body_params( array( 'title' => 'Будинок' ) );
+			rest_do_request( $request );
+		};
+
+		return array(
+			'post saved'     => array( 'save_post_' . Property::POST_TYPE, static fn ( int $id ) => wp_update_post( $title( $id ) ) ),
+			'editor saved'   => array( 'rest_after_insert_' . Property::POST_TYPE, $rest ),
+			'meta added'     => array( 'added_post_meta', static fn ( int $id ) => add_post_meta( $id, MetaKey::Price->value, 5 ) ),
+			'meta updated'   => array( 'updated_post_meta', static fn ( int $id ) => update_post_meta( $id, MetaKey::Rooms->value, 2 ) ),
+			'meta deleted'   => array( 'deleted_post_meta', static fn ( int $id ) => delete_post_meta( $id, MetaKey::Rooms->value ) ),
+			'terms set'      => array( 'set_object_terms', static fn ( int $id ) => wp_set_object_terms( $id, 'house', PropertyType::TAXONOMY ) ),
+			'status changed' => array( 'transition_post_status', 'wp_trash_post' ),
+			'post deleted'   => array( 'deleted_post', static fn ( int $id ) => wp_delete_post( $id, true ) ),
+		);
+	}
+
+	/**
+	 * A scheduled property enters the index when cron publishes it.
 	 *
 	 * @return void
 	 */
-	public function test_single_changes_are_synchronized(): void {
-		$post_id = $this->create_indexed();
-		$type    = self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+	public function test_scheduled_property_is_indexed_when_published(): void {
+		global $wpdb;
 
-		update_post_meta( $post_id, MetaKey::Price->value, 70000 );
-		$this->sync->flush();
-		$this->assertSame( '70000', $this->row( $post_id )->price );
-
-		delete_post_meta( $post_id, MetaKey::Price->value );
-		$this->sync->flush();
-		$this->assertSame( '0', $this->row( $post_id )->price );
-
-		wp_set_object_terms( $post_id, $type, PropertyType::TAXONOMY );
-		$this->sync->flush();
-		$this->assertSame( (string) $type, $this->row( $post_id )->type_id );
-
-		wp_update_post(
+		$post_id = self::factory()->post->create(
 			array(
-				'ID'         => $post_id,
-				'post_title' => 'Будинок',
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + HOUR_IN_SECONDS ),
 			)
 		);
 		$this->sync->flush();
-		$this->assertSame( 'будинок', $this->row( $post_id )->search_text );
+		$this->assertNull( $this->row( $post_id ) );
+
+		$past = gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS );
+		$wpdb->update(
+			$wpdb->posts,
+			array(
+				'post_date'     => $past,
+				'post_date_gmt' => $past,
+			),
+			array( 'ID' => $post_id )
+		);
+		clean_post_cache( $post_id );
+		check_and_publish_future_post( $post_id );
+		$this->sync->flush();
+
+		$this->assertSame( $past, $this->row( $post_id )->published_at );
+	}
+
+	/**
+	 * A draft never gets a row.
+	 *
+	 * @return void
+	 */
+	public function test_draft_is_not_indexed(): void {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'draft',
+			)
+		);
+		$this->sync->flush();
+
+		$this->assertNull( $this->row( $post_id ) );
+	}
+
+	/**
+	 * A failed batch is written row by row; what still fails is logged and the index is not complete.
+	 *
+	 * @return void
+	 */
+	public function test_failed_write_is_repeated_and_reported(): void {
+		list( $good, $bad ) = self::factory()->post->create_many( 2, array( 'post_type' => Property::POST_TYPE ) );
+
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE' ) && str_contains( $query, "($bad," ) ? '' : $query;
+		$log     = wp_tempnam();
+		$old_log = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+
+		add_filter( 'query', $breaker );
+		$this->sync->flush();
+		remove_filter( 'query', $breaker );
+		ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+
+		$this->assertNotNull( $this->row( $good ) );
+		$this->assertNull( $this->row( $bad ) );
+		$this->assertStringEndsWith( "not written: $bad\n", implode( '', (array) file( $log ) ) );
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+
+		wp_delete_file( $log );
 	}
 
 	/**
@@ -165,22 +264,30 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		update_post_meta( $post_id, '_edit_lock', '1' );
 		update_post_meta( $page_id, MetaKey::Price->value, 5 );
 
+		// WordPress passes 0 when a key is deleted from all posts; get_post( 0 ) is the current post.
+		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates the loop.
+		$this->sync->mark_meta( array(), 0, MetaKey::Price->value );
+		unset( $GLOBALS['post'] );
+
 		$this->assertSame( 0, $this->count_writes( array( $this->sync, 'flush' ) ) );
 	}
 
 	/**
-	 * Many changed properties are written in batches, not one by one.
+	 * A bulk operation writes every full batch at once and the rest at the end of the request.
 	 *
 	 * @return void
 	 */
 	public function test_bulk_changes_are_written_in_batches(): void {
-		$post_ids = self::factory()->post->create_many( 5, array( 'post_type' => Property::POST_TYPE ) );
+		$post_ids = array();
+		$create   = static function () use ( &$post_ids ): void {
+			$post_ids = self::factory()->post->create_many( 5, array( 'post_type' => Property::POST_TYPE ) );
+		};
 
-		$this->assertSame( 3, $this->count_writes( array( $this->sync, 'flush' ) ) );
-
-		foreach ( $post_ids as $post_id ) {
-			$this->assertNotNull( $this->row( $post_id ) );
-		}
+		$this->assertSame( 2, $this->count_writes( $create ) );
+		$this->assertNotNull( $this->row( $post_ids[3] ) );
+		$this->assertNull( $this->row( $post_ids[4] ) );
+		$this->assertSame( 1, $this->count_writes( array( $this->sync, 'flush' ) ) );
+		$this->assertNotNull( $this->row( $post_ids[4] ) );
 	}
 
 	/**
