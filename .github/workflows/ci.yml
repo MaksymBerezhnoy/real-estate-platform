@@ -107,5 +107,9 @@ jobs:
 
       - uses: ramsey/composer-install@v4
 
+      # Without WordPress loaded, so a WordPress call in a pure class fails here.
+      - name: Run unit tests without WordPress
+        run: composer test:unit
+
       - name: Run PHPUnit
         run: composer test
