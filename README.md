@@ -107,6 +107,24 @@ it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
 
+### Searching from PHP
+
+```php
+$result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
+```
+
+- `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
+  old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
+- Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
+  property is left out when the search sorts by that value or limits it from above.
+- **Text.** Every word must start a word of the title or the address; a number of one or two digits
+  must match as a whole. Short words and stopwords are not in the `FULLTEXT` index and are
+  checked by a regular expression in the rows found. So are common words ("вулиця") next to a rarer
+  one, because the index would return most of the table for them. A common word alone stays slow.
+- `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
+  an error then, not an empty catalog. After a failed write it still answers, with
+  `is_complete = false`.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
