@@ -1,0 +1,316 @@
+<?php
+/**
+ * Tests for the property search endpoint.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Rest;
+
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\PropertiesController;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_UnitTestCase;
+
+/**
+ * Property search endpoint tests. Text search has its own tests: FULLTEXT does not see the rows of an open transaction.
+ */
+final class PropertiesControllerTest extends WP_UnitTestCase {
+
+	/**
+	 * Properties: the first is the cheapest and the smallest one.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $post_ids = array();
+
+	/**
+	 * Terms of the first property by argument.
+	 *
+	 * @var array<string, int>
+	 */
+	private array $terms = array();
+
+	/**
+	 * Creates three properties with their index rows. Everything is rolled back after the test.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		foreach ( array( 1, 2, 3 ) as $number ) {
+			$this->post_ids[] = self::factory()->post->create(
+				array(
+					'post_type'  => Property::POST_TYPE,
+					'post_title' => "Home & garden $number",
+					'post_date'  => "2026-01-0$number 00:00:00",
+					'meta_input' => array(
+						MetaKey::Price->value    => 1000 * $number,
+						MetaKey::Area->value     => 10.5 * $number,
+						MetaKey::Rooms->value    => $number,
+						MetaKey::Latitude->value => 50.45,
+						MetaKey::Address->value  => "Садова, $number",
+					),
+				)
+			);
+		}
+
+		$city        = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		$this->terms = array(
+			'type'     => self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) ),
+			'agency'   => self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) ),
+			'district' => self::factory()->term->create(
+				array(
+					'taxonomy' => Location::TAXONOMY,
+					'parent'   => $city,
+				)
+			),
+		);
+
+		foreach ( $this->terms as $term_id ) {
+			wp_set_object_terms( $this->post_ids[0], $term_id, get_term( $term_id )->taxonomy );
+		}
+
+		$table = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( $this->post_ids ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+	}
+
+	/**
+	 * A visitor gets the documented fields with their types.
+	 *
+	 * @return void
+	 */
+	public function test_item_fields(): void {
+		$response = $this->request( array( 'rooms' => 1 ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			array(
+				array(
+					'id'             => $this->post_ids[0],
+					'link'           => get_permalink( $this->post_ids[0] ),
+					'title'          => 'Home & garden 1',
+					'date_gmt'       => '2026-01-01T00:00:00',
+					'price'          => 1000,
+					'previous_price' => 0,
+					'area'           => 10.5,
+					'rooms'          => 1,
+					'floor'          => 0,
+					'floors_total'   => 0,
+					'latitude'       => 50.45,
+					'longitude'      => 0.0,
+					'address'        => 'Садова, 1',
+				),
+			),
+			$response->get_data()
+		);
+
+		$schema = call_user_func( rest_get_server()->get_route_options( '/mbre/v1/properties' )['schema'] );
+		$this->assertSame( array_keys( $response->get_data()[0] ), array_keys( $schema['properties'] ) );
+		$this->assertTrue( rest_validate_value_from_schema( $response->get_data()[0], $schema ) );
+	}
+
+	/**
+	 * Every argument reaches the search.
+	 *
+	 * @return void
+	 */
+	public function test_arguments(): void {
+		list( $first, $second, $third ) = $this->post_ids;
+
+		foreach ( $this->terms as $argument => $term_id ) {
+			$this->assertSame( array( $first ), $this->found( array( $argument => (string) $term_id ) ), $argument );
+		}
+
+		$this->assertSame( array( $third, $second, $first ), $this->found( array() ) );
+		$this->assertSame( array( $first, $second, $third ), $this->found( array( 'sort' => 'price-asc' ) ) );
+		$this->assertSame( array( $second ), $this->found( array( 'rooms' => '2' ) ) );
+		$this->assertSame( array( $third ), $this->found( array( 'price_min' => '3000' ) ) );
+		$this->assertSame( array( $first ), $this->found( array( 'price_max' => '1000' ) ) );
+		$this->assertSame( array( $third ), $this->found( array( 'area_min' => '31.5' ) ) );
+		$this->assertSame( array( $first ), $this->found( array( 'area_max' => '10.5' ) ) );
+		$this->assertSame( array( $second ), $this->found( array( 'text' => '2' ) ) );
+	}
+
+	/**
+	 * A wrong argument is an error, not an ignored filter.
+	 *
+	 * @dataProvider provide_wrong_arguments
+	 *
+	 * @param string $name  Argument.
+	 * @param mixed  $value Value.
+	 * @return void
+	 */
+	public function test_wrong_argument( string $name, mixed $value ): void {
+		$response = $this->request( array( $name => $value ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( array( $name ), array_keys( $response->get_data()['data']['params'] ) );
+	}
+
+	/**
+	 * Provides wrong arguments.
+	 *
+	 * @return array<int, array{string, mixed}>
+	 */
+	public static function provide_wrong_arguments(): array {
+		return array(
+			array( 'type', 'apartment' ),
+			array( 'district', '-1' ),
+			array( 'agency', array( '1' ) ),
+			array( 'rooms', '5' ),
+			array( 'price_min', '1.5' ),
+			array( 'price_max', '99999999999' ),
+			array( 'area_min', 'x' ),
+			array( 'area_max', '-1' ),
+			array( 'text', str_repeat( 'ж', 201 ) ),
+			array( 'sort', 'random' ),
+			array( 'page', '0' ),
+			array( 'per_page', '101' ),
+		);
+	}
+
+	/**
+	 * The headers describe the pages; the links keep the other arguments.
+	 *
+	 * @return void
+	 */
+	public function test_pagination(): void {
+		$arguments = array(
+			'per_page'  => '1',
+			'price_min' => '1000',
+			'page'      => '2',
+		);
+		$response  = $this->request( $arguments );
+		$headers   = $response->get_headers();
+
+		$this->assertSame( array( $this->post_ids[1] ), array_column( $response->get_data(), 'id' ) );
+		$this->assertSame( array( '3', '3' ), array( $headers['X-WP-Total'], $headers['X-WP-TotalPages'] ) );
+		$this->assertArrayNotHasKey( PropertiesController::INCOMPLETE_HEADER, $headers );
+
+		$url = rest_url( 'mbre/v1/properties' );
+		$this->assertStringContainsString( '<' . add_query_arg( array_merge( $arguments, array( 'page' => 1 ) ), $url ) . '>; rel="prev"', $headers['Link'] );
+		$this->assertStringContainsString( '<' . add_query_arg( array_merge( $arguments, array( 'page' => 3 ) ), $url ) . '>; rel="next"', $headers['Link'] );
+	}
+
+	/**
+	 * A page after the last one is an error, as in the core endpoints; an empty result is not.
+	 *
+	 * @return void
+	 */
+	public function test_page_out_of_range(): void {
+		$response = $this->request( array( 'page' => '2' ) );
+		$this->assertSame( array( 400, 'mbre_invalid_page_number' ), array( $response->get_status(), $response->get_data()['code'] ) );
+
+		$empty = $this->request( array( 'price_min' => '9000' ) );
+		$this->assertSame( array( 200, array(), '0' ), array( $empty->get_status(), $empty->get_data(), $empty->get_headers()['X-WP-Total'] ) );
+		$this->assertArrayNotHasKey( 'Link', $empty->get_headers() );
+	}
+
+	/**
+	 * Only the requested fields are returned.
+	 *
+	 * @return void
+	 */
+	public function test_fields_argument(): void {
+		$response = $this->request(
+			array(
+				'_fields' => 'id,price',
+				'rooms'   => '1',
+			)
+		);
+
+		$this->assertSame(
+			array(
+				array(
+					'id'    => $this->post_ids[0],
+					'price' => 1000,
+				),
+			),
+			$response->get_data()
+		);
+	}
+
+	/**
+	 * A property behind a password and one with an outdated row are left out.
+	 *
+	 * @return void
+	 */
+	public function test_hidden_properties(): void {
+		global $wpdb;
+
+		$wpdb->update( $wpdb->posts, array( 'post_password' => 'secret' ), array( 'ID' => $this->post_ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.
+		$wpdb->update( $wpdb->posts, array( 'post_status' => 'draft' ), array( 'ID' => $this->post_ids[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.
+		array_map( 'clean_post_cache', $this->post_ids );
+
+		$this->assertSame( array( $this->post_ids[2] ), $this->found( array() ) );
+	}
+
+	/**
+	 * The number of queries does not depend on the number of properties.
+	 *
+	 * @return void
+	 */
+	public function test_no_query_per_property(): void {
+		$count = function ( string $per_page ): int {
+			wp_cache_flush();
+			get_option( 'permalink_structure' );
+			( new IndexState() )->problem();
+			$before = get_num_queries();
+			$this->request( array( 'per_page' => $per_page ) );
+
+			return get_num_queries() - $before;
+		};
+
+		$this->assertSame( $count( '1' ), $count( '3' ) );
+	}
+
+	/**
+	 * An index that is being filled gives an error; one with a failed write gives results and a header.
+	 *
+	 * @return void
+	 */
+	public function test_index_problems(): void {
+		( new IndexState() )->mark_incomplete( 'A failed write.' );
+		$this->assertSame( '1', $this->request( array() )->get_headers()[ PropertiesController::INCOMPLETE_HEADER ] );
+
+		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		$response = $this->request( array() );
+		$this->assertSame( array( 503, 'mbre_search_unavailable' ), array( $response->get_status(), $response->get_data()['code'] ) );
+	}
+
+	/**
+	 * Sends a request.
+	 *
+	 * @param array<string, mixed> $arguments Arguments.
+	 * @return WP_REST_Response
+	 */
+	private function request( array $arguments ): WP_REST_Response {
+		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
+		$request->set_query_params( $arguments );
+
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Returns the IDs found.
+	 *
+	 * @param array<string, mixed> $arguments Arguments.
+	 * @return array<int, int>
+	 */
+	private function found( array $arguments ): array {
+		return array_column( $this->request( $arguments )->get_data(), 'id' );
+	}
+}
