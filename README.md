@@ -72,6 +72,7 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
     `wp_remove_object_terms()`);
   - another parent of a location term;
   - `set_post_type()` and `delete_post_meta_by_key()`;
+  - two concurrent saves of one property: the request that read it first may write last;
   - direct SQL and imports that skip the WordPress API;
   - changes made while the plugin was inactive;
   - the last batch of a killed process (Ctrl+C during the generator).
