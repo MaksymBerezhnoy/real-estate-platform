@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\SearchText;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- The tests look at the table itself.
@@ -30,6 +32,13 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	private IndexTable $table;
 
 	/**
+	 * Index completeness.
+	 *
+	 * @var IndexState
+	 */
+	private IndexState $state;
+
+	/**
 	 * Schema under test.
 	 *
 	 * @var IndexSchema
@@ -46,7 +55,8 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->use_real_tables();
 
 		$this->table  = new IndexTable();
-		$this->schema = new IndexSchema( $this->table );
+		$this->state  = new IndexState();
+		$this->schema = new IndexSchema( $this->table, $this->state );
 	}
 
 	/**
@@ -56,34 +66,60 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	 */
 	public function tear_down(): void {
 		delete_option( IndexSchema::VERSION_OPTION );
-		$this->schema->maybe_upgrade();
+		$this->schema->ensure();
+		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
 
 		parent::tear_down();
 	}
 
 	/**
-	 * The plugin creates the table with the approved columns and keys on load.
+	 * The plugin creates the table on load with exactly the approved columns and keys.
 	 *
 	 * @return void
 	 */
-	public function test_table_exists_after_boot(): void {
+	public function test_table_has_the_approved_schema(): void {
 		global $wpdb;
 
 		$this->assertSame( $wpdb->prefix . 'mbre_property_index', $this->table->name() );
 		$this->assertSame( IndexSchema::VERSION, (int) get_option( IndexSchema::VERSION_OPTION ) );
+
+		$sql   = $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $this->table->name() ), ARRAY_N )[1];
+		$lines = array_map( static fn ( string $line ): string => trim( $line, ' ,' ), explode( "\n", str_replace( '`', '', $sql ) ) );
+
 		$this->assertSame(
-			array( 'post_id', 'lang', 'type_id', 'district_id', 'agency_id', 'price', 'area', 'rooms', 'floor', 'floors_total', 'is_sold', 'published_at', 'lat', 'lng', 'search_text' ),
-			$wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $this->table->name() ) )
+			array(
+				'post_id bigint(20) unsigned NOT NULL',
+				"lang char(2) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT 'uk'",
+				'type_id int(10) unsigned NOT NULL DEFAULT 0',
+				'district_id int(10) unsigned NOT NULL DEFAULT 0',
+				'agency_id int(10) unsigned NOT NULL DEFAULT 0',
+				'price int(10) unsigned NOT NULL DEFAULT 0',
+				'area decimal(8,2) unsigned NOT NULL DEFAULT 0.00',
+				'rooms tinyint(3) unsigned NOT NULL DEFAULT 0',
+				'floor tinyint(3) unsigned NOT NULL DEFAULT 0',
+				'floors_total tinyint(3) unsigned NOT NULL DEFAULT 0',
+				'is_sold tinyint(1) NOT NULL DEFAULT 0',
+				'published_at datetime NOT NULL',
+				'lat decimal(9,6) NOT NULL DEFAULT 0.000000',
+				'lng decimal(9,6) NOT NULL DEFAULT 0.000000',
+				"search_text varchar(255) NOT NULL DEFAULT ''",
+				'PRIMARY KEY (post_id)',
+				'KEY newest (lang,published_at,post_id)',
+				'KEY by_price (lang,price,post_id)',
+				'KEY by_area (lang,area,post_id)',
+				'KEY district_newest (lang,district_id,published_at)',
+				'KEY type_rooms_price (lang,type_id,rooms,price)',
+				'KEY agency_newest (agency_id,published_at)',
+				'FULLTEXT KEY search_text (search_text)',
+			),
+			array_slice( $lines, 1, -1 )
 		);
-		$this->assertSame(
-			array( 'PRIMARY', 'newest', 'by_price', 'by_area', 'district_newest', 'type_rooms_price', 'agency_newest', 'search_text' ),
-			array_values( array_unique( $wpdb->get_col( $wpdb->prepare( 'SHOW INDEX FROM %i', $this->table->name() ), 2 ) ) )
-		);
+		$this->assertStringStartsWith( ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4', end( $lines ) );
 	}
 
 	/**
-	 * A table of another version is dropped and created again.
+	 * A table of another version is dropped and created again, and the index is not complete then.
 	 *
 	 * @return void
 	 */
@@ -95,6 +131,105 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 
 		$this->assertSame( 0, $this->table->count() );
 		$this->assertSame( IndexSchema::VERSION, (int) get_option( IndexSchema::VERSION_OPTION ) );
+		$this->assertFalse( $this->state->is_complete() );
+	}
+
+	/**
+	 * A table lost in a database restore is created again once the last check is old enough.
+	 *
+	 * @return void
+	 */
+	public function test_missing_table_is_created_again(): void {
+		$this->table->drop( $this->table->name() );
+
+		update_option( IndexSchema::CHECKED_OPTION, time() );
+		$this->schema->maybe_upgrade();
+		$this->assertFalse( $this->table->exists( $this->table->name() ) );
+
+		update_option( IndexSchema::CHECKED_OPTION, time() - HOUR_IN_SECONDS );
+		$this->schema->maybe_upgrade();
+		$this->assertTrue( $this->table->exists( $this->table->name() ) );
+	}
+
+	/**
+	 * After a failed CREATE TABLE requests do not repeat it, and the error is available.
+	 *
+	 * @return void
+	 */
+	public function test_failed_creation_is_not_repeated_at_once(): void {
+		$attempts = 0;
+		$breaker  = static function ( string $query ) use ( &$attempts ): string {
+			if ( ! str_starts_with( $query, 'CREATE TABLE' ) ) {
+				return $query;
+			}
+
+			++$attempts;
+
+			return '';
+		};
+
+		delete_option( IndexSchema::VERSION_OPTION );
+		add_filter( 'query', $breaker );
+		$this->schema->maybe_upgrade();
+		$this->schema->maybe_upgrade();
+		remove_filter( 'query', $breaker );
+
+		$this->assertSame( 1, $attempts );
+		$this->assertStringStartsWith( 'The table cannot be created', (string) $this->schema->error() );
+
+		$this->assertTrue( $this->schema->ensure(), 'An explicit call tries again.' );
+		$this->assertNull( $this->schema->error() );
+	}
+
+	/**
+	 * Activating the plugin keeps the rows of a valid index.
+	 *
+	 * @return void
+	 */
+	public function test_activation_keeps_the_index(): void {
+		$this->table->write( $this->table->name(), array( self::row( 1 ) ) );
+
+		\MB\RealEstate\activate();
+		$this->schema->maybe_upgrade();
+
+		$this->assertSame( 1, $this->table->count() );
+	}
+
+	/**
+	 * A word with an apostrophe is one full-text word and is found by its beginning.
+	 *
+	 * @return void
+	 */
+	public function test_fulltext_keeps_words_with_an_apostrophe(): void {
+		global $wpdb;
+
+		$this->table->write( $this->table->name(), array( self::row( 1, SearchText::normalize( "Вулиця В'ячеслава Липинського, 12" ) ), self::row( 2, 'вулиця ячеславська' ) ) );
+
+		// A full-text search sees committed rows only.
+		self::commit_transaction();
+
+		foreach ( array(
+			"+В\u{2019}ячес*" => array( '1' ),
+			'+ячесл*'         => array( '2' ),
+		) as $phrase => $expected ) {
+			$this->assertSame(
+				$expected,
+				$wpdb->get_col( $wpdb->prepare( 'SELECT post_id FROM %i WHERE MATCH (search_text) AGAINST (%s IN BOOLEAN MODE)', $this->table->name(), SearchText::normalize( $phrase ) ) )
+			);
+		}
+	}
+
+	/**
+	 * The charset is set for the index tables only.
+	 *
+	 * @return void
+	 */
+	public function test_charset_of_other_tables_is_not_changed(): void {
+		global $wpdb;
+
+		$this->assertSame( 'utf8mb4', $this->schema->set_table_charset( null, $this->table->name() ) );
+		$this->assertNull( $this->schema->set_table_charset( null, $wpdb->posts ) );
+		$this->assertSame( 'latin1', $this->schema->set_table_charset( 'latin1', $wpdb->posts ) );
 	}
 
 	/**

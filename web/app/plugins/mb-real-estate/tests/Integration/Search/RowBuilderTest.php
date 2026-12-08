@@ -86,21 +86,106 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A property without meta and with a city only gets zeros, not the city.
+	 * A property without meta and with a city only gets empty values, and no city as its district.
 	 *
 	 * @return void
 	 */
 	public function test_row_of_an_incomplete_property(): void {
 		$city    = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
-		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'post_title' => 'Будинок',
+				'post_date'  => '2026-11-20 12:00:00',
+			)
+		);
 
 		wp_set_object_terms( $post_id, $city, Location::TAXONOMY );
 
-		$row = ( new RowBuilder() )->build( get_post( $post_id ) );
+		$this->assertSame(
+			array(
+				'post_id'      => $post_id,
+				'lang'         => 'en',
+				'type_id'      => 0,
+				'district_id'  => 0,
+				'agency_id'    => 0,
+				'price'        => 0,
+				'area'         => 0.0,
+				'rooms'        => 0,
+				'floor'        => 0,
+				'floors_total' => 0,
+				'is_sold'      => 0,
+				'published_at' => '2026-11-20 12:00:00',
+				'lat'          => 0.0,
+				'lng'          => 0.0,
+				'search_text'  => 'будинок',
+			),
+			( new RowBuilder() )->build( get_post( $post_id ) )
+		);
+	}
 
-		foreach ( array( 'type_id', 'district_id', 'agency_id', 'price', 'rooms', 'is_sold' ) as $column ) {
-			$this->assertSame( 0, $row[ $column ], $column );
+	/**
+	 * Of several terms the oldest one wins, whatever the names are.
+	 *
+	 * @return void
+	 */
+	public function test_oldest_of_several_terms_wins(): void {
+		$city     = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		$post     = self::factory()->post->create_and_get( array( 'post_type' => Property::POST_TYPE ) );
+		$expected = array();
+
+		foreach ( array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY ) as $taxonomy ) {
+			$parent = Location::TAXONOMY === $taxonomy ? $city : 0;
+			$old    = wp_insert_term( 'Z', $taxonomy, array( 'parent' => $parent ) )['term_id'];
+			$new    = wp_insert_term( 'A', $taxonomy, array( 'parent' => $parent ) )['term_id'];
+
+			wp_set_object_terms( $post->ID, array( $new, $old ), $taxonomy );
+			$expected[] = $old;
 		}
+
+		$row = ( new RowBuilder() )->build( $post );
+
+		$this->assertSame( $expected, array( $row['type_id'], $row['district_id'], $row['agency_id'] ) );
+	}
+
+	/**
+	 * A location below a district counts as that district.
+	 *
+	 * @return void
+	 */
+	public function test_third_location_level_belongs_to_its_district(): void {
+		$city     = wp_insert_term( 'City', Location::TAXONOMY )['term_id'];
+		$district = wp_insert_term( 'District', Location::TAXONOMY, array( 'parent' => $city ) )['term_id'];
+		$block    = wp_insert_term( 'Block', Location::TAXONOMY, array( 'parent' => $district ) )['term_id'];
+		$post     = self::factory()->post->create_and_get( array( 'post_type' => Property::POST_TYPE ) );
+
+		wp_set_object_terms( $post->ID, $block, Location::TAXONOMY );
+
+		$this->assertSame( $district, ( new RowBuilder() )->build( $post )['district_id'] );
+	}
+
+	/**
+	 * With Polylang the language never depends on the locale of the current request.
+	 *
+	 * @return void
+	 */
+	public function test_language_comes_from_polylang(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/polylang.php';
+
+		$post = self::factory()->post->create_and_get( array( 'post_type' => Property::POST_TYPE ) );
+
+		$GLOBALS['mbre_test_default_language'] = 'uk';
+		$without_language                      = ( new RowBuilder() )->build( $post )['lang'];
+		$GLOBALS['mbre_test_post_language']    = 'pl';
+		$with_language                         = ( new RowBuilder() )->build( $post )['lang'];
+
+		$GLOBALS['mbre_test_post_language'] = 'pt-br';
+		$this->setExpectedIncorrectUsage( RowBuilder::class . '::language' );
+		$long = ( new RowBuilder() )->build( $post )['lang'];
+
+		unset( $GLOBALS['mbre_test_default_language'], $GLOBALS['mbre_test_post_language'] );
+
+		$this->assertSame( array( 'uk', 'pl', 'pt' ), array( $without_language, $with_language, $long ) );
 	}
 
 	/**

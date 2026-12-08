@@ -16,8 +16,12 @@ class_alias( FakeCli::class, 'WP_CLI' );
 /**
  * Returns the recording progress bar.
  *
+ * @param string $message Title of the progress bar.
+ * @param int    $count   Total number of items.
  * @return FakeCli
  */
-function make_progress_bar(): FakeCli {
+function make_progress_bar( string $message, int $count ): FakeCli {
+	FakeCli::$output[] = $message . ': ' . $count;
+
 	return new FakeCli();
 }

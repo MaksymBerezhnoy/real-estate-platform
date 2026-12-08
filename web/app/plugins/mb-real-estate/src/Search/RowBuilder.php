@@ -15,6 +15,7 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Post;
+use WP_Term;
 
 /**
  * Turns a published property into an index row.
@@ -36,18 +37,6 @@ final class RowBuilder {
 	}
 
 	/**
-	 * Frees what a batch has left in the object cache and, with SAVEQUERIES, in the query log.
-	 *
-	 * @return void
-	 */
-	public static function release_memory(): void {
-		global $wpdb;
-
-		wp_cache_flush_runtime();
-		$wpdb->queries = array();
-	}
-
-	/**
 	 * Builds the row of a property.
 	 *
 	 * @param WP_Post $post Post.
@@ -62,7 +51,7 @@ final class RowBuilder {
 			'post_id'      => $post->ID,
 			'lang'         => $this->language( $post->ID ),
 			'type_id'      => $this->term_id( $post, PropertyType::TAXONOMY ),
-			'district_id'  => $this->term_id( $post, Location::TAXONOMY, true ),
+			'district_id'  => $this->district_id( $post ),
 			'agency_id'    => $this->term_id( $post, Agency::TAXONOMY ),
 			'price'        => $this->meta( $post, MetaKey::Price ),
 			'area'         => $this->meta( $post, MetaKey::Area ),
@@ -89,34 +78,73 @@ final class RowBuilder {
 	}
 
 	/**
-	 * Returns the ID of the property's first term.
+	 * Returns the ID of the property's term. Of several terms the oldest one, with the lowest ID, wins.
 	 *
-	 * @param WP_Post $post       Property.
-	 * @param string  $taxonomy   Taxonomy name.
-	 * @param bool    $child_only Whether to skip top-level terms: cities in the location taxonomy.
-	 * @return int 0 when there is no such term.
+	 * @param WP_Post $post     Property.
+	 * @param string  $taxonomy Taxonomy name.
+	 * @return int 0 when there is no term.
 	 */
-	private function term_id( WP_Post $post, string $taxonomy, bool $child_only = false ): int {
-		$terms = get_the_terms( $post, $taxonomy );
+	private function term_id( WP_Post $post, string $taxonomy ): int {
+		$term_ids = array_column( $this->terms( $post, $taxonomy ), 'term_id' );
 
-		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
-			if ( ! $child_only || 0 !== $term->parent ) {
-				return $term->term_id;
-			}
-		}
-
-		return 0;
+		return array() === $term_ids ? 0 : min( $term_ids );
 	}
 
 	/**
-	 * Returns the two-letter language of a property: from Polylang, otherwise from the site.
+	 * Returns the district ID: the second level of the location taxonomy, also for a deeper term.
+	 * Of several districts the one with the lowest ID wins.
+	 *
+	 * @param WP_Post $post Property.
+	 * @return int 0 when the property has no location or only a city.
+	 */
+	private function district_id( WP_Post $post ): int {
+		$district_ids = array();
+
+		foreach ( $this->terms( $post, Location::TAXONOMY ) as $term ) {
+			$path = array( $term->term_id, ...( 0 === $term->parent ? array() : get_ancestors( $term->term_id, Location::TAXONOMY, 'taxonomy' ) ) );
+
+			if ( count( $path ) > 1 ) {
+				$district_ids[] = (int) $path[ count( $path ) - 2 ];
+			}
+		}
+
+		return array() === $district_ids ? 0 : min( $district_ids );
+	}
+
+	/**
+	 * Returns the property's terms.
+	 *
+	 * @param WP_Post $post     Property.
+	 * @param string  $taxonomy Taxonomy name.
+	 * @return array<int, WP_Term>
+	 */
+	private function terms( WP_Post $post, string $taxonomy ): array {
+		$terms = get_the_terms( $post, $taxonomy );
+
+		return is_array( $terms ) ? $terms : array();
+	}
+
+	/**
+	 * Returns the language of a property: from Polylang, otherwise from the site.
+	 *
+	 * The column holds two letters and a longer code is cut. For a Polylang slug that is reported,
+	 * because two languages (pt-br and pt-pt) would become one.
 	 *
 	 * @param int $post_id Property ID.
 	 * @return string
 	 */
 	private function language( int $post_id ): string {
-		$language = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id ) : '';
+		$language = '';
 
-		return substr( is_string( $language ) && '' !== $language ? $language : get_locale(), 0, 2 );
+		// Polylang changes get_locale() with the language of the request, so it is not used there.
+		if ( function_exists( 'pll_get_post_language' ) && function_exists( 'pll_default_language' ) ) {
+			$language = (string) ( pll_get_post_language( $post_id ) ?: pll_default_language() ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- Both return false or an empty string without a language.
+
+			if ( strlen( $language ) > 2 ) {
+				_doing_it_wrong( __METHOD__, 'The property index needs two-letter Polylang language codes.', '0.1.0' );
+			}
+		}
+
+		return substr( '' === $language ? get_locale() : $language, 0, 2 );
 	}
 }
