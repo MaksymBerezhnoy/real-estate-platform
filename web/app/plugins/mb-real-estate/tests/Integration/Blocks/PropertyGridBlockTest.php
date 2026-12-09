@@ -389,27 +389,49 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		add_filter(
 			'status_header',
 			static function ( string $header, int $code ) use ( &$codes ): string {
-				$codes[] = $code;
+				// go_to() sends 200 itself.
+				if ( 200 !== $code ) {
+					$codes[] = $code;
+				}
 
 				return $header;
 			},
 			10,
 			2
 		);
-		$this->index( $this->create_properties( 1 ) );
-		$after = array( 'mbre_page' => '2' );
+		$ids   = $this->create_properties( 2 );
+		$after = array( 'mbre_page' => '3' );
+		$this->index( $ids );
 
 		unset( $wp_actions['template_redirect'] );
 		$this->render_panel( $after );
 
 		$wp_actions['template_redirect'] = 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Running the action would redirect.
 		$this->render_panel();
+		$_GET = $after;
+		apply_filters( 'the_content', '<!-- wp:mbre/property-grid {"showFilters":true} /-->' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The core filter of post content.
+
+		// On the page of the first property, the grid in the content of the second one is not its own.
+		$this->go_to( get_permalink( $ids[0] ) );
+		$GLOBALS['post'] = get_post( $ids[1] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- A Query Loop does the same.
 		$this->render_panel( $after );
+		$this->assertSame( array(), $codes );
+
+		$GLOBALS['post'] = get_post( $ids[0] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Back to the page itself.
+		$this->render_panel( $after );
+		$this->assertStringContainsString(
+			'This page does not exist',
+			$this->render_panel(
+				array(
+					'mbre_page' => '2',
+					'mbre_text' => 'nothing',
+				)
+			)
+		);
 		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
 		$this->render_panel();
 
-		// Nothing from the first two.
-		$this->assertSame( array( 404, 503 ), $codes );
+		$this->assertSame( array( 404, 404, 503 ), $codes );
 	}
 
 	/**

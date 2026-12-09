@@ -6,9 +6,18 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
-import { getFormUrl, isPlainClick } from './navigation';
+import { getFormUrl, isPlainClick } from './navigation.mjs';
 
 const TYPING_DELAY = 400;
+
+// A change of the same control within this time replaces the history entry: arrow keys step through options.
+const STEP_DELAY = 1000;
+
+// Set when the router cannot be loaded. The form then works as a plain one.
+let isRouterMissing = false;
+
+// The last control changed and when, to tell stepping through options from a new choice.
+let lastChange = { name: '', timestamp: 0 };
 
 // The router is one for the page, so a navigation of any grid replaces the previous one.
 let lastNavigation = 0;
@@ -36,7 +45,7 @@ const getUrl = ( form ) =>
 // Follows a link of the grid, then moves the focus: the link may be gone.
 const followLink = ( focusOn ) =>
 	withSyncEvent( function* ( event ) {
-		if ( ! isPlainClick( event ) ) {
+		if ( isRouterMissing || ! isPlainClick( event ) ) {
 			return;
 		}
 
@@ -49,8 +58,12 @@ const followLink = ( focusOn ) =>
 
 const { actions } = store( 'mbre/property-grid', {
 	actions: {
-		// Shows another address without a page load. Returns whether no newer call has replaced this one.
-		*navigate( href, replace = false ) {
+		/*
+		 * Shows another address without a page load. Returns whether no newer call has replaced this one.
+		 * Without the router a navigation with reload opens the address the usual way; one without it
+		 * leaves the form to the visitor and the "Show" button.
+		 */
+		*navigate( href, { replace = false, reload = true } = {} ) {
 			const context = getContext();
 			const navigation = ++lastNavigation;
 			getGrid().isTyping = false;
@@ -70,8 +83,15 @@ const { actions } = store( 'mbre/property-grid', {
 				}
 			} catch {
 				if ( navigation === lastNavigation ) {
+					isRouterMissing = true;
 					context.isBusy = false;
-					window.location.assign( href );
+					context.isLive = false;
+
+					if ( reload ) {
+						window.location[ replace ? 'replace' : 'assign' ](
+							href
+						);
+					}
 				}
 
 				return false;
@@ -79,14 +99,31 @@ const { actions } = store( 'mbre/property-grid', {
 
 			return navigation === lastNavigation;
 		},
+		// The router never settles when it falls back to a page load, so Back may restore a busy grid.
+		restore() {
+			getContext().isBusy = false;
+		},
 		submit: withSyncEvent( function* ( event ) {
+			if ( isRouterMissing ) {
+				return;
+			}
+
 			event.preventDefault();
 			yield actions.navigate( getUrl( getElement().ref ) );
 		} ),
 		*change( event ) {
+			const { name, type } = event.target;
+			const timestamp = event.timeStamp;
+			const isStep =
+				name === lastChange.name &&
+				timestamp - lastChange.timestamp < STEP_DELAY;
+			lastChange = { name, timestamp };
+
 			// The text field has its own handler.
-			if ( event.target.type !== 'search' ) {
-				yield actions.navigate( getUrl( getElement().ref ) );
+			if ( ! isRouterMissing && type !== 'search' ) {
+				yield actions.navigate( getUrl( getElement().ref ), {
+					replace: isStep,
+				} );
 			}
 		},
 		*type() {
@@ -96,6 +133,10 @@ const { actions } = store( 'mbre/property-grid', {
 			getContext().text = ref.value;
 			grid.isTyping = true;
 
+			if ( isRouterMissing ) {
+				return;
+			}
+
 			yield new Promise( ( resolve ) => {
 				setTimeout( resolve, TYPING_DELAY );
 			} );
@@ -103,7 +144,10 @@ const { actions } = store( 'mbre/property-grid', {
 			// Another filter may have sent the text already.
 			if ( grid.isTyping && keystroke === grid.lastKeystroke ) {
 				// Replaces the history entry: the back button does not walk through parts of a word.
-				yield actions.navigate( getUrl( ref.form ), true );
+				yield actions.navigate( getUrl( ref.form ), {
+					replace: true,
+					reload: false,
+				} );
 			}
 		},
 		changePage: followLink( 'results' ),

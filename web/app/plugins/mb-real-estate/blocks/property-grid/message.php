@@ -5,7 +5,7 @@
  * @package MB\RealEstate
  *
  * @var MB\RealEstate\Grid\GridFilters         $mbre_filters  Filters.
- * @var MB\RealEstate\Search\SearchCriteria    $mbre_criteria Search criteria.
+ * @var bool                                   $mbre_is_out_of_range Whether the page is after the last one.
  * @var MB\RealEstate\Search\SearchResult|null $mbre_result   Search result, null when the index cannot answer.
  * @var array<int, string>                     $mbre_items    Rendered cards.
  */
@@ -21,7 +21,7 @@ if ( array() !== $mbre_items ) {
 <div class="mbre-property-grid__message">
 	<?php if ( null === $mbre_result ) { ?>
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'Please try again in a few minutes', 'mb-real-estate' ); ?></p>
-	<?php } elseif ( $mbre_result->total > 0 && $mbre_criteria->page > $mbre_result->total_pages ) { ?>
+	<?php } elseif ( $mbre_is_out_of_range ) { ?>
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'This page does not exist', 'mb-real-estate' ); ?></p>
 		<p><a href="<?php echo esc_url( $mbre_filters->url( 1 ) ); ?>" data-wp-on--click="actions.changePage"><?php esc_html_e( 'Go to the first page', 'mb-real-estate' ); ?></a></p>
 	<?php } elseif ( $mbre_result->total > 0 ) { ?>

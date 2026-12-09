@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 // eslint-disable-next-line vitest/no-import-node-test -- Vitest is not installed, Node.js runs the tests.
 import { test } from 'node:test';
 
-import { getFormUrl, isPlainClick } from './navigation.js';
+import { getFormUrl, isPlainClick } from './navigation.mjs';
 
 test( 'the form address has only the filled fields', () => {
 	const href = 'https://example.com/catalog/?mbre_page=3&utm_source=x#top';
