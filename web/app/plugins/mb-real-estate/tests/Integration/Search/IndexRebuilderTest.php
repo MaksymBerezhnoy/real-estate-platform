@@ -59,6 +59,13 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	private array $post_ids;
 
 	/**
+	 * Other properties to delete after the test.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $extra_ids = array();
+
+	/**
 	 * Draft property.
 	 *
 	 * @var int
@@ -93,7 +100,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		foreach ( array( ...$this->post_ids, $this->draft_id ) as $post_id ) {
+		foreach ( array( ...$this->post_ids, ...$this->extra_ids, $this->draft_id ) as $post_id ) {
 			wp_delete_post( $post_id, true );
 		}
 
@@ -203,6 +210,57 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		} while ( ! $progress->is_done );
 
 		$this->assertSame( 'trash', get_post_status( $this->post_ids[0] ) );
+		$this->assertSame( array_slice( $this->post_ids, 1 ), $this->indexed() );
+	}
+
+	/**
+	 * A property with a password gets no row and does not count as processed.
+	 *
+	 * @return void
+	 */
+	public function test_protected_property_is_left_out(): void {
+		$this->extra_ids[] = self::factory()->post->create(
+			array(
+				'post_type'     => Property::POST_TYPE,
+				'post_password' => 'secret',
+			)
+		);
+
+		$progress = $this->rebuilder->run();
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertSame( array( 5, 5 ), array( $progress->processed, $progress->total ) );
+	}
+
+	/**
+	 * A property that gets a password between building and writing its row does not stay in the index.
+	 *
+	 * @return void
+	 */
+	public function test_property_protected_during_a_batch_leaves_no_row(): void {
+		$sync  = $this->new_sync();
+		$token = $this->rebuilder->start()->token;
+
+		$protect = function ( string $query ) use ( &$protect, $sync ): string {
+			if ( str_starts_with( $query, 'INSERT INTO `' . $this->table->build_name() ) ) {
+				remove_filter( 'query', $protect );
+				wp_update_post(
+					array(
+						'ID'            => $this->post_ids[0],
+						'post_password' => 'secret',
+					)
+				);
+				$sync->flush();
+			}
+
+			return $query;
+		};
+		add_filter( 'query', $protect );
+
+		do {
+			$progress = $this->rebuilder->step( $token );
+		} while ( ! $progress->is_done );
+
 		$this->assertSame( array_slice( $this->post_ids, 1 ), $this->indexed() );
 	}
 
