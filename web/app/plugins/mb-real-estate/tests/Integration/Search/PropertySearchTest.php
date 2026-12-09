@@ -23,7 +23,7 @@ use WP_UnitTestCase;
 final class PropertySearchTest extends WP_UnitTestCase {
 
 	/**
-	 * Rows: what differs from a sold-free English row of 2 rooms, 50 square meters and 100 dollars.
+	 * Rows: what differs from a sold-free English row of 2 rooms on the 3rd floor, 50 square meters and 100 dollars.
 	 */
 	private const ROWS = array(
 		900001 => array(
@@ -42,11 +42,13 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		),
 		900004 => array(
 			'rooms'       => 4,
+			'floor'       => 9,
 			'area'        => 80.5,
 			'search_text' => 'протасів яр, 12/14',
 		),
 		900005 => array(
 			'rooms'        => 6,
+			'floor'        => 0,
 			'area'         => 80.5,
 			'published_at' => '2026-01-02 00:00:00',
 			'search_text'  => 'house for sale in the park, 9а, 1205',
@@ -105,6 +107,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 					'price'        => 100,
 					'area'         => 50.0,
 					'rooms'        => 2,
+					'floor'        => 3,
 					'is_sold'      => 0,
 					'published_at' => '2026-01-01 00:00:00',
 					'search_text'  => '',
@@ -164,7 +167,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	public static function provide_searches(): array {
 		return array(
 			'newest, ties by ID'           => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
-			'cheapest, unknown first'      => array( array( 'sort' => 'price-asc' ), array( 6, 1, 4, 5, 2, 3 ) ),
+			'cheapest, unknown last'       => array( array( 'sort' => 'price-asc' ), array( 1, 4, 5, 2, 3, 6 ) ),
 			'most expensive, unknown last' => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1, 6 ) ),
 			'largest, unknown last'        => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1, 6 ) ),
 			'type'                         => array( array( 'type' => 1 ), array( 1 ) ),
@@ -177,6 +180,15 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'price to, no unknown price'   => array( array( 'price_max' => 100 ), array( 5, 4, 1 ) ),
 			'area from'                    => array( array( 'area_min' => 80.5 ), array( 5, 4 ) ),
 			'area to, no unknown area'     => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
+			'floor from'                   => array( array( 'floor_min' => 5 ), array( 4 ) ),
+			'floor to, no unknown floor'   => array( array( 'floor_max' => 3 ), array( 6, 3, 2, 1 ) ),
+			'floor range'                  => array(
+				array(
+					'floor_min' => 3,
+					'floor_max' => 9,
+				),
+				array( 6, 4, 3, 2, 1 ),
+			),
 			'limits the wrong way round'   => array(
 				array(
 					'price_min' => 200,
@@ -235,6 +247,76 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 			$this->assertSame( $expected, $this->digits( $result ) );
 			$this->assertSame( array( 6, 2 ), array( $result->total, $result->total_pages ) );
+		}
+	}
+
+	/**
+	 * Unknown prices come after the known ones on every page, read by one query or by two.
+	 *
+	 * @dataProvider provide_sort_limits
+	 *
+	 * @param int $sort_limit Most matches that are sorted by one query.
+	 * @return void
+	 */
+	public function test_unknown_price_last_on_every_page( int $sort_limit ): void {
+		$this->search = new PropertySearch( new IndexTable(), $this->state, new IndexLanguage(), $sort_limit );
+
+		foreach ( array(
+			array( 1, 2, array( 1, 4 ) ),
+			array( 2, 2, array( 5, 2 ) ),
+			// The last known price and the first unknown one.
+			array( 3, 2, array( 3, 6 ) ),
+			array( 4, 2, array() ),
+			array( 5, 1, array( 3 ) ),
+			array( 6, 1, array( 6 ) ),
+		) as list( $page, $per_page, $expected ) ) {
+			$result = $this->run_search(
+				array(
+					'sort'     => 'price-asc',
+					'page'     => $page,
+					'per_page' => $per_page,
+				)
+			);
+
+			$this->assertSame( $expected, $this->digits( $result ), "Page $page of $per_page" );
+			$this->assertSame( 6, $result->total );
+		}
+	}
+
+	/**
+	 * Provides limits on both sides of the six matches.
+	 *
+	 * @return array<string, array{int}>
+	 */
+	public static function provide_sort_limits(): array {
+		return array(
+			'one query'   => array( PropertySearch::SORT_LIMIT ),
+			'two queries' => array( 0 ),
+		);
+	}
+
+	/**
+	 * The total does not depend on the sort order.
+	 *
+	 * @return void
+	 */
+	public function test_total_does_not_depend_on_the_sort(): void {
+		foreach ( array( 0, PropertySearch::SORT_LIMIT ) as $sort_limit ) {
+			$this->search = new PropertySearch( new IndexTable(), $this->state, new IndexLanguage(), $sort_limit );
+
+			foreach ( array( 'newest', 'price-asc', 'price-desc', 'area-desc' ) as $sort ) {
+				$all   = $this->run_search( array( 'sort' => $sort ) );
+				$rooms = $this->run_search(
+					array(
+						'sort'     => $sort,
+						'rooms'    => 2,
+						'per_page' => 1,
+						'page'     => 4,
+					)
+				);
+
+				$this->assertSame( array( 6, 4, 4 ), array( $all->total, $rooms->total, $rooms->total_pages ), "$sort, limit $sort_limit" );
+			}
 		}
 	}
 
