@@ -49,8 +49,8 @@ reference data are listed in [data/README.md](data/README.md).
 ## Search index
 
 Post meta and taxonomies are the source of truth. The catalog search reads a derived copy of
-them: the table `{prefix}mbre_property_index` with one row per published property. One indexed
-table replaces the join per filter that `meta_query` and `tax_query` need.
+them: the table `{prefix}mbre_property_index` with one row per published property without a
+password. One indexed table replaces the join per filter that `meta_query` and `tax_query` need.
 
 - **Sold properties** stay published and keep their rows with a flag, so that the catalog and the
   map can hide them by default.
@@ -59,6 +59,9 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
   long title can cut the address off. Words under three characters are not in a `FULLTEXT`
   index: the search query has to check house numbers with a separate condition.
+- **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
+  columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
+  agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
@@ -68,9 +71,8 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
   complete.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild`:
-  - a term deleted or removed from a property directly (`wp_delete_term()`,
-    `wp_remove_object_terms()`);
-  - another parent of a location term;
+  - another parent of a location term, or a deleted district: properties of its child locations keep
+    the old district;
   - `set_post_type()` and `delete_post_meta_by_key()`;
   - two concurrent saves of one property: the request that read it first may write last;
   - direct SQL and imports that skip the WordPress API;
@@ -108,6 +110,8 @@ it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
 
+[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+
 ### Searching from PHP
 
 ```php
@@ -129,8 +133,31 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
-- **Check the posts.** The IDs can include a property that is not published any more (an outdated row)
-  or has a password. The caller must skip both; the total still counts them.
+- **Check the posts.** After a change that the hooks do not see (see "Known stale rows") the IDs can
+  include a property that is not published any more or has a password. The caller must skip it; the
+  total still counts it.
+
+### Search endpoint
+
+```bash
+curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms=2&price_max=100000&sort=price-asc&_fields=id,title,price'
+```
+
+- The arguments are the fields of `SearchCriteria`: `type`, `district`, `agency` (term IDs), `rooms`,
+  `price_min`, `price_max`, `area_min`, `area_max`, `text`, `sort` (`newest`, `price-asc`,
+  `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the PHP call, the endpoint
+  answers a wrong value with 400. An `OPTIONS` request returns both schemas.
+- `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
+  last one (400).
+- **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
+  nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
+- **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
+  them. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only the
+  content and the excerpt.
+- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
+  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
+  failed and some properties may be missing.
 
 ## Blocks
 

@@ -105,17 +105,27 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'lng decimal(9,6) NOT NULL DEFAULT 0.000000',
 				"search_text varchar(255) NOT NULL DEFAULT ''",
 				'PRIMARY KEY (post_id)',
-				'KEY newest (lang,published_at,post_id)',
-				'KEY by_price (lang,price,post_id)',
-				'KEY by_area (lang,area,post_id)',
-				'KEY district_newest (lang,district_id,published_at)',
-				'KEY type_rooms_price (lang,type_id,rooms,price)',
-				'KEY agency_newest (agency_id,published_at)',
+				'KEY newest (lang,is_sold,published_at,post_id)',
+				'KEY by_price (lang,is_sold,price,post_id)',
+				'KEY by_area (lang,is_sold,area,post_id)',
+				'KEY district_newest (lang,is_sold,district_id,published_at)',
+				'KEY type_rooms_price (lang,is_sold,type_id,rooms,price)',
+				'KEY agency_newest (lang,is_sold,agency_id,published_at)',
+				'KEY map (lang,is_sold,lat,lng,price)',
 				'FULLTEXT KEY search_text (search_text)',
 			),
 			array_slice( $lines, 1, -1 )
 		);
 		$this->assertStringStartsWith( ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4', end( $lines ) );
+	}
+
+	/**
+	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys.
+	 *
+	 * @return void
+	 */
+	public function test_version_follows_the_row_rules(): void {
+		$this->assertSame( 3, IndexSchema::VERSION );
 	}
 
 	/**
