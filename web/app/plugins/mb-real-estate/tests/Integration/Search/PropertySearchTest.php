@@ -327,6 +327,15 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		return array(
 			'district: one query'        => array( array( 'district' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
 			'agency: one query'          => array( array( 'agency' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
+			'district and floor'         => array(
+				array(
+					'district'  => 2,
+					'floor_min' => 1,
+				),
+				array( 15, 12, 14, 11, 13 ),
+				true,
+			),
+			'floor: two ranges'          => array( array( 'floor_min' => 3 ), array( 15, 12, 14, 1, 4, 2, 3, 6, 11, 13 ), false ),
 			'no filter: two ranges'      => array( array(), array( 15, 12, 14, 1, 4, 5, 2, 3, 6, 11, 13 ), false ),
 			'rooms: two ranges'          => array( array( 'rooms' => 2 ), array( 15, 12, 14, 1, 2, 3, 6, 11, 13 ), false ),
 			'type and rooms: two ranges' => array(
