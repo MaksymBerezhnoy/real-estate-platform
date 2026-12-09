@@ -103,13 +103,15 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'mbre_district'  => (string) $district,
 			'mbre_price_max' => '100000',
 			'mbre_rooms'     => '4',
+			'mbre_floor_min' => '3',
+			'mbre_floor_max' => '9',
 			'mbre_text'      => "Сім'ї <b>",
 			'mbre_sort'      => 'price-asc',
 		);
 		$filters  = new GridFilters( $query + array( 'mbre_page' => '3' ), GridSort::Newest );
 		$criteria = $filters->criteria( 6 );
 
-		$this->assertSame( array( $type, $district, 100_000, 4 ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms ) );
+		$this->assertSame( array( $type, $district, 100_000, 4, 3, 9 ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max ) );
 		$this->assertNotSame( '', $criteria->text );
 		$this->assertSame( array( SearchSort::PriceAscending, 3, 6 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
 		$this->assertSame( "Сім'ї <b>", $filters->values['text'] );
@@ -119,6 +121,45 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$this->assertEquals( $query + array( 'mbre_page' => '2' ), $link );
 		$this->assertStringNotContainsString( 'mbre_page', $filters->url( 1 ) );
 		$this->assertSame( '?mbre_sort=price-asc', $filters->reset_url() );
+	}
+
+	/**
+	 * A floor is written as a number, so the panel shows what is applied.
+	 *
+	 * @return void
+	 */
+	public function test_floor_is_a_plain_number(): void {
+		$filters = new GridFilters(
+			array(
+				'mbre_floor_min' => '007',
+				'mbre_floor_max' => '200',
+			),
+			GridSort::Newest
+		);
+
+		$this->assertSame( array( '7', '200' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
+		$this->assertSame( '?mbre_floor_min=7&mbre_floor_max=200', $filters->url( 1 ) );
+	}
+
+	/**
+	 * A reversed floor range finds the floors between the two, and the panel keeps them as typed.
+	 *
+	 * @return void
+	 */
+	public function test_reversed_floor_range(): void {
+		$query    = array(
+			'mbre_floor_min' => '9',
+			'mbre_floor_max' => '3',
+		);
+		$filters  = new GridFilters( $query, GridSort::Newest );
+		$criteria = $filters->criteria( 12 );
+
+		$this->assertSame( array( 3, 9 ), array( $criteria->floor_min, $criteria->floor_max ) );
+		$this->assertSame( array( '9', '3' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
+		$this->assertSame( '?' . http_build_query( $query ), $filters->url( 1 ) );
+
+		$one_bound = ( new GridFilters( array( 'mbre_floor_min' => '9' ), GridSort::Newest ) )->criteria( 12 );
+		$this->assertSame( array( 9, 0 ), array( $one_bound->floor_min, $one_bound->floor_max ) );
 	}
 
 	/**
@@ -135,7 +176,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 
 		$this->assertFalse( $filters->is_active() );
 		$this->assertSame( '?', $filters->url( 1 ) );
-		$this->assertSame( array( 0, 0, 0, 0, '' ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->text ) );
+		$this->assertSame( array( 0, 0, 0, 0, 0, 0, '' ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max, $criteria->text ) );
 		$this->assertSame( array( SearchSort::AreaDescending, 1, 12 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
 	}
 
@@ -145,7 +186,8 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 * @return array<string, array{array<string, mixed>}>
 	 */
 	public static function provide_bad_queries(): array {
-		$names = array( 'mbre_type', 'mbre_district', 'mbre_price_max', 'mbre_rooms', 'mbre_sort', 'mbre_page' );
+		$names  = array( 'mbre_type', 'mbre_district', 'mbre_price_max', 'mbre_rooms', 'mbre_floor_min', 'mbre_floor_max', 'mbre_sort', 'mbre_page' );
+		$floors = array( 'mbre_floor_min', 'mbre_floor_max' );
 
 		return array(
 			'nothing'        => array( array() ),
@@ -154,6 +196,16 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'words'          => array( array_fill_keys( $names, 'x"><script>' ) ),
 			'arrays'         => array( array_fill_keys( array( ...$names, 'mbre_text' ), array( '1' ) ) ),
 			'broken UTF-8'   => array( array( 'mbre_text' => "\xC3\x28" ) ),
+			'no floor'       => array( array_fill_keys( $floors, '0' ) ),
+			'too high'       => array( array_fill_keys( $floors, '201' ) ),
+			'not whole'      => array( array_fill_keys( $floors, '2.5' ) ),
+			'exponent'       => array( array_fill_keys( $floors, '1e2' ) ),
+			'spaces'         => array( array_fill_keys( $floors, ' 3' ) ),
+			'plus sign'      => array( array_fill_keys( $floors, '+5' ) ),
+			'minus sign'     => array( array_fill_keys( $floors, '-5' ) ),
+			'four digits'    => array( array_fill_keys( $floors, '0007' ) ),
+			'line break'     => array( array_fill_keys( $floors, "5\n" ) ),
+			'other digits'   => array( array_fill_keys( $floors, '٣' ) ),
 			'other names'    => array(
 				array(
 					'rooms'         => '2',

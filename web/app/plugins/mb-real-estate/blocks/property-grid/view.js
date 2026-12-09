@@ -6,7 +6,7 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
-import { getFormUrl, isPlainClick } from './navigation.mjs';
+import { afterTyping, getFormUrl, isPlainClick } from './navigation.mjs';
 
 const TYPING_DELAY = 400;
 
@@ -112,26 +112,37 @@ const { actions } = store( 'mbre/property-grid', {
 			yield actions.navigate( getUrl( getElement().ref ) );
 		} ),
 		*change( event ) {
-			const { name, type } = event.target;
+			const { name, dataset } = event.target;
 			const timestamp = event.timeStamp;
 			const isStep =
 				name === lastChange.name &&
 				timestamp - lastChange.timestamp < STEP_DELAY;
 			lastChange = { name, timestamp };
 
-			// The text field has its own handler.
-			if ( ! isRouterMissing && type !== 'search' ) {
-				yield actions.navigate( getUrl( getElement().ref ), {
-					replace: isStep,
-				} );
+			// Typed fields, marked with their context key, have their own handler.
+			if ( isRouterMissing || dataset.mbreContext ) {
+				return;
 			}
+
+			const { ref } = getElement();
+
+			// As a plain form, it is not sent with a wrong value: the server would drop it.
+			if ( ! ref.reportValidity() ) {
+				return;
+			}
+
+			yield actions.navigate( getUrl( ref ), { replace: isStep } );
 		},
 		*type() {
 			const { ref } = getElement();
 			const grid = getGrid();
 			const keystroke = ++grid.lastKeystroke;
-			getContext().text = ref.value;
 			grid.isTyping = true;
+
+			// A number field reads as empty while it holds something like "12e": the binding would erase it.
+			if ( ! ref.validity.badInput ) {
+				getContext()[ ref.dataset.mbreContext ] = ref.value;
+			}
 
 			if ( isRouterMissing ) {
 				return;
@@ -142,8 +153,20 @@ const { actions } = store( 'mbre/property-grid', {
 			} );
 
 			// Another filter may have sent the text already.
-			if ( grid.isTyping && keystroke === grid.lastKeystroke ) {
-				// Replaces the history entry: the back button does not walk through parts of a word.
+			if ( ! grid.isTyping || keystroke !== grid.lastKeystroke ) {
+				return;
+			}
+
+			const next = afterTyping( {
+				isFormValid: ref.form.checkValidity(),
+				isFieldValid: ref.checkValidity(),
+				isFocused: ref.ownerDocument.activeElement === ref,
+			} );
+
+			if ( next === 'report' ) {
+				ref.reportValidity();
+			} else if ( next === 'send' ) {
+				// Replaces the history entry: the back button does not walk through parts of a word or a number.
 				yield actions.navigate( getUrl( ref.form ), {
 					replace: true,
 					reload: false,
@@ -156,20 +179,25 @@ const { actions } = store( 'mbre/property-grid', {
 	callbacks: {
 		// Runs after every navigation, the back button included: the router keeps the old client context.
 		followServer() {
-			const { text, found } = getServerContext();
+			const server = getServerContext();
 			const context = getContext();
 			const grid = getGrid();
 			context.isBusy = false;
 
 			// Text typed while the page was loading is newer than the answer.
 			if ( ! grid.isTyping ) {
-				context.text = text;
+				for ( const field of getElement().ref.querySelectorAll(
+					'[data-mbre-context]'
+				) ) {
+					const key = field.dataset.mbreContext;
+					context[ key ] = server[ key ];
+				}
 			}
 
 			if ( grid.isFollowing ) {
 				// Not a static import: it would delay the store until after the hydration.
 				import( '@wordpress/a11y' ).then(
-					( { speak } ) => speak( found ),
+					( { speak } ) => speak( server.found ),
 					() => {}
 				);
 			}
