@@ -102,22 +102,29 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A rebuild shows its progress and leaves a status without warnings.
+	 * A rebuild shows its progress and leaves a status without warnings; a property with a password is not counted.
 	 *
 	 * @return void
 	 */
 	public function test_rebuild_and_status(): void {
+		$this->post_ids[] = self::factory()->post->create(
+			array(
+				'post_type'     => Property::POST_TYPE,
+				'post_password' => 'secret',
+			)
+		);
+
 		$this->command->rebuild( array(), array() );
 
 		$output = FakeCli::take();
-		$this->assertSame( array( 'Rebuilding the index: 3', 'tick 2', 'tick 1', 'finish' ), array_slice( $output, 0, 4 ) );
-		$this->assertStringStartsWith( 'Success: Indexed 3 properties', $output[4] );
+		$this->assertSame( array( 'Rebuilding the index: 3', 'tick 2', 'tick 1', 'tick 0', 'finish' ), array_slice( $output, 0, 5 ) );
+		$this->assertStringStartsWith( 'Success: Indexed 3 properties', $output[5] );
 
 		$this->command->status( array(), array() );
 
 		$output = FakeCli::take();
 		$this->assertCount( 4, $output );
-		$this->assertSame( array( 'Schema version: 2, expected 2', 'Published properties: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
+		$this->assertSame( array( sprintf( 'Schema version: %1$d, expected %1$d', IndexSchema::VERSION ), 'Published properties without a password: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
 		$this->assertStringContainsString( gmdate( 'Y-m-d' ), $output[3] );
 	}
 
@@ -174,7 +181,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$output = FakeCli::take();
 		$this->assertContains( 'Running rebuild: 2 of 3', $output );
 		$this->assertContains( 'Warning: Test.', $output );
-		$this->assertSame( 'Warning: The index does not match the published properties. A rebuild is running.', end( $output ) );
+		$this->assertSame( 'Warning: The index does not match the published properties without a password. A rebuild is running.', end( $output ) );
 
 		$this->command->status( array(), array( 'format' => 'json' ) );
 		$status = json_decode( FakeCli::take()[0], true );

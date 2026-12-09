@@ -39,9 +39,20 @@ final class SearchText {
 	public static function for_property( string $title, string $address ): string {
 		$title   = self::normalize( $title );
 		$address = self::normalize( $address );
-		$text    = '' === $address || str_contains( $title, $address ) ? $title : $title . ' ' . $address;
+		$text    = '' === $address || self::contains_words( $title, $address ) ? $title : $title . ' ' . $address;
 
 		return rtrim( mb_substr( $text, 0, self::MAX_LENGTH, 'UTF-8' ) );
+	}
+
+	/**
+	 * Checks whether a text contains a phrase as whole words: "садова, 12" does not contain "садова, 1".
+	 *
+	 * @param string $text   Text.
+	 * @param string $phrase Phrase.
+	 * @return bool
+	 */
+	private static function contains_words( string $text, string $phrase ): bool {
+		return 1 === preg_match( '/(?<![\p{L}\p{M}\p{N}])' . preg_quote( $phrase, '/' ) . '(?![\p{L}\p{M}\p{N}])/u', $text );
 	}
 
 	/**
