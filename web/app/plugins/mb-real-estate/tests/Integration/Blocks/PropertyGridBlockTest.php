@@ -471,7 +471,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A property with a password is counted but has no card.
+	 * A property with a password is neither counted nor shown: the index leaves it out.
 	 *
 	 * @return void
 	 */
@@ -488,7 +488,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$html = $this->render_panel();
 
 		$this->assertSame( array( 'Property 1' ), $this->titles( $html ) );
-		$this->assertStringContainsString( 'Properties found: 2', $html );
+		$this->assertStringContainsString( 'Properties found: 1', $html );
 	}
 
 	/**
