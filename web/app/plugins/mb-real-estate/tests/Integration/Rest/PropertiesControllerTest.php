@@ -160,6 +160,25 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A house has no floor: a floor limit leaves it out.
+	 *
+	 * @return void
+	 */
+	public function test_floor_limit_leaves_out_a_house(): void {
+		$house = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Floor->value => 0 ),
+			)
+		);
+		$table = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( array( $house ) ) );
+
+		$this->assertContains( $house, $this->found( array() ) );
+		$this->assertSame( array( $this->post_ids[2], $this->post_ids[1], $this->post_ids[0] ), $this->found( array( 'floor_max' => '3' ) ) );
+	}
+
+	/**
 	 * A wrong argument is an error, not an ignored filter.
 	 *
 	 * @dataProvider provide_wrong_arguments

@@ -89,10 +89,6 @@ final class PropertySearch {
 	/**
 	 * Returns a page of the cheapest properties with the unknown prices after the known ones.
 	 *
-	 * The rows of a district or an agency are few and have their own key: one query sorts them. Other
-	 * matches are read in the order of the price key: the known prices from the nearer end of their
-	 * range, then the unknown ones by ID.
-	 *
 	 * @param SearchCriteria               $criteria Criteria.
 	 * @param string                       $where    WHERE clause with placeholders.
 	 * @param array<int, int|float|string> $values   Placeholder values.
@@ -105,7 +101,10 @@ final class PropertySearch {
 		$per_page = $criteria->per_page;
 		$offset   = $criteria->offset();
 
-		if ( $criteria->district > 0 || $criteria->agency > 0 ) {
+		$phrase = SearchPhrase::parse( $criteria->text );
+
+		// A district, an agency or a text narrows the rows without the price key: one query sorts them.
+		if ( $criteria->district > 0 || $criteria->agency > 0 || '' !== $phrase->boolean_query() || array() !== $phrase->patterns() ) {
 			return $this->ids( $where, $values, 'price = 0, price, post_id', $per_page, $offset );
 		}
 
@@ -116,12 +115,13 @@ final class PropertySearch {
 			return null;
 		}
 
-		$known = $total - (int) $unknown;
-		$ids   = array();
+		$known      = $total - (int) $unknown;
+		$is_reverse = $offset > $known / 2;
+		$ids        = array();
 
 		if ( $offset < $known ) {
 			$count = min( $per_page, $known - $offset );
-			$ids   = $offset > $known / 2
+			$ids   = $is_reverse
 				? $this->ids( "$where AND price > 0", $values, 'price DESC, post_id DESC', $count, $known - $offset - $count )
 				: $this->ids( "$where AND price > 0", $values, 'price, post_id', $count, $offset );
 
@@ -129,12 +129,12 @@ final class PropertySearch {
 				return null;
 			}
 
-			if ( $offset > $known / 2 ) {
+			if ( $is_reverse ) {
 				$ids = array_reverse( $ids );
 			}
 		}
 
-		if ( count( $ids ) < $per_page && (int) $unknown > 0 ) {
+		if ( $offset + $per_page > $known && (int) $unknown > 0 ) {
 			$rest = $this->ids( "$where AND price = 0", $values, 'post_id', $per_page - count( $ids ), max( 0, $offset - $known ) );
 
 			return null === $rest ? null : array( ...$ids, ...$rest );
