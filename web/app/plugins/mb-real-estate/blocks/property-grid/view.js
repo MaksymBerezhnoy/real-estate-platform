@@ -10,6 +10,13 @@ import { getFormUrl, isPlainClick } from './navigation.mjs';
 
 const TYPING_DELAY = 400;
 
+// Fields sent after a pause in typing, with their keys in the context.
+const TYPED_FIELDS = {
+	mbre_text: 'text',
+	mbre_floor_min: 'floorMin',
+	mbre_floor_max: 'floorMax',
+};
+
 // A change of the same control within this time replaces the history entry: arrow keys step through options.
 const STEP_DELAY = 1000;
 
@@ -112,15 +119,15 @@ const { actions } = store( 'mbre/property-grid', {
 			yield actions.navigate( getUrl( getElement().ref ) );
 		} ),
 		*change( event ) {
-			const { name, type } = event.target;
+			const { name } = event.target;
 			const timestamp = event.timeStamp;
 			const isStep =
 				name === lastChange.name &&
 				timestamp - lastChange.timestamp < STEP_DELAY;
 			lastChange = { name, timestamp };
 
-			// The text field has its own handler.
-			if ( ! isRouterMissing && type !== 'search' ) {
+			// Typed fields have their own handler.
+			if ( ! isRouterMissing && ! ( name in TYPED_FIELDS ) ) {
 				yield actions.navigate( getUrl( getElement().ref ), {
 					replace: isStep,
 				} );
@@ -130,7 +137,7 @@ const { actions } = store( 'mbre/property-grid', {
 			const { ref } = getElement();
 			const grid = getGrid();
 			const keystroke = ++grid.lastKeystroke;
-			getContext().text = ref.value;
+			getContext()[ TYPED_FIELDS[ ref.name ] ] = ref.value;
 			grid.isTyping = true;
 
 			if ( isRouterMissing ) {
@@ -143,7 +150,7 @@ const { actions } = store( 'mbre/property-grid', {
 
 			// Another filter may have sent the text already.
 			if ( grid.isTyping && keystroke === grid.lastKeystroke ) {
-				// Replaces the history entry: the back button does not walk through parts of a word.
+				// Replaces the history entry: the back button does not walk through parts of a word or a number.
 				yield actions.navigate( getUrl( ref.form ), {
 					replace: true,
 					reload: false,
@@ -156,20 +163,22 @@ const { actions } = store( 'mbre/property-grid', {
 	callbacks: {
 		// Runs after every navigation, the back button included: the router keeps the old client context.
 		followServer() {
-			const { text, found } = getServerContext();
+			const server = getServerContext();
 			const context = getContext();
 			const grid = getGrid();
 			context.isBusy = false;
 
 			// Text typed while the page was loading is newer than the answer.
 			if ( ! grid.isTyping ) {
-				context.text = text;
+				for ( const key of Object.values( TYPED_FIELDS ) ) {
+					context[ key ] = server[ key ];
+				}
 			}
 
 			if ( grid.isFollowing ) {
 				// Not a static import: it would delay the store until after the hydration.
 				import( '@wordpress/a11y' ).then(
-					( { speak } ) => speak( found ),
+					( { speak } ) => speak( server.found ),
 					() => {}
 				);
 			}

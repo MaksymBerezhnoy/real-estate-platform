@@ -12,6 +12,7 @@
 declare( strict_types=1 );
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Meta\MetaKey;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -35,6 +36,18 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 		$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
 		$mbre_select( 'price_max', __( 'Price', 'mb-real-estate' ) );
 		?>
+		<fieldset class="mbre-property-grid__floors">
+			<legend class="screen-reader-text"><?php esc_html_e( 'Floor', 'mb-real-estate' ); ?></legend>
+			<?php
+			foreach ( array(
+				'floor_min' => array( 'floorMin', __( 'From', 'mb-real-estate' ), __( 'Floor from', 'mb-real-estate' ) ),
+				'floor_max' => array( 'floorMax', __( 'To', 'mb-real-estate' ), __( 'Floor to', 'mb-real-estate' ) ),
+			) as $mbre_field => list( $mbre_key, $mbre_label, $mbre_placeholder ) ) {
+				?>
+				<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_label ); ?></label>
+				<input class="mbre-property-grid__control mbre-property-grid__floor" id="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>" type="number" min="1" max="<?php echo esc_attr( (string) MetaKey::Floor->range()[1] ); ?>" step="1" inputmode="numeric" name="<?php echo esc_attr( GridFilters::PREFIX . $mbre_field ); ?>" placeholder="<?php echo esc_attr( $mbre_placeholder ); ?>" value="<?php echo esc_attr( $mbre_filters->values[ $mbre_field ] ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.$mbre_key" ); ?>" data-wp-on--input="actions.type">
+			<?php } ?>
+		</fieldset>
 		<fieldset class="mbre-property-grid__rooms">
 			<legend class="screen-reader-text"><?php esc_html_e( 'Number of rooms', 'mb-real-estate' ); ?></legend>
 			<?php foreach ( $mbre_filters->options['rooms'] as $mbre_value => $mbre_text ) { ?>

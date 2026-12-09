@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Card\Figures;
+use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
@@ -29,6 +30,11 @@ final class GridFilters {
 	public const PREFIX = 'mbre_';
 
 	private const PRICES = array( 60_000, 100_000, 150_000, 200_000, 300_000 );
+
+	/**
+	 * Fields typed as a number rather than chosen from options.
+	 */
+	private const FLOORS = array( 'floor_min', 'floor_max' );
 
 	/**
 	 * Labels by field and value. An empty value means "any", for the sort order the default one.
@@ -75,6 +81,10 @@ final class GridFilters {
 			$values[ $field ] = is_string( $value ) && isset( $options[ $value ] ) ? $value : '';
 		}
 
+		foreach ( self::FLOORS as $field ) {
+			$values[ $field ] = $this->floor( $query[ self::PREFIX . $field ] ?? '' );
+		}
+
 		$this->values = $values;
 	}
 
@@ -85,12 +95,19 @@ final class GridFilters {
 	 * @return SearchCriteria
 	 */
 	public function criteria( int $per_page ): SearchCriteria {
+		$values = $this->values;
+
+		// A reversed range means the floors between the two: the panel keeps them as typed.
+		if ( '' !== $values['floor_max'] && (int) $values['floor_min'] > (int) $values['floor_max'] ) {
+			list( $values['floor_min'], $values['floor_max'] ) = array( $values['floor_max'], $values['floor_min'] );
+		}
+
 		return SearchCriteria::from_input(
 			array(
-				'sort'     => '' === $this->values['sort'] ? $this->default_sort->value : $this->values['sort'],
+				'sort'     => '' === $values['sort'] ? $this->default_sort->value : $values['sort'],
 				'page'     => $this->query[ self::PREFIX . 'page' ] ?? 1,
 				'per_page' => $per_page,
-			) + $this->values
+			) + $values
 		);
 	}
 
@@ -136,6 +153,22 @@ final class GridFilters {
 		}
 
 		return '?' . http_build_query( $query );
+	}
+
+	/**
+	 * Reads a floor: a whole number from 1, without a sign, spaces or leading zeros.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string Empty when there is no such floor.
+	 */
+	private function floor( mixed $value ): string {
+		if ( ! is_string( $value ) || 1 !== preg_match( '/^\d{1,3}$/', $value ) ) {
+			return '';
+		}
+
+		$floor = (int) $value;
+
+		return $floor >= 1 && $floor <= MetaKey::Floor->range()[1] ? (string) $floor : '';
 	}
 
 	/**

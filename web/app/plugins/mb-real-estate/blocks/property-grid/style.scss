@@ -39,6 +39,7 @@
 	&__toolbar,
 	&__sort,
 	&__rooms,
+	&__floors,
 	&__pages {
 		position: relative;
 		display: flex;
@@ -106,6 +107,21 @@
 
 	&__room {
 		position: relative;
+	}
+
+	// Both bounds stay on one line and wrap together.
+	&__floors {
+		flex: 1 1 220px;
+		flex-wrap: nowrap;
+		gap: var(--wp--preset--spacing--10);
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	&__floor {
+		flex: 1 1 0;
 	}
 
 	// Covers its label: invisible, but still reachable by keyboard and touch.
