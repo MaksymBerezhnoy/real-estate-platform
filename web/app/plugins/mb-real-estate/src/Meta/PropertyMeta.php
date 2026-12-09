@@ -11,6 +11,9 @@ namespace MB\RealEstate\Meta;
 
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
+use WP_Post;
+use WP_REST_Request;
+use WP_REST_Response;
 
 /**
  * Registers typed property meta and exposes it in the REST API.
@@ -24,6 +27,7 @@ final class PropertyMeta implements Service {
 	 */
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_meta' ) );
+		add_filter( 'rest_prepare_' . Property::POST_TYPE, array( $this, 'hide_protected_meta' ), 10, 3 );
 	}
 
 	/**
@@ -61,5 +65,56 @@ final class PropertyMeta implements Service {
 	 */
 	public function can_edit( bool $allowed, string $meta_key, int $post_id ): bool {
 		return current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
+	 * Removes property meta from a REST response that hides the content behind a password.
+	 *
+	 * @param mixed           $response Response of the posts controller.
+	 * @param WP_Post         $post     Property.
+	 * @param WP_REST_Request $request  Request.
+	 * @return mixed
+	 */
+	public function hide_protected_meta( mixed $response, WP_Post $post, WP_REST_Request $request ): mixed {
+		if ( ! $response instanceof WP_REST_Response ) {
+			return $response;
+		}
+
+		$data = $response->get_data();
+
+		if ( ! is_array( $data ) || ! isset( $data['meta'] ) || ! $this->is_content_hidden( $post, $request ) ) {
+			return $response;
+		}
+
+		$meta = array_diff_key( (array) $data['meta'], array_flip( array_column( MetaKey::cases(), 'value' ) ) );
+
+		// An empty array would be encoded as a JSON list, while the schema describes an object.
+		$data['meta'] = array() === $meta ? (object) array() : $meta;
+		$response->set_data( $data );
+
+		return $response;
+	}
+
+	/**
+	 * Checks whether the posts controller hides the content of a property for this request.
+	 *
+	 * @param WP_Post         $post    Property.
+	 * @param WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	private function is_content_hidden( WP_Post $post, WP_REST_Request $request ): bool {
+		if ( '' === $post->post_password ) {
+			return false;
+		}
+
+		$controller = get_post_type_object( $post->post_type )?->get_rest_controller();
+
+		// Without the posts controller there is no rule to follow: hiding is the safe side.
+		if ( ! $controller instanceof \WP_REST_Posts_Controller ) {
+			return true;
+		}
+
+		// A visitor who entered the password on the site has the cookie that post_password_required() checks.
+		return ! $controller->can_access_password_content( $post, $request ) && post_password_required( $post );
 	}
 }
