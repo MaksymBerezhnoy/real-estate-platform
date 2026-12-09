@@ -8,7 +8,7 @@
  *
  *   MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
  *
- * MBRE_BENCH_KEYS      sold (schema version 2, the default), spec (version 1), covering or sold-narrow.
+ * MBRE_BENCH_KEYS      sold (schema version 3, the default), spec (versions 1 and 2), covering or sold-narrow.
  * MBRE_BENCH_RUNS      Measured runs per scenario after one warm-up run, 21 by default.
  * MBRE_BENCH_WP_QUERY  Measure WP_Query too.
  * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.

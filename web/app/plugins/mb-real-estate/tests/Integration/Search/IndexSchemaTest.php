@@ -120,12 +120,12 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Version 2 drops the rows written under the first row rules and the table with the first keys.
+	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys.
 	 *
 	 * @return void
 	 */
 	public function test_version_follows_the_row_rules(): void {
-		$this->assertSame( 2, IndexSchema::VERSION );
+		$this->assertSame( 3, IndexSchema::VERSION );
 	}
 
 	/**

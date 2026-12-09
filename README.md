@@ -59,8 +59,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
   long title can cut the address off. Words under three characters are not in a `FULLTEXT`
   index: the search query has to check house numbers with a separate condition.
-- **Keys.** Every key starts with `lang, is_sold`, the columns of every search, so a count reads the
-  key alone. There is one key per sort order, one each for the district, the type with rooms and the
+- **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
+  columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
   agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
