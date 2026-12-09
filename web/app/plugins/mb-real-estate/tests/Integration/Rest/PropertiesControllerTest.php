@@ -59,6 +59,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 						MetaKey::Price->value    => 1000 * $number,
 						MetaKey::Area->value     => 10.5 * $number,
 						MetaKey::Rooms->value    => $number,
+						MetaKey::Floor->value    => $number,
 						MetaKey::Latitude->value => 50.45,
 						MetaKey::Address->value  => "Садова, $number",
 					),
@@ -107,7 +108,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 					'previous_price' => 0,
 					'area'           => 10.5,
 					'rooms'          => 1,
-					'floor'          => 0,
+					'floor'          => 1,
 					'floors_total'   => 0,
 					'latitude'       => 50.45,
 					'longitude'      => 0.0,
@@ -127,7 +128,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$items = $this->request( array() )->get_data();
 		$help  = rest_handle_options_request( null, rest_get_server(), new WP_REST_Request( 'OPTIONS', '/mbre/v1/properties' ) )->get_data();
 
-		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'text', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
+		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'floor_min', 'floor_max', 'text', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
 
 		$schema = $help['schema'];
 		$this->assertSame( array_keys( $items[0] ), array_keys( $schema['properties'] ) );
@@ -153,6 +154,8 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$this->assertSame( array( $first ), $this->found( array( 'price_max' => '1000' ) ) );
 		$this->assertSame( array( $third ), $this->found( array( 'area_min' => '31.5' ) ) );
 		$this->assertSame( array( $first ), $this->found( array( 'area_max' => '10.5' ) ) );
+		$this->assertSame( array( $third ), $this->found( array( 'floor_min' => '3' ) ) );
+		$this->assertSame( array( $first ), $this->found( array( 'floor_max' => '1' ) ) );
 		$this->assertSame( array( $second ), $this->found( array( 'text' => '2' ) ) );
 	}
 
@@ -187,6 +190,8 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 			array( 'price_max', '99999999999' ),
 			array( 'area_min', 'x' ),
 			array( 'area_max', '-1' ),
+			array( 'floor_min', '-1' ),
+			array( 'floor_max', '201' ),
 			array( 'text', str_repeat( 'ж', 201 ) ),
 			array( 'sort', 'random' ),
 			array( 'page', '0' ),
@@ -241,6 +246,16 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_fields_argument(): void {
+		$computed = 0;
+		$count    = static function ( mixed $value ) use ( &$computed ): mixed {
+			++$computed;
+			return $value;
+		};
+
+		// The link and the title are not built when they are not asked for.
+		add_filter( 'post_type_link', $count );
+		add_filter( 'the_title', $count );
+
 		$response = $this->request(
 			array(
 				'_fields' => 'id,price',
@@ -257,6 +272,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 			),
 			$response->get_data()
 		);
+		$this->assertSame( 0, $computed );
 	}
 
 	/**

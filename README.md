@@ -121,8 +121,8 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 
 - `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
-- Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
-  property is left out when that value has a limit. A sort order alone keeps it, so the total does
+- Only unsold properties of the current language are found. A price or area of 0 is unknown and a
+  floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone keeps it, so the total does
   not change: it comes last in every order by that value. For "cheapest" up to
   `PropertySearch::SORT_LIMIT` (30,000) matches are sorted by one query; more are read in the order
   of a key, the known prices from the nearer end, then the unknown ones. The limit is a heuristic
@@ -149,8 +149,8 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 ```
 
 - The arguments are the fields of `SearchCriteria`: `type`, `district`, `agency` (term IDs), `rooms`,
-  `price_min`, `price_max`, `area_min`, `area_max`, `text`, `sort` (`newest`, `price-asc`,
-  `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the PHP call, the endpoint
+  `price_min`, `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max` (0-200), `text`, `sort`
+  (`newest`, `price-asc`, `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the PHP call, the endpoint
   answers a wrong value with 400. An `OPTIONS` request returns both schemas.
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
