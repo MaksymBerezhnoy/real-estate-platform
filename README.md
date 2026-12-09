@@ -123,11 +123,11 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
 - Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
   property is left out when that value has a limit. A sort order alone keeps it, so the total does
-  not change: it comes last in every order by that value. For "cheapest" up to
-  `PropertySearch::SORT_LIMIT` (30,000) matches are sorted by one query; more are read in the order
-  of a key, the known prices from the nearer end, then the unknown ones. The limit is a heuristic
-  tuned on one data volume (`docs/benchmarks/property-index.md`). Deep pages of a sort inside a
-  district still miss 20 ms: a page read in the order of a key pays for the rows it skips.
+  not change: it comes last in every order by that value. For "cheapest" with a district or an
+  agency one query sorts the matches; otherwise they are read in the order of the price key, the
+  known prices from the nearer end, then the unknown ones. The rule is a heuristic tuned on one
+  data volume (`docs/benchmarks/property-index.md`). Deep pages of "most expensive" and "largest"
+  inside a district still miss 20 ms: a page read in the order of a key pays for the rows it skips.
 - **Text.** Every word must start a word of the title or the address; a number must
   match as a whole, so 12 finds houses 12, 12а and 12-а, but not 120. The title and the address share
   one column: "садова 2" also finds a "2-кімнатна" flat on that street. Words after the tenth are
