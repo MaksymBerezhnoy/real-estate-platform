@@ -59,6 +59,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
   long title can cut the address off. Words under three characters are not in a `FULLTEXT`
   index: the search query has to check house numbers with a separate condition.
+- **Keys.** Every key starts with `lang, is_sold`, the columns of every search, so a count reads the
+  key alone. There is one key per sort order, one each for the district, the type with rooms and the
+  agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
@@ -106,6 +109,8 @@ it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
 
+[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+
 ### Searching from PHP
 
 ```php
@@ -152,8 +157,6 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   it, the language is the one that Polylang reports for the request, otherwise its default one.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
-
-[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
 
 ## Blocks
 

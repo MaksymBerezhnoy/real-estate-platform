@@ -6,9 +6,9 @@
  * Run with WP-CLI on a database made for it (the name must contain "bench"): the script adds
  * rows to the index table, changes its keys and saves properties.
  *
- *   MBRE_BENCH_KEYS=spec MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
+ *   MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
  *
- * MBRE_BENCH_KEYS      spec, covering, sold or sold-narrow (see $key_sets below).
+ * MBRE_BENCH_KEYS      sold (schema version 2, the default), spec (version 1), covering or sold-narrow.
  * MBRE_BENCH_RUNS      Measured runs per scenario after one warm-up run, 21 by default.
  * MBRE_BENCH_WP_QUERY  Measure WP_Query too.
  * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.
@@ -30,7 +30,7 @@ if ( ! str_contains( DB_NAME, 'bench' ) ) {
 global $wpdb;
 
 $runs    = (int) ( getenv( 'MBRE_BENCH_RUNS' ) ?: 21 );
-$key_set = getenv( 'MBRE_BENCH_KEYS' ) ?: 'spec';
+$key_set = getenv( 'MBRE_BENCH_KEYS' ) ?: 'sold';
 $table   = ( new IndexTable() )->name();
 
 $spec = array(
