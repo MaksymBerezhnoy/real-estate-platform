@@ -165,15 +165,17 @@ final class IndexRebuilder {
 				$name     = $run['is_direct'] ? $this->table->name() : $this->table->build_name();
 
 				// Rows that the synchronization has written since the start are newer: they stay.
-				// A property unpublished after its row was built has no row to delete yet: it is deleted here.
-				if ( ! $this->table->write( $name, $this->builder->build_many( $post_ids ), true ) || ! $this->table->delete_unpublished( $name, $post_ids ) ) {
+				// A property unpublished or protected after its row was built is deleted here.
+				$rows = $this->builder->build_many( $post_ids );
+
+				if ( ! $this->table->write( $name, $rows, true ) || ! $this->table->delete_unpublished( $name, $post_ids ) ) {
 					throw new RuntimeException( 'A batch of the new index cannot be written.' );
 				}
 
 				$this->release_memory();
 
 				$run['updated']    = time();
-				$run['processed'] += count( $post_ids );
+				$run['processed'] += count( $rows );
 				$run['last_id']    = (int) end( $post_ids );
 
 				// Properties published since the start may exceed the first estimate.

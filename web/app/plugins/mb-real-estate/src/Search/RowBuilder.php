@@ -18,7 +18,7 @@ use WP_Post;
 use WP_Term;
 
 /**
- * Turns a published property into an index row.
+ * Turns a published property without a password into an index row.
  */
 final class RowBuilder {
 

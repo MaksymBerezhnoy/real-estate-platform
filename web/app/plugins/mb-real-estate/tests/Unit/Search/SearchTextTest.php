@@ -56,6 +56,7 @@ final class SearchTextTest extends TestCase {
 		$this->assertSame( 'будинок вулиця садова, 3', SearchText::for_property( 'Будинок', 'вулиця Садова, 3' ) );
 		$this->assertSame( 'будинок', SearchText::for_property( 'Будинок', '' ) );
 		$this->assertSame( "будинок, вулиця сім\u{02BC}ї хохлових, 8", SearchText::for_property( "Будинок, вулиця Сім'ї Хохлових, 8", "вулиця сім\u{2019}ї  хохлових, 8" ) );
+		$this->assertSame( 'будинок, вулиця садова, 12 вулиця садова, 1', SearchText::for_property( 'Будинок, вулиця Садова, 12', 'вулиця Садова, 1' ) );
 		$this->assertSame( 'будинок, садова, 8 вулиця садова, 8', SearchText::for_property( 'Будинок, Садова, 8', 'вулиця Садова, 8' ) );
 	}
 

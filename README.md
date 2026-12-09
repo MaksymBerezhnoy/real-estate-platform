@@ -68,7 +68,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   complete.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild`:
-  - another parent of a location term;
+  - another parent of a location term, or a deleted district: properties of its child locations keep
+    the old district;
   - `set_post_type()` and `delete_post_meta_by_key()`;
   - two concurrent saves of one property: the request that read it first may write last;
   - direct SQL and imports that skip the WordPress API;

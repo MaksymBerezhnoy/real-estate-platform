@@ -43,7 +43,7 @@ final class IndexCommand {
 	}
 
 	/**
-	 * Rebuilds the index from the published properties. The search works meanwhile.
+	 * Rebuilds the index from the published properties without a password. The search works meanwhile.
 	 *
 	 * ## OPTIONS
 	 *
@@ -119,7 +119,7 @@ final class IndexCommand {
 		}
 
 		WP_CLI::log( sprintf( 'Schema version: %d, expected %d', $status['schema_version'], $status['expected_schema_version'] ) );
-		WP_CLI::log( sprintf( 'Published properties: %d', $status['published'] ) );
+		WP_CLI::log( sprintf( 'Published properties without a password: %d', $status['published'] ) );
 		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? 'the table does not exist' ) );
 		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
 
@@ -146,7 +146,7 @@ final class IndexCommand {
 
 		if ( $rows !== $published ) {
 			$is_running = null !== $progress && ! $progress->is_abandoned;
-			$problems[] = 'The index does not match the published properties.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
+			$problems[] = 'The index does not match the published properties without a password.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
 		}
 
 		return array(
