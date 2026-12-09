@@ -254,8 +254,9 @@ ms. 12,702 of the 83,536 matches are houses (floor 0), which a floor limit leave
 | Apartments, 2 rooms, floors 2-5, cheapest | 10,288 | 19.3 | 20.8 | pass |
 | Apartments, 3 rooms, floor 10 or higher | 4,348 | 12.5 | 14.0 | pass |
 
-With the final rule of "cheapest" every scenario passes; "up to floor 3, cheapest" and "2-room
-flats on floors 2-5, cheapest" are close to the limit at the 95th percentile (22.0 and 20.8 ms).
+The verdict is by the median. With the final rule of "cheapest" every scenario passes; "up to
+floor 3, cheapest" and "2-room flats on floors 2-5, cheapest" are over 20 ms at the 95th
+percentile (22.0 and 20.8 ms).
 Under the first rule, a limit of 30,000 matches, one query sorted them and took 72.9 and 39.7 ms.
 The counts of a floor range read the whole table (`ALL`): 16-19 ms. A key `(lang, is_sold, floor)`,
 tried under the first rule and removed, brought a count of a floor range alone down to 2-3 ms but

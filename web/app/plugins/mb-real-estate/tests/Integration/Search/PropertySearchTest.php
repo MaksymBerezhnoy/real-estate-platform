@@ -209,6 +209,13 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'area to, no unknown area'     => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
 			'floor from'                   => array( array( 'floor_min' => 5 ), array( 4 ) ),
 			'floor to, no unknown floor'   => array( array( 'floor_max' => 3 ), array( 6, 3, 2, 1 ) ),
+			'floor range the wrong way'    => array(
+				array(
+					'floor_min' => 9,
+					'floor_max' => 3,
+				),
+				array(),
+			),
 			'floor range'                  => array(
 				array(
 					'floor_min' => 3,
