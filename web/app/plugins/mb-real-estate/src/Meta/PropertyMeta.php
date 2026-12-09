@@ -12,7 +12,6 @@ namespace MB\RealEstate\Meta;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 use WP_Post;
-use WP_REST_Posts_Controller;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -104,8 +103,18 @@ final class PropertyMeta implements Service {
 	 * @return bool
 	 */
 	private function is_content_hidden( WP_Post $post, WP_REST_Request $request ): bool {
-		$controller = new WP_REST_Posts_Controller( $post->post_type );
+		if ( '' === $post->post_password ) {
+			return false;
+		}
 
+		$controller = get_post_type_object( $post->post_type )?->get_rest_controller();
+
+		// Without the posts controller there is no rule to follow: hiding is the safe side.
+		if ( ! $controller instanceof \WP_REST_Posts_Controller ) {
+			return true;
+		}
+
+		// A visitor who entered the password on the site has the cookie that post_password_required() checks.
 		return ! $controller->can_access_password_content( $post, $request ) && post_password_required( $post );
 	}
 }

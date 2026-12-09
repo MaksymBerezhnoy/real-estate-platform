@@ -50,13 +50,15 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 		$fields = $this->get( '/wp/v2/properties/' . $property_id, array( '_fields' => 'meta' ) );
 		$this->assertArrayNotHasKey( MetaKey::Price->value, (array) $fields['meta'] );
 
-		$collection = $this->get( '/wp/v2/properties' );
+		$collection = $this->get( '/wp/v2/properties', array( 'include' => array( $property_id ) ) );
+		$this->assertSame( $property_id, $collection[0]['id'] );
 		$this->assertArrayNotHasKey( MetaKey::Price->value, (array) $collection[0]['meta'] );
 
 		$search = $this->get(
 			'/wp/v2/search',
 			array(
 				'subtype' => Property::POST_TYPE,
+				'include' => array( $property_id ),
 				'_embed'  => 'self',
 			)
 		);
@@ -75,11 +77,11 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_meta_is_shown( string $password, ?string $role, array $params ): void {
-		$property_id = $this->create_property( $password );
+		$user_id = null === $role ? 0 : self::factory()->user->create( array( 'role' => $role ) );
 
-		if ( null !== $role ) {
-			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
-		}
+		// An author can edit only their own property; the editor reads one written by someone else.
+		$property_id = $this->create_property( $password, 'author' === $role ? $user_id : 0 );
+		wp_set_current_user( $user_id );
 
 		$item = $this->get( '/wp/v2/properties/' . $property_id, $params );
 
@@ -95,6 +97,7 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 		return array(
 			'visitor with the password' => array( self::PASSWORD, null, array( 'password' => self::PASSWORD ) ),
 			'editor in edit context'    => array( self::PASSWORD, 'editor', array( 'context' => 'edit' ) ),
+			'author of the property'    => array( self::PASSWORD, 'author', array( 'context' => 'edit' ) ),
 			'property without password' => array( '', null, array() ),
 		);
 	}
@@ -114,17 +117,44 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A visitor who entered the password on the site sees the content and the meta, as core shows the content.
+	 *
+	 * @return void
+	 */
+	public function test_visitor_with_password_cookie_gets_meta(): void {
+		require_once ABSPATH . 'wp-includes/class-phpass.php';
+
+		$property_id = $this->create_property( self::PASSWORD );
+
+		// Defined at run time by wp_cookie_constants(), so static analysis cannot see the constant.
+		$cookie = 'wp-postpass_' . constant( 'COOKIEHASH' );
+
+		$_COOKIE[ $cookie ] = ( new \PasswordHash( 8, true ) )->HashPassword( self::PASSWORD );
+
+		try {
+			$item = $this->get( '/wp/v2/properties/' . $property_id );
+		} finally {
+			unset( $_COOKIE[ $cookie ] );
+		}
+
+		$this->assertNotSame( '', $item['content']['rendered'] );
+		$this->assertSame( 118000, $item['meta'][ MetaKey::Price->value ] );
+	}
+
+	/**
 	 * Creates a published property with a price.
 	 *
-	 * @param string $password Password, empty for none.
+	 * @param string $password  Password, empty for none.
+	 * @param int    $author_id Author of the property.
 	 * @return int
 	 */
-	private function create_property( string $password ): int {
+	private function create_property( string $password, int $author_id = 0 ): int {
 		$property_id = self::factory()->post->create(
 			array(
 				'post_type'     => Property::POST_TYPE,
 				'post_status'   => 'publish',
 				'post_password' => $password,
+				'post_author'   => $author_id,
 			)
 		);
 		update_post_meta( $property_id, MetaKey::Price->value, 118000 );
