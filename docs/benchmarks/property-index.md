@@ -182,6 +182,47 @@ All plans with the current keys:
 
 Every key is used by at least one scenario.
 
+## Unknown price last
+
+Measured on 2026-12-09 through `PropertySearch::search()` (count and page), 21 runs, median (p95)
+in ms. The generated data has no price or area of 0, so in the index of the bench database the
+price was set to 0 for every 33rd post ID (2,891 rows of one language) and the area for every 41st
+(2,344 rows). Every page was compared with `ORDER BY price = 0, price, post_id` (or the order of
+the sort) and was the same. The boundary page holds the last known values and the first unknown
+ones.
+
+"Cheapest" without a price limit puts an unknown price last in one of two ways: up to
+`PropertySearch::SORT_LIMIT` (30,000) matches one query sorts them (`ORDER BY price = 0, price,
+post_id`, a filesort); more matches are read in the order of `by_price`: the known prices from the
+nearer end of their range, then the unknown ones by ID. "Most expensive" and "largest" put 0 last
+by themselves and did not change.
+
+| Filter | Sort | Found | First page | Middle page | Boundary page |
+| --- | --- | ---: | ---: | ---: | ---: |
+| No filters | price-asc | 83,536 | 7.5 (8.0), p. 1 | 10.9 (11.4), p. 3,377 | 6.9 (7.1), p. 6,754 |
+| No filters | price-desc | 83,536 | 6.6 (6.7), p. 1 | 11.7 (11.8), p. 3,377 | **21.9** (24.3), p. 6,754 |
+| No filters | area-desc | 83,536 | 7.0 (7.3), p. 1 | 12.5 (12.8), p. 3,397 | 17.8 (18.8), p. 6,794 |
+| District, 13k | price-asc | 13,162 | 12.5 (13.5), p. 1 | 14.2 (14.6), p. 532 | 16.4 (20.7), p. 1,063 |
+| District, 13k | price-desc | 13,162 | 2.2 (2.7), p. 1 | **42.4** (46.3), p. 532 | **61.9** (64.0), p. 1,063 |
+| District, 13k | area-desc | 13,162 | 1.3 (1.5), p. 1 | **31.4** (32.3), p. 535 | **63.6** (76.3), p. 1,070 |
+| Smallest district | price-asc | 2,919 | 2.5 (2.8), p. 1 | 2.8 (3.3), p. 118 | 2.8 (3.2), p. 236 |
+| Smallest district | price-desc | 2,919 | 0.3 (0.5), p. 1 | 8.6 (9.0), p. 118 | 2.7 (2.9), p. 236 |
+| Smallest district | area-desc | 2,919 | 1.2 (1.3), p. 1 | **35.5** (36.3), p. 120 | 2.8 (3.1), p. 239 |
+| Apartments, 2 rooms | price-asc | 26,929 | 6.7 (7.0), p. 1 | 7.6 (8.1), p. 1,090 | 8.6 (9.4), p. 2,180 |
+| Apartments, 2 rooms | price-desc | 26,929 | 2.6 (2.9), p. 1 | 4.5 (4.6), p. 1,090 | 6.5 (7.6), p. 2,180 |
+| Apartments, 2 rooms | area-desc | 26,929 | **28.8** (31.6), p. 1 | **41.5** (42.6), p. 1,097 | **67.9** (91.1), p. 2,193 |
+
+Each way alone missed 20 ms somewhere: the sorting query took 18-23 ms on the 83 thousand matches
+without filters, the ordered read took up to 57 ms in the middle of a district, where MariaDB
+prefers `by_price` to the district key. The limit of 30,000 is a heuristic tuned on this one data
+volume.
+
+**Known limit, not changed:** a deep page read in the order of a key pays for the skipped rows.
+Inside a district "most expensive" and "largest" take 31-64 ms in the middle and at the end, and
+"cheapest" took 25-56 ms there before this change; without filters the last page of "most
+expensive" takes 22 ms. "Largest" for 2-room flats misses on the first
+page as well (29 ms): no key holds both the type and rooms and the area.
+
 ## How the key set was chosen
 
 Measured on 2026-12-08 with the same method, without `WP_Query`. Median, ms; misses are in bold.
