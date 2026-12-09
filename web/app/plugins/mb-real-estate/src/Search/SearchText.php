@@ -30,14 +30,18 @@ final class SearchText {
 	private const LOOK_ALIKES = array( "'", '`', "\u{2019}", "\u{2018}", "\u{00B4}", "\u{02BB}" );
 
 	/**
-	 * Returns the searchable text of a property.
+	 * Returns the searchable text of a property: the title, then the address unless the title contains it.
 	 *
 	 * @param string $title   Title.
 	 * @param string $address Address.
 	 * @return string
 	 */
 	public static function for_property( string $title, string $address ): string {
-		return rtrim( mb_substr( self::normalize( $title . ' ' . $address ), 0, self::MAX_LENGTH, 'UTF-8' ) );
+		$title   = self::normalize( $title );
+		$address = self::normalize( $address );
+		$text    = '' === $address || str_contains( $title, $address ) ? $title : $title . ' ' . $address;
+
+		return rtrim( mb_substr( $text, 0, self::MAX_LENGTH, 'UTF-8' ) );
 	}
 
 	/**

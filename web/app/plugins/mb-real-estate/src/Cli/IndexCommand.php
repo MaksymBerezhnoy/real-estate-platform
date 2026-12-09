@@ -166,11 +166,11 @@ final class IndexCommand {
 	}
 
 	/**
-	 * Returns the number of published properties.
+	 * Returns the number of properties that belong in the index.
 	 *
 	 * @return int
 	 */
 	private function published(): int {
-		return (int) wp_count_posts( Property::POST_TYPE )->publish;
+		return $this->table->expected_count();
 	}
 }

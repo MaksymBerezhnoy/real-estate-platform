@@ -117,7 +117,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 
 		$output = FakeCli::take();
 		$this->assertCount( 4, $output );
-		$this->assertSame( array( 'Schema version: 1, expected 1', 'Published properties: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
+		$this->assertSame( array( 'Schema version: 2, expected 2', 'Published properties: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
 		$this->assertStringContainsString( gmdate( 'Y-m-d' ), $output[3] );
 	}
 

@@ -260,11 +260,31 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A property behind a password and one with an outdated row are left out, but still counted.
+	 * A property behind a password is neither returned nor counted.
 	 *
 	 * @return void
 	 */
-	public function test_hidden_properties(): void {
+	public function test_protected_property(): void {
+		$protected = self::factory()->post->create(
+			array(
+				'post_type'     => Property::POST_TYPE,
+				'post_password' => 'secret',
+			)
+		);
+		$table     = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( array( ...$this->post_ids, $protected ) ) );
+
+		$response = $this->request( array() );
+		$this->assertNotContains( $protected, array_column( $response->get_data(), 'id' ) );
+		$this->assertSame( '3', $response->get_headers()['X-WP-Total'] );
+	}
+
+	/**
+	 * Rows that the hooks did not update are left out of the items, but still counted.
+	 *
+	 * @return void
+	 */
+	public function test_outdated_rows(): void {
 		global $wpdb;
 
 		$wpdb->update( $wpdb->posts, array( 'post_password' => 'secret' ), array( 'ID' => $this->post_ids[0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.

@@ -137,7 +137,7 @@ final class IndexRebuilder {
 						'is_direct'     => $is_direct,
 						'last_id'       => 0,
 						'processed'     => 0,
-						'total'         => (int) wp_count_posts( Property::POST_TYPE )->publish,
+						'total'         => $this->table->expected_count(),
 					)
 				);
 			}

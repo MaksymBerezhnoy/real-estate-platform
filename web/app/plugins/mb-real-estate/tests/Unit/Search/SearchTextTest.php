@@ -48,13 +48,15 @@ final class SearchTextTest extends TestCase {
 	}
 
 	/**
-	 * The text is the title followed by the address.
+	 * The text is the title followed by the address, unless the title contains it.
 	 *
 	 * @return void
 	 */
 	public function test_title_and_address_are_joined(): void {
 		$this->assertSame( 'будинок вулиця садова, 3', SearchText::for_property( 'Будинок', 'вулиця Садова, 3' ) );
 		$this->assertSame( 'будинок', SearchText::for_property( 'Будинок', '' ) );
+		$this->assertSame( "будинок, вулиця сім\u{02BC}ї хохлових, 8", SearchText::for_property( "Будинок, вулиця Сім'ї Хохлових, 8", "вулиця сім\u{2019}ї  хохлових, 8" ) );
+		$this->assertSame( 'будинок, садова, 8 вулиця садова, 8', SearchText::for_property( 'Будинок, Садова, 8', 'вулиця Садова, 8' ) );
 	}
 
 	/**
