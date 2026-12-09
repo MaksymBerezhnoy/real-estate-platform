@@ -237,6 +237,53 @@ Inside a district "most expensive" and "largest" take 31-64 ms in the middle and
 without filters the last page of "most expensive" takes 22 ms. "Largest" for 2-room flats misses
 on the first page as well (29 ms): no key holds both the type and rooms and the area.
 
+## Floor range
+
+Measured on 2026-12-09 through `PropertySearch::search()`, 21 runs, newest first unless stated, in
+ms. 12,702 of the 83,536 matches are houses (floor 0), which a floor limit leaves out. No key holds
+`floor`: the index table was not changed.
+
+| Scenario | Found | Median | p95 | 20 ms |
+| --- | ---: | ---: | ---: | --- |
+| Floors 2-5 | 26,934 | 16.4 | 16.9 | pass |
+| Floor 10 or higher | 20,065 | 15.6 | 15.7 | pass |
+| Up to floor 3, cheapest | 20,354 | 18.8 | 22.0 | pass |
+| District, floors 2-5 | 3,987 | 9.2 | 10.0 | pass |
+| District, floor 10 or higher | 3,013 | 8.9 | 9.6 | pass |
+| Apartments, 2 rooms, floors 2-5 | 10,288 | 19.0 | 19.6 | pass |
+| Apartments, 2 rooms, floors 2-5, cheapest | 10,288 | 19.3 | 20.8 | pass |
+| Apartments, 3 rooms, floor 10 or higher | 4,348 | 12.5 | 14.0 | pass |
+
+The verdict is by the median. With the final rule of "cheapest" every scenario passes; "up to
+floor 3, cheapest" and "2-room flats on floors 2-5, cheapest" are over 20 ms at the 95th
+percentile (22.0 and 20.8 ms).
+Under the first rule, a limit of 30,000 matches, one query sorted them and took 72.9 and 39.7 ms.
+The counts of a floor range read the whole table (`ALL`): 16-19 ms. A key `(lang, is_sold, floor)`,
+tried under the first rule and removed, brought a count of a floor range alone down to 2-3 ms but
+left 2-room flats on floors 2-5, cheapest, at 34 ms. Every scenario passes without it, so it is not
+proposed.
+
+| Query | Type | Key | Rows | Extra |
+| --- | --- | --- | ---: | --- |
+| Floors 2-5, count | ALL | `-` | 195,254 | Using where |
+| Floors 2-5, page | range | `newest` | 97,627 | Using where |
+| Floor 10 or higher, count | ALL | `-` | 195,254 | Using where |
+| Floor 10 or higher, page | range | `newest` | 97,627 | Using where |
+| Up to floor 3, cheapest, count | ALL | `-` | 195,254 | Using where |
+| Up to floor 3, cheapest, page | ref | `by_price` | 2,489 | Using index condition; Using where |
+| Up to floor 3, cheapest, page | ref | `by_price` | 97,627 | Using index condition; Using where |
+| District, floors 2-5, count | ref | `district_newest` | 27,734 | Using index condition; Using where |
+| District, floors 2-5, page | ref | `district_newest` | 27,734 | Using where |
+| District, floor 10 or higher, count | ref | `district_newest` | 27,734 | Using index condition; Using where |
+| District, floor 10 or higher, page | ref | `district_newest` | 27,734 | Using where |
+| Apartments, 2 rooms, floors 2-5, count | ALL | `-` | 195,254 | Using where |
+| Apartments, 2 rooms, floors 2-5, page | range | `newest` | 97,627 | Using where |
+| Apartments, 2 rooms, floors 2-5, cheapest, count | ALL | `-` | 195,254 | Using where |
+| Apartments, 2 rooms, floors 2-5, cheapest, page | ref | `type_rooms_price` | 778 | Using index condition; Using where |
+| Apartments, 2 rooms, floors 2-5, cheapest, page | ref | `type_rooms_price` | 55,376 | Using index condition; Using where |
+| Apartments, 3 rooms, floor 10 or higher, count | ref | `type_rooms_price` | 32,254 | Using index condition; Using where |
+| Apartments, 3 rooms, floor 10 or higher, page | range | `newest` | 97,627 | Using where |
+
 ## How the key set was chosen
 
 Measured on 2026-12-08 with the same method, without `WP_Query`. Median, ms; misses are in bold.

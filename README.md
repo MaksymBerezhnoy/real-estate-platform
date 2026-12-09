@@ -121,13 +121,14 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 
 - `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
-- Only unsold properties of the current language are found. A price or area of 0 is unknown: such a
-  property is left out when that value has a limit. A sort order alone keeps it, so the total does
-  not change: it comes last in every order by that value. For "cheapest" with a district, an
-  agency or a text one query sorts the matches; otherwise they are read in the order of the price key, the
-  known prices from the nearer end, then the unknown ones. The rule is a heuristic tuned on one
-  data volume (`docs/benchmarks/property-index.md`). Deep pages of "most expensive" and "largest"
-  inside a district still miss 20 ms: a page read in the order of a key pays for the rows it skips.
+- Only unsold properties of the current language are found. A price or area of 0 is unknown and a
+  floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone
+  keeps it, so the total does not change: it comes last in every order by that value. For
+  "cheapest" with a district, an agency or a text one query sorts the matches; otherwise they are
+  read in the order of the price key, the known prices from the nearer end, then the unknown ones.
+  The rule is a heuristic tuned on one data volume (`docs/benchmarks/property-index.md`). Deep
+  pages of "most expensive" and "largest" inside a district still miss 20 ms: a page read in the
+  order of a key pays for the rows it skips.
 - **Text.** Every word must start a word of the title or the address; a number must
   match as a whole, so 12 finds houses 12, 12а and 12-а, but not 120. The title and the address share
   one column: "садова 2" also finds a "2-кімнатна" flat on that street. Words after the tenth are
@@ -149,9 +150,9 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 ```
 
 - The arguments are the fields of `SearchCriteria`: `type`, `district`, `agency` (term IDs), `rooms`,
-  `price_min`, `price_max`, `area_min`, `area_max`, `text`, `sort` (`newest`, `price-asc`,
-  `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the PHP call, the endpoint
-  answers a wrong value with 400. An `OPTIONS` request returns both schemas.
+  `price_min`, `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max` (0-200), `text`, `sort`
+  (`newest`, `price-asc`, `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the
+  PHP call, the endpoint answers a wrong value with 400. An `OPTIONS` request returns both schemas.
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes

@@ -177,9 +177,11 @@ final class PropertySearch {
 			'agency_id = %d'   => $criteria->agency,
 			'price <= %d'      => $criteria->price_max,
 			'area <= %F'       => $criteria->area_max,
-			// 0 is an unknown price or area: it is not below a limit.
+			'floor <= %d'      => $criteria->floor_max,
+			// 0 is an unknown price or area, or a house: it is not below a limit.
 			'price >= %d'      => max( $criteria->price_min, $criteria->price_max > 0 ? 1 : 0 ),
 			'area >= %F'       => max( $criteria->area_min, $criteria->area_max > 0 ? 0.01 : 0.0 ),
+			'floor >= %d'      => max( $criteria->floor_min, $criteria->floor_max > 0 ? 1 : 0 ),
 			'MATCH (search_text) AGAINST (%s IN BOOLEAN MODE)' => $phrase->boolean_query(),
 			( SearchCriteria::MAX_ROOMS === $criteria->rooms ? 'rooms >= %d' : 'rooms = %d' ) => $criteria->rooms,
 		);
