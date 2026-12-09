@@ -194,8 +194,9 @@ ones.
 "Cheapest" without a price limit puts an unknown price last in one of two ways. With a district or
 an agency the matches are few and have their own key, so one query sorts them (`ORDER BY price = 0,
 price, post_id`, a filesort). Otherwise they are read in the order of `by_price`: the known prices
-from the nearer end of their range, then the unknown ones by ID. "Most expensive" and "largest"
-put 0 last by themselves and did not change.
+from the nearer end of their range, then the unknown ones by ID. A text search takes the one query
+too: its full-text plan sorts the matches anyway; this case was not measured. "Most expensive" and
+"largest" put 0 last by themselves and did not change.
 
 "Cheapest", the final rule:
 

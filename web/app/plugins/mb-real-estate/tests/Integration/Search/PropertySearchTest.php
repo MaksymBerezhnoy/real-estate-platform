@@ -285,18 +285,24 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		};
 		add_filter( 'query', $record );
 
-		// Two per page: one page holds the last known price and the first unknown one.
-		foreach ( array_chunk( array( ...$expected, null, null ), 2 ) as $index => $page ) {
-			$result = $this->run_search(
-				$input + array(
-					'sort'     => 'price-asc',
-					'page'     => $index + 1,
-					'per_page' => 2,
-				)
-			);
+		// With an odd and an even number of known prices one of the sizes puts the last known price and
+		// the first unknown one on one page, read from the start or from the end of the known ones.
+		foreach ( array( 2, 3, 4 ) as $per_page ) {
+			$pages   = array_chunk( $expected, $per_page );
+			$pages[] = array();
 
-			$this->assertSame( array_values( array_filter( $page ) ), $this->digits( $result ), 'Page ' . ( $index + 1 ) );
-			$this->assertSame( count( $expected ), $result->total );
+			foreach ( $pages as $index => $page ) {
+				$result = $this->run_search(
+					$input + array(
+						'sort'     => 'price-asc',
+						'page'     => $index + 1,
+						'per_page' => $per_page,
+					)
+				);
+
+				$this->assertSame( $page, $this->digits( $result ), 'Page ' . ( $index + 1 ) . " of $per_page" );
+				$this->assertSame( count( $expected ), $result->total );
+			}
 		}
 
 		remove_filter( 'query', $record );
@@ -315,6 +321,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		return array(
 			'district: one query'        => array( array( 'district' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
 			'agency: one query'          => array( array( 'agency' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
+			'text: one query'            => array( array( 'text' => 'вулиця' ), array( 1, 2, 6 ), true ),
 			'no filter: two ranges'      => array( array(), array( 15, 12, 14, 1, 4, 5, 2, 3, 6, 11, 13 ), false ),
 			'rooms: two ranges'          => array( array( 'rooms' => 2 ), array( 15, 12, 14, 1, 2, 3, 6, 11, 13 ), false ),
 			'type and rooms: two ranges' => array(
