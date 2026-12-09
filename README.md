@@ -178,6 +178,10 @@ npm run test:js    # unit tests, Node.js test runner
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
 project's blocks are not registered and the property fields panel is not shown.
 
+A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
+the search index cannot answer, and 404 for a page number after the last one. Both are sent with
+no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
+
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters, unit tests and build in

@@ -14,6 +14,7 @@ use MB\RealEstate\Card\CardCache;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\Grid\GridSort;
+use MB\RealEstate\Grid\GridStatus;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
@@ -28,30 +29,20 @@ $mbre_sort         = GridSort::from_attribute( $attributes['sort'] ?? null );
 $mbre_show_filters = ! empty( $attributes['showFilters'] );
 
 if ( $mbre_show_filters ) {
-	$mbre_filters  = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
-	$mbre_criteria = $mbre_filters->criteria( $mbre_count );
-	$mbre_result   = ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( $mbre_criteria );
-	$mbre_ids      = array_values( $mbre_result->ids ?? array() );
-	$mbre_id       = wp_unique_prefixed_id( 'mbre-property-grid-' );
-	$mbre_found    = __( 'The search is not available right now', 'mb-real-estate' );
+	$mbre_filters         = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
+	$mbre_criteria        = $mbre_filters->criteria( $mbre_count );
+	$mbre_result          = ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( $mbre_criteria );
+	$mbre_ids             = array_values( $mbre_result->ids ?? array() );
+	$mbre_id              = wp_unique_prefixed_id( 'mbre-property-grid-' );
+	$mbre_is_out_of_range = $mbre_criteria->page > max( 1, $mbre_result->total_pages ?? 1 );
+	$mbre_found           = __( 'The search is not available right now', 'mb-real-estate' );
 
 	if ( null !== $mbre_result ) {
 		/* translators: %s: number of properties. */
 		$mbre_found = sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $mbre_result->total ) );
 	}
 
-	// Only for the page itself: not in REST, feeds or WP-CLI. A block theme renders its template before any output.
-	if ( did_action( 'template_redirect' ) && ! is_feed() ) {
-		if ( null === $mbre_result ) {
-			status_header( 503 );
-
-			if ( ! headers_sent() ) {
-				header( 'Retry-After: 300' );
-			}
-		} elseif ( $mbre_criteria->page > max( 1, $mbre_result->total_pages ) ) {
-			status_header( 404 );
-		}
-	}
+	GridStatus::send( null === $mbre_result, $mbre_is_out_of_range );
 } else {
 	$mbre_ids = ( new PropertyGridQuery() )->ids( $mbre_count, $mbre_sort );
 }
