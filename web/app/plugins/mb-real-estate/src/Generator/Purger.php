@@ -34,8 +34,6 @@ final class Purger {
 	 * @return void
 	 */
 	public function purge( ?callable $tick = null ): void {
-		global $wpdb;
-
 		$properties = get_posts(
 			array(
 				'post_type'        => Property::POST_TYPE,
@@ -63,9 +61,7 @@ final class Purger {
 					}
 				}
 
-				// The object cache and, with SAVEQUERIES, the query log would otherwise grow with every post.
-				wp_cache_flush_runtime();
-				$wpdb->queries = array();
+				BatchMemory::release();
 			}
 		} finally {
 			wp_defer_term_counting( false );

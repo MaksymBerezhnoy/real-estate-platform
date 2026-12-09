@@ -68,8 +68,6 @@ final class Generator {
 
 		$this->photos?->import();
 
-		global $wpdb;
-
 		// Term counts are recalculated once at the end instead of after every property.
 		wp_defer_term_counting( true );
 
@@ -77,10 +75,8 @@ final class Generator {
 			for ( $index = 0; $index < $count; $index++ ) {
 				$this->create( $seed, $index, $terms, $planner, $history );
 
-				// The object cache and, with SAVEQUERIES, the query log would otherwise grow with every post.
 				if ( 0 === ( $index + 1 ) % self::BATCH ) {
-					wp_cache_flush_runtime();
-					$wpdb->queries = array();
+					BatchMemory::release();
 				}
 
 				if ( null !== $tick ) {

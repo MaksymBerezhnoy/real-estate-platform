@@ -11,6 +11,9 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
+The plugin needs WordPress 6.9 or later (`useServerSideRender` in the block editor) and PHP 8.3; the
+project installs WordPress 7.1.4, which the block theme requires.
+
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
 cd real-estate-platform
