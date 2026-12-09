@@ -2,7 +2,7 @@
 
 Measured on 2026-12-09 with index schema version 3 and `bin/benchmark-index.php`. The key set
 `sold` was approved by the owner on 2026-12-09 on the basis of the comparison below; the numbers of
-the first key set (schema versions 1 and 2, measured on 2026-12-08) are kept as "before".
+the key set `spec` (schema versions 1 and 2, measured on 2026-12-08) are kept as "before".
 
 Every search scenario but one is under 20 ms: a full-text search for a word that most addresses
 contain. **The thresholds of the plan (20 ms for a search query, 5 ms for a save) are still not
@@ -14,7 +14,8 @@ confirmed**: this is one data volume on a development machine with a warm cache.
   to 4 GB, more than the 2.7 GB of data, so neither side reads from the disk.
 - A separate database filled by `wp mbre generate --count=100000 --seed=42 --today=2026-12-01`:
   97,063 of the 100,000 properties are published, and only they are in the index. None has a
-  password or a price or area of 0.
+  password or a price or area of 0. The term tables were analyzed before the search was measured
+  (see "Rebuild time"); the index queries do not read them.
 - English versions are not generated yet. The second language is a copy of every row with another
   ID and language and a neutral text (`property 123`), so the index has 194,126 rows, but a text
   search meets the words of one language only. `WP_Query` works without any second language,
@@ -25,6 +26,9 @@ confirmed**: this is one data volume on a development machine with a warm cache.
 - Each time is measured in PHP around the calls, so it includes `wpdb` and the transfer of the
   result. 21 runs after one warm-up run; median and 95th percentile. Pass or miss is the median
   against 20 ms.
+- A save is timed with the plugin's own synchronization. Before 2026-12-09 the script registered a
+  second one, so every row was written twice and the 300th save also wrote the batch of the
+  plugin's synchronization; the save numbers of "before" include that.
 - `WP_Query` returns IDs only and bypasses the object cache. In every catalog scenario it found the
   same number of properties and the same 12 IDs as the index. The map results have no order, so
   they were not compared.
@@ -37,21 +41,21 @@ confirmed**: this is one data volume on a development machine with a warm cache.
 
 | Scenario | Found | `WP_Query` median | `WP_Query` p95 | Index before, median | Index median | Index p95 | 20 ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| No filters, newest | 83,536 | 207 | 217 | 15.6 | 6.8 | 6.9 | pass |
-| No filters, cheapest | 83,536 | 1,162 | 1,184 | 14.6 | 6.7 | 6.9 | pass |
-| No filters, most expensive | 83,536 | 1,169 | 1,293 | 14.1 | 6.7 | 6.8 | pass |
-| No filters, largest | 83,536 | 1,164 | 1,238 | 14.0 | 6.7 | 6.8 | pass |
-| Price to 150,000, largest | 66,873 | 1,627 | 1,673 | **46.2** | 8.6 | 8.7 | pass |
-| Price to 50,000, newest | 12,671 | 1,213 | 1,259 | 8.5 | 1.2 | 1.7 | pass |
-| District, newest | 2,919 | 31 | 33 | 2.2 | 0.3 | 0.4 | pass |
-| Apartments, 3 rooms, newest | 15,283 | 996 | 1,034 | 17.1 | 1.6 | 1.6 | pass |
-| Apartments, 2 rooms, cheapest | 26,929 | 1,447 | 1,489 | 18.0 | 2.6 | 2.7 | pass |
-| Apartments, district, 2 rooms, to 100,000, newest | 1,175 | 162 | 166 | 14.6 | 13.1 | 16.9 | pass |
-| Agency, newest | 17,924 | 168 | 178 | 15.4 | 1.6 | 1.6 | pass |
-| Text: one street | 170 | 201 | 207 | 0.6 | 0.6 | 0.6 | pass |
-| Text: a word in most addresses | 62,915 | 218 | 243 | **153.1** | 153.7 | 162.6 | **miss** |
-| Map, 2 x 2 km | first 500 | 1,133 | 1,179 | **46.6** | 0.8 | 0.8 | pass |
-| Map, whole city | first 500 | 1,554 | 1,597 | 0.7 | 0.3 | 0.3 | pass |
+| No filters, newest | 83,536 | 211 | 242 | 15.6 | 6.7 | 6.9 | pass |
+| No filters, cheapest | 83,536 | 1,182 | 1,397 | 14.6 | 6.6 | 7.4 | pass |
+| No filters, most expensive | 83,536 | 1,165 | 1,298 | 14.1 | 6.7 | 6.9 | pass |
+| No filters, largest | 83,536 | 1,150 | 1,189 | 14.0 | 6.9 | 7.0 | pass |
+| Price to 150,000, largest | 66,873 | 1,607 | 1,706 | **46.2** | 8.6 | 8.8 | pass |
+| Price to 50,000, newest | 12,671 | 1,283 | 1,564 | 8.5 | 1.2 | 1.2 | pass |
+| District, newest | 2,919 | 27 | 34 | 2.2 | 0.4 | 0.4 | pass |
+| Apartments, 3 rooms, newest | 15,283 | 1,013 | 1,304 | 17.1 | 1.6 | 1.6 | pass |
+| Apartments, 2 rooms, cheapest | 26,929 | 1,458 | 1,548 | 18.0 | 2.6 | 2.7 | pass |
+| Apartments, district, 2 rooms, to 100,000, newest | 1,175 | 164 | 168 | 14.6 | 13.4 | 13.5 | pass |
+| Agency, newest | 17,924 | 167 | 170 | 15.4 | 1.6 | 1.6 | pass |
+| Text: one street | 170 | 208 | 209 | 0.6 | 0.6 | 0.7 | pass |
+| Text: a word in most addresses | 62,915 | 221 | 223 | **153.1** | 155.2 | 159.4 | **miss** |
+| Map, 2 x 2 km | first 500 | 1,133 | 1,187 | **46.6** | 0.8 | 0.8 | pass |
+| Map, whole city | first 500 | 1,542 | 1,580 | 0.7 | 0.3 | 0.3 | pass |
 
 Misses are in bold. Counts of the price scenarios differ by one or two from the earlier run: each
 run raises 301 prices by 1 (see "Saving").
@@ -62,18 +66,58 @@ run raises 301 prices by 1 (see "Saving").
   random properties in one WP-CLI process, no editor and no REST request. The index share is timed
   separately: it is the `flush()` call that a request makes at shutdown (read the property, write
   the row). The hooks that mark the property as changed count as part of the save. Save: median
-  1.23 ms, p95 1.69 ms. Index row: median 0.31 ms, p95 0.44 ms (before: 0.30 and 0.39), against the
+  1.68 ms, p95 2.32 ms. Index row: median 0.33 ms, p95 0.47 ms (before: 0.30 and 0.39), against the
   threshold of 5 ms: pass. One more key costs no measurable time.
-- **Full rebuild** of the 97,063 rows of one language with `wp mbre index rebuild`: 24.7 s, peak
-  memory 27 MB. One run. The first key set took 13.3 s in one run on 2026-12-08 with the same pool;
-  the difference was not investigated.
+- **Full rebuild** of the 97,063 rows of one language with `wp mbre index rebuild`, see below.
+
+## Rebuild time
+
+On 2026-12-09 a rebuild took 24.7 s against 13.3 s on 2026-12-08. The keys are not the cause:
+five runs each, alternated, with the same data and pool, in seconds.
+
+| Keys | Statistics of the term tables | Median | Range |
+| --- | --- | ---: | --- |
+| `spec` (schema version 2) | as left by the generator | 24.4 | 23.9-24.9 |
+| `sold` (schema version 3) | as left by the generator | 24.5 | 23.8-24.6 |
+| `sold` without `map` | as left by the generator | 24.2 | 23.9-24.5 |
+| `spec` (schema version 2) | after `ANALYZE TABLE` | 9.7 | 9.6-10.5 |
+| `sold` (schema version 3) | after `ANALYZE TABLE` | 9.9 | 9.7-10.1 |
+
+The time goes to the query of WordPress core that loads the terms of a batch
+(`update_object_term_cache()`). With the statistics left by the generator MariaDB starts from the
+67 terms and reads every relationship of each: 48 ms per batch of 300, 15 of the 24 seconds. After
+`ANALYZE TABLE wp_term_relationships, wp_term_taxonomy, wp_terms` it starts from the 300 post IDs:
+4 ms per batch, 1 second in all. Which state the run of 2026-12-08 had was not recorded.
+
+One rebuild with `sold`, split by query type, in seconds:
+
+| Part | Before `ANALYZE` | After |
+| --- | ---: | ---: |
+| Terms | 15.0 | 1.0 |
+| Building the rows in PHP | 5.6 | 5.6 |
+| `INSERT` into the build table | 1.6 | 1.6 |
+| Meta | 0.9 | 0.9 |
+| Post IDs and posts | 0.6 | 0.6 |
+| Deleting unpublished rows | 0.2 | 0.2 |
+| `RENAME`, `CREATE`, `DROP` | 0.1 | 0.1 |
+| Total | 23.9 | 9.9 |
+
+With fresh statistics the batch size changes nothing (300: 9.9 s, 1,000: 10.0 s, 3,000: 11.2 s),
+and building the secondary keys after the load could save at most a part of the 1.6 s of
+`INSERT`. Neither is proposed. The `map` key on two `DECIMAL` columns costs no measurable time.
+What would help is `ANALYZE TABLE` after a bulk load: the generator could run it at the end.
+
+Counting the properties that belong in the index (`expected_count()`) reads every published
+property: 94 ms median, 112 ms p95. It runs in WP-CLI and at the start of a background rebuild
+in cron, never in a visitor's request.
 
 ## Plans
 
 With `lang, is_sold` at the start of every key a count without other filters reads one key, and
-every catalog count uses a key alone ("Using index") unless its filter columns are spread over
-several keys. A plan with about 95 thousand rows reads the whole language through a key; a page
-query with `LIMIT` stops at the 12th match, so it reads fewer rows than the estimate.
+every catalog count except a text search uses a key alone ("Using index") unless its filter
+columns are spread over several keys. A plan with about 95 thousand rows reads the whole language
+through a key; a page query with `LIMIT` stops at the 12th match, so it reads fewer rows than the
+estimate.
 
 The three former misses and the price sort without a limit:
 
@@ -87,7 +131,7 @@ The three former misses and the price sort without a limit:
 | Text: a word in most addresses, page | fulltext | `search_text` | 1 | Using where; Using filesort |
 | Map, 2 x 2 km, points | range | `map` | 21,828 | Using where; Using index |
 
-Before, with the first key set:
+Before, with the key set `spec`:
 
 | Query | Type | Key | Rows | Extra |
 | --- | --- | --- | ---: | --- |
@@ -142,15 +186,15 @@ Every key is used by at least one scenario.
 
 Measured on 2026-12-08 with the same method, without `WP_Query`. Median, ms; misses are in bold.
 
-- **first**: the key set of schema versions 1 and 2, no key with `is_sold`.
-- **covering**: the first set without `type_rooms_price`, plus
+- **spec**: the key set of schema versions 1 and 2, no key with `is_sold`.
+- **covering**: `spec` without `type_rooms_price`, plus
   `filters (lang, is_sold, price, type_id, district_id, rooms, area)` and
   `map (lang, is_sold, lat, lng, price)`.
 - **sold**: `is_sold` second in every key, `agency_newest` starts with `lang, is_sold`, plus the
   same `map`. Applied in schema version 3.
 - **sold-narrow**: sold plus `price_area (lang, is_sold, price, area)`.
 
-| Scenario | first | covering | sold | sold-narrow |
+| Scenario | spec | covering | sold | sold-narrow |
 | --- | ---: | ---: | ---: | ---: |
 | No filters, newest | 15.6 | 7.4 | 6.7 | 6.7 |
 | No filters, cheapest | 14.6 | 7.3 | 6.6 | 6.7 |
