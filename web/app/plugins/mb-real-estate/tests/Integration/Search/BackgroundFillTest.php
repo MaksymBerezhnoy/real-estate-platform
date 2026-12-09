@@ -146,12 +146,19 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * WP-CLI does not rebuild an index that the synchronization has filled without a failure.
+	 * WP-CLI does not rebuild an index that the synchronization has filled without a failure. A property
+	 * with a password has no row and is not missing.
 	 *
 	 * @return void
 	 */
 	public function test_cli_accepts_rows_written_by_the_synchronization(): void {
-		$fill = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
+		$fill             = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
+		$this->post_ids[] = self::factory()->post->create(
+			array(
+				'post_type'     => Property::POST_TYPE,
+				'post_password' => 'secret',
+			)
+		);
 		$this->table->write( $this->table->name(), ( new RowBuilder() )->build_many( $this->post_ids ) );
 
 		$fill->fill_now();

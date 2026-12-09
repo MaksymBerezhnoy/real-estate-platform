@@ -62,6 +62,7 @@ final class IndexSync implements Service {
 		add_action( 'updated_post_meta', array( $this, 'mark_meta' ), 10, 3 );
 		add_action( 'deleted_post_meta', array( $this, 'mark_meta' ), 10, 3 );
 		add_action( 'set_object_terms', array( $this, 'mark_terms' ), 10, 4 );
+		add_action( 'deleted_term_relationships', array( $this, 'mark_removed_terms' ), 10, 3 );
 		add_action( 'transition_post_status', array( $this, 'mark_transition' ), 10, 3 );
 		add_action( 'deleted_post', array( $this, 'mark_deleted' ), 10, 2 );
 		add_action( 'shutdown', array( $this, 'flush' ), PHP_INT_MAX );
@@ -126,6 +127,18 @@ final class IndexSync implements Service {
 	}
 
 	/**
+	 * Marks a property after a term was removed from it, also by wp_delete_term().
+	 *
+	 * @param int               $post_id  Object ID.
+	 * @param array<int, mixed> $tt_ids   Term taxonomy IDs. Unused.
+	 * @param string            $taxonomy Taxonomy name.
+	 * @return void
+	 */
+	public function mark_removed_terms( int $post_id, array $tt_ids, string $taxonomy ): void {
+		$this->mark_terms( $post_id, array(), $tt_ids, $taxonomy );
+	}
+
+	/**
 	 * Checks whether an ID belongs to a property. For 0 WordPress would return the current post.
 	 *
 	 * @param int $post_id Post ID.
@@ -159,7 +172,7 @@ final class IndexSync implements Service {
 	}
 
 	/**
-	 * Rewrites the rows of the changed properties and deletes the rows of unpublished ones.
+	 * Rewrites the rows of the changed properties and deletes those that do not belong in the index.
 	 *
 	 * @return void
 	 */

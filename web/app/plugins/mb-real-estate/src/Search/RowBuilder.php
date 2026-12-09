@@ -18,7 +18,7 @@ use WP_Post;
 use WP_Term;
 
 /**
- * Turns a published property into an index row.
+ * Turns a published property without a password into an index row.
  */
 final class RowBuilder {
 
@@ -36,7 +36,7 @@ final class RowBuilder {
 	 * Builds the rows of several properties with their posts, meta and terms loaded at once.
 	 *
 	 * @param array<int, int> $post_ids Post IDs.
-	 * @return array<int, array<string, int|float|string>> Rows of the published properties among them.
+	 * @return array<int, array<string, int|float|string>> Rows of those that belong in the index.
 	 */
 	public function build_many( array $post_ids ): array {
 		_prime_post_caches( $post_ids );
@@ -53,7 +53,8 @@ final class RowBuilder {
 	 * @return array<string, int|float|string>|null Null when the post does not belong in the index.
 	 */
 	public function build( WP_Post $post ): ?array {
-		if ( Property::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
+		// A password hides the price and the address, so a search must not find the property by them.
+		if ( Property::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
 			return null;
 		}
 
