@@ -77,7 +77,7 @@ jobs:
 
       # Without this file PHP silently skips the property panel.
       - name: Build blocks and editor scripts
-        run: npm run build && test -f build/editor/property-panel.asset.php
+        run: npm run build && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
 
   phpunit:
     name: PHPUnit
