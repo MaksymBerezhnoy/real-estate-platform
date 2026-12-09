@@ -45,9 +45,9 @@ if ( $mbre_show_filters ) {
 
 	// The router replaces the whole block with the one from the new page: the ID must be the same there.
 	$mbre_wrapper += array(
-		'data-wp-interactive'   => 'mbre/property-grid',
-		'data-wp-router-region' => $mbre_id,
-		'data-wp-context'       => (string) wp_json_encode(
+		'data-wp-interactive'         => 'mbre/property-grid',
+		'data-wp-router-region'       => $mbre_id,
+		'data-wp-context'             => (string) wp_json_encode(
 			array(
 				'id'      => $mbre_id,
 				'text'    => $mbre_filters->values['text'],
@@ -58,11 +58,10 @@ if ( $mbre_show_filters ) {
 			),
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 		),
-		'data-wp-watch'         => 'callbacks.followServer',
+		'data-wp-watch'               => 'callbacks.followServer',
 		// A page restored from the back-forward cache may have been left while loading.
 		'data-wp-on-window--pageshow' => 'actions.restore',
 	);
-
 
 	GridStatus::send( null === $mbre_result, $mbre_is_out_of_range );
 } else {
