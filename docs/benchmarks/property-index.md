@@ -1,17 +1,20 @@
 # Property index on 97 thousand published properties
 
-Measured on 2026-12-08 with index schema version 1 and `bin/benchmark-index.php`.
+Measured on 2026-12-09 with index schema version 3 and `bin/benchmark-index.php`. The key set
+`sold` was approved by the owner on 2026-12-09 on the basis of the comparison below; the numbers of
+the first key set (schema versions 1 and 2, measured on 2026-12-08) are kept as "before".
 
-**The thresholds of the plan (20 ms for a search query, 5 ms for a save) are not confirmed yet.**
-This is one data volume on a development machine with a warm cache, and three of the fifteen search
-scenarios miss 20 ms.
+Every search scenario but one is under 20 ms: a full-text search for a word that most addresses
+contain. **The thresholds of the plan (20 ms for a search query, 5 ms for a save) are still not
+confirmed**: this is one data volume on a development machine with a warm cache.
 
 ## Method
 
 - Apple M4 Pro, 24 GB; DDEV on OrbStack; MariaDB 10.11.19. The buffer pool was raised from 512 MB
   to 4 GB, more than the 2.7 GB of data, so neither side reads from the disk.
 - A separate database filled by `wp mbre generate --count=100000 --seed=42 --today=2026-12-01`:
-  97,063 of the 100,000 properties are published, and only they are in the index.
+  97,063 of the 100,000 properties are published, and only they are in the index. None has a
+  password or a price or area of 0.
 - English versions are not generated yet. The second language is a copy of every row with another
   ID and language and a neutral text (`property 123`), so the index has 194,126 rows, but a text
   search meets the words of one language only. `WP_Query` works without any second language,
@@ -25,26 +28,33 @@ scenarios miss 20 ms.
 - `WP_Query` returns IDs only and bypasses the object cache. In every catalog scenario it found the
   same number of properties and the same 12 IDs as the index. The map results have no order, so
   they were not compared.
+- The queries are the script's, written by hand. `PropertySearch` adds `price >= 1` next to an upper
+  price limit; with this data that changes no result and no plan (checked with `EXPLAIN`). "No
+  filters, cheapest" is the price sort without a price limit, as `PropertySearch` runs it since the
+  sort no longer drops a price of 0.
 
 ## Search, ms
 
-| Scenario | Found | `WP_Query` median | `WP_Query` p95 | Index median | Index p95 | 20 ms |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| No filters, newest | 83,536 | 204 | 550 | 15.6 | 16.7 | pass |
-| No filters, cheapest | 83,536 | 1,148 | 1,273 | 14.6 | 29.8 | pass |
-| No filters, most expensive | 83,536 | 1,142 | 1,160 | 14.1 | 14.2 | pass |
-| No filters, largest | 83,536 | 1,152 | 1,215 | 14.0 | 14.2 | pass |
-| Price to 150,000, largest | 66,872 | 1,584 | 1,646 | 46.2 | 46.7 | **miss** |
-| Price to 50,000, newest | 12,669 | 1,209 | 1,260 | 8.5 | 9.3 | pass |
-| District, newest | 2,919 | 26 | 30 | 2.2 | 2.2 | pass |
-| Apartments, 3 rooms, newest | 15,283 | 974 | 985 | 17.1 | 17.3 | pass |
-| Apartments, 2 rooms, cheapest | 26,929 | 1,430 | 1,489 | 18.0 | 18.3 | pass |
-| Apartments, district, 2 rooms, to 100,000, newest | 1,174 | 162 | 166 | 14.6 | 14.9 | pass |
-| Agency, newest | 17,924 | 165 | 168 | 15.4 | 20.0 | pass |
-| Text: one street | 170 | 199 | 200 | 0.6 | 0.7 | pass |
-| Text: a word in most addresses | 62,915 | 212 | 217 | 153.1 | 154.0 | **miss** |
-| Map, 2 x 2 km | first 500 | 1,121 | 1,182 | 46.6 | 47.9 | **miss** |
-| Map, whole city | first 500 | 1,522 | 1,543 | 0.7 | 0.7 | pass |
+| Scenario | Found | `WP_Query` median | `WP_Query` p95 | Index before, median | Index median | Index p95 | 20 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| No filters, newest | 83,536 | 207 | 217 | 15.6 | 6.8 | 6.9 | pass |
+| No filters, cheapest | 83,536 | 1,162 | 1,184 | 14.6 | 6.7 | 6.9 | pass |
+| No filters, most expensive | 83,536 | 1,169 | 1,293 | 14.1 | 6.7 | 6.8 | pass |
+| No filters, largest | 83,536 | 1,164 | 1,238 | 14.0 | 6.7 | 6.8 | pass |
+| Price to 150,000, largest | 66,873 | 1,627 | 1,673 | **46.2** | 8.6 | 8.7 | pass |
+| Price to 50,000, newest | 12,671 | 1,213 | 1,259 | 8.5 | 1.2 | 1.7 | pass |
+| District, newest | 2,919 | 31 | 33 | 2.2 | 0.3 | 0.4 | pass |
+| Apartments, 3 rooms, newest | 15,283 | 996 | 1,034 | 17.1 | 1.6 | 1.6 | pass |
+| Apartments, 2 rooms, cheapest | 26,929 | 1,447 | 1,489 | 18.0 | 2.6 | 2.7 | pass |
+| Apartments, district, 2 rooms, to 100,000, newest | 1,175 | 162 | 166 | 14.6 | 13.1 | 16.9 | pass |
+| Agency, newest | 17,924 | 168 | 178 | 15.4 | 1.6 | 1.6 | pass |
+| Text: one street | 170 | 201 | 207 | 0.6 | 0.6 | 0.6 | pass |
+| Text: a word in most addresses | 62,915 | 218 | 243 | **153.1** | 153.7 | 162.6 | **miss** |
+| Map, 2 x 2 km | first 500 | 1,133 | 1,179 | **46.6** | 0.8 | 0.8 | pass |
+| Map, whole city | first 500 | 1,554 | 1,597 | 0.7 | 0.3 | 0.3 | pass |
+
+Misses are in bold. Counts of the price scenarios differ by one or two from the earlier run: each
+run raises 301 prices by 1 (see "Saving").
 
 ## Saving and rebuilding
 
@@ -52,63 +62,95 @@ scenarios miss 20 ms.
   random properties in one WP-CLI process, no editor and no REST request. The index share is timed
   separately: it is the `flush()` call that a request makes at shutdown (read the property, write
   the row). The hooks that mark the property as changed count as part of the save. Save: median
-  1.20 ms, p95 1.33 ms. Index row: median 0.30 ms, p95 0.39 ms, against the threshold of 5 ms: pass.
-  The saves raise prices by 1, so the price counts differ slightly between the runs below.
-- **Full rebuild** of the 97,063 rows of one language: 13.3 s, peak memory 25 MB. One run; 23.5 s
-  with the 512 MB buffer pool.
+  1.23 ms, p95 1.69 ms. Index row: median 0.31 ms, p95 0.44 ms (before: 0.30 and 0.39), against the
+  threshold of 5 ms: pass. One more key costs no measurable time.
+- **Full rebuild** of the 97,063 rows of one language with `wp mbre index rebuild`: 24.7 s, peak
+  memory 27 MB. One run. The first key set took 13.3 s in one run on 2026-12-08 with the same pool;
+  the difference was not investigated.
 
 ## Plans
 
-`ALL` reads the whole table, both languages. A plan with about 95 thousand rows reads half of the
-table through a secondary key: only the language narrows it down. A page query with `LIMIT` stops
-at the 12th match, so it reads fewer rows than the estimate.
+With `lang, is_sold` at the start of every key a count without other filters reads one key, and
+every catalog count uses a key alone ("Using index") unless its filter columns are spread over
+several keys. A plan with about 95 thousand rows reads the whole language through a key; a page
+query with `LIMIT` stops at the 12th match, so it reads fewer rows than the estimate.
+
+The three former misses and the price sort without a limit:
 
 | Query | Type | Key | Rows | Extra |
 | --- | --- | --- | ---: | --- |
-| No filters, newest, count | ALL | - | 189,478 | Using where |
-| No filters, newest, page | range | `newest` | 94,739 | Using where |
+| No filters, cheapest, count | ref | `district_newest` | 95,108 | Using where; Using index |
+| No filters, cheapest, page | range | `by_price` | 95,108 | Using where; Using index |
+| Price to 150,000, largest, count | ref | `type_rooms_price` | 95,108 | Using where; Using index |
+| Price to 150,000, largest, page | ref | `by_area` | 95,108 | Using where |
+| Text: a word in most addresses, count | fulltext | `search_text` | 1 | Using where |
+| Text: a word in most addresses, page | fulltext | `search_text` | 1 | Using where; Using filesort |
+| Map, 2 x 2 km, points | range | `map` | 21,828 | Using where; Using index |
+
+Before, with the first key set:
+
+| Query | Type | Key | Rows | Extra |
+| --- | --- | --- | ---: | --- |
 | No filters, cheapest, count | ALL | - | 189,478 | Using where |
 | No filters, cheapest, page | range | `by_price` | 94,739 | Using where |
-| No filters, most expensive, count | ALL | - | 189,478 | Using where |
-| No filters, most expensive, page | range | `by_price` | 94,739 | Using where |
-| No filters, largest, count | ALL | - | 189,478 | Using where |
-| No filters, largest, page | range | `by_area` | 94,739 | Using where |
 | Price to 150,000, largest, count | ref | `by_price` | 94,739 | Using index condition; Using where |
 | Price to 150,000, largest, page | ref | `by_area` | 94,739 | Using where |
-| Price to 50,000, newest, count | range | `by_price` | 30,692 | Using index condition; Using where |
-| Price to 50,000, newest, page | range | `newest` | 94,739 | Using where |
-| District, newest, count | ref | `district_newest` | 3,432 | Using index condition; Using where |
-| District, newest, page | ref | `district_newest` | 3,432 | Using where |
-| Apartments, 3 rooms, newest, count | ALL | - | 189,478 | Using where |
-| Apartments, 3 rooms, newest, page | range | `newest` | 94,739 | Using where |
-| Apartments, 2 rooms, cheapest, count | ALL | - | 189,478 | Using where |
-| Apartments, 2 rooms, cheapest, page | range | `type_rooms_price` | 63,308 | Using index condition; Using where |
-| Apartments, district, 2 rooms, to 100,000, newest, count | ref | `type_rooms_price` | 45,772 | Using index condition; Using where |
-| Apartments, district, 2 rooms, to 100,000, newest, page | range | `newest` | 94,739 | Using where |
-| Agency, newest, count | ALL | - | 189,478 | Using where |
-| Agency, newest, page | range | `agency_newest` | 90,592 | Using where |
+| Text: a word in most addresses, count | fulltext | `search_text` | 1 | Using where |
+| Text: a word in most addresses, page | fulltext | `search_text` | 1 | Using where; Using filesort |
+| Map, 2 x 2 km, points | ref | `district_newest` | 94,739 | Using index condition; Using where |
+
+A word that most addresses contain is slow with any set of keys, because the full-text search returns
+every match before the other conditions apply. `PropertySearch` checks such a word only in the rows
+that a rarer word finds; alone it stays slow.
+
+All plans with the current keys:
+
+| Query | Type | Key | Rows | Extra |
+| --- | --- | --- | ---: | --- |
+| No filters, newest, count | ref | `district_newest` | 95,108 | Using where; Using index |
+| No filters, newest, page | range | `newest` | 95,108 | Using where; Using index |
+| No filters, cheapest, count | ref | `district_newest` | 95,108 | Using where; Using index |
+| No filters, cheapest, page | range | `by_price` | 95,108 | Using where; Using index |
+| No filters, most expensive, count | ref | `district_newest` | 95,108 | Using where; Using index |
+| No filters, most expensive, page | range | `by_price` | 95,108 | Using where; Using index |
+| No filters, largest, count | ref | `district_newest` | 95,108 | Using where; Using index |
+| No filters, largest, page | ref | `by_area` | 95,108 | Using where; Using index |
+| Price to 150,000, largest, count | ref | `type_rooms_price` | 95,108 | Using where; Using index |
+| Price to 150,000, largest, page | ref | `by_area` | 95,108 | Using where |
+| Price to 50,000, newest, count | range | `by_price` | 26,218 | Using where; Using index |
+| Price to 50,000, newest, page | range | `newest` | 95,108 | Using where |
+| District, newest, count | ref | `district_newest` | 2,919 | Using where; Using index |
+| District, newest, page | ref | `district_newest` | 2,919 | Using where; Using index |
+| Apartments, 3 rooms, newest, count | ref | `type_rooms_price` | 32,424 | Using where; Using index |
+| Apartments, 3 rooms, newest, page | range | `newest` | 95,108 | Using where |
+| Apartments, 2 rooms, cheapest, count | ref | `type_rooms_price` | 54,852 | Using where; Using index |
+| Apartments, 2 rooms, cheapest, page | ref | `type_rooms_price` | 54,852 | Using where; Using index |
+| Apartments, district, 2 rooms, to 100,000, newest, count | ref | `type_rooms_price` | 39,590 | Using index condition; Using where |
+| Apartments, district, 2 rooms, to 100,000, newest, page | range | `newest` | 95,108 | Using where |
+| Agency, newest, count | ref | `agency_newest` | 38,390 | Using where; Using index |
+| Agency, newest, page | ref | `agency_newest` | 38,390 | Using where; Using index |
 | Text: one street, count | fulltext | `search_text` | 1 | Using where |
 | Text: one street, page | fulltext | `search_text` | 1 | Using where; Using filesort |
 | Text: a word in most addresses, count | fulltext | `search_text` | 1 | Using where |
 | Text: a word in most addresses, page | fulltext | `search_text` | 1 | Using where; Using filesort |
-| Map, 2 x 2 km, points | ref | `district_newest` | 94,739 | Using index condition; Using where |
-| Map, whole city, points | ref | `district_newest` | 94,739 | Using index condition; Using where |
+| Map, 2 x 2 km, points | range | `map` | 21,828 | Using where; Using index |
+| Map, whole city, points | range | `map` | 95,108 | Using where; Using index |
 
 Every key is used by at least one scenario.
 
-## Other sets of keys: a proposal, not applied
+## How the key set was chosen
 
-No key of the current set contains `is_sold`, so a count has to read the rows themselves. Three
-other sets were measured the same way, without `WP_Query`. Median, ms; misses are in bold.
+Measured on 2026-12-08 with the same method, without `WP_Query`. Median, ms; misses are in bold.
 
-- **covering**: without `type_rooms_price`, plus
+- **first**: the key set of schema versions 1 and 2, no key with `is_sold`.
+- **covering**: the first set without `type_rooms_price`, plus
   `filters (lang, is_sold, price, type_id, district_id, rooms, area)` and
   `map (lang, is_sold, lat, lng, price)`.
 - **sold**: `is_sold` second in every key, `agency_newest` starts with `lang, is_sold`, plus the
-  same `map`.
+  same `map`. Applied in schema version 3.
 - **sold-narrow**: sold plus `price_area (lang, is_sold, price, area)`.
 
-| Scenario | current | covering | sold | sold-narrow |
+| Scenario | first | covering | sold | sold-narrow |
 | --- | ---: | ---: | ---: | ---: |
 | No filters, newest | 15.6 | 7.4 | 6.7 | 6.7 |
 | No filters, cheapest | 14.6 | 7.3 | 6.6 | 6.7 |
@@ -126,46 +168,8 @@ other sets were measured the same way, without `WP_Query`. Median, ms; misses ar
 | Map, 2 x 2 km | **46.6** | 0.8 | 0.8 | 0.8 |
 | Map, whole city | 0.7 | 0.3 | 0.3 | 0.3 |
 | Size of the keys, MB | 37 | 46 | 45 | 51 |
-| Index row of a save, median / p95 | 0.30 / 0.39 | 0.29 / 0.40 | 0.28 / 0.38 | 0.29 / 0.37 |
 
-**sold** is the proposal: one more key than now, every scenario except the common word under 13 ms.
-The narrow key gains little and slows "price to 50,000" down. The decision is the owner's.
-
-A word that most addresses contain is slow with any set, because the full-text search returns every
-match before the other conditions apply. That is a matter for the search query.
-
-Plans with the **sold** set:
-
-| Query | Type | Key | Rows | Extra |
-| --- | --- | --- | ---: | --- |
-| No filters, newest, count | ref | `district_newest` | 98,957 | Using where; Using index |
-| No filters, newest, page | range | `newest` | 98,957 | Using where; Using index |
-| No filters, cheapest, count | ref | `district_newest` | 98,957 | Using where; Using index |
-| No filters, cheapest, page | range | `by_price` | 98,957 | Using where; Using index |
-| No filters, most expensive, count | ref | `district_newest` | 98,957 | Using where; Using index |
-| No filters, most expensive, page | range | `by_price` | 98,957 | Using where; Using index |
-| No filters, largest, count | ref | `district_newest` | 98,957 | Using where; Using index |
-| No filters, largest, page | ref | `by_area` | 98,957 | Using where; Using index |
-| Price to 150,000, largest, count | ref | `type_rooms_price` | 98,957 | Using where; Using index |
-| Price to 150,000, largest, page | ref | `by_area` | 98,957 | Using where |
-| Price to 50,000, newest, count | range | `by_price` | 26,216 | Using where; Using index |
-| Price to 50,000, newest, page | range | `newest` | 98,957 | Using where |
-| District, newest, count | ref | `district_newest` | 2,919 | Using where; Using index |
-| District, newest, page | ref | `district_newest` | 2,919 | Using where; Using index |
-| Apartments, 3 rooms, newest, count | ref | `type_rooms_price` | 32,424 | Using where; Using index |
-| Apartments, 3 rooms, newest, page | range | `newest` | 98,957 | Using where |
-| Apartments, 2 rooms, cheapest, count | ref | `type_rooms_price` | 54,852 | Using where; Using index |
-| Apartments, 2 rooms, cheapest, page | ref | `type_rooms_price` | 54,852 | Using where; Using index |
-| Apartments, district, 2 rooms, to 100,000, newest, count | ref | `type_rooms_price` | 39,588 | Using index condition; Using where |
-| Apartments, district, 2 rooms, to 100,000, newest, page | range | `newest` | 98,957 | Using where |
-| Agency, newest, count | ref | `agency_newest` | 38,390 | Using where; Using index |
-| Agency, newest, page | ref | `agency_newest` | 38,390 | Using where; Using index |
-| Text: one street, count | fulltext | `search_text` | 1 | Using where |
-| Text: one street, page | fulltext | `search_text` | 1 | Using where; Using filesort |
-| Text: a word in most addresses, count | fulltext | `search_text` | 1 | Using where |
-| Text: a word in most addresses, page | fulltext | `search_text` | 1 | Using where; Using filesort |
-| Map, 2 x 2 km, points | range | `map` | 21,828 | Using where; Using index |
-| Map, whole city, points | range | `map` | 98,957 | Using where; Using index |
+The narrow key gained little and slowed "price to 50,000" down, so it was not taken.
 
 ## Queries
 
