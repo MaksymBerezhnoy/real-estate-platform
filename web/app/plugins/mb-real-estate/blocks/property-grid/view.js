@@ -6,16 +6,9 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
-import { getFormUrl, isPlainClick } from './navigation.mjs';
+import { afterTyping, getFormUrl, isPlainClick } from './navigation.mjs';
 
 const TYPING_DELAY = 400;
-
-// Fields sent after a pause in typing, with their keys in the context.
-const TYPED_FIELDS = {
-	mbre_text: 'text',
-	mbre_floor_min: 'floorMin',
-	mbre_floor_max: 'floorMax',
-};
 
 // A change of the same control within this time replaces the history entry: arrow keys step through options.
 const STEP_DELAY = 1000;
@@ -119,26 +112,37 @@ const { actions } = store( 'mbre/property-grid', {
 			yield actions.navigate( getUrl( getElement().ref ) );
 		} ),
 		*change( event ) {
-			const { name } = event.target;
+			const { name, dataset } = event.target;
 			const timestamp = event.timeStamp;
 			const isStep =
 				name === lastChange.name &&
 				timestamp - lastChange.timestamp < STEP_DELAY;
 			lastChange = { name, timestamp };
 
-			// Typed fields have their own handler.
-			if ( ! isRouterMissing && ! ( name in TYPED_FIELDS ) ) {
-				yield actions.navigate( getUrl( getElement().ref ), {
-					replace: isStep,
-				} );
+			// Typed fields, marked with their context key, have their own handler.
+			if ( isRouterMissing || dataset.mbreContext ) {
+				return;
 			}
+
+			const { ref } = getElement();
+
+			// As a plain form, it is not sent with a wrong value: the server would drop it.
+			if ( ! ref.reportValidity() ) {
+				return;
+			}
+
+			yield actions.navigate( getUrl( ref ), { replace: isStep } );
 		},
 		*type() {
 			const { ref } = getElement();
 			const grid = getGrid();
 			const keystroke = ++grid.lastKeystroke;
-			getContext()[ TYPED_FIELDS[ ref.name ] ] = ref.value;
 			grid.isTyping = true;
+
+			// A number field reads as empty while it holds something like "12e": the binding would erase it.
+			if ( ! ref.validity.badInput ) {
+				getContext()[ ref.dataset.mbreContext ] = ref.value;
+			}
 
 			if ( isRouterMissing ) {
 				return;
@@ -149,7 +153,19 @@ const { actions } = store( 'mbre/property-grid', {
 			} );
 
 			// Another filter may have sent the text already.
-			if ( grid.isTyping && keystroke === grid.lastKeystroke ) {
+			if ( ! grid.isTyping || keystroke !== grid.lastKeystroke ) {
+				return;
+			}
+
+			const next = afterTyping( {
+				isFormValid: ref.form.checkValidity(),
+				isFieldValid: ref.checkValidity(),
+				isFocused: ref.ownerDocument.activeElement === ref,
+			} );
+
+			if ( next === 'report' ) {
+				ref.reportValidity();
+			} else if ( next === 'send' ) {
 				// Replaces the history entry: the back button does not walk through parts of a word or a number.
 				yield actions.navigate( getUrl( ref.form ), {
 					replace: true,
@@ -170,7 +186,10 @@ const { actions } = store( 'mbre/property-grid', {
 
 			// Text typed while the page was loading is newer than the answer.
 			if ( ! grid.isTyping ) {
-				for ( const key of Object.values( TYPED_FIELDS ) ) {
+				for ( const field of getElement().ref.querySelectorAll(
+					'[data-mbre-context]'
+				) ) {
+					const key = field.dataset.mbreContext;
 					context[ key ] = server[ key ];
 				}
 			}

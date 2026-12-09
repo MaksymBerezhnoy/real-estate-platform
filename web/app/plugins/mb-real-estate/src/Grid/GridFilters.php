@@ -156,13 +156,13 @@ final class GridFilters {
 	}
 
 	/**
-	 * Reads a floor: a whole number from 1, without a sign, spaces or leading zeros.
+	 * Reads a floor: one to three ASCII digits, leading zeros included (007), from 1 up.
 	 *
 	 * @param mixed $value Raw value.
 	 * @return string Empty when there is no such floor.
 	 */
 	private function floor( mixed $value ): string {
-		if ( ! is_string( $value ) || 1 !== preg_match( '/^\d{1,3}$/', $value ) ) {
+		if ( ! is_string( $value ) || 1 !== preg_match( '/^[0-9]{1,3}\z/', $value ) ) {
 			return '';
 		}
 

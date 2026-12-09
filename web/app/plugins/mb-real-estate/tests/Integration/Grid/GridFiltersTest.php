@@ -201,6 +201,11 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'not whole'      => array( array_fill_keys( $floors, '2.5' ) ),
 			'exponent'       => array( array_fill_keys( $floors, '1e2' ) ),
 			'spaces'         => array( array_fill_keys( $floors, ' 3' ) ),
+			'plus sign'      => array( array_fill_keys( $floors, '+5' ) ),
+			'minus sign'     => array( array_fill_keys( $floors, '-5' ) ),
+			'four digits'    => array( array_fill_keys( $floors, '0007' ) ),
+			'line break'     => array( array_fill_keys( $floors, "5\n" ) ),
+			'other digits'   => array( array_fill_keys( $floors, '٣' ) ),
 			'other names'    => array(
 				array(
 					'rooms'         => '2',

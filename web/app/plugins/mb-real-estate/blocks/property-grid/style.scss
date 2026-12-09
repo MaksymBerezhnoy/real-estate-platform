@@ -111,9 +111,9 @@
 
 	// Both bounds stay on one line and wrap together.
 	&__floors {
-		flex: 1 1 220px;
+		flex: 1 1 260px;
 		flex-wrap: nowrap;
-		gap: var(--wp--preset--spacing--10);
+		gap: var(--wp--preset--spacing--20);
 		min-width: 0;
 		margin: 0;
 		padding: 0;
@@ -122,6 +122,12 @@
 
 	&__floor {
 		flex: 1 1 0;
+	}
+
+	// A floated legend is laid out as an item of the row, not drawn on the border.
+	&__legend {
+		float: left;
+		padding: 0;
 	}
 
 	// Covers its label: invisible, but still reachable by keyboard and touch.
