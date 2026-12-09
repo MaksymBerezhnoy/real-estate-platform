@@ -59,6 +59,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
   long title can cut the address off. Words under three characters are not in a `FULLTEXT`
   index: the search query has to check house numbers with a separate condition.
+- **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
+  columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
+  agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
@@ -107,6 +110,8 @@ it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
 later in the same process would keep its old copy in the shared cache.
 
+[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+
 ### Searching from PHP
 
 ```php
@@ -128,7 +133,7 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
-- **Check the posts.** After a change that the hooks do not see (below "Known stale rows") the IDs can
+- **Check the posts.** After a change that the hooks do not see (see "Known stale rows") the IDs can
   include a property that is not published any more or has a password. The caller must skip it; the
   total still counts it.
 
