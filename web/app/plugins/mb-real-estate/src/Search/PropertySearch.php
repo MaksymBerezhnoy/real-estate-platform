@@ -17,23 +17,16 @@ namespace MB\RealEstate\Search;
 final class PropertySearch {
 
 	/**
-	 * Up to this many matches an unknown price is put last by one sorting query; a heuristic.
-	 */
-	public const SORT_LIMIT = 30_000;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param IndexTable    $table      Index table.
-	 * @param IndexState    $state      Index completeness.
-	 * @param IndexLanguage $language   Language of the rows.
-	 * @param int           $sort_limit Most matches that one query sorts with an unknown price last.
+	 * @param IndexTable    $table    Index table.
+	 * @param IndexState    $state    Index completeness.
+	 * @param IndexLanguage $language Language of the rows.
 	 */
 	public function __construct(
 		private readonly IndexTable $table,
 		private readonly IndexState $state,
 		private readonly IndexLanguage $language,
-		private readonly int $sort_limit = self::SORT_LIMIT,
 	) {
 	}
 
@@ -96,8 +89,9 @@ final class PropertySearch {
 	/**
 	 * Returns a page of the cheapest properties with the unknown prices after the known ones.
 	 *
-	 * A sort of few matches is fast. Many matches are read in the order of a key: the known prices from
-	 * the nearer end of their range, then the unknown ones by ID.
+	 * The rows of a district or an agency are few and have their own key: one query sorts them. Other
+	 * matches are read in the order of the price key: the known prices from the nearer end of their
+	 * range, then the unknown ones by ID.
 	 *
 	 * @param SearchCriteria               $criteria Criteria.
 	 * @param string                       $where    WHERE clause with placeholders.
@@ -111,7 +105,7 @@ final class PropertySearch {
 		$per_page = $criteria->per_page;
 		$offset   = $criteria->offset();
 
-		if ( $total <= $this->sort_limit ) {
+		if ( $criteria->district > 0 || $criteria->agency > 0 ) {
 			return $this->ids( $where, $values, 'price = 0, price, post_id', $per_page, $offset );
 		}
 
