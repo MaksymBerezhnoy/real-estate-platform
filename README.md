@@ -127,7 +127,7 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
-- **Check the posts.** After a change that the hooks do not see (below "Known stale rows") the IDs can
+- **Check the posts.** After a change that the hooks do not see (see "Known stale rows") the IDs can
   include a property that is not published any more or has a password. The caller must skip it; the
   total still counts it.
 
@@ -152,6 +152,8 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   it, the language is the one that Polylang reports for the request, otherwise its default one.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
+
+[Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
 
 ## Blocks
 
