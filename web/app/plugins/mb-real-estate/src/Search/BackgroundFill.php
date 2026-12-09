@@ -90,7 +90,7 @@ final class BackgroundFill implements Service {
 		}
 
 		// The generator on a new site: the synchronization has written every property.
-		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === (int) wp_count_posts( Property::POST_TYPE )->publish ) {
+		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === $this->table->expected_count() ) {
 			$this->state->mark_complete( microtime( true ) );
 			$this->cancel();
 			return;
