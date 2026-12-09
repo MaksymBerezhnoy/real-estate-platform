@@ -15,4 +15,141 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 	}
+
+	&__panel {
+		margin: 0 0 var(--wp--preset--spacing--60);
+		font-size: var(--wp--preset--font-size--medium);
+	}
+
+	&__filters,
+	&__toolbar,
+	&__sort,
+	&__rooms,
+	&__pages {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--wp--preset--spacing--30);
+	}
+
+	&__control,
+	&__button,
+	&__page,
+	&__room span {
+		box-sizing: border-box;
+		min-height: 48px;
+		padding: 0 var(--wp--preset--spacing--40);
+		background: var(--wp--preset--color--base);
+		border: 1px solid var(--wp--preset--color--silver);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--contrast);
+		font: inherit;
+	}
+
+	&__control {
+		flex: 1 1 160px;
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	&__text {
+		flex: 2 1 240px;
+	}
+
+	&__button,
+	&__page,
+	&__room span {
+		display: inline-grid;
+		place-items: center;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	&__control:focus-visible,
+	&__button:focus-visible,
+	&__page:focus-visible,
+	&__radio:focus-visible + span {
+		outline: 2px solid var(--wp--preset--color--primary);
+		outline-offset: 2px;
+	}
+
+	&__room span {
+		min-width: 48px;
+	}
+
+	&__rooms {
+		gap: var(--wp--preset--spacing--10);
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	&__room {
+		position: relative;
+	}
+
+	// Covers its label: invisible, but still reachable by keyboard and touch.
+	&__radio {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	&__radio:checked + span,
+	&__page[aria-current] {
+		background: var(--wp--preset--color--contrast);
+		border-color: var(--wp--preset--color--contrast);
+		color: var(--wp--preset--color--base);
+	}
+
+	&__toolbar {
+		justify-content: space-between;
+		margin-top: var(--wp--preset--spacing--50);
+	}
+
+	&__found {
+		margin: 0;
+	}
+
+	&__label {
+		color: var(--wp--preset--color--muted);
+	}
+
+	&__message {
+		padding: var(--wp--preset--spacing--90) var(--wp--preset--spacing--60);
+		border: 1px dashed var(--wp--preset--color--silver);
+		border-radius: var(--wp--preset--border-radius--large);
+		text-align: center;
+
+		p {
+			margin: 0;
+		}
+
+		p + p {
+			margin-top: var(--wp--preset--spacing--20);
+		}
+	}
+
+	&__message-title {
+		font-size: var(--wp--preset--font-size--large);
+		font-weight: 700;
+	}
+
+	&__pages {
+		justify-content: center;
+		gap: var(--wp--preset--spacing--20);
+		margin-top: var(--wp--preset--spacing--80);
+	}
+
+	&__page {
+		min-width: 44px;
+		min-height: 44px;
+		padding: 0 var(--wp--preset--spacing--30);
+	}
 }
