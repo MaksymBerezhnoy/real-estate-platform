@@ -22,24 +22,26 @@ if ( null === $mbre_card ) {
 $mbre_badge       = $mbre_card->is_sold ? 'sold' : $mbre_card->badge?->value;
 $mbre_badge_label = $mbre_card->is_sold ? __( 'Sold', 'mb-real-estate' ) : $mbre_card->badge_label;
 $mbre_class       = $mbre_card->is_sold ? 'mbre-property-card mbre-property-card--sold' : 'mbre-property-card';
+$mbre_level       = $block->context['mbre/headingLevel'] ?? null;
+$mbre_heading     = in_array( $mbre_level, array( 2, 3, 4, 5, 6 ), true ) ? "h$mbre_level" : 'h3';
+$mbre_sizes       = $block->context['mbre/imageSizes'] ?? null;
+$mbre_image       = array(
+	'class' => 'mbre-property-card__image',
+	'alt'   => $mbre_card->image_alt,
+);
+
+// Without it WordPress assumes that the photo is as wide as the screen.
+if ( is_string( $mbre_sizes ) && '' !== $mbre_sizes ) {
+	$mbre_image['sizes'] = $mbre_sizes;
+}
 ?>
 <article <?php echo get_block_wrapper_attributes( array( 'class' => $mbre_class ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
-	<h3 class="mbre-property-card__title">
+	<<?php echo tag_escape( $mbre_heading ); ?> class="mbre-property-card__title">
 		<a class="mbre-property-card__link" href="<?php echo esc_url( $mbre_card->url ); ?>"><span class="screen-reader-text"><?php echo esc_html( $mbre_card->title ); ?></span></a>
-	</h3>
+	</<?php echo tag_escape( $mbre_heading ); ?>>
 	<div class="mbre-property-card__media">
 		<?php if ( $mbre_card->image_id > 0 && wp_attachment_is_image( $mbre_card->image_id ) ) { ?>
-			<?php
-			echo wp_get_attachment_image(
-				$mbre_card->image_id,
-				'medium_large',
-				false,
-				array(
-					'class' => 'mbre-property-card__image',
-					'alt'   => $mbre_card->image_alt,
-				)
-			);
-			?>
+			<?php echo wp_get_attachment_image( $mbre_card->image_id, 'medium_large', false, $mbre_image ); ?>
 		<?php } else { ?>
 			<svg class="mbre-property-card__icon mbre-property-card__placeholder" aria-hidden="true" width="48" height="48" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/></svg>
 		<?php } ?>
