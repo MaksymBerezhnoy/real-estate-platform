@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Generator;
 
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Support\BatchMemory;
 
 /**
  * Deletes every property with its gallery. Reference terms stay.

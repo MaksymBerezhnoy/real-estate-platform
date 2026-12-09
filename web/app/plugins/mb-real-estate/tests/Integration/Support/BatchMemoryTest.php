@@ -7,9 +7,9 @@
 
 declare( strict_types=1 );
 
-namespace MB\RealEstate\Tests\Integration\Generator;
+namespace MB\RealEstate\Tests\Integration\Support;
 
-use MB\RealEstate\Generator\BatchMemory;
+use MB\RealEstate\Support\BatchMemory;
 use WP_UnitTestCase;
 
 /**

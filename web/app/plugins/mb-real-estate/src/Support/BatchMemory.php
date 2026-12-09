@@ -7,10 +7,10 @@
 
 declare( strict_types=1 );
 
-namespace MB\RealEstate\Generator;
+namespace MB\RealEstate\Support;
 
 /**
- * Frees what WordPress keeps in memory for every post of a long run.
+ * Frees what WordPress keeps in memory for every post of a long batch run.
  */
 final class BatchMemory {
 
@@ -22,8 +22,8 @@ final class BatchMemory {
 	public static function release(): void {
 		global $wpdb;
 
-		// A persistent cache drop-in may lack this feature: a full flush would empty the cache of the
-		// whole site, so the runtime cache is then left to the drop-in.
+		// A persistent cache drop-in may not support this. Then the runtime cache is not freed and memory
+		// can grow during the run, as before, but without the doing-it-wrong notice of core.
 		if ( wp_cache_supports( 'flush_runtime' ) ) {
 			wp_cache_flush_runtime();
 		}
