@@ -216,8 +216,13 @@ The editor scripts of the blocks get the domain from `block.json` and find their
 plugin's languages directory, which the plugin registers when it loads its text domain; the
 property panel passes the path itself. The front-end script module has no strings: its text comes
 from the server. A script module with strings would need `wp_set_script_module_translations()`,
-because WordPress registers block modules with the default domain. CI checks that the committed
-template matches the code.
+because WordPress registers block modules with the default domain.
+
+CI builds the scripts, runs the same `make-pot` with wp-cli 2.12.0 and fails when the committed
+template has other strings or files than the code. It ignores line numbers, the creation date and
+the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
+changed or removed string does. An integration test checks that every string of the `.po` is
+translated and that the `.l10n.php` and JSON files match it.
 
 ## Code quality
 
