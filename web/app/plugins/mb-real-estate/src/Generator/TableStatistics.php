@@ -37,6 +37,9 @@ final class TableStatistics {
 
 		$errors = array();
 
+		// The errors are returned to the caller; wpdb would print them a second time.
+		$suppress = $wpdb->suppress_errors();
+
 		foreach ( $tables as $table ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table maintenance, no API exists and nothing to cache.
 			$rows = $wpdb->get_results( $wpdb->prepare( 'ANALYZE TABLE %i', $table ), ARRAY_A );
@@ -46,13 +49,21 @@ final class TableStatistics {
 				continue;
 			}
 
+			// Without a connection wpdb returns early with no error set.
+			if ( empty( $rows ) ) {
+				$errors[ $table ] = 'No result from the database.';
+				continue;
+			}
+
 			// The server reports a failure as a result row, not as a query error.
-			foreach ( (array) $rows as $row ) {
+			foreach ( $rows as $row ) {
 				if ( 'error' === strtolower( (string) ( $row['Msg_type'] ?? '' ) ) ) {
 					$errors[ $table ] = (string) ( $row['Msg_text'] ?? '' );
 				}
 			}
 		}
+
+		$wpdb->suppress_errors( $suppress );
 
 		return $errors;
 	}

@@ -104,6 +104,7 @@ final class GenerateCommand {
 		}
 
 		$progress = make_progress_bar( 'Generating properties', $count );
+		$writing  = false;
 
 		try {
 			$generator = new Generator(
@@ -113,8 +114,14 @@ final class GenerateCommand {
 				isset( $assoc_args['skip-photos'] ) ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' )
 			);
 
+			$writing = true;
 			$generator->run( $count, $seed, $today, array( $progress, 'tick' ) );
 		} catch ( RuntimeException $exception ) {
+			// WP_CLI::error() exits, so a finally block would not run.
+			if ( $purged || $writing ) {
+				$this->refresh_statistics();
+			}
+
 			WP_CLI::error( $exception->getMessage() );
 		}
 
