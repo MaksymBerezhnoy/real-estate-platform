@@ -390,18 +390,56 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_cache_control(): void {
-		$cache_control = fn ( array $arguments ): ?string => $this->request( $arguments )->get_headers()['Cache-Control'] ?? null;
+		$cache_control = static fn ( WP_REST_Response $response ): ?string => $response->get_headers()['Cache-Control'] ?? null;
 
-		$this->assertSame( 'public, max-age=60', $cache_control( array() ) );
-		$this->assertNull( $cache_control( array( 'rooms' => '5' ) ) );
-		$this->assertNull( $cache_control( array( 'page' => '9' ) ) );
+		$this->assertSame( 'public, max-age=60', $cache_control( $this->request( array() ) ) );
+
+		$empty = $this->request( array( 'price_min' => '9000000' ) );
+		$this->assertSame( array( 200, array(), 'public, max-age=60' ), array( $empty->get_status(), $empty->get_data(), $cache_control( $empty ) ) );
+
+		foreach ( array( array( 'rooms' => '5' ), array( 'page' => '9' ) ) as $arguments ) {
+			$error = $this->request( $arguments );
+			$this->assertSame( array( 400, null ), array( $error->get_status(), $cache_control( $error ) ) );
+		}
 
 		wp_set_current_user( self::factory()->user->create() );
-		$this->assertNull( $cache_control( array() ) );
+		$this->assertNull( $cache_control( $this->request( array() ) ) );
 
 		wp_set_current_user( 0 );
-		add_filter( 'mbre_search_cache_max_age', '__return_zero' );
-		$this->assertNull( $cache_control( array() ) );
+		add_filter( 'mbre_search_cache_max_age', static fn (): int => 300 );
+		$this->assertSame( 'public, max-age=300', $cache_control( $this->request( array() ) ) );
+
+		add_filter( 'mbre_search_cache_max_age', '__return_zero', 20 );
+		$this->assertNull( $cache_control( $this->request( array() ) ) );
+	}
+
+	/**
+	 * A GET with a JSON body is refused: a cache keyed by the URL would keep the answer to the body.
+	 *
+	 * @return void
+	 */
+	public function test_json_body(): void {
+		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( '{"price_min":9000000}' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( array( 400, 'mbre_body_not_allowed' ), array( $response->get_status(), $response->get_data()['code'] ) );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+	}
+
+	/**
+	 * A GET sent as HEAD has no body, so it must not be cached under the URL.
+	 *
+	 * @return void
+	 */
+	public function test_method_override(): void {
+		$request = new WP_REST_Request( 'HEAD', '/mbre/v1/properties' );
+		$request->set_header( 'X-HTTP-Method-Override', 'HEAD' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
 	}
 
 	/**
