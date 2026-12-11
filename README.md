@@ -193,6 +193,37 @@ A property grid with the filter panel sets the status of its page: 503 with `Ret
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
 
+## Translations
+
+Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
+The Ukrainian translation lives in `web/app/plugins/mb-real-estate/languages/`:
+
+- `mb-real-estate.pot`: the template, extracted from PHP, `block.json` and the built scripts;
+- `mb-real-estate-uk.po`: the translation, the only file edited by hand;
+- `mb-real-estate-uk.l10n.php`: the PHP strings, which WordPress reads instead of a `.mo` file;
+- `mb-real-estate-uk-<md5>.json`: the strings of one editor script, named after the MD5 of its path,
+  such as `build/property-grid/index.js`.
+
+After changing strings, build the scripts and regenerate the files, then fill in the new empty
+`msgstr` entries of the `.po` and run the last command again:
+
+```bash
+cd web/app/plugins/mb-real-estate && npm run build && cd -
+ddev composer i18n   # template, .po update, .l10n.php and JSON with wp i18n
+```
+
+The editor scripts of the blocks get the domain from `block.json` and find their JSON in the
+plugin's languages directory, which the plugin registers when it loads its text domain; the
+property panel passes the path itself. The front-end script module has no strings: its text comes
+from the server. A script module with strings would need `wp_set_script_module_translations()`,
+because WordPress registers block modules with the default domain.
+
+CI builds the scripts, runs the same `make-pot` with wp-cli 2.12.0 and fails when the committed
+template has other strings or files than the code. It ignores line numbers, the creation date and
+the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
+changed or removed string does. An integration test checks that every string of the `.po` is
+translated and that the `.l10n.php` and JSON files match it.
+
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters, unit tests and build in
