@@ -385,6 +385,26 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only a found page for a visitor may be kept by a browser or a shared cache.
+	 *
+	 * @return void
+	 */
+	public function test_cache_control(): void {
+		$cache_control = fn ( array $arguments ): ?string => $this->request( $arguments )->get_headers()['Cache-Control'] ?? null;
+
+		$this->assertSame( 'public, max-age=60', $cache_control( array() ) );
+		$this->assertNull( $cache_control( array( 'rooms' => '5' ) ) );
+		$this->assertNull( $cache_control( array( 'page' => '9' ) ) );
+
+		wp_set_current_user( self::factory()->user->create() );
+		$this->assertNull( $cache_control( array() ) );
+
+		wp_set_current_user( 0 );
+		add_filter( 'mbre_search_cache_max_age', '__return_zero' );
+		$this->assertNull( $cache_control( array() ) );
+	}
+
+	/**
 	 * Asserts that the response asks to come back later.
 	 *
 	 * @param WP_REST_Response $response Response.
@@ -393,6 +413,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	private function assert_unavailable( WP_REST_Response $response ): void {
 		$this->assertSame( array( 503, 'mbre_search_unavailable' ), array( $response->get_status(), $response->get_data()['code'] ) );
 		$this->assertSame( '60', $response->get_headers()['Retry-After'] );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
 	}
 
 	/**

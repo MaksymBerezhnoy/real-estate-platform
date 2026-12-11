@@ -38,6 +38,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	private const RETRY_AFTER = 60;
 
 	/**
+	 * Seconds for which a browser or a shared cache may reuse a found page.
+	 */
+	private const CACHE_MAX_AGE = 60;
+
+	/**
 	 * Public meta by response field. A new meta key stays private until it is added here.
 	 */
 	private const META_FIELDS = array(
@@ -139,6 +144,18 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 
 		if ( $criteria->page < $result->total_pages ) {
 			$response->link_header( 'next', add_query_arg( 'page', $criteria->page + 1, $url ) );
+		}
+
+		/**
+		 * Filters the seconds for which a found page may be cached; 0 or less sends no header.
+		 *
+		 * @param int $max_age Seconds.
+		 */
+		$max_age = (int) apply_filters( 'mbre_search_cache_max_age', self::CACHE_MAX_AGE );
+
+		// For a logged-in user WordPress sends its no-cache headers instead.
+		if ( $max_age > 0 && ! is_user_logged_in() ) {
+			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
 		}
 
 		return $response;
