@@ -60,6 +60,8 @@ final class Generator {
 	 * @param DateTimeImmutable $today Reference date of the listing history.
 	 * @param callable|null     $tick  Called after each created property.
 	 * @return void
+	 *
+	 * @throws RuntimeException When a term, a property or a photo cannot be saved.
 	 */
 	public function run( int $count, int $seed, DateTimeImmutable $today, ?callable $tick = null ): void {
 		$terms   = $this->seed_terms();

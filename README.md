@@ -43,6 +43,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   `--yes` skips the question). With `--count=0` the command only deletes.
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+After a run that writes or deletes properties, failed runs included, the command runs
+`ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
+that join them are fast right away. A failure there is only a warning.
+
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
