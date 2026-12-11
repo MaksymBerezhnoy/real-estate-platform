@@ -385,6 +385,71 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only a found page for a visitor may be kept by a browser or a shared cache.
+	 *
+	 * @return void
+	 */
+	public function test_cache_control(): void {
+		$cache_control = static fn ( WP_REST_Response $response ): ?string => $response->get_headers()['Cache-Control'] ?? null;
+
+		$this->assertSame( 'public, max-age=60', $cache_control( $this->request( array() ) ) );
+
+		$empty = $this->request( array( 'price_min' => '9000000' ) );
+		$this->assertSame( array( 200, array(), 'public, max-age=60' ), array( $empty->get_status(), $empty->get_data(), $cache_control( $empty ) ) );
+
+		foreach ( array( array( 'rooms' => '5' ), array( 'page' => '9' ) ) as $arguments ) {
+			$error = $this->request( $arguments );
+			$this->assertSame( array( 400, null ), array( $error->get_status(), $cache_control( $error ) ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create() );
+		$this->assertNull( $cache_control( $this->request( array() ) ) );
+
+		wp_set_current_user( 0 );
+		add_filter( 'mbre_search_cache_max_age', static fn (): int => 300 );
+		$this->assertSame( 'public, max-age=300', $cache_control( $this->request( array() ) ) );
+
+		add_filter( 'mbre_search_cache_max_age', '__return_zero', 20 );
+		$this->assertNull( $cache_control( $this->request( array() ) ) );
+	}
+
+	/**
+	 * A GET with a JSON body is refused: a cache keyed by the URL would keep the answer to the body.
+	 *
+	 * @return void
+	 */
+	public function test_json_body(): void {
+		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( '{"price_min":9000000}' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( array( 400, 'mbre_body_not_allowed' ), array( $response->get_status(), $response->get_data()['code'] ) );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+	}
+
+	/**
+	 * A changed method may drop the body, so its answer is not stored; a real HEAD is cached like GET.
+	 *
+	 * @return void
+	 */
+	public function test_method_override(): void {
+		$cache_control = static function ( string $method, array $headers, array $arguments ): ?string {
+			$request = new WP_REST_Request( $method, '/mbre/v1/properties' );
+			$request->set_headers( $headers );
+			$request->set_query_params( $arguments );
+			$response = rest_do_request( $request );
+
+			return 200 === $response->get_status() ? ( $response->get_headers()['Cache-Control'] ?? null ) : 'status ' . $response->get_status();
+		};
+
+		$this->assertSame( 'no-store', $cache_control( 'HEAD', array( 'X-HTTP-Method-Override' => 'HEAD' ), array() ) );
+		$this->assertSame( 'no-store', $cache_control( 'GET', array( 'X-HTTP-Method-Override' => 'GET' ), array() ) );
+		$this->assertSame( 'no-store', $cache_control( 'GET', array(), array( '_method' => 'GET' ) ) );
+		$this->assertSame( 'public, max-age=60', $cache_control( 'HEAD', array(), array() ) );
+	}
+
+	/**
 	 * Asserts that the response asks to come back later.
 	 *
 	 * @param WP_REST_Response $response Response.
@@ -393,6 +458,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	private function assert_unavailable( WP_REST_Response $response ): void {
 		$this->assertSame( array( 503, 'mbre_search_unavailable' ), array( $response->get_status(), $response->get_data()['code'] ) );
 		$this->assertSame( '60', $response->get_headers()['Retry-After'] );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
 	}
 
 	/**
