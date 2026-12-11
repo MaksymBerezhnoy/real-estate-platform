@@ -16,6 +16,7 @@ use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Generator\Purger;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
+use MB\RealEstate\Generator\TableStatistics;
 use RuntimeException;
 use WP_CLI;
 
@@ -92,11 +93,13 @@ final class GenerateCommand {
 		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
 		$started   = microtime( true );
 
-		if ( $reset ) {
-			$this->reset( $assoc_args );
-		}
+		$purged = $reset && $this->reset( $assoc_args );
 
 		if ( 0 === $count ) {
+			if ( $purged ) {
+				$this->refresh_statistics();
+			}
+
 			return;
 		}
 
@@ -116,6 +119,7 @@ final class GenerateCommand {
 		}
 
 		$progress->finish();
+		$this->refresh_statistics();
 
 		WP_CLI::success(
 			sprintf(
@@ -132,14 +136,14 @@ final class GenerateCommand {
 	 * Deletes every property after a confirmation.
 	 *
 	 * @param array<string, string|bool> $assoc_args Named arguments.
-	 * @return void
+	 * @return bool Whether any property was deleted.
 	 */
-	private function reset( array $assoc_args ): void {
+	private function reset( array $assoc_args ): bool {
 		$purger   = new Purger();
 		$existing = $purger->count();
 
 		if ( 0 === $existing ) {
-			return;
+			return false;
 		}
 
 		WP_CLI::confirm( sprintf( 'Delete all %d properties with their galleries?', $existing ), $assoc_args );
@@ -148,5 +152,23 @@ final class GenerateCommand {
 
 		$purger->purge( array( $progress, 'tick' ) );
 		$progress->finish();
+
+		return true;
+	}
+
+	/**
+	 * Refreshes the optimizer statistics after bulk writes; a failure only warns.
+	 *
+	 * @return void
+	 */
+	private function refresh_statistics(): void {
+		$tables = TableStatistics::tables();
+		$errors = TableStatistics::refresh( $tables );
+
+		foreach ( $errors as $table => $error ) {
+			WP_CLI::warning( sprintf( 'Could not analyze %s: %s', $table, $error ) );
+		}
+
+		WP_CLI::log( sprintf( 'Refreshed table statistics: %d of %d tables.', count( $tables ) - count( $errors ), count( $tables ) ) );
 	}
 }
