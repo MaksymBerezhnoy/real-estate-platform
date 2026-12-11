@@ -158,8 +158,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		 */
 		$max_age = (int) apply_filters( 'mbre_search_cache_max_age', self::CACHE_MAX_AGE );
 
-		// A logged-in user gets the no-cache headers of WordPress; a GET sent as HEAD has no body.
-		if ( $max_age > 0 && ! is_user_logged_in() && 'GET' === $request->get_method() && null === $request->get_header( 'X-HTTP-Method-Override' ) ) {
+		// A GET sent as HEAD has no body: a cache must not keep it for the URL.
+		if ( null !== $request->get_header( 'X-HTTP-Method-Override' ) || null !== $request->get_param( '_method' ) ) {
+			$response->header( 'Cache-Control', 'no-store' );
+		} elseif ( $max_age > 0 && ! is_user_logged_in() ) {
+			// A logged-in user gets the no-cache headers of WordPress.
 			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
 		}
 

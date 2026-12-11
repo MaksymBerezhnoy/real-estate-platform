@@ -165,9 +165,10 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
-  off. An error, a 503 or a request with `X-HTTP-Method-Override` gets no such header, and a
-  logged-in user gets the no-cache headers of WordPress instead (WordPress sends them after ours,
-  so they would win anyway). An `_envelope` response carries no HTTP `Cache-Control`: WordPress
+  off. A `HEAD` request gets the same header. An error or a 503 gets none, and a logged-in user
+  gets the no-cache headers of WordPress instead (WordPress sends them after ours, so they would win
+  anyway). A request with `X-HTTP-Method-Override` or `?_method=` gets `Cache-Control: no-store`:
+  sent as `HEAD`, it has no body, and a cache must not keep that for the URL. An `_envelope` response carries no HTTP `Cache-Control`: WordPress
   moves the headers into the body.
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend

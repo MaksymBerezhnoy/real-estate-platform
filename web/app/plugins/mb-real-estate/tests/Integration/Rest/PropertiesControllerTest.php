@@ -429,17 +429,24 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A GET sent as HEAD has no body, so it must not be cached under the URL.
+	 * A changed method may drop the body, so its answer is not stored; a real HEAD is cached like GET.
 	 *
 	 * @return void
 	 */
 	public function test_method_override(): void {
-		$request = new WP_REST_Request( 'HEAD', '/mbre/v1/properties' );
-		$request->set_header( 'X-HTTP-Method-Override', 'HEAD' );
-		$response = rest_do_request( $request );
+		$cache_control = static function ( string $method, array $headers, array $arguments ): ?string {
+			$request = new WP_REST_Request( $method, '/mbre/v1/properties' );
+			$request->set_headers( $headers );
+			$request->set_query_params( $arguments );
+			$response = rest_do_request( $request );
 
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+			return 200 === $response->get_status() ? ( $response->get_headers()['Cache-Control'] ?? null ) : 'status ' . $response->get_status();
+		};
+
+		$this->assertSame( 'no-store', $cache_control( 'HEAD', array( 'X-HTTP-Method-Override' => 'HEAD' ), array() ) );
+		$this->assertSame( 'no-store', $cache_control( 'GET', array( 'X-HTTP-Method-Override' => 'GET' ), array() ) );
+		$this->assertSame( 'no-store', $cache_control( 'GET', array(), array( '_method' => 'GET' ) ) );
+		$this->assertSame( 'public, max-age=60', $cache_control( 'HEAD', array(), array() ) );
 	}
 
 	/**
