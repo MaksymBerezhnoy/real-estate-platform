@@ -7,8 +7,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-09T22:37:11+02:00\n"
-"PO-Revision-Date: 2026-12-09 12:00+0200\n"
+"POT-Creation-Date: 2026-12-11T18:22:09+02:00\n"
+"PO-Revision-Date: 2026-12-11 18:30+0200\n"
 "Language: uk\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -113,11 +113,11 @@ msgstr "Об'єкти з цієї сторінки вже недоступні"
 
 #: blocks/property-grid/message.php:30
 msgid "No properties match these filters"
-msgstr "За цими фільтрами нічого не знайдено"
+msgstr "За цими фільтрами об'єктів немає"
 
 #: blocks/property-grid/message.php:31
 msgid "Try a higher price or another district."
-msgstr "Спробуйте вищу ціну або інший район."
+msgstr "Спробуйте збільшити ціну або обрати інший район."
 
 #: blocks/property-grid/message.php:32
 msgid "Reset the filters"
@@ -299,7 +299,7 @@ msgstr "Спочатку дорожчі"
 #: src/Grid/GridFilters.php:216
 #: build/property-grid/index.js:1
 msgid "Largest first"
-msgstr "Спочатку більші"
+msgstr "Спочатку більші за площею"
 
 #: src/Meta/MetaKey.php:55
 msgid "Previous price"
@@ -412,7 +412,7 @@ msgstr "Усі об'єкти"
 
 #: src/Rest/PropertiesController.php:107
 msgid "The property search is temporarily unavailable."
-msgstr "Пошук нерухомості тимчасово недоступний."
+msgstr "Пошук об'єктів тимчасово недоступний."
 
 #: src/Rest/PropertiesController.php:117
 msgid "The page number is larger than the number of pages."
@@ -520,63 +520,63 @@ msgstr "Агентств не знайдено."
 
 #: src/Taxonomies/Feature.php:42
 msgid "Features"
-msgstr "Зручності"
+msgstr "Особливості"
 
 #: src/Taxonomies/Feature.php:43
 msgid "Feature"
-msgstr "Зручність"
+msgstr "Особливість"
 
 #: src/Taxonomies/Feature.php:44
 msgid "Search Features"
-msgstr "Шукати зручності"
+msgstr "Шукати особливості"
 
 #: src/Taxonomies/Feature.php:45
 msgid "All Features"
-msgstr "Усі зручності"
+msgstr "Усі особливості"
 
 #: src/Taxonomies/Feature.php:46
 msgid "Edit Feature"
-msgstr "Редагувати зручність"
+msgstr "Редагувати особливість"
 
 #: src/Taxonomies/Feature.php:47
 msgid "Add New Feature"
-msgstr "Додати зручність"
+msgstr "Додати особливість"
 
 #: src/Taxonomies/Feature.php:48
 msgid "No features found."
-msgstr "Зручностей не знайдено."
+msgstr "Особливостей не знайдено."
 
 #: src/Taxonomies/Location.php:42
 msgid "Locations"
-msgstr "Розташування"
+msgstr "Локації"
 
 #: src/Taxonomies/Location.php:43
 msgid "Location"
-msgstr "Розташування"
+msgstr "Локація"
 
 #: src/Taxonomies/Location.php:44
 msgid "Search Locations"
-msgstr "Шукати розташування"
+msgstr "Шукати локації"
 
 #: src/Taxonomies/Location.php:45
 msgid "All Locations"
-msgstr "Усі розташування"
+msgstr "Усі локації"
 
 #: src/Taxonomies/Location.php:46
 msgid "Parent Location"
-msgstr "Батьківське розташування"
+msgstr "Батьківська локація"
 
 #: src/Taxonomies/Location.php:47
 msgid "Edit Location"
-msgstr "Редагувати розташування"
+msgstr "Редагувати локацію"
 
 #: src/Taxonomies/Location.php:48
 msgid "Add New Location"
-msgstr "Додати розташування"
+msgstr "Додати локацію"
 
 #: src/Taxonomies/Location.php:49
 msgid "No locations found."
-msgstr "Розташувань не знайдено."
+msgstr "Локацій не знайдено."
 
 #: src/Taxonomies/PropertyType.php:42
 msgid "Property Types"
@@ -608,7 +608,7 @@ msgstr "Типів нерухомості не знайдено."
 
 #: build/editor/property-panel.js:1
 msgid "Property details"
-msgstr "Параметри об'єкта"
+msgstr "Характеристики об'єкта"
 
 #: build/property-card/index.js:1
 msgid "The card appears when the property is published without a password."
@@ -616,7 +616,7 @@ msgstr "Картка з'являється, коли об'єкт опублік�
 
 #: build/property-card/index.js:1
 msgid "Place this block in a property or in a Query Loop that lists properties."
-msgstr "Розмістіть цей блок в об'єкті або в циклі запиту (Query Loop), що показує об'єкти."
+msgstr "Розмістіть цей блок на сторінці об'єкта або в циклі запиту (Query Loop), що показує об'єкти."
 
 #: build/property-grid/index.js:1
 msgid "There are no published properties to show."
@@ -654,7 +654,7 @@ msgstr "Картка об'єкта"
 #: blocks/property-card/block.json
 msgctxt "block description"
 msgid "Shows the photo, price and key parameters of the current property."
-msgstr "Показує фото, ціну й основні параметри поточного об'єкта."
+msgstr "Показує фото, ціну й основні характеристики поточного об'єкта."
 
 #: blocks/property-grid/block.json
 msgctxt "block title"
@@ -664,4 +664,4 @@ msgstr "Сітка об'єктів"
 #: blocks/property-grid/block.json
 msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
-msgstr "Показує опубліковані об'єкти сіткою карток."
+msgstr "Показує опубліковані об'єкти у вигляді сітки карток."

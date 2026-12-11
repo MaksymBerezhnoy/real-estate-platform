@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\I18n;
 
 use MB\RealEstate\I18n\TextDomain;
+use PO;
 use WP_Textdomain_Registry;
+use WP_Translation_Controller;
 use WP_UnitTestCase;
 
 /**
@@ -26,6 +28,13 @@ final class TranslationsTest extends WP_UnitTestCase {
 	private WP_Textdomain_Registry $registry;
 
 	/**
+	 * Locale of the translation controller before the test.
+	 *
+	 * @var string
+	 */
+	private string $controller_locale;
+
+	/**
 	 * Loads the plugin's translations for Ukrainian, as in a new request.
 	 *
 	 * @return void
@@ -33,8 +42,10 @@ final class TranslationsTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		$this->registry = $GLOBALS['wp_textdomain_registry'];
-		$registry       = new WP_Textdomain_Registry();
+		$this->registry          = $GLOBALS['wp_textdomain_registry'];
+		$this->controller_locale = WP_Translation_Controller::get_instance()->get_locale();
+
+		$registry = new WP_Textdomain_Registry();
 		$registry->init();
 		$GLOBALS['wp_textdomain_registry'] = $registry; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- A fresh core registry, restored in tear_down().
 
@@ -53,6 +64,9 @@ final class TranslationsTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		wp_deregister_script( 'mbre-test-script' );
 		unload_textdomain( TextDomain::DOMAIN, true );
+		// A reloadable unload keeps the Ukrainian file in the controller, and loading it set the locale.
+		WP_Translation_Controller::get_instance()->unload_textdomain( TextDomain::DOMAIN );
+		WP_Translation_Controller::get_instance()->set_locale( $this->controller_locale );
 		$GLOBALS['wp_textdomain_registry'] = $this->registry; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restores the core registry.
 		parent::tear_down();
 		( new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ) )->load();
@@ -89,25 +103,97 @@ final class TranslationsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_property_panel_script(): void {
-		$this->assertSame( 'Параметри об\'єкта', $this->translate_script( 'build/editor/property-panel.js', dirname( MBRE_PLUGIN_FILE ) . '/languages', 'Property details' ) );
+		$this->assertSame( 'Характеристики об\'єкта', $this->translate_script( 'build/editor/property-panel.js', self::languages_dir(), 'Property details' ) );
 	}
 
 	/**
-	 * Each script translation file is named after the built script it belongs to.
+	 * Every string of the .po file has a translation, in each plural form.
 	 *
 	 * @return void
 	 */
-	public function test_script_files_match_their_scripts(): void {
-		$files = glob( dirname( MBRE_PLUGIN_FILE ) . '/languages/*.json' );
+	public function test_every_string_is_translated(): void {
+		$entries = $this->po_entries();
 
-		$this->assertNotEmpty( $files );
+		$this->assertNotEmpty( $entries );
 
-		foreach ( (array) $files as $file ) {
-			$data = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
-
-			$this->assertSame( 'mb-real-estate-uk-' . md5( $data['source'] ) . '.json', basename( $file ) );
-			$this->assertStringStartsWith( 'build/', $data['source'] );
+		foreach ( $entries as $key => $translation ) {
+			$this->assertNotContains( '', explode( "\0", $translation ), "Untranslated: {$key}" );
 		}
+	}
+
+	/**
+	 * The PHP translation file holds exactly the strings of the .po file.
+	 *
+	 * @return void
+	 */
+	public function test_php_file_matches_po(): void {
+		$data     = require self::languages_dir() . '/mb-real-estate-uk.l10n.php';
+		$expected = $this->po_entries();
+		$messages = $data['messages'];
+
+		ksort( $expected );
+		ksort( $messages );
+
+		$this->assertSame( $expected, $messages );
+	}
+
+	/**
+	 * Each script file is named after its built script and copies the .po translations of its strings.
+	 *
+	 * @return void
+	 */
+	public function test_script_files_match_po(): void {
+		$entries = $this->po_entries();
+		$sources = array();
+
+		foreach ( (array) glob( self::languages_dir() . '/*.json' ) as $file ) {
+			$data      = json_decode( (string) file_get_contents( (string) $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+			$sources[] = $data['source'];
+
+			$this->assertSame( 'mb-real-estate-uk-' . md5( $data['source'] ) . '.json', basename( (string) $file ) );
+
+			$messages = $data['locale_data']['messages'];
+			unset( $messages[''] );
+			$this->assertNotEmpty( $messages, $data['source'] );
+
+			foreach ( $messages as $key => $forms ) {
+				$this->assertSame( $entries[ $key ] ?? null, implode( "\0", $forms ), "{$data['source']}: {$key}" );
+			}
+		}
+
+		sort( $sources );
+		$this->assertSame( array( 'build/editor/property-panel.js', 'build/property-card/index.js', 'build/property-grid/index.js' ), $sources );
+	}
+
+	/**
+	 * Returns the .po translations keyed as in the generated files: context, EOT, original.
+	 *
+	 * @return array<string, string> Plural forms are joined with NUL.
+	 */
+	private function po_entries(): array {
+		require_once ABSPATH . 'wp-includes/pomo/po.php';
+
+		$po = new PO();
+		$this->assertTrue( $po->import_from_file( self::languages_dir() . '/mb-real-estate-uk.po' ) );
+
+		$entries = array();
+		foreach ( $po->entries as $entry ) {
+			$count = $entry->is_plural ? 3 : 1;
+			$forms = array_pad( array_slice( $entry->translations, 0, $count ), $count, '' );
+
+			$entries[ (string) $entry->key() ] = implode( "\0", $forms );
+		}
+
+		return $entries;
+	}
+
+	/**
+	 * Returns the plugin's languages directory.
+	 *
+	 * @return string
+	 */
+	private static function languages_dir(): string {
+		return dirname( MBRE_PLUGIN_FILE ) . '/languages';
 	}
 
 	/**
