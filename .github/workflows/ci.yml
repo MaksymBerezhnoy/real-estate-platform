@@ -79,6 +79,29 @@ jobs:
       - name: Build blocks and editor scripts
         run: npm run build && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
 
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      # The same make-pot command as "composer i18n", on the fresh build. Line numbers, the creation
+      # date and the generator version are left out of the comparison: make-json reads only file names.
+      - name: Check the translation template
+        env:
+          WP_CLI_URL: https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
+          WP_CLI_SHA512: be928f6b8ca1e8dfb9d2f4b75a13aa4aee0896f8a9a0a1c45cd5d2c98605e6172e6d014dda2e27f88c98befc16c040cbb2bd1bfa121510ea5cdf5f6a30fe8832
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/wp-cli.phar" "$WP_CLI_URL"
+          echo "$WP_CLI_SHA512  $RUNNER_TEMP/wp-cli.phar" | sha512sum -c -
+          php "$RUNNER_TEMP/wp-cli.phar" i18n make-pot . "$RUNNER_TEMP/mb-real-estate.pot" --domain=mb-real-estate --file-comment='This file is distributed under the GPL-2.0-or-later.' --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
+          normalize() {
+            sed -E -e '/^"(POT-Creation-Date|X-Generator): /d' -e '/^#: /s/:[0-9]+( |$)/\1/g' "$1"
+          }
+          if ! diff <(normalize languages/mb-real-estate.pot) <(normalize "$RUNNER_TEMP/mb-real-estate.pot"); then
+            echo "::error file=web/app/plugins/mb-real-estate/languages/mb-real-estate.pot::The translation template is out of date. Run npm run build and ddev composer i18n, translate the new strings in mb-real-estate-uk.po, run ddev composer i18n again and commit the languages directory."
+            exit 1
+          fi
+
   phpunit:
     name: PHPUnit
     runs-on: ubuntu-latest
