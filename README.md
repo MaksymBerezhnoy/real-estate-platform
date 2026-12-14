@@ -11,6 +11,9 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
+The plugin needs WordPress 6.9 or later and PHP 8.3; the block theme requires WordPress 7.1, and the
+project pins 7.1.4.
+
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
 cd real-estate-platform
@@ -42,6 +45,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 - `--reset` deletes every existing property with its gallery first (asks for confirmation;
   `--yes` skips the question). With `--count=0` the command only deletes.
 - `--skip-photos` creates properties without galleries and does not need the photo set.
+
+After a run that writes or deletes properties, failed runs included, the command runs
+`ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
+that join them are fast right away. A failure there is only a warning.
 
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
