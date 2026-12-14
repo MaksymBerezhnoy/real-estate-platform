@@ -15,7 +15,7 @@ use WP_Post;
 use WP_Query;
 
 /**
- * Selects the properties of the grid.
+ * Selects the properties of a grid without the filter panel.
  */
 final class PropertyGridQuery {
 
@@ -74,7 +74,7 @@ final class PropertyGridQuery {
 				'no_found_rows'  => true,
 				'fields'         => 'ids',
 				'orderby'        => $order,
-				'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Until the search index table exists, meta is the only place to filter and sort by.
+				'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A grid without filters must not depend on the state of the search index.
 			)
 		);
 
