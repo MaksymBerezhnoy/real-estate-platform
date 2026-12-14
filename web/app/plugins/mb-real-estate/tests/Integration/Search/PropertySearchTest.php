@@ -1,0 +1,332 @@
+<?php
+/**
+ * Tests for the property search.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Search;
+
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchResult;
+use WP_UnitTestCase;
+
+/**
+ * Property search tests on index rows without posts.
+ */
+final class PropertySearchTest extends WP_UnitTestCase {
+
+	/**
+	 * Rows: what differs from a sold-free English row of 2 rooms, 50 square meters and 100 dollars.
+	 */
+	private const ROWS = array(
+		900001 => array(
+			'type_id'     => 1,
+			'search_text' => "2-кімнатна квартира, вулиця сім\u{02BC}ї хохлових, 8 вулиця сім\u{02BC}ї хохлових, 8",
+		),
+		900002 => array(
+			'district_id' => 1,
+			'price'       => 200,
+			'search_text' => 'вулиця садова, 12',
+		),
+		900003 => array(
+			'agency_id'   => 1,
+			'price'       => 200,
+			'search_text' => 'проспект садовий, 120',
+		),
+		900004 => array(
+			'rooms'       => 4,
+			'area'        => 80.5,
+			'search_text' => 'протасів яр, 12/14',
+		),
+		900005 => array(
+			'rooms'        => 6,
+			'area'         => 80.5,
+			'published_at' => '2026-01-02 00:00:00',
+			'search_text'  => 'house for sale in the park, 9а, 1205',
+		),
+		900006 => array(
+			'price'       => 0,
+			'area'        => 0.0,
+			'search_text' => 'вулиця лісова, 9-а',
+		),
+		900007 => array( 'is_sold' => 1 ),
+		900008 => array( 'lang' => 'uk' ),
+	);
+
+	/**
+	 * Index problem before the test, null if there was none.
+	 *
+	 * @var mixed
+	 */
+	private mixed $problem;
+
+	/**
+	 * Index completeness.
+	 *
+	 * @var IndexState
+	 */
+	private IndexState $state;
+
+	/**
+	 * Service under test.
+	 *
+	 * @var PropertySearch
+	 */
+	private PropertySearch $search;
+
+	/**
+	 * Writes the rows. FULLTEXT finds committed rows only.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		$table        = new IndexTable();
+		$this->state  = new IndexState();
+		$this->search = new PropertySearch( $table, $this->state, new IndexLanguage() );
+		$rows         = array();
+
+		foreach ( self::ROWS as $post_id => $row ) {
+			$rows[] = array_merge(
+				array(
+					'post_id'      => $post_id,
+					'lang'         => 'en',
+					'type_id'      => 0,
+					'district_id'  => 0,
+					'agency_id'    => 0,
+					'price'        => 100,
+					'area'         => 50.0,
+					'rooms'        => 2,
+					'is_sold'      => 0,
+					'published_at' => '2026-01-01 00:00:00',
+					'search_text'  => '',
+				),
+				$row
+			);
+		}
+
+		$this->assertTrue( $table->write( $table->name(), $rows ) );
+		$this->problem = get_option( 'mbre_index_incomplete', null );
+		delete_option( 'mbre_index_incomplete' );
+		self::commit_transaction();
+	}
+
+	/**
+	 * Deletes the rows and restores the index problem.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
+		$table = new IndexTable();
+		$table->delete( $table->name(), array_keys( self::ROWS ) );
+		delete_option( 'mbre_index_incomplete' );
+
+		if ( null !== $this->problem ) {
+			update_option( 'mbre_index_incomplete', $this->problem );
+		}
+
+		self::commit_transaction();
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Each filter and sort finds its rows in a stable order.
+	 *
+	 * @dataProvider provide_searches
+	 *
+	 * @param array<string, mixed> $input    Input.
+	 * @param array<int, int>      $expected Last digits of the IDs.
+	 * @return void
+	 */
+	public function test_search( array $input, array $expected ): void {
+		$result = $this->run_search( $input );
+
+		$this->assertSame( $expected, $this->digits( $result ) );
+		$this->assertSame( count( $expected ), $result->total );
+		$this->assertTrue( $result->is_complete );
+	}
+
+	/**
+	 * Provides input and the rows found.
+	 *
+	 * @return array<string, array{array<string, mixed>, array<int, int>}>
+	 */
+	public static function provide_searches(): array {
+		return array(
+			'newest, ties by ID'           => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
+			'cheapest, unknown first'      => array( array( 'sort' => 'price-asc' ), array( 6, 1, 4, 5, 2, 3 ) ),
+			'most expensive, unknown last' => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1, 6 ) ),
+			'largest, unknown last'        => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1, 6 ) ),
+			'type'                         => array( array( 'type' => 1 ), array( 1 ) ),
+			'district'                     => array( array( 'district' => 1 ), array( 2 ) ),
+			'agency'                       => array( array( 'agency' => 1 ), array( 3 ) ),
+			'unknown term'                 => array( array( 'type' => PHP_INT_MAX ), array() ),
+			'exact rooms'                  => array( array( 'rooms' => 2 ), array( 6, 3, 2, 1 ) ),
+			'four rooms or more'           => array( array( 'rooms' => 4 ), array( 5, 4 ) ),
+			'price from'                   => array( array( 'price_min' => 200 ), array( 3, 2 ) ),
+			'price to, no unknown price'   => array( array( 'price_max' => 100 ), array( 5, 4, 1 ) ),
+			'area from'                    => array( array( 'area_min' => 80.5 ), array( 5, 4 ) ),
+			'area to, no unknown area'     => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
+			'limits the wrong way round'   => array(
+				array(
+					'price_min' => 200,
+					'price_max' => 100,
+				),
+				array(),
+			),
+			'filters together'             => array(
+				array(
+					'district'  => 1,
+					'rooms'     => 2,
+					'price_max' => 200,
+					'text'      => 'Садова',
+				),
+				array( 2 ),
+			),
+			'text: prefix'                 => array( array( 'text' => 'САДОВ' ), array( 3, 2 ) ),
+			'text: ASCII apostrophe'       => array( array( 'text' => "сім'ї" ), array( 1 ) ),
+			'text: U+2019'                 => array( array( 'text' => "Сім\u{2019}ї Хохлових" ), array( 1 ) ),
+			'text: whole house number'     => array( array( 'text' => 'садов 12' ), array( 2 ) ),
+			'text: only a number'          => array( array( 'text' => '12' ), array( 4, 2 ) ),
+			'text: three digits'           => array( array( 'text' => '120' ), array( 3 ) ),
+			'text: number with a letter'   => array( array( 'text' => '9' ), array( 5, 6 ) ),
+			'text: second number'          => array( array( 'text' => '14' ), array( 4 ) ),
+			'text: only a short word'      => array( array( 'text' => 'яр' ), array( 4 ) ),
+			'text: short, inside a word'   => array( array( 'text' => 'ва' ), array() ),
+			'text: short word and long'    => array( array( 'text' => 'Протасів Яр' ), array( 4 ) ),
+			'text: stopwords'              => array( array( 'text' => 'for the park' ), array( 5 ) ),
+			'text: common word checked'    => array( array( 'text' => 'вул. Садов' ), array( 2 ) ),
+			'text: common word alone'      => array( array( 'text' => 'вулиця' ), array( 6, 2, 1 ) ),
+			'text: 11th word dropped'      => array( array( 'text' => 'house for sale in the park 9 1205 h s missing' ), array( 5 ) ),
+			'text: common words only'      => array( array( 'text' => '2-кімнатна квартира' ), array( 1 ) ),
+			'text: operators are not run'  => array( array( 'text' => '-садова* +"(яр' ), array() ),
+			'text: quotes and wildcards'   => array( array( 'text' => "садова%' OR 1=1 --" ), array() ),
+			'text: only signs, no filter'  => array( array( 'text' => '***' ), array( 5, 6, 4, 3, 2, 1 ) ),
+		);
+	}
+
+	/**
+	 * Pages do not overlap, and a page after the last one is empty but knows the total.
+	 *
+	 * @return void
+	 */
+	public function test_pages(): void {
+		foreach ( array(
+			1 => array( 5, 6, 4, 3 ),
+			2 => array( 2, 1 ),
+			3 => array(),
+		) as $page => $expected ) {
+			$result = $this->run_search(
+				array(
+					'page'     => $page,
+					'per_page' => 4,
+				)
+			);
+
+			$this->assertSame( $expected, $this->digits( $result ) );
+			$this->assertSame( array( 6, 2 ), array( $result->total, $result->total_pages ) );
+		}
+	}
+
+	/**
+	 * The language is the current one of Polylang, then its default one.
+	 *
+	 * @return void
+	 */
+	public function test_language(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/polylang.php';
+
+		$GLOBALS['mbre_test_default_language'] = 'uk';
+		$this->assertSame( array( 8 ), $this->digits( $this->run_search( array() ) ) );
+
+		$GLOBALS['mbre_test_current_language'] = 'en';
+		$this->assertCount( 6, $this->run_search( array() )->ids );
+	}
+
+	/**
+	 * An index with a failed write still answers and says so; one that is being filled does not answer.
+	 *
+	 * @return void
+	 */
+	public function test_incomplete_index(): void {
+		$this->state->mark_incomplete( 'A failed write.' );
+		$this->assertFalse( $this->run_search( array() )->is_complete );
+
+		$this->state->mark_incomplete( IndexState::NOT_FILLED );
+		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ) ) );
+	}
+
+	/**
+	 * A failed query is not an empty catalog and prints nothing.
+	 *
+	 * @dataProvider provide_broken_queries
+	 *
+	 * @param string $start Start of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_query( string $start ): void {
+		global $wpdb;
+
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, $start ) ? str_replace( 'mbre_property_index', 'mbre_missing', $query ) : $query;
+		$shown   = $wpdb->show_errors();
+		$log     = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The expected error is not for the console.
+
+		add_filter( 'query', $breaker );
+		ob_start();
+		$result = $this->search->search( SearchCriteria::from_input( array() ) );
+		$output = ob_get_clean();
+		remove_filter( 'query', $breaker );
+
+		ini_set( 'error_log', (string) $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored.
+		$is_still_shown = $wpdb->show_errors( $shown );
+
+		$this->assertNull( $result );
+		$this->assertSame( '', $output );
+		$this->assertTrue( $is_still_shown );
+	}
+
+	/**
+	 * Provides the starts of both queries.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function provide_broken_queries(): array {
+		return array(
+			'count' => array( 'SELECT COUNT(*)' ),
+			'page'  => array( 'SELECT post_id' ),
+		);
+	}
+
+	/**
+	 * Runs a search that must succeed.
+	 *
+	 * @param array<string, mixed> $input Input.
+	 * @return SearchResult
+	 */
+	private function run_search( array $input ): SearchResult {
+		$result = $this->search->search( SearchCriteria::from_input( $input ) );
+		$this->assertNotNull( $result );
+
+		return $result;
+	}
+
+	/**
+	 * Returns the last digits of the found IDs.
+	 *
+	 * @param SearchResult $result Result.
+	 * @return array<int, int>
+	 */
+	private function digits( SearchResult $result ): array {
+		return array_map( static fn ( int $post_id ): int => $post_id - 900000, $result->ids );
+	}
+}

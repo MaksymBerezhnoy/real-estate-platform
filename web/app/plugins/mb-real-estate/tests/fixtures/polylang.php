@@ -1,6 +1,6 @@
 <?php
 /**
- * The two Polylang functions that the index uses.
+ * The Polylang functions that the index uses.
  *
  * The language comes from a global; without it they behave as if Polylang had no languages, so
  * loading this file does not affect other tests.
@@ -29,4 +29,13 @@ function pll_get_post_language( int $post_id ): string|false {
  */
 function pll_default_language(): string|false {
 	return $GLOBALS['mbre_test_default_language'] ?? false;
+}
+
+/**
+ * Returns the language of the request.
+ *
+ * @return string|false
+ */
+function pll_current_language(): string|false {
+	return $GLOBALS['mbre_test_current_language'] ?? false;
 }

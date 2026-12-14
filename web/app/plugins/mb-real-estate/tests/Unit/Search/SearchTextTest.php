@@ -42,6 +42,7 @@ final class SearchTextTest extends TestCase {
 			'U+02BC'             => array( "Лук\u{02BC}янівська", "лук\u{02BC}янівська" ),
 			'ASCII apostrophe'   => array( "Лук'янівська", "лук\u{02BC}янівська" ),
 			'other look-alikes'  => array( "\u{2018} ` \u{00B4} \u{02BB}", "\u{02BC} \u{02BC} \u{02BC} \u{02BC}" ),
+			'underscores'        => array( '_Жуля_Верна_', 'жуля верна' ),
 			'spaces'             => array( "  Жуля \n Верна ", 'жуля верна' ),
 		);
 	}

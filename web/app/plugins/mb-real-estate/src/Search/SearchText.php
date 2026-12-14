@@ -41,7 +41,7 @@ final class SearchText {
 	}
 
 	/**
-	 * Lowercases a text and unifies its apostrophes and spaces. A search phrase must go through it too.
+	 * Lowercases a text and unifies its apostrophes and spaces. InnoDB takes "_" for a letter, so it becomes a space. A search phrase must go through it too.
 	 *
 	 * @param string $text Text.
 	 * @return string
@@ -49,6 +49,6 @@ final class SearchText {
 	public static function normalize( string $text ): string {
 		$text = str_replace( self::LOOK_ALIKES, self::APOSTROPHE, mb_strtolower( $text, 'UTF-8' ) );
 
-		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+		return trim( (string) preg_replace( '/[\s_]+/u', ' ', $text ) );
 	}
 }

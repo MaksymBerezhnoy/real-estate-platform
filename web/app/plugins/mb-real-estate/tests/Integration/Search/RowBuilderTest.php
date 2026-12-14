@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
@@ -191,7 +192,7 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		$with_language                         = ( new RowBuilder() )->build( $post )['lang'];
 
 		$GLOBALS['mbre_test_post_language'] = 'pt-br';
-		$this->setExpectedIncorrectUsage( RowBuilder::class . '::language' );
+		$this->setExpectedIncorrectUsage( IndexLanguage::class . '::code' );
 		$reports = 0;
 		add_action(
 			'doing_it_wrong_run',
