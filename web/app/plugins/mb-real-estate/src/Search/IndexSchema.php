@@ -19,7 +19,7 @@ final class IndexSchema implements Service {
 	/**
 	 * Schema version. Increase it with every change to IndexTable::create() or to the row rules.
 	 */
-	public const VERSION = 2;
+	public const VERSION = 3;
 
 	public const VERSION_OPTION = 'mbre_index_schema_version';
 

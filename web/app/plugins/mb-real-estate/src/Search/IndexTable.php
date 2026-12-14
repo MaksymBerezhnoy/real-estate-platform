@@ -99,12 +99,13 @@ final class IndexTable {
 			lng           DECIMAL(9,6) NOT NULL DEFAULT 0,
 			search_text   VARCHAR(255) NOT NULL DEFAULT \'\',
 			PRIMARY KEY (post_id),
-			KEY newest (lang, published_at, post_id),
-			KEY by_price (lang, price, post_id),
-			KEY by_area (lang, area, post_id),
-			KEY district_newest (lang, district_id, published_at),
-			KEY type_rooms_price (lang, type_id, rooms, price),
-			KEY agency_newest (agency_id, published_at),
+			KEY newest (lang, is_sold, published_at, post_id),
+			KEY by_price (lang, is_sold, price, post_id),
+			KEY by_area (lang, is_sold, area, post_id),
+			KEY district_newest (lang, is_sold, district_id, published_at),
+			KEY type_rooms_price (lang, is_sold, type_id, rooms, price),
+			KEY agency_newest (lang, is_sold, agency_id, published_at),
+			KEY map (lang, is_sold, lat, lng, price),
 			FULLTEXT KEY search_text (search_text)
 		) ENGINE=InnoDB ' . $wpdb->get_charset_collate();
 

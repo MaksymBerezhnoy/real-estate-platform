@@ -6,9 +6,9 @@
  * Run with WP-CLI on a database made for it (the name must contain "bench"): the script adds
  * rows to the index table, changes its keys and saves properties.
  *
- *   MBRE_BENCH_KEYS=spec MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
+ *   MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
  *
- * MBRE_BENCH_KEYS      spec, covering, sold or sold-narrow (see $key_sets below).
+ * MBRE_BENCH_KEYS      sold (schema version 3, the default), spec (versions 1 and 2), covering or sold-narrow.
  * MBRE_BENCH_RUNS      Measured runs per scenario after one warm-up run, 21 by default.
  * MBRE_BENCH_WP_QUERY  Measure WP_Query too.
  * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.
@@ -18,10 +18,9 @@
 
 // No strict_types: "wp eval-file" evaluates the file after code of its own.
 
-use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
-use MB\RealEstate\Search\RowBuilder;
 
 if ( ! str_contains( DB_NAME, 'bench' ) ) {
 	WP_CLI::error( 'The database name must contain "bench".' );
@@ -30,7 +29,7 @@ if ( ! str_contains( DB_NAME, 'bench' ) ) {
 global $wpdb;
 
 $runs    = (int) ( getenv( 'MBRE_BENCH_RUNS' ) ?: 21 );
-$key_set = getenv( 'MBRE_BENCH_KEYS' ) ?: 'spec';
+$key_set = getenv( 'MBRE_BENCH_KEYS' ) ?: 'sold';
 $table   = ( new IndexTable() )->name();
 
 $spec = array(
@@ -63,7 +62,7 @@ $key_sets = array(
 
 // English versions are not generated yet: the second language is a copy of every row with a
 // neutral text, so that a text search finds one language only.
-$language = substr( get_locale(), 0, 2 );
+$language = ( new IndexLanguage() )->current();
 $other    = 'en' === $language ? 'uk' : 'en';
 
 if ( 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table WHERE lang = '$other'" ) ) {
@@ -266,9 +265,20 @@ echo "\n| Query | Type | Key | Rows | Extra |\n| --- | --- | --- | ---: | --- |\
 echo 'Keys no scenario uses: ', implode( ', ', array_diff( array_keys( $key_sets[ $key_set ] ), $used ) ) ?: 'none', ".\n";
 
 // A save is wp_update_post() with a new excerpt plus one changed meta value, the price. The row
-// is written by a separate flush() call, which a request makes at shutdown.
-$sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
-$sync->register();
+// is written by a separate flush() call, which a request makes at shutdown. The plugin's own
+// synchronization is used: a second one would write every row twice.
+$sync = null;
+
+foreach ( $GLOBALS['wp_filter']['shutdown']->callbacks[ PHP_INT_MAX ] ?? array() as $callback ) {
+	if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof IndexSync ) {
+		$sync = $callback['function'][0];
+	}
+}
+
+if ( null === $sync ) {
+	WP_CLI::error( 'The index synchronization of the plugin is not registered.' );
+}
+
 $saves  = array();
 $writes = array();
 
