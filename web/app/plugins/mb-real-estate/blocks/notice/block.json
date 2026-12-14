@@ -1,0 +1,43 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/notice",
+	"version": "0.1.0",
+	"title": "Notice",
+	"category": "text",
+	"icon": "info-outline",
+	"description": "A short note that stands out from the page text.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"content": {
+			"type": "rich-text",
+			"source": "rich-text",
+			"selector": ".wp-block-mbre-notice__content",
+			"role": "content"
+		},
+		"tone": {
+			"type": "string",
+			"enum": [ "info", "success", "warning" ],
+			"default": "info"
+		},
+		"showIcon": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"align": [ "wide" ],
+		"html": false,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		}
+	},
+	"example": {
+		"attributes": {
+			"content": "The properties, agencies and phone numbers on this site are fictional."
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css"
+}
