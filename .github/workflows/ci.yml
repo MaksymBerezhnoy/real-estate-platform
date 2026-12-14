@@ -72,8 +72,12 @@ jobs:
       - name: Lint styles
         run: npm run lint:css
 
-      - name: Build blocks
-        run: npm run build
+      - name: Run JavaScript tests
+        run: npm run test:js
+
+      # Without this file PHP silently skips the property panel.
+      - name: Build blocks and editor scripts
+        run: npm run build && test -f build/editor/property-panel.asset.php
 
   phpunit:
     name: PHPUnit
