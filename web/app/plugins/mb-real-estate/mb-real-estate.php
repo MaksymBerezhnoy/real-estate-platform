@@ -3,7 +3,7 @@
  * Plugin Name:       MB Real Estate
  * Description:       Property catalog: post type, taxonomies, search index, REST search and blocks.
  * Version:           0.1.0
- * Requires at least: 6.7
+ * Requires at least: 6.9
  * Requires PHP:      8.3
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -21,6 +21,7 @@ use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
+use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
@@ -89,6 +90,7 @@ function boot(): void {
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
+		new PropertyPanel( __DIR__ . '/build/editor' ),
 	);
 
 	$plugin->boot();
