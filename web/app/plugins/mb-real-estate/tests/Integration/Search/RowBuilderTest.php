@@ -91,7 +91,7 @@ final class RowBuilderTest extends WP_UnitTestCase {
 				'published_at' => '2026-11-20 10:00:00',
 				'lat'          => 50.4621,
 				'lng'          => 30.4789,
-				'search_text'  => "2-кімнатна квартира, вулиця сім\u{02BC}ї хохлових, 8 вулиця сім\u{02BC}ї хохлових, 8",
+				'search_text'  => "2-кімнатна квартира, вулиця сім\u{02BC}ї хохлових, 8",
 			),
 			( new RowBuilder() )->build( get_post( $post_id ) )
 		);
@@ -224,6 +224,14 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		);
 
 		$this->assertNull( ( new RowBuilder() )->build( $draft ) );
+
+		$protected = self::factory()->post->create_and_get(
+			array(
+				'post_type'     => Property::POST_TYPE,
+				'post_password' => 'secret',
+			)
+		);
+		$this->assertNull( ( new RowBuilder() )->build( $protected ) );
 		$this->assertNull( ( new RowBuilder() )->build( self::factory()->post->create_and_get() ) );
 	}
 }

@@ -14,7 +14,7 @@ use MB\RealEstate\PostTypes\Property;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- A custom table has no WordPress API, and it is itself a cache.
 
 /**
- * Creates, fills and reads the table with one row per published property.
+ * Creates, fills and reads the table with one row per published property without a password.
  */
 final class IndexTable {
 
@@ -183,7 +183,7 @@ final class IndexTable {
 	}
 
 	/**
-	 * Deletes those of the given rows whose property is not published any more.
+	 * Deletes those of the given rows whose property is not published any more or has a password.
 	 *
 	 * One statement, so that a property published again meanwhile cannot lose its new row.
 	 *
@@ -199,10 +199,21 @@ final class IndexTable {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
-		$sql          = "DELETE i FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND p.post_type = %s AND p.post_status = 'publish' WHERE i.post_id IN ($placeholders) AND p.ID IS NULL";
+		$sql          = "DELETE i FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND p.post_type = %s AND p.post_status = 'publish' AND LENGTH(p.post_password) = 0 WHERE i.post_id IN ($placeholders) AND p.ID IS NULL";
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name and placeholders.
 		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, Property::POST_TYPE, ...$post_ids ) );
+	}
+
+	/**
+	 * Returns the number of properties that belong in the index: published, without a password.
+	 *
+	 * @return int
+	 */
+	public function expected_count(): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND LENGTH(post_password) = 0", Property::POST_TYPE ) );
 	}
 
 	/**

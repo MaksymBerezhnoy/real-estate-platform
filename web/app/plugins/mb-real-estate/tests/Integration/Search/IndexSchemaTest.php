@@ -119,6 +119,15 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Version 2 drops the rows written under the first row rules.
+	 *
+	 * @return void
+	 */
+	public function test_version_follows_the_row_rules(): void {
+		$this->assertSame( 2, IndexSchema::VERSION );
+	}
+
+	/**
 	 * A table of another version is dropped and created again, and the index is not complete then.
 	 *
 	 * @return void

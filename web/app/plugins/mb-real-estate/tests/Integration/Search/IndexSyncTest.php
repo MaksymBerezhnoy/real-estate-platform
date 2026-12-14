@@ -114,6 +114,20 @@ final class IndexSyncTest extends WP_UnitTestCase {
 			'meta updated'   => array( 'updated_post_meta', static fn ( int $id ) => update_post_meta( $id, MetaKey::Rooms->value, 2 ) ),
 			'meta deleted'   => array( 'deleted_post_meta', static fn ( int $id ) => delete_post_meta( $id, MetaKey::Rooms->value ) ),
 			'terms set'      => array( 'set_object_terms', static fn ( int $id ) => wp_set_object_terms( $id, 'house', PropertyType::TAXONOMY ) ),
+			'term removed'   => array(
+				'deleted_term_relationships',
+				static function ( int $id ): void {
+					wp_set_object_terms( $id, 'house', PropertyType::TAXONOMY );
+					wp_remove_object_terms( $id, 'house', PropertyType::TAXONOMY );
+				},
+			),
+			'term deleted'   => array(
+				'deleted_term_relationships',
+				static function ( int $id ): void {
+					wp_set_object_terms( $id, 'house', PropertyType::TAXONOMY );
+					wp_delete_term( get_term_by( 'slug', 'house', PropertyType::TAXONOMY )->term_id, PropertyType::TAXONOMY );
+				},
+			),
 			'status changed' => array( 'transition_post_status', 'wp_trash_post' ),
 			'post deleted'   => array( 'deleted_post', static fn ( int $id ) => wp_delete_post( $id, true ) ),
 		);
@@ -248,6 +262,29 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		wp_delete_post( $post_id, true );
 		$this->sync->flush();
 		$this->assertNull( $this->row( $post_id ) );
+	}
+
+	/**
+	 * A password removes the row, and removing the password brings it back.
+	 *
+	 * @return void
+	 */
+	public function test_row_follows_the_password(): void {
+		$post_id = $this->create_indexed();
+
+		foreach ( array(
+			'secret' => false,
+			''       => true,
+		) as $password => $is_indexed ) {
+			wp_update_post(
+				array(
+					'ID'            => $post_id,
+					'post_password' => (string) $password,
+				)
+			);
+			$this->sync->flush();
+			$this->assertSame( $is_indexed, null !== $this->row( $post_id ) );
+		}
 	}
 
 	/**
