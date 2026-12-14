@@ -104,6 +104,38 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The surrounding block sets the heading level; an unusable level falls back to h3.
+	 *
+	 * @return void
+	 */
+	public function test_heading_level_comes_from_the_context(): void {
+		$post_id = $this->create_property();
+
+		$this->assertMatchesRegularExpression( '/<h2 class="mbre-property-card__title">.*<\/h2>/s', $this->render( $post_id, array( 'mbre/headingLevel' => 2 ) ) );
+		$this->assertStringContainsString( '<h3 class="mbre-property-card__title">', $this->render( $post_id ) );
+
+		foreach ( array( 1, 7, 'script' ) as $level ) {
+			$this->assertStringContainsString( '<h3 class="mbre-property-card__title">', $this->render( $post_id, array( 'mbre/headingLevel' => $level ) ) );
+		}
+	}
+
+	/**
+	 * The surrounding block tells the browser how wide the cover is; WordPress decides otherwise.
+	 *
+	 * @return void
+	 */
+	public function test_cover_sizes_come_from_the_context(): void {
+		$post_id = $this->create_property();
+		$this->add_cover( $post_id );
+
+		$this->assertMatchesRegularExpression( '/ sizes="(auto, )?50vw"/', $this->render( $post_id, array( 'mbre/imageSizes' => '50vw' ) ) );
+
+		foreach ( array( null, '', array( '50vw' ) ) as $unusable ) {
+			$this->assertMatchesRegularExpression( '/ sizes="(auto, )?\(max-width: 768px\) 100vw, 768px"/', $this->render( $post_id, array( 'mbre/imageSizes' => $unusable ) ) );
+		}
+	}
+
+	/**
 	 * Special characters in stored values are escaped.
 	 *
 	 * @return void
@@ -196,6 +228,13 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 				'file'   => 'cover.jpg',
 				'width'  => 768,
 				'height' => 512,
+				'sizes'  => array(
+					'medium' => array(
+						'file'   => 'cover-300x200.jpg',
+						'width'  => 300,
+						'height' => 200,
+					),
+				),
 			)
 		);
 		update_post_meta( $post_id, '_thumbnail_id', $photo_id );
@@ -204,10 +243,11 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 	/**
 	 * Renders the source template with the context that block.json asks for.
 	 *
-	 * @param int|null $post_id Post in the block context, null for no context.
+	 * @param int|null             $post_id Post in the block context, null for no post.
+	 * @param array<string, mixed> $context Other context values.
 	 * @return string
 	 */
-	private function render( ?int $post_id ): string {
+	private function render( ?int $post_id, array $context = array() ): string {
 		$metadata = wp_json_file_decode( self::BLOCK_PATH . '/block.json', array( 'associative' => true ) );
 		$template = self::BLOCK_PATH . '/' . remove_block_asset_path_prefix( $metadata['render'] );
 		$registry = new WP_Block_Type_Registry();
@@ -225,7 +265,7 @@ final class PropertyCardBlockTest extends WP_UnitTestCase {
 			)
 		);
 
-		$block = new WP_Block( array( 'blockName' => $metadata['name'] ), null === $post_id ? array() : array( 'postId' => $post_id ), $registry );
+		$block = new WP_Block( array( 'blockName' => $metadata['name'] ), null === $post_id ? $context : array( 'postId' => $post_id ) + $context, $registry );
 
 		return $block->render();
 	}
