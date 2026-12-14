@@ -153,14 +153,20 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 */
 	public function prepare_item_for_response( $item, $request ) {
 		$fields = $this->get_fields_for_response( $request );
-		$data   = array(
-			'id'       => $item->ID,
-			'link'     => (string) get_permalink( $item ),
-			'title'    => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-			'date_gmt' => (string) mysql_to_rfc3339( $item->post_date_gmt ),
+		$values = array(
+			'id'       => static fn (): int => $item->ID,
+			'link'     => static fn (): string => (string) get_permalink( $item ),
+			'title'    => static fn (): string => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'date_gmt' => static fn (): string => (string) mysql_to_rfc3339( $item->post_date_gmt ),
 		);
+		$data   = array();
 
-		$data = array_filter( $data, static fn ( string $name ): bool => rest_is_field_included( $name, $fields ), ARRAY_FILTER_USE_KEY );
+		// A field is computed only when it is asked for.
+		foreach ( $values as $name => $value ) {
+			if ( rest_is_field_included( $name, $fields ) ) {
+				$data[ $name ] = $value();
+			}
+		}
 
 		foreach ( self::META_FIELDS as $name => $key ) {
 			if ( rest_is_field_included( $name, $fields ) ) {
@@ -224,6 +230,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	public function get_collection_params() {
 		$price  = MetaKey::Price->schema();
 		$area   = MetaKey::Area->schema();
+		$floor  = MetaKey::Floor->schema();
 		$params = array(
 			'type'      => array( 'description' => __( 'Property type term ID.', 'mb-real-estate' ) ),
 			'district'  => array( 'description' => __( 'District term ID.', 'mb-real-estate' ) ),
@@ -236,6 +243,8 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			'price_max' => array( 'description' => __( 'Highest price in US dollars.', 'mb-real-estate' ) ) + $price,
 			'area_min'  => array( 'description' => __( 'Smallest area in square meters.', 'mb-real-estate' ) ) + $area,
 			'area_max'  => array( 'description' => __( 'Largest area in square meters.', 'mb-real-estate' ) ) + $area,
+			'floor_min' => array( 'description' => __( 'Lowest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
+			'floor_max' => array( 'description' => __( 'Highest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
 		);
 
 		// 0 means "any" in every filter.
