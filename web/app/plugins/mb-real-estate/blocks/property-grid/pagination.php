@@ -29,10 +29,10 @@ $mbre_previous = 0;
 		<?php if ( $mbre_page > $mbre_previous + 1 ) { ?>
 			<span aria-hidden="true">…</span>
 		<?php } ?>
-		<a class="mbre-property-grid__page" href="<?php echo esc_url( $mbre_filters->url( $mbre_page ) ); ?>"<?php echo $mbre_page === $mbre_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( number_format_i18n( $mbre_page ) ); ?></a>
+		<a class="mbre-property-grid__page" data-wp-on--click="actions.changePage" href="<?php echo esc_url( $mbre_filters->url( $mbre_page ) ); ?>"<?php echo $mbre_page === $mbre_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( number_format_i18n( $mbre_page ) ); ?></a>
 		<?php $mbre_previous = $mbre_page; ?>
 	<?php } ?>
 	<?php if ( $mbre_current < $mbre_last ) { ?>
-		<a class="mbre-property-grid__page" href="<?php echo esc_url( $mbre_filters->url( $mbre_current + 1 ) ); ?>"><?php esc_html_e( 'Next', 'mb-real-estate' ); ?></a>
+		<a class="mbre-property-grid__page" data-wp-on--click="actions.changePage" href="<?php echo esc_url( $mbre_filters->url( $mbre_current + 1 ) ); ?>"><?php esc_html_e( 'Next', 'mb-real-estate' ); ?></a>
 	<?php } ?>
 </nav>

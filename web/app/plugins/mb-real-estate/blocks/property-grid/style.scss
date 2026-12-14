@@ -16,6 +16,20 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	&__results {
+		scroll-margin-top: var(--wp--preset--spacing--60);
+	}
+
+	&__results[aria-busy="true"] {
+		opacity: 0.5;
+	}
+
+	// Focused by the script after a click, not a control.
+	&__results:focus,
+	&__panel:focus {
+		outline: none;
+	}
+
 	&__panel {
 		margin: 0 0 var(--wp--preset--spacing--60);
 		font-size: var(--wp--preset--font-size--medium);
@@ -64,6 +78,10 @@
 		place-items: center;
 		text-decoration: none;
 		cursor: pointer;
+	}
+
+	&__button[hidden] {
+		display: none;
 	}
 
 	&__control:focus-visible,

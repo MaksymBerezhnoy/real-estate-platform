@@ -22,6 +22,7 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block_Type;
 use WP_Block_Type_Registry;
+use WP_HTML_Tag_Processor;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -446,7 +447,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->titles( $html ) );
 		$this->assertStringContainsString( 'No properties match these filters', $html );
 		$this->assertStringContainsString( 'Reset', $html );
-		$this->assertStringContainsString( 'value="&quot;&gt;&lt;script&gt;O&#039;Neil"', $html );
+		$this->assertMatchesRegularExpression( '/value="&quot;&gt;&lt;script&gt;O&(#039|apos);Neil"/', $html );
 		$this->assertStringNotContainsString( '<script>', $html );
 	}
 
@@ -511,6 +512,29 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'Property 1' ), $this->titles( $html ) );
 		$this->assertStringContainsString( 'Properties found: 1', $html );
+	}
+
+	/**
+	 * The router region holds the whole panel grid, and its context carries the text as typed.
+	 *
+	 * @return void
+	 */
+	public function test_panel_is_interactive(): void {
+		$text = "\"><b>O'Neil & ";
+		$html = new WP_HTML_Tag_Processor( $this->render_panel( array( 'mbre_text' => wp_slash( $text ) ) ) );
+
+		$this->assertTrue( $html->next_tag() );
+		$this->assertSame( 'mbre/property-grid', $html->get_attribute( 'data-wp-interactive' ) );
+		$this->assertStringStartsWith( 'mbre-property-grid-', (string) $html->get_attribute( 'data-wp-router-region' ) );
+		$this->assertSame( $text, json_decode( (string) $html->get_attribute( 'data-wp-context' ), true )['text'] );
+		$this->assertTrue( $html->next_tag( array( 'tag_name' => 'input' ) ) );
+		$this->assertSame( $text, $html->get_attribute( 'value' ) );
+		$this->assertTrue( $html->next_tag( array( 'tag_name' => 'button' ) ) );
+		$this->assertNull( $html->get_attribute( 'hidden' ) );
+		$this->assertTrue( $html->next_tag( array( 'class_name' => 'mbre-property-grid__results' ) ) );
+		$this->assertSame( 'false', $html->get_attribute( 'aria-busy' ) );
+		$this->assertContains( 'mbre-property-grid-view-script-module', wp_script_modules()->get_queue() );
+		$this->assertStringNotContainsString( 'data-wp-', $this->render() );
 	}
 
 	/**
