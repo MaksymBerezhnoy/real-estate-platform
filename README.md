@@ -11,6 +11,9 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
+The plugin needs WordPress 6.9 or later and PHP 8.3; the block theme requires WordPress 7.1, and the
+project pins 7.1.4.
+
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
 cd real-estate-platform
@@ -43,6 +46,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   `--yes` skips the question). With `--count=0` the command only deletes.
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+After a run that writes or deletes properties, failed runs included, the command runs
+`ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
+that join them are fast right away. A failure there is only a warning.
+
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
@@ -71,8 +78,9 @@ table replaces the join per filter that `meta_query` and `tax_query` need.
 
 ## Blocks
 
-Block sources live in `web/app/plugins/mb-real-estate/blocks/` and are built with
-`@wordpress/scripts` into `build/`, which is not stored in Git. Node.js 24 is required:
+Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property fields panel of the
+block editor in `editor/` next to it. Both are built with `@wordpress/scripts` into `build/`, which
+is not stored in Git. Node.js 24 is required:
 
 ```bash
 cd web/app/plugins/mb-real-estate
@@ -81,15 +89,16 @@ npm run build      # production build
 npm run start      # development build, rebuilds on every change
 npm run lint:js    # ESLint
 npm run lint:css   # Stylelint
+npm run test:js    # unit tests, Node.js test runner
 ```
 
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
-project's blocks are not registered.
+project's blocks are not registered and the property fields panel is not shown.
 
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters and build in GitHub
-Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters, unit tests and build in
+GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
