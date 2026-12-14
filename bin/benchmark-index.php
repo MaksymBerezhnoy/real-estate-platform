@@ -1,0 +1,292 @@
+<?php
+
+/**
+ * Compares the property index with WP_Query and measures sets of index keys.
+ *
+ * Run with WP-CLI on a database made for it (the name must contain "bench"): the script adds
+ * rows to the index table, changes its keys and saves properties.
+ *
+ *   MBRE_BENCH_KEYS=spec MBRE_BENCH_WP_QUERY=1 wp eval-file bin/benchmark-index.php
+ *
+ * MBRE_BENCH_KEYS      spec, covering, sold or sold-narrow (see $key_sets below).
+ * MBRE_BENCH_RUNS      Measured runs per scenario after one warm-up run, 21 by default.
+ * MBRE_BENCH_WP_QUERY  Measure WP_Query too.
+ * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.
+ *
+ * The output is Markdown. Times are in milliseconds, measured in PHP around the wpdb calls.
+ */
+
+// No strict_types: "wp eval-file" evaluates the file after code of its own.
+
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+
+if ( ! str_contains( DB_NAME, 'bench' ) ) {
+	WP_CLI::error( 'The database name must contain "bench".' );
+}
+
+global $wpdb;
+
+$runs    = (int) ( getenv( 'MBRE_BENCH_RUNS' ) ?: 21 );
+$key_set = getenv( 'MBRE_BENCH_KEYS' ) ?: 'spec';
+$table   = ( new IndexTable() )->name();
+
+$spec = array(
+	'newest'           => 'lang, published_at, post_id',
+	'by_price'         => 'lang, price, post_id',
+	'by_area'          => 'lang, area, post_id',
+	'district_newest'  => 'lang, district_id, published_at',
+	'type_rooms_price' => 'lang, type_id, rooms, price',
+	'agency_newest'    => 'agency_id, published_at',
+);
+$sold = array(
+	'newest'           => 'lang, is_sold, published_at, post_id',
+	'by_price'         => 'lang, is_sold, price, post_id',
+	'by_area'          => 'lang, is_sold, area, post_id',
+	'district_newest'  => 'lang, is_sold, district_id, published_at',
+	'type_rooms_price' => 'lang, is_sold, type_id, rooms, price',
+	'agency_newest'    => 'lang, is_sold, agency_id, published_at',
+	'map'              => 'lang, is_sold, lat, lng, price',
+);
+
+$key_sets = array(
+	'spec'        => $spec,
+	'covering'    => array_diff_key( $spec, array( 'type_rooms_price' => '' ) ) + array(
+		'filters' => 'lang, is_sold, price, type_id, district_id, rooms, area',
+		'map'     => 'lang, is_sold, lat, lng, price',
+	),
+	'sold'        => $sold,
+	'sold-narrow' => $sold + array( 'price_area' => 'lang, is_sold, price, area' ),
+);
+
+// English versions are not generated yet: the second language is a copy of every row with a
+// neutral text, so that a text search finds one language only.
+$language = substr( get_locale(), 0, 2 );
+$other    = 'en' === $language ? 'uk' : 'en';
+
+if ( 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table WHERE lang = '$other'" ) ) {
+	$wpdb->query(
+		"INSERT INTO $table SELECT post_id + 100000000, '$other', type_id, district_id, agency_id, price, area, rooms,
+        floor, floors_total, is_sold, published_at, lat, lng, CONCAT('property ', post_id) FROM $table"
+	);
+}
+
+$current = array_unique( $wpdb->get_col( "SHOW INDEX FROM $table WHERE Key_name NOT IN ('PRIMARY', 'search_text')", 2 ) );
+$changes = array_map( static fn ( string $name ): string => "DROP KEY $name", $current );
+
+foreach ( $key_sets[ $key_set ] as $name => $columns ) {
+	$changes[] = "ADD KEY $name ($columns)";
+}
+
+$wpdb->query( "ALTER TABLE $table " . implode( ', ', $changes ) );
+// Rebuilt, so that the size does not depend on the order in which the sets are measured.
+$wpdb->query( "ALTER TABLE $table FORCE" );
+$wpdb->query( "ANALYZE TABLE $table" );
+
+$term         = static fn ( string $taxonomy, string $slug ): int => get_term_by( 'slug', $slug, $taxonomy )->term_id;
+$apartment    = $term( 'mbre_property_type', 'apartment' );
+$pecherskyi   = $term( 'mbre_location', 'pecherskyi' );
+$holosiivskyi = $term( 'mbre_location', 'holosiivskyi' );
+$agency       = (int) $wpdb->get_var( "SELECT agency_id FROM $table GROUP BY agency_id ORDER BY COUNT(*) DESC LIMIT 1" );
+
+$in      = static fn ( string $taxonomy, int $id ): array => array(
+	'taxonomy'         => $taxonomy,
+	'terms'            => $id,
+	'include_children' => false,
+);
+$meta    = static fn ( string $key, mixed $value, string $compare = '=', string $type = 'NUMERIC' ): array => compact( 'key', 'value', 'compare', 'type' );
+$by_date = array(
+	'orderby' => array(
+		'date' => 'DESC',
+		'ID'   => 'DESC',
+	),
+);
+$by_meta = static fn ( string $key, string $order ): array => array(
+	'meta_key' => $key,
+	'orderby'  => array(
+		'meta_value_num' => $order,
+		'ID'             => $order,
+	),
+);
+
+$newest  = 'published_at DESC, post_id DESC';
+$largest = 'area DESC, post_id DESC';
+
+// Name => condition on the index, its order (null for the map), WP_Query order, meta and taxonomy conditions, other arguments.
+$scenarios = array(
+	'No filters, newest'                                => array( '1 = 1', $newest, $by_date, array(), array() ),
+	'No filters, cheapest'                              => array( '1 = 1', 'price, post_id', $by_meta( 'mbre_price', 'ASC' ), array(), array() ),
+	'No filters, most expensive'                        => array( '1 = 1', 'price DESC, post_id DESC', $by_meta( 'mbre_price', 'DESC' ), array(), array() ),
+	'No filters, largest'                               => array( '1 = 1', $largest, $by_meta( 'mbre_area', 'DESC' ), array(), array() ),
+	'Price to 150,000, largest'                         => array( 'price <= 150000', $largest, $by_meta( 'mbre_area', 'DESC' ), array( $meta( 'mbre_price', 150000, '<=' ) ), array() ),
+	'Price to 50,000, newest'                           => array( 'price <= 50000', $newest, $by_date, array( $meta( 'mbre_price', 50000, '<=' ) ), array() ),
+	'District, newest'                                  => array( "district_id = $pecherskyi", $newest, $by_date, array(), array( $in( 'mbre_location', $pecherskyi ) ) ),
+	'Apartments, 3 rooms, newest'                       => array( "type_id = $apartment AND rooms = 3", $newest, $by_date, array( $meta( 'mbre_rooms', 3 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
+	'Apartments, 2 rooms, cheapest'                     => array( "type_id = $apartment AND rooms = 2", 'price, post_id', $by_meta( 'mbre_price', 'ASC' ), array( $meta( 'mbre_rooms', 2 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
+	'Apartments, district, 2 rooms, to 100,000, newest' => array(
+		"type_id = $apartment AND district_id = $holosiivskyi AND rooms = 2 AND price <= 100000",
+		$newest,
+		$by_date,
+		array( $meta( 'mbre_rooms', 2 ), $meta( 'mbre_price', 100000, '<=' ) ),
+		array( $in( 'mbre_property_type', $apartment ), $in( 'mbre_location', $holosiivskyi ) ),
+	),
+	'Agency, newest'                                    => array( "agency_id = $agency", $newest, $by_date, array(), array( $in( 'mbre_agency', $agency ) ) ),
+	'Text: one street'                                  => array(
+		"MATCH (search_text) AGAINST ('+васильк*' IN BOOLEAN MODE)",
+		$newest,
+		$by_date,
+		array(),
+		array(),
+		array(
+			's'              => 'Васильк',
+			'search_columns' => array( 'post_title' ),
+		),
+	),
+	'Text: a word in most addresses'                    => array(
+		"MATCH (search_text) AGAINST ('+вулиця*' IN BOOLEAN MODE)",
+		$newest,
+		$by_date,
+		array(),
+		array(),
+		array(
+			's'              => 'вулиця',
+			'search_columns' => array( 'post_title' ),
+		),
+	),
+);
+
+foreach ( array(
+	'Map, 2 x 2 km'   => 0.009,
+	'Map, whole city' => 0.3,
+) as $name => $half ) {
+	$lat = array( 50.45 - $half, 50.45 + $half );
+	$lng = array( 30.52 - 1.57 * $half, 30.52 + 1.57 * $half );
+
+	$scenarios[ $name ] = array(
+		"lat BETWEEN $lat[0] AND $lat[1] AND lng BETWEEN $lng[0] AND $lng[1]",
+		null,
+		array( 'orderby' => 'none' ),
+		array( $meta( 'mbre_latitude', $lat, 'BETWEEN', 'DECIMAL(9,6)' ), $meta( 'mbre_longitude', $lng, 'BETWEEN', 'DECIMAL(9,6)' ) ),
+		array(),
+		array(
+			'posts_per_page' => 500,
+			'no_found_rows'  => true,
+		),
+	);
+}
+
+$percentiles = static function ( array $times ): array {
+	sort( $times );
+
+	return array( $times[ intdiv( count( $times ), 2 ) ], $times[ (int) ceil( count( $times ) * 0.95 ) - 1 ] );
+};
+$measure     = static function ( callable $callback ) use ( $runs, $percentiles ): array {
+	$callback();
+	$times = array();
+
+	for ( $run = 0; $run < $runs; $run++ ) {
+		$started = hrtime( true );
+		$callback();
+		$times[] = ( hrtime( true ) - $started ) / 1e6;
+	}
+
+	return $percentiles( $times );
+};
+
+$size = $wpdb->get_row( "SELECT TABLE_ROWS AS total, DATA_LENGTH / 1e6 AS data, INDEX_LENGTH / 1e6 AS keys_size FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
+
+printf( "Keys: %s. Rows: %d. Data: %.0f MB, keys: %.0f MB. Buffer pool: %d MB. %s. Runs: %d.\n\n", $key_set, $wpdb->get_var( "SELECT COUNT(*) FROM $table" ), $size->data, $size->keys_size, $wpdb->get_var( 'SELECT @@innodb_buffer_pool_size' ) / 1048576, $wpdb->db_server_info(), $runs );
+echo "| Scenario | Found | Index median | Index p95 | 20 ms | WP_Query median | WP_Query p95 | Same IDs |\n| --- | ---: | ---: | ---: | --- | ---: | ---: | --- |\n";
+
+$plans = '';
+$used  = array();
+
+foreach ( $scenarios as $name => $scenario ) {
+	[$condition, $order, $query_order, $meta_query, $tax_query] = $scenario;
+
+	$where   = "lang = '$language' AND is_sold = 0 AND $condition";
+	$queries = null === $order
+		? array( 'points' => "SELECT post_id, lat, lng, price FROM $table WHERE $where LIMIT 500" )
+		: array(
+			'count' => "SELECT COUNT(*) FROM $table WHERE $where",
+			'page'  => "SELECT post_id FROM $table WHERE $where ORDER BY $order LIMIT 12",
+		);
+	$results = array();
+
+	[$median, $p95] = $measure(
+		static function () use ( $wpdb, $queries, &$results ): void {
+			$results = array_map( array( $wpdb, 'get_col' ), $queries );
+		}
+	);
+
+	$ids   = array_map( 'intval', end( $results ) );
+	$found = (int) ( $results['count'][0] ?? count( $ids ) );
+	$line  = array( '-', '-', '-' );
+	$args  = $query_order + ( $scenario[5] ?? array() ) + array(
+		'post_type'      => 'mbre_property',
+		'post_status'    => 'publish',
+		'posts_per_page' => 12,
+		'fields'         => 'ids',
+		'cache_results'  => false,
+		// Every generated property has this meta, so one join is enough.
+		'meta_query'     => array(
+			array(
+				'key'     => 'mbre_sold',
+				'value'   => '1',
+				'compare' => '!=',
+			),
+			...$meta_query,
+		),
+		'tax_query'      => $tax_query,
+	);
+
+	if ( getenv( 'MBRE_BENCH_WP_QUERY' ) ) {
+		$query = new WP_Query();
+		$times = $measure( static fn (): array => $query->query( $args ) );
+		$same  = null === $order ? 'no order' : ( $query->posts === $ids && $query->found_posts === $found ? 'yes' : 'NO' );
+		$line  = array( sprintf( '%.0f', $times[0] ), sprintf( '%.0f', $times[1] ), $same );
+	}
+
+	printf( "| %s | %s | %.1f | %.1f | %s | %s |\n", $name, null === $order ? "first $found" : number_format( $found ), $median, $p95, $median <= 20 ? 'pass' : '**miss**', implode( ' | ', $line ) );
+
+	foreach ( $queries as $part => $sql ) {
+		$plan   = $wpdb->get_row( "EXPLAIN $sql" );
+		$used[] = (string) $plan->key;
+		$plans .= sprintf( "| %s, %s | %s | %s | %s | %s |\n", $name, $part, $plan->type, $plan->key ?? '-', number_format( (int) $plan->rows ), $plan->Extra );
+	}
+
+	if ( getenv( 'MBRE_BENCH_VERBOSE' ) ) {
+		fwrite( STDERR, "$name\n" . implode( "\n", $queries ) . "\n" . wp_json_encode( $args, JSON_UNESCAPED_UNICODE ) . "\n\n" );
+	}
+}
+
+echo "\n| Query | Type | Key | Rows | Extra |\n| --- | --- | --- | ---: | --- |\n$plans\n";
+echo 'Keys no scenario uses: ', implode( ', ', array_diff( array_keys( $key_sets[ $key_set ] ), $used ) ) ?: 'none', ".\n";
+
+// A save is wp_update_post() with a new excerpt plus one changed meta value, the price. The row
+// is written by a separate flush() call, which a request makes at shutdown.
+$sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
+$sync->register();
+$saves  = array();
+$writes = array();
+
+foreach ( $wpdb->get_col( "SELECT post_id FROM $table WHERE lang = '$language' ORDER BY RAND(7) LIMIT 301" ) as $post_id ) {
+	$price   = get_post_meta( (int) $post_id, 'mbre_price', true );
+	$started = hrtime( true );
+	wp_update_post(
+		array(
+			'ID'           => $post_id,
+			'post_excerpt' => wp_generate_uuid4(),
+		)
+	);
+	update_post_meta( (int) $post_id, 'mbre_price', $price + 1 );
+	$saved = hrtime( true );
+	$sync->flush();
+	$saves[]  = ( $saved - $started ) / 1e6;
+	$writes[] = ( hrtime( true ) - $saved ) / 1e6;
+}
+
+vprintf( 'Save without the index: median %.2f, p95 %.2f. ', $percentiles( $saves ) );
+vprintf( "Index row: median %.2f, p95 %.2f. Saves: 301.\n", $percentiles( $writes ) );
