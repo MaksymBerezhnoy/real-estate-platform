@@ -38,6 +38,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	private const RETRY_AFTER = 60;
 
 	/**
+	 * Seconds for which a browser or a shared cache may reuse a found page.
+	 */
+	private const CACHE_MAX_AGE = 60;
+
+	/**
 	 * Public meta by response field. A new meta key stays private until it is added here.
 	 */
 	private const META_FIELDS = array(
@@ -100,6 +105,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_items( $request ) {
+		// WordPress reads a JSON body before the query string even for GET, and a cache keys by the URL.
+		if ( ! empty( $request->get_json_params() ) ) {
+			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
+		}
+
 		$criteria = SearchCriteria::from_input( $request->get_params() );
 		$result   = $this->search->search( $criteria );
 
@@ -141,6 +151,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			$response->link_header( 'next', add_query_arg( 'page', $criteria->page + 1, $url ) );
 		}
 
+		/**
+		 * Filters the seconds for which a found page may be cached; 0 or less sends no header.
+		 *
+		 * @param int $max_age Seconds.
+		 */
+		$max_age = (int) apply_filters( 'mbre_search_cache_max_age', self::CACHE_MAX_AGE );
+
+		// A GET sent as HEAD has no body: a cache must not keep it for the URL.
+		if ( null !== $request->get_header( 'X-HTTP-Method-Override' ) || null !== $request->get_param( '_method' ) ) {
+			$response->header( 'Cache-Control', 'no-store' );
+		} elseif ( $max_age > 0 && ! is_user_logged_in() ) {
+			// A logged-in user gets the no-cache headers of WordPress.
+			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
+		}
+
 		return $response;
 	}
 
@@ -153,14 +178,20 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 */
 	public function prepare_item_for_response( $item, $request ) {
 		$fields = $this->get_fields_for_response( $request );
-		$data   = array(
-			'id'       => $item->ID,
-			'link'     => (string) get_permalink( $item ),
-			'title'    => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-			'date_gmt' => (string) mysql_to_rfc3339( $item->post_date_gmt ),
+		$values = array(
+			'id'       => static fn (): int => $item->ID,
+			'link'     => static fn (): string => (string) get_permalink( $item ),
+			'title'    => static fn (): string => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'date_gmt' => static fn (): string => (string) mysql_to_rfc3339( $item->post_date_gmt ),
 		);
+		$data   = array();
 
-		$data = array_filter( $data, static fn ( string $name ): bool => rest_is_field_included( $name, $fields ), ARRAY_FILTER_USE_KEY );
+		// A field is computed only when it is asked for.
+		foreach ( $values as $name => $value ) {
+			if ( rest_is_field_included( $name, $fields ) ) {
+				$data[ $name ] = $value();
+			}
+		}
 
 		foreach ( self::META_FIELDS as $name => $key ) {
 			if ( rest_is_field_included( $name, $fields ) ) {
@@ -224,6 +255,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	public function get_collection_params() {
 		$price  = MetaKey::Price->schema();
 		$area   = MetaKey::Area->schema();
+		$floor  = MetaKey::Floor->schema();
 		$params = array(
 			'type'      => array( 'description' => __( 'Property type term ID.', 'mb-real-estate' ) ),
 			'district'  => array( 'description' => __( 'District term ID.', 'mb-real-estate' ) ),
@@ -236,6 +268,8 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			'price_max' => array( 'description' => __( 'Highest price in US dollars.', 'mb-real-estate' ) ) + $price,
 			'area_min'  => array( 'description' => __( 'Smallest area in square meters.', 'mb-real-estate' ) ) + $area,
 			'area_max'  => array( 'description' => __( 'Largest area in square meters.', 'mb-real-estate' ) ) + $area,
+			'floor_min' => array( 'description' => __( 'Lowest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
+			'floor_max' => array( 'description' => __( 'Highest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
 		);
 
 		// 0 means "any" in every filter.

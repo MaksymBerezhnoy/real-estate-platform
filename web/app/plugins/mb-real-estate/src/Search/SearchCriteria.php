@@ -46,6 +46,8 @@ final class SearchCriteria {
 	 * @param int        $price_max Highest price in US dollars.
 	 * @param float      $area_min  Smallest area in square meters.
 	 * @param float      $area_max  Largest area in square meters.
+	 * @param int        $floor_min Lowest floor.
+	 * @param int        $floor_max Highest floor.
 	 * @param string     $text      Words from the title or the address.
 	 * @param SearchSort $sort      Sort order.
 	 * @param int        $page      Page number from 1.
@@ -60,6 +62,8 @@ final class SearchCriteria {
 		public readonly int $price_max,
 		public readonly float $area_min,
 		public readonly float $area_max,
+		public readonly int $floor_min,
+		public readonly int $floor_max,
 		public readonly string $text,
 		public readonly SearchSort $sort,
 		public readonly int $page,
@@ -76,6 +80,7 @@ final class SearchCriteria {
 	public static function from_input( array $input ): self {
 		$max_price = (int) MetaKey::Price->range()[1];
 		$max_area  = (float) MetaKey::Area->range()[1];
+		$max_floor = (int) MetaKey::Floor->range()[1];
 		$text      = $input['text'] ?? '';
 		$sort      = $input['sort'] ?? '';
 
@@ -88,6 +93,8 @@ final class SearchCriteria {
 			price_max: self::integer( $input['price_max'] ?? null, $max_price ),
 			area_min: self::number( $input['area_min'] ?? null, $max_area ),
 			area_max: self::number( $input['area_max'] ?? null, $max_area ),
+			floor_min: self::integer( $input['floor_min'] ?? null, $max_floor ),
+			floor_max: self::integer( $input['floor_max'] ?? null, $max_floor ),
 			text: is_string( $text ) ? mb_substr( SearchText::normalize( $text ), 0, self::MAX_TEXT_LENGTH, 'UTF-8' ) : '',
 			sort: is_string( $sort ) ? SearchSort::tryFrom( $sort ) ?? SearchSort::Newest : SearchSort::Newest,
 			page: max( 1, self::integer( $input['page'] ?? null, self::MAX_PAGE ) ),
