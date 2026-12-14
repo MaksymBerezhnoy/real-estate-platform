@@ -111,7 +111,7 @@ real-estate-platform/            # Bedrock
 ├── composer.json
 ├── .env.example                 # includes the language model API key name (stage 2)
 ├── .github/workflows/
-│   ├── ci.yml                   # PHPCS, PHPStan, block lint and build, PHPUnit, Playwright
+│   ├── ci.yml                   # PHPCS, PHPStan, block lint, tests and build, PHPUnit, Playwright
 │   └── performance.yml          # k6, Lighthouse CI
 ├── config/
 ├── tests/
@@ -120,7 +120,7 @@ real-estate-platform/            # Bedrock
 └── web/app/
     ├── plugins/mb-real-estate/
     │   ├── composer.json        # PSR-4: MB\RealEstate\ => src/
-    │   ├── package.json         # @wordpress/scripts: blocks/ => build/
+    │   ├── package.json         # @wordpress/scripts: blocks/, editor/ => build/
     │   ├── mb-real-estate.php
     │   ├── src/
     │   │   ├── PostTypes/       # mbre_property
@@ -131,11 +131,15 @@ real-estate-platform/            # Bedrock
     │   │   ├── Rest/            # search, index rebuild, AI parse (stage 2)
     │   │   ├── Admin/           # Tools page: index status and rebuild
     │   │   ├── Blocks/          # block registration
+    │   │   ├── Editor/          # property fields panel: script loading
     │   │   ├── Card/            # property card data: badge, listing age, figures
-    │   │   └── Cli/             # data generator, index rebuild
+    │   │   ├── Grid/            # property grid: query and sort orders
+    │   │   ├── Cli/             # data generator, index rebuild
+    │   │   └── Support/         # helpers shared by long batch runs
     │   ├── blocks/              # property-search, property-card, property-grid,
     │   │                        # mortgage-calculator, property-map (stage 2)
-    │   ├── build/               # built blocks, not in Git
+    │   ├── editor/              # React panel of property fields in the editor sidebar
+    │   ├── build/               # built blocks and editor scripts, not in Git
     │   ├── admin/               # React app for the Tools page
     │   └── tests/               # PHPUnit
     └── themes/mb-real-estate-theme/
@@ -209,7 +213,7 @@ real-estate-platform/            # Bedrock
 | Переводы | У каждого объекта есть английская версия | Число записей удваивается, индекс учитывает язык |
 | Воспроизводимость | Фиксированное зерно случайности и параметр объёма: `wp mbre generate --count=10000 --seed=42`. У каждого объекта свой поток случайных чисел на каждый аспект (параметры, адрес, фото и так далее), поэтому новый аспект не меняет уже сгенерированные значения | Замер можно повторить и получить те же данные |
 
-Флаг `--reset` удаляет все объекты вместе с галереями перед генерацией. Галерея удаляется вместе с объектом и вне генератора: это делает сервис плагина на хуке `before_delete_post`. Общие файлы фото при этом остаются на диске.
+Флаг `--reset` удаляет все объекты вместе с галереями перед генерацией. Галерея удаляется вместе с объектом и вне генератора: это делает сервис плагина на хуке `before_delete_post`. Общие файлы фото при этом остаются на диске. В конце команда, если объекты создавались или удалялись, выполняет `ANALYZE TABLE` для `posts`, `postmeta`, `term_relationships` и `term_taxonomy`: без свежей статистики пересборка индекса после генерации 97 тысяч объектов шла 24 секунды вместо 10. Ошибка ANALYZE даёт только предупреждение.
 
 Первый замер на локальной машине (DDEV, 10 тысяч объектов, зерно 42): генерация 101 секунда при пике памяти 199 МБ, очистка 103 секунды. В базе 10 000 объектов, 114 931 вложение, 339 864 строки `wp_postmeta` (184 МБ) и 73 674 связи с терминами.
 

@@ -45,7 +45,27 @@ enum MetaKey: string {
 	}
 
 	/**
-	 * Returns a human-readable description for the REST schema.
+	 * Returns the label of the field in the editor.
+	 *
+	 * @return string
+	 */
+	public function label(): string {
+		return match ( $this ) {
+			self::Price         => __( 'Price', 'mb-real-estate' ),
+			self::PreviousPrice => __( 'Previous price', 'mb-real-estate' ),
+			self::Area          => __( 'Area', 'mb-real-estate' ),
+			self::Rooms         => __( 'Rooms', 'mb-real-estate' ),
+			self::Floor         => __( 'Floor', 'mb-real-estate' ),
+			self::FloorsTotal   => __( 'Floors in the building', 'mb-real-estate' ),
+			self::Latitude      => __( 'Latitude', 'mb-real-estate' ),
+			self::Longitude     => __( 'Longitude', 'mb-real-estate' ),
+			self::Address       => __( 'Address', 'mb-real-estate' ),
+			self::Sold          => __( 'Sold', 'mb-real-estate' ),
+		};
+	}
+
+	/**
+	 * Returns a human-readable description for the REST schema and the editor.
 	 *
 	 * @return string
 	 */
