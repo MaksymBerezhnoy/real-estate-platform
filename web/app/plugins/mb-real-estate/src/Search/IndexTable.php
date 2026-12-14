@@ -30,6 +30,8 @@ final class IndexTable {
 	/**
 	 * Checks whether a table exists.
 	 *
+	 * @phpstan-impure
+	 *
 	 * @param string $name Table name.
 	 * @return bool
 	 */
@@ -128,6 +130,8 @@ final class IndexTable {
 
 	/**
 	 * Deletes the rows of the given properties.
+	 *
+	 * @phpstan-impure
 	 *
 	 * @param string          $name     Table name.
 	 * @param array<int, int> $post_ids Property IDs.
