@@ -61,11 +61,11 @@ final class PropertySearch {
 			}
 
 			if ( $criteria->offset() < (int) $total ) {
-				$sql = "SELECT post_id FROM %i WHERE $where ORDER BY {$criteria->sort->order_by()} LIMIT %d OFFSET %d";
-				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Conditions with placeholders and a fixed order.
-				$ids = $wpdb->get_col( $wpdb->prepare( $sql, $this->table->name(), ...array( ...$values, $criteria->per_page, $criteria->offset() ) ) );
+				$ids = $this->is_unknown_price_sorted( $criteria )
+					? $this->unknown_price_last( $criteria, $where, $values, (int) $total )
+					: $this->ids( $where, $values, $criteria->sort->order_by(), $criteria->per_page, $criteria->offset() );
 
-				if ( '' !== $wpdb->last_error ) {
+				if ( null === $ids ) {
 					return null;
 				}
 			}
@@ -74,6 +74,93 @@ final class PropertySearch {
 		}
 
 		return new SearchResult( array_map( 'intval', $ids ), (int) $total, (int) ceil( (int) $total / $criteria->per_page ), null === $problem );
+	}
+
+	/**
+	 * Checks whether the order would put an unknown price (0) first: the cheapest without a price limit.
+	 *
+	 * @param SearchCriteria $criteria Criteria.
+	 * @return bool
+	 */
+	private function is_unknown_price_sorted( SearchCriteria $criteria ): bool {
+		return SearchSort::PriceAscending === $criteria->sort && 0 === $criteria->price_min && 0 === $criteria->price_max;
+	}
+
+	/**
+	 * Returns a page of the cheapest properties with the unknown prices after the known ones.
+	 *
+	 * @param SearchCriteria               $criteria Criteria.
+	 * @param string                       $where    WHERE clause with placeholders.
+	 * @param array<int, int|float|string> $values   Placeholder values.
+	 * @param int                          $total    Number of matches.
+	 * @return array<int, string>|null Null on a database error.
+	 */
+	private function unknown_price_last( SearchCriteria $criteria, string $where, array $values, int $total ): ?array {
+		global $wpdb;
+
+		$per_page = $criteria->per_page;
+		$offset   = $criteria->offset();
+
+		$phrase = SearchPhrase::parse( $criteria->text );
+
+		// A district, an agency or a text narrows the rows without the price key: one query sorts them.
+		if ( $criteria->district > 0 || $criteria->agency > 0 || '' !== $phrase->boolean_query() || array() !== $phrase->patterns() ) {
+			return $this->ids( $where, $values, 'price = 0, price, post_id', $per_page, $offset );
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Conditions with placeholders only.
+		$unknown = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE $where AND price = 0", $this->table->name(), ...$values ) );
+
+		if ( null === $unknown ) {
+			return null;
+		}
+
+		$known      = $total - (int) $unknown;
+		$is_reverse = $offset > $known / 2;
+		$ids        = array();
+
+		if ( $offset < $known ) {
+			$count = min( $per_page, $known - $offset );
+			$ids   = $is_reverse
+				? $this->ids( "$where AND price > 0", $values, 'price DESC, post_id DESC', $count, $known - $offset - $count )
+				: $this->ids( "$where AND price > 0", $values, 'price, post_id', $count, $offset );
+
+			if ( null === $ids ) {
+				return null;
+			}
+
+			if ( $is_reverse ) {
+				$ids = array_reverse( $ids );
+			}
+		}
+
+		if ( $offset + $per_page > $known && (int) $unknown > 0 ) {
+			$rest = $this->ids( "$where AND price = 0", $values, 'post_id', $per_page - count( $ids ), max( 0, $offset - $known ) );
+
+			return null === $rest ? null : array( ...$ids, ...$rest );
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * Returns a page of IDs.
+	 *
+	 * @param string                       $where    WHERE clause with placeholders.
+	 * @param array<int, int|float|string> $values   Placeholder values.
+	 * @param string                       $order_by Fixed ORDER BY clause.
+	 * @param int                          $limit    Number of IDs.
+	 * @param int                          $offset   IDs to skip.
+	 * @return array<int, string>|null Null on a database error.
+	 */
+	private function ids( string $where, array $values, string $order_by, int $limit, int $offset ): ?array {
+		global $wpdb;
+
+		$sql = "SELECT post_id FROM %i WHERE $where ORDER BY $order_by LIMIT %d OFFSET %d";
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Conditions with placeholders and a fixed order.
+		$ids = $wpdb->get_col( $wpdb->prepare( $sql, $this->table->name(), ...array( ...$values, $limit, $offset ) ) );
+
+		return '' === $wpdb->last_error ? $ids : null;
 	}
 
 	/**

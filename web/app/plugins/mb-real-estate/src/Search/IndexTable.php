@@ -209,6 +209,8 @@ final class IndexTable {
 	/**
 	 * Returns the number of properties that belong in the index: published, without a password.
 	 *
+	 * It reads every published property: for WP-CLI and the start of a rebuild, not for a web request.
+	 *
 	 * @return int
 	 */
 	public function expected_count(): int {
