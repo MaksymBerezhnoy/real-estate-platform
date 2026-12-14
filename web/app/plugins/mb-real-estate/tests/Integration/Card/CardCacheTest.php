@@ -1,0 +1,158 @@
+<?php
+/**
+ * Tests for the caches behind property cards.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Card;
+
+use MB\RealEstate\Card\CardCache;
+use MB\RealEstate\Card\PhotoCounter;
+use MB\RealEstate\Card\PropertyCardFactory;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Location;
+use WP_UnitTestCase;
+
+/**
+ * Card cache tests.
+ */
+final class CardCacheTest extends WP_UnitTestCase {
+
+	/**
+	 * After priming, cards and their covers are built without a single query.
+	 *
+	 * @return void
+	 */
+	public function test_primed_cards_need_no_queries(): void {
+		$ids = array( $this->create_property( 2 ), $this->create_property( 1 ), $this->create_property( 0 ) );
+
+		$this->empty_cache();
+		CardCache::prime( $ids );
+
+		$before = get_num_queries();
+		$counts = array();
+
+		foreach ( $ids as $id ) {
+			$card     = ( new PropertyCardFactory() )->create( $id );
+			$counts[] = $card->photo_count;
+
+			wp_attachment_is_image( $card->image_id );
+			wp_get_attachment_image( $card->image_id, 'medium_large' );
+		}
+
+		$this->assertSame( array( 2, 1, 0 ), $counts );
+		$this->assertSame( $before, get_num_queries() );
+	}
+
+	/**
+	 * The number of priming queries does not depend on the number of cards.
+	 *
+	 * @return void
+	 */
+	public function test_priming_cost_is_constant(): void {
+		$ids = array_map( fn (): int => $this->create_property( 2 ), range( 1, 6 ) );
+
+		$this->assertSame( $this->priming_queries( array_slice( $ids, 0, 1 ) ), $this->priming_queries( $ids ) );
+	}
+
+	/**
+	 * Only images attached to the property are counted, and a cached count follows every change.
+	 *
+	 * @return void
+	 */
+	public function test_photo_count_follows_changes(): void {
+		$post_id = $this->create_property( 2 );
+		$this->attach( $post_id, 'application/pdf' );
+		$this->attach( $this->create_property( 1 ), 'image/jpeg' );
+
+		$this->assertSame( array( $post_id => 2 ), PhotoCounter::count( array( $post_id ) ) );
+
+		$photo_id = $this->attach( $post_id, 'image/jpeg' );
+		$this->assertSame( array( $post_id => 3 ), PhotoCounter::count( array( $post_id ) ) );
+
+		wp_delete_attachment( $photo_id, true );
+		$this->assertSame( array( $post_id => 2 ), PhotoCounter::count( array( $post_id ) ) );
+	}
+
+	/**
+	 * An empty list, which WP_Query would read as "any parent", counts nothing.
+	 *
+	 * @return void
+	 */
+	public function test_empty_list(): void {
+		$this->create_property( 1 );
+
+		$before = get_num_queries();
+		CardCache::prime( array() );
+
+		$this->assertSame( array(), PhotoCounter::count( array() ) );
+		$this->assertSame( $before, get_num_queries() );
+	}
+
+	/**
+	 * Counts the queries that prime a cold cache.
+	 *
+	 * @param int[] $ids Property IDs.
+	 * @return int
+	 */
+	private function priming_queries( array $ids ): int {
+		$this->empty_cache();
+		$before = get_num_queries();
+		CardCache::prime( $ids );
+
+		return get_num_queries() - $before;
+	}
+
+	/**
+	 * Empties the cache except for the options, which every request loads anyway.
+	 *
+	 * @return void
+	 */
+	private function empty_cache(): void {
+		wp_cache_flush();
+		wp_load_alloptions();
+	}
+
+	/**
+	 * Creates a property with terms and photos, the first of which is the cover.
+	 *
+	 * @param int $photos Number of photos.
+	 * @return int
+	 */
+	private function create_property( int $photos ): int {
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		wp_set_object_terms( $post_id, "Agency $post_id", Agency::TAXONOMY );
+		wp_set_object_terms( $post_id, "District $post_id", Location::TAXONOMY );
+
+		for ( $i = 0; $i < $photos; $i++ ) {
+			$photo_id = $this->attach( $post_id, 'image/jpeg' );
+
+			if ( 0 === $i ) {
+				update_post_meta( $post_id, '_thumbnail_id', $photo_id );
+			}
+		}
+
+		return $post_id;
+	}
+
+	/**
+	 * Attaches a file to a property.
+	 *
+	 * @param int    $post_id   Property ID.
+	 * @param string $mime_type MIME type.
+	 * @return int
+	 */
+	private function attach( int $post_id, string $mime_type ): int {
+		return self::factory()->attachment->create(
+			array(
+				'file'           => 'file',
+				'post_parent'    => $post_id,
+				'post_mime_type' => $mime_type,
+			)
+		);
+	}
+}

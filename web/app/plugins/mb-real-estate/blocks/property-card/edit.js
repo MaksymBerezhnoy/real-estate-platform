@@ -1,5 +1,11 @@
-import { useBlockProps } from '@wordpress/block-editor';
+import {
+	store as blockEditorStore,
+	useBlockEditingMode,
+	useBlockProps,
+} from '@wordpress/block-editor';
+import { getBlockType } from '@wordpress/blocks';
 import { Disabled, Placeholder } from '@wordpress/components';
+import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import ServerSideRender from '@wordpress/server-side-render';
 
@@ -8,7 +14,7 @@ import metadata from './block.json';
 const CardPlaceholder = ( { instructions } ) => (
 	<Placeholder
 		icon={ metadata.icon }
-		label={ __( 'Property Card', 'mb-real-estate' ) }
+		label={ getBlockType( metadata.name ).title }
 		instructions={ instructions }
 	/>
 );
@@ -22,8 +28,25 @@ const EmptyCard = () => (
 	/>
 );
 
-export default function Edit( { context: { postId, postType } } ) {
+export default function Edit( { clientId, context: { postId, postType } } ) {
 	const blockProps = useBlockProps();
+
+	// The grid previews all its cards itself and keeps this block only as a hidden template.
+	const isGridTemplate = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getBlockParentsByBlockName(
+				clientId,
+				'mbre/property-grid'
+			).length > 0,
+		[ clientId ]
+	);
+
+	// Disabled blocks cannot be selected and are left out of the List View.
+	useBlockEditingMode( isGridTemplate ? 'disabled' : undefined );
+
+	if ( isGridTemplate ) {
+		return <div { ...blockProps } />;
+	}
 
 	if ( ! postId || postType !== 'mbre_property' ) {
 		return (
