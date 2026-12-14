@@ -16,6 +16,7 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use WP_UnitTestCase;
 
 /**
@@ -164,6 +165,25 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->assertTrue( $this->state->is_complete() );
 		$this->assertSame( 1, did_action( 'mbre_index_rebuilt' ) );
+	}
+
+	/**
+	 * A failed filling in WP-CLI is visible in the terminal and leaves the cron runs planned.
+	 *
+	 * @return void
+	 */
+	public function test_cli_shows_a_failed_filling(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'INSERT INTO `' . ( new IndexTable() )->name() ) ? '' : $query;
+		FakeCli::take();
+
+		add_filter( 'query', $breaker );
+		( new BackgroundFill( $this->rebuilder, $this->table, $this->state, true ) )->fill_now();
+		remove_filter( 'query', $breaker );
+
+		$this->assertStringStartsWith( 'Warning: The property index is not filled', FakeCli::take()[0] );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**

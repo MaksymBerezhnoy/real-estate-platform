@@ -1,0 +1,195 @@
+<?php
+/**
+ * Tests for the WP-CLI index command.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Cli;
+
+use MB\RealEstate\Cli\IndexCommand;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
+use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Tests\Integration\Search\DetachSync;
+use MB\RealEstate\Tests\Integration\Search\RealTables;
+use RuntimeException;
+use WP_UnitTestCase;
+
+/**
+ * WP-CLI index command tests.
+ */
+final class IndexCommandTest extends WP_UnitTestCase {
+
+	use DetachSync;
+	use RealTables;
+
+	/**
+	 * Index table.
+	 *
+	 * @var IndexTable
+	 */
+	private IndexTable $table;
+
+	/**
+	 * Rebuild service.
+	 *
+	 * @var IndexRebuilder
+	 */
+	private IndexRebuilder $rebuilder;
+
+	/**
+	 * Command under test.
+	 *
+	 * @var IndexCommand
+	 */
+	private IndexCommand $command;
+
+	/**
+	 * Published properties.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $post_ids;
+
+	/**
+	 * Creates three properties that are not in the index.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$this->use_real_tables();
+		$this->detach_sync();
+
+		$state = new IndexState();
+
+		FakeCli::take();
+
+		$this->table     = new IndexTable();
+		$this->rebuilder = new IndexRebuilder( $this->table, $state, new RowBuilder(), 2 );
+		$this->command   = new IndexCommand( $this->rebuilder, $this->table, new IndexSchema( $this->table, $state ), $state );
+		$this->post_ids  = self::factory()->post->create_many( 3, array( 'post_type' => Property::POST_TYPE ) );
+	}
+
+	/**
+	 * Deletes what the rebuild has committed and leaves an empty index.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		foreach ( $this->post_ids as $post_id ) {
+			wp_delete_post( $post_id, true );
+		}
+
+		$state = new IndexState();
+
+		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexSchema::VERSION_OPTION );
+		( new IndexSchema( $this->table, $state ) )->ensure();
+		$state->mark_complete( microtime( true ) );
+		self::commit_transaction();
+
+		parent::tear_down();
+	}
+
+	/**
+	 * A rebuild shows its progress and leaves a status without warnings.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_and_status(): void {
+		$this->command->rebuild( array(), array() );
+
+		$output = FakeCli::take();
+		$this->assertSame( array( 'Rebuilding the index: 3', 'tick 2', 'tick 1', 'finish' ), array_slice( $output, 0, 4 ) );
+		$this->assertStringStartsWith( 'Success: Indexed 3 properties', $output[4] );
+
+		$this->command->status( array(), array() );
+
+		$output = FakeCli::take();
+		$this->assertCount( 4, $output );
+		$this->assertSame( array( 'Schema version: 1, expected 1', 'Published properties: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
+		$this->assertStringContainsString( gmdate( 'Y-m-d' ), $output[3] );
+	}
+
+	/**
+	 * A missing table is created and filled.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_creates_a_missing_table(): void {
+		$this->table->drop( $this->table->name() );
+
+		$this->command->status( array(), array() );
+		$output = FakeCli::take();
+		$this->assertContains( 'Index rows: the table does not exist', $output );
+		$this->assertStringEndsWith( 'Run "wp mbre index rebuild".', (string) end( $output ) );
+
+		$this->command->rebuild( array(), array() );
+		$this->assertSame( 3, $this->table->count() );
+	}
+
+	/**
+	 * A failed rebuild closes the progress bar and reports the error; --force takes over.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_reports_a_running_one(): void {
+		$this->rebuilder->start();
+
+		try {
+			$this->command->rebuild( array(), array() );
+			$this->fail( 'The second rebuild has started.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'Another index rebuild is running.', $exception->getMessage() );
+		}
+
+		$output = FakeCli::take();
+		$this->assertSame( 'finish', end( $output ) );
+
+		$this->command->rebuild( array(), array( 'force' => true ) );
+		$this->assertSame( 3, $this->table->count() );
+	}
+
+	/**
+	 * The status shows a running rebuild, the known problem and a wrong number of rows.
+	 *
+	 * @return void
+	 */
+	public function test_status_shows_problems(): void {
+		$this->rebuilder->step( $this->rebuilder->start()->token );
+		( new IndexState() )->mark_incomplete( 'Test.' );
+
+		$this->command->status( array(), array() );
+
+		$output = FakeCli::take();
+		$this->assertContains( 'Running rebuild: 2 of 3', $output );
+		$this->assertContains( 'Warning: Test.', $output );
+		$this->assertSame( 'Warning: The index does not match the published properties. A rebuild is running.', end( $output ) );
+
+		$this->command->status( array(), array( 'format' => 'json' ) );
+		$status = json_decode( FakeCli::take()[0], true );
+
+		$this->assertSame( array( 3, 0, false, 2 ), array( $status['published'], $status['rows'], $status['is_complete'], $status['running']['processed'] ) );
+	}
+
+	/**
+	 * Both commands are registered under their names.
+	 *
+	 * @return void
+	 */
+	public function test_commands_are_registered(): void {
+		\MB\RealEstate\register_commands( $this->command );
+
+		$this->assertSame( array( 'command mbre generate', 'command mbre index' ), FakeCli::take() );
+	}
+}

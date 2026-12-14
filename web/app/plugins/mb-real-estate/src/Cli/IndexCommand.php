@@ -1,0 +1,176 @@
+<?php
+/**
+ * WP-CLI search index command.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Cli;
+
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
+use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use RuntimeException;
+use WP_CLI;
+
+use function WP_CLI\Utils\make_progress_bar;
+
+/**
+ * Rebuilds and inspects the property search index.
+ */
+final class IndexCommand {
+
+	private const LOCK_TIMEOUT = 30;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IndexRebuilder $rebuilder Rebuild service.
+	 * @param IndexTable     $table     Index table.
+	 * @param IndexSchema    $schema    Index schema.
+	 * @param IndexState     $state     Index completeness.
+	 */
+	public function __construct(
+		private readonly IndexRebuilder $rebuilder,
+		private readonly IndexTable $table,
+		private readonly IndexSchema $schema,
+		private readonly IndexState $state,
+	) {
+	}
+
+	/**
+	 * Rebuilds the index from the published properties. The search works meanwhile.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--force]
+	 * : Take over from another rebuild that is still running.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mbre index rebuild
+	 *
+	 * @param array<int, string>         $args       Positional arguments.
+	 * @param array<string, string|bool> $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function rebuild( array $args, array $assoc_args ): void {
+		if ( ! $this->schema->ensure( self::LOCK_TIMEOUT ) ) {
+			WP_CLI::error( $this->schema->error() ?? 'Another process is changing the index.' );
+		}
+
+		$progress_bar = make_progress_bar( 'Rebuilding the index', $this->published() );
+
+		try {
+			$progress = $this->rebuilder->run( array( $progress_bar, 'tick' ), isset( $assoc_args['force'] ) );
+		} catch ( RuntimeException $exception ) {
+			$progress_bar->finish();
+			WP_CLI::error( $exception->getMessage() );
+		}
+
+		$progress_bar->finish();
+
+		WP_CLI::success(
+			sprintf(
+				'Indexed %d properties in %.1f s, peak memory %d MB.',
+				$progress->processed,
+				microtime( true ) - $progress->started,
+				(int) round( memory_get_peak_usage( true ) / MB_IN_BYTES )
+			)
+		);
+	}
+
+	/**
+	 * Shows whether the index is in order.
+	 *
+	 * After a deployment with a new index schema this command, like any other WP-CLI command,
+	 * creates the table again and fills it before the process ends. The status shown is the one
+	 * before the filling.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format.
+	 * ---
+	 * default: list
+	 * options:
+	 *   - list
+	 *   - json
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp mbre index status --format=json
+	 *
+	 * @param array<int, string>         $args       Positional arguments.
+	 * @param array<string, string|bool> $assoc_args Named arguments.
+	 * @return void
+	 */
+	public function status( array $args, array $assoc_args ): void {
+		$status = $this->collect();
+
+		if ( 'json' === ( $assoc_args['format'] ?? '' ) ) {
+			WP_CLI::log( (string) wp_json_encode( $status ) );
+			return;
+		}
+
+		WP_CLI::log( sprintf( 'Schema version: %d, expected %d', $status['schema_version'], $status['expected_schema_version'] ) );
+		WP_CLI::log( sprintf( 'Published properties: %d', $status['published'] ) );
+		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? 'the table does not exist' ) );
+		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
+
+		if ( null !== $status['running'] ) {
+			WP_CLI::log( sprintf( '%s rebuild: %d of %d', $status['running']['is_abandoned'] ? 'Abandoned' : 'Running', $status['running']['processed'], $status['running']['total'] ) );
+		}
+
+		foreach ( $status['problems'] as $problem ) {
+			WP_CLI::warning( $problem );
+		}
+	}
+
+	/**
+	 * Collects the status.
+	 *
+	 * @return array{schema_version: int, expected_schema_version: int, published: int, rows: int|null, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
+	 */
+	private function collect(): array {
+		$rebuilt_timestamp = (int) get_option( IndexRebuilder::REBUILT_OPTION );
+		$progress          = $this->rebuilder->progress();
+		$published         = $this->published();
+		$rows              = $this->table->exists( $this->table->name() ) ? $this->table->count() : null;
+		$problems          = array( $this->schema->error(), $this->state->problem() );
+
+		if ( $rows !== $published ) {
+			$is_running = null !== $progress && ! $progress->is_abandoned;
+			$problems[] = 'The index does not match the published properties.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
+		}
+
+		return array(
+			'schema_version'          => (int) get_option( IndexSchema::VERSION_OPTION ),
+			'expected_schema_version' => IndexSchema::VERSION,
+			'published'               => $published,
+			'rows'                    => $rows,
+			'is_complete'             => $this->state->is_complete(),
+			'running'                 => null === $progress ? null : array(
+				'processed'    => $progress->processed,
+				'total'        => $progress->total,
+				'is_abandoned' => $progress->is_abandoned,
+			),
+			'last_rebuild'            => $rebuilt_timestamp > 0 ? gmdate( 'Y-m-d H:i:s', $rebuilt_timestamp ) . ' UTC' : null,
+			'problems'                => array_values( array_filter( $problems ) ),
+		);
+	}
+
+	/**
+	 * Returns the number of published properties.
+	 *
+	 * @return int
+	 */
+	private function published(): int {
+		return (int) wp_count_posts( Property::POST_TYPE )->publish;
+	}
+}

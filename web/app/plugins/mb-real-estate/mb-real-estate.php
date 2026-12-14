@@ -20,6 +20,7 @@ namespace MB\RealEstate;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
+use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
@@ -74,6 +75,7 @@ function boot(): void {
 	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
 	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
 
+	$schema = new IndexSchema( $index_table, $index_state );
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new PropertyType(),
@@ -85,7 +87,7 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
-		new IndexSchema( $index_table, $index_state ),
+		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
@@ -94,10 +96,21 @@ function boot(): void {
 	$plugin->boot();
 
 	if ( $is_cli ) {
-		\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, $index_state ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
+
+/**
+ * Registers the WP-CLI commands.
+ *
+ * @param IndexCommand $index_command Search index command.
+ * @return void
+ */
+function register_commands( IndexCommand $index_command ): void {
+	\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
+	\WP_CLI::add_command( 'mbre index', $index_command );
+}
 
 /**
  * Registers the content types and rebuilds rewrite rules on activation.
