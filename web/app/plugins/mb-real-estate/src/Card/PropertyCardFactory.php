@@ -59,7 +59,7 @@ final class PropertyCardFactory {
 			image_id: (int) get_post_thumbnail_id( $post ),
 			/* translators: %s: property title. */
 			image_alt: sprintf( __( 'Photo: %s', 'mb-real-estate' ), $title ),
-			photo_count: $this->photo_count( $post_id ),
+			photo_count: PhotoCounter::count( array( $post_id ) )[ $post_id ],
 			badge: $badge,
 			badge_label: $this->badge_label( $badge ),
 			price: $price > 0 ? Figures::money( $price ) : '',
@@ -111,27 +111,6 @@ final class PropertyCardFactory {
 		$districts = array_values( array_filter( $locations, static fn ( WP_Term $term ): bool => $term->parent > 0 ) );
 
 		return $this->plain_text( ( $districts[0] ?? $locations[0] ?? null )->name ?? '' );
-	}
-
-	/**
-	 * Counts the photos of a property by ID, without loading the attachments.
-	 *
-	 * @param int $post_id Property ID.
-	 * @return int
-	 */
-	private function photo_count( int $post_id ): int {
-		return count(
-			get_posts(
-				array(
-					'post_type'      => 'attachment',
-					'post_mime_type' => 'image',
-					'post_parent'    => $post_id,
-					'numberposts'    => -1,
-					'orderby'        => 'none',
-					'fields'         => 'ids',
-				)
-			)
-		);
 	}
 
 	/**
