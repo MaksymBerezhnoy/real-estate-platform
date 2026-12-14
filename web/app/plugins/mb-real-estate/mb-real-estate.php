@@ -93,6 +93,7 @@ function boot(): void {
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
+		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new PropertiesController( new PropertySearch( $index_table, $index_state, new IndexLanguage() ) ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 	);
