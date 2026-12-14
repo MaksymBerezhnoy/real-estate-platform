@@ -38,6 +38,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	private const RETRY_AFTER = 60;
 
 	/**
+	 * Seconds for which a browser or a shared cache may reuse a found page.
+	 */
+	private const CACHE_MAX_AGE = 60;
+
+	/**
 	 * Public meta by response field. A new meta key stays private until it is added here.
 	 */
 	private const META_FIELDS = array(
@@ -100,6 +105,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_items( $request ) {
+		// WordPress reads a JSON body before the query string even for GET, and a cache keys by the URL.
+		if ( ! empty( $request->get_json_params() ) ) {
+			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
+		}
+
 		$criteria = SearchCriteria::from_input( $request->get_params() );
 		$result   = $this->search->search( $criteria );
 
@@ -139,6 +149,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 
 		if ( $criteria->page < $result->total_pages ) {
 			$response->link_header( 'next', add_query_arg( 'page', $criteria->page + 1, $url ) );
+		}
+
+		/**
+		 * Filters the seconds for which a found page may be cached; 0 or less sends no header.
+		 *
+		 * @param int $max_age Seconds.
+		 */
+		$max_age = (int) apply_filters( 'mbre_search_cache_max_age', self::CACHE_MAX_AGE );
+
+		// A GET sent as HEAD has no body: a cache must not keep it for the URL.
+		if ( null !== $request->get_header( 'X-HTTP-Method-Override' ) || null !== $request->get_param( '_method' ) ) {
+			$response->header( 'Cache-Control', 'no-store' );
+		} elseif ( $max_age > 0 && ! is_user_logged_in() ) {
+			// A logged-in user gets the no-cache headers of WordPress.
+			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
 		}
 
 		return $response;

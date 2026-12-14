@@ -11,6 +11,9 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
+The plugin needs WordPress 6.9 or later and PHP 8.3; the block theme requires WordPress 7.1, and the
+project pins 7.1.4.
+
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
 cd real-estate-platform
@@ -42,6 +45,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 - `--reset` deletes every existing property with its gallery first (asks for confirmation;
   `--yes` skips the question). With `--count=0` the command only deletes.
 - `--skip-photos` creates properties without galleries and does not need the photo set.
+
+After a run that writes or deletes properties, failed runs included, the command runs
+`ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
+that join them are fast right away. A failure there is only a warning.
 
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
@@ -162,6 +169,18 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   content and the excerpt.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
   it, the language is the one that Polylang reports for the request, otherwise its default one.
+- **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
+  a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
+  60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
+  off. A `HEAD` request gets the same header. An error or a 503 gets none, and a logged-in user
+  gets the no-cache headers of WordPress instead (WordPress sends them after ours, so they would win
+  anyway). A request with `X-HTTP-Method-Override` or `?_method=` gets `Cache-Control: no-store`:
+  sent as `HEAD`, it has no body, and a cache must not keep that for the URL. An `_envelope` response carries no HTTP `Cache-Control`: WordPress
+  moves the headers into the body.
+- **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
+  URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
+  on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
+  needed. When Polylang is added, the language must come from the URL too.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
