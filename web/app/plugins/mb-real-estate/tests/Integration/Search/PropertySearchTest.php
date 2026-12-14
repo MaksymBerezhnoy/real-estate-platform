@@ -23,7 +23,7 @@ use WP_UnitTestCase;
 final class PropertySearchTest extends WP_UnitTestCase {
 
 	/**
-	 * Rows: what differs from a sold-free English row of 2 rooms, 50 square meters and 100 dollars.
+	 * Rows: what differs from a sold-free English row of 2 rooms on the 3rd floor, 50 square meters and 100 dollars.
 	 */
 	private const ROWS = array(
 		900001 => array(
@@ -42,11 +42,13 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		),
 		900004 => array(
 			'rooms'       => 4,
+			'floor'       => 9,
 			'area'        => 80.5,
 			'search_text' => 'протасів яр, 12/14',
 		),
 		900005 => array(
 			'rooms'        => 6,
+			'floor'        => 0,
 			'area'         => 80.5,
 			'published_at' => '2026-01-02 00:00:00',
 			'search_text'  => 'house for sale in the park, 9а, 1205',
@@ -58,6 +60,17 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		),
 		900007 => array( 'is_sold' => 1 ),
 		900008 => array( 'lang' => 'uk' ),
+	);
+
+	/**
+	 * Rows of the district and the agency 2, for the tests of the cheapest first.
+	 */
+	private const MORE_ROWS = array(
+		900011 => array( 'price' => 0 ),
+		900012 => array( 'price' => 50 ),
+		900013 => array( 'price' => 0 ),
+		900014 => array( 'price' => 50 ),
+		900015 => array( 'price' => 10 ),
 	);
 
 	/**
@@ -92,9 +105,27 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		$table        = new IndexTable();
 		$this->state  = new IndexState();
 		$this->search = new PropertySearch( $table, $this->state, new IndexLanguage() );
-		$rows         = array();
+		$this->write_rows( self::ROWS );
+		$this->problem = get_option( 'mbre_index_incomplete', null );
+		delete_option( 'mbre_index_incomplete' );
+		self::commit_transaction();
+	}
 
-		foreach ( self::ROWS as $post_id => $row ) {
+	/**
+	 * Writes rows over a sold-free English row; the extra rows belong to the district and the agency 2.
+	 *
+	 * @param array<int, array<string, int|float|string>> $changes Columns that differ, by post ID.
+	 * @return void
+	 */
+	private function write_rows( array $changes ): void {
+		$table = new IndexTable();
+		$rows  = array();
+
+		foreach ( $changes as $post_id => $row ) {
+			$more   = isset( self::MORE_ROWS[ $post_id ] ) ? array(
+				'district_id' => 2,
+				'agency_id'   => 2,
+			) : array();
 			$rows[] = array_merge(
 				array(
 					'post_id'      => $post_id,
@@ -105,18 +136,17 @@ final class PropertySearchTest extends WP_UnitTestCase {
 					'price'        => 100,
 					'area'         => 50.0,
 					'rooms'        => 2,
+					'floor'        => 3,
 					'is_sold'      => 0,
 					'published_at' => '2026-01-01 00:00:00',
 					'search_text'  => '',
 				),
+				$more,
 				$row
 			);
 		}
 
 		$this->assertTrue( $table->write( $table->name(), $rows ) );
-		$this->problem = get_option( 'mbre_index_incomplete', null );
-		delete_option( 'mbre_index_incomplete' );
-		self::commit_transaction();
 	}
 
 	/**
@@ -127,7 +157,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
 		$table = new IndexTable();
-		$table->delete( $table->name(), array_keys( self::ROWS ) );
+		$table->delete( $table->name(), array( ...array_keys( self::ROWS ), ...array_keys( self::MORE_ROWS ) ) );
 		delete_option( 'mbre_index_incomplete' );
 
 		if ( null !== $this->problem ) {
@@ -164,7 +194,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	public static function provide_searches(): array {
 		return array(
 			'newest, ties by ID'           => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
-			'cheapest, unknown first'      => array( array( 'sort' => 'price-asc' ), array( 6, 1, 4, 5, 2, 3 ) ),
+			'cheapest, unknown last'       => array( array( 'sort' => 'price-asc' ), array( 1, 4, 5, 2, 3, 6 ) ),
 			'most expensive, unknown last' => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1, 6 ) ),
 			'largest, unknown last'        => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1, 6 ) ),
 			'type'                         => array( array( 'type' => 1 ), array( 1 ) ),
@@ -177,6 +207,22 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'price to, no unknown price'   => array( array( 'price_max' => 100 ), array( 5, 4, 1 ) ),
 			'area from'                    => array( array( 'area_min' => 80.5 ), array( 5, 4 ) ),
 			'area to, no unknown area'     => array( array( 'area_max' => 50 ), array( 3, 2, 1 ) ),
+			'floor from'                   => array( array( 'floor_min' => 5 ), array( 4 ) ),
+			'floor to, no unknown floor'   => array( array( 'floor_max' => 3 ), array( 6, 3, 2, 1 ) ),
+			'floor range the wrong way'    => array(
+				array(
+					'floor_min' => 9,
+					'floor_max' => 3,
+				),
+				array(),
+			),
+			'floor range'                  => array(
+				array(
+					'floor_min' => 3,
+					'floor_max' => 9,
+				),
+				array( 6, 4, 3, 2, 1 ),
+			),
 			'limits the wrong way round'   => array(
 				array(
 					'price_min' => 200,
@@ -235,6 +281,111 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 			$this->assertSame( $expected, $this->digits( $result ) );
 			$this->assertSame( array( 6, 2 ), array( $result->total, $result->total_pages ) );
+		}
+	}
+
+	/**
+	 * Unknown prices come after the known ones on every page, sorted by one query or read in two.
+	 *
+	 * @dataProvider provide_unknown_price_searches
+	 *
+	 * @param array<string, mixed> $input    Filters.
+	 * @param array<int, int>      $expected Last digits of the IDs, cheapest first.
+	 * @param bool                 $is_one   Whether one query sorts the matches.
+	 * @return void
+	 */
+	public function test_unknown_price_last_on_every_page( array $input, array $expected, bool $is_one ): void {
+		$this->write_rows( self::MORE_ROWS );
+
+		$queries = array();
+		$record  = static function ( string $query ) use ( &$queries ): string {
+			$queries[] = $query;
+			return $query;
+		};
+		add_filter( 'query', $record );
+
+		// With an odd and an even number of known prices one of the sizes puts the last known price and
+		// the first unknown one on one page, read from the start or from the end of the known ones.
+		foreach ( array( 2, 3, 4 ) as $per_page ) {
+			$pages   = array_chunk( $expected, $per_page );
+			$pages[] = array();
+
+			foreach ( $pages as $index => $page ) {
+				$result = $this->run_search(
+					$input + array(
+						'sort'     => 'price-asc',
+						'page'     => $index + 1,
+						'per_page' => $per_page,
+					)
+				);
+
+				$this->assertSame( $page, $this->digits( $result ), 'Page ' . ( $index + 1 ) . " of $per_page" );
+				$this->assertSame( count( $expected ), $result->total );
+			}
+		}
+
+		remove_filter( 'query', $record );
+		$sorted = array_filter( $queries, static fn ( string $query ): bool => str_contains( $query, 'ORDER BY price = 0, price, post_id' ) );
+		$ranges = array_filter( $queries, static fn ( string $query ): bool => str_contains( $query, 'AND price > 0' ) );
+
+		$this->assertSame( array( $is_one, ! $is_one ), array( array() !== $sorted, array() !== $ranges ) );
+	}
+
+	/**
+	 * Provides filters, the order and the form of the query.
+	 *
+	 * @return array<string, array{array<string, mixed>, array<int, int>, bool}>
+	 */
+	public static function provide_unknown_price_searches(): array {
+		return array(
+			'district: one query'        => array( array( 'district' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
+			'agency: one query'          => array( array( 'agency' => 2 ), array( 15, 12, 14, 11, 13 ), true ),
+			'district and floor'         => array(
+				array(
+					'district'  => 2,
+					'floor_min' => 1,
+				),
+				array( 15, 12, 14, 11, 13 ),
+				true,
+			),
+			'floor: two ranges'          => array( array( 'floor_min' => 3 ), array( 15, 12, 14, 1, 4, 2, 3, 6, 11, 13 ), false ),
+			'text: one query'            => array( array( 'text' => 'вулиця' ), array( 1, 2, 6 ), true ),
+			'no filter: two ranges'      => array( array(), array( 15, 12, 14, 1, 4, 5, 2, 3, 6, 11, 13 ), false ),
+			'rooms: two ranges'          => array( array( 'rooms' => 2 ), array( 15, 12, 14, 1, 2, 3, 6, 11, 13 ), false ),
+			'type and rooms: two ranges' => array(
+				array(
+					'type'  => 1,
+					'rooms' => 2,
+				),
+				array( 1 ),
+				false,
+			),
+		);
+	}
+
+	/**
+	 * The total does not depend on the sort order.
+	 *
+	 * @return void
+	 */
+	public function test_total_does_not_depend_on_the_sort(): void {
+		$this->write_rows( self::MORE_ROWS );
+
+		foreach ( array( 'newest', 'price-asc', 'price-desc', 'area-desc' ) as $sort ) {
+			$totals = array();
+
+			foreach ( array( array(), array( 'district' => 2 ), array( 'rooms' => 2 ) ) as $input ) {
+				$result   = $this->run_search(
+					$input + array(
+						'sort'     => $sort,
+						'per_page' => 1,
+						'page'     => 4,
+					)
+				);
+				$totals[] = $result->total;
+			}
+
+			$this->assertSame( array( 11, 5, 9 ), $totals, $sort );
 		}
 	}
 
