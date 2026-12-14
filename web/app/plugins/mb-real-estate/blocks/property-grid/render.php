@@ -49,12 +49,14 @@ if ( $mbre_show_filters ) {
 		'data-wp-router-region'       => $mbre_id,
 		'data-wp-context'             => (string) wp_json_encode(
 			array(
-				'id'      => $mbre_id,
-				'text'    => $mbre_filters->values['text'],
-				'found'   => $mbre_found,
-				'isBusy'  => false,
-				'isLive'  => false,
-				'focusOn' => '',
+				'id'       => $mbre_id,
+				'text'     => $mbre_filters->values['text'],
+				'floorMin' => $mbre_filters->values['floor_min'],
+				'floorMax' => $mbre_filters->values['floor_max'],
+				'found'    => $mbre_found,
+				'isBusy'   => false,
+				'isLive'   => false,
+				'focusOn'  => '',
 			),
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 		),

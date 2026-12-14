@@ -28,3 +28,21 @@ export const isPlainClick = ( event ) =>
 	! event.altKey &&
 	! event.shiftKey &&
 	! event.defaultPrevented;
+
+/**
+ * Decides what a pause in typing leads to. A form with a value the server would drop is not sent,
+ * so the field keeps what was typed; only the focused field reports it, so the focus stays.
+ *
+ * @param {Object}  state
+ * @param {boolean} state.isFormValid  Whether every field of the form is valid.
+ * @param {boolean} state.isFieldValid Whether the typed field is valid.
+ * @param {boolean} state.isFocused    Whether the typed field still has the focus.
+ * @return {'send'|'report'|'wait'} Send the form, report the field, or do nothing.
+ */
+export const afterTyping = ( { isFormValid, isFieldValid, isFocused } ) => {
+	if ( isFormValid ) {
+		return 'send';
+	}
+
+	return ! isFieldValid && isFocused ? 'report' : 'wait';
+};

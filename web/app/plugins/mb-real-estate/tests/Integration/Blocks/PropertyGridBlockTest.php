@@ -270,6 +270,55 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A floor range leaves out houses, stays in the panel and in the page links.
+	 *
+	 * @return void
+	 */
+	public function test_panel_floors(): void {
+		$ids = $this->create_properties( 3 );
+		update_post_meta( $ids[0], MetaKey::Floor->value, 2 );
+		update_post_meta( $ids[1], MetaKey::Floor->value, 7 );
+		update_post_meta( $ids[2], MetaKey::Floor->value, 0 );
+		$this->index( $ids );
+
+		foreach ( array(
+			array( array( 'mbre_floor_min' => '3' ), array( 'Property 2' ) ),
+			array( array( 'mbre_floor_max' => '5' ), array( 'Property 1' ) ),
+			array( array( 'mbre_floor_min' => '1' ), array( 'Property 2', 'Property 1' ) ),
+			array(
+				array(
+					'mbre_floor_min' => '9',
+					'mbre_floor_max' => '2',
+				),
+				array( 'Property 2', 'Property 1' ),
+			),
+		) as list( $query, $expected ) ) {
+			$html = $this->render_panel( $query );
+			$tags = new WP_HTML_Tag_Processor( $html );
+			$tags->next_tag();
+			$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
+
+			$this->assertSame( $expected, $this->titles( $html ) );
+			$this->assertStringContainsString( 'Reset', $html );
+
+			$keys = array(
+				'floor_min' => 'floorMin',
+				'floor_max' => 'floorMax',
+			);
+
+			foreach ( $keys as $field => $key ) {
+				$value = $query[ "mbre_$field" ] ?? '';
+				$this->assertSame( $value, $context[ $key ] );
+				$this->assertMatchesRegularExpression( "/name=\"mbre_$field\"[^>]* value=\"$value\"/", $html );
+			}
+		}
+
+		$first = $this->render_panel( array( 'mbre_floor_min' => '1' ), '{"showFilters":true,"count":1}' );
+		$this->assertStringContainsString( 'href="?mbre_floor_min=1&#038;mbre_page=2"', $first );
+		$this->assertStringContainsString( 'Properties found: 2', $first );
+	}
+
+	/**
 	 * Pages keep the filters; a page after the last one leads back to the first.
 	 *
 	 * @return void
