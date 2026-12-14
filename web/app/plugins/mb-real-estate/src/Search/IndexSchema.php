@@ -149,6 +149,11 @@ final class IndexSchema implements Service {
 		update_option( self::VERSION_OPTION, self::VERSION );
 		update_option( self::CHECKED_OPTION, time() );
 
+		/**
+		 * Fires after the index table was created again, empty.
+		 */
+		do_action( 'mbre_index_recreated' );
+
 		return true;
 	}
 
