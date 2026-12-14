@@ -135,6 +135,10 @@ final class IndexSchema implements Service {
 		$this->state->mark_incomplete( IndexState::NOT_FILLED );
 		$this->table->drop( $this->table->name() );
 
+		// A running rebuild has another schema or has already passed a part of the properties.
+		$this->table->drop( $this->table->build_name() );
+		delete_option( IndexRebuilder::RUN_OPTION );
+
 		if ( ! $this->table->create( $this->table->name() ) ) {
 			// Until it expires, requests do not try again.
 			set_transient( self::ERROR_TRANSIENT, 'The table cannot be created: ' . $wpdb->last_error, self::CHECK_INTERVAL );

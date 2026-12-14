@@ -173,14 +173,38 @@ final class IndexSync implements Service {
 
 		$rows    = $this->builder->build_many( $post_ids );
 		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
-		$failed  = $this->store( $this->table->name(), $rows, $removed );
+		$failed  = array( ...$this->update_running_rebuild( $rows, $removed ), ...$this->store( $this->table->name(), $rows, $removed ) );
 
 		if ( array() !== $failed ) {
 			$message = 'Some changed properties could not be written. Their IDs are in the PHP error log.';
 
 			$this->state->mark_incomplete( $message );
-			error_log( 'MB Real Estate index, not written: ' . implode( ', ', $failed ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+			error_log( 'MB Real Estate index, not written: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
 		}
+	}
+
+	/**
+	 * Repeats the changes in the table that a running rebuild fills: it may have passed these properties.
+	 *
+	 * @param array<int, array<string, int|float|string>> $rows    Changed rows.
+	 * @param array<int, int>                             $removed IDs of properties without a row.
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function update_running_rebuild( array $rows, array $removed ): array {
+		global $wpdb;
+
+		$name = $this->table->build_name();
+
+		if ( ! $this->table->exists( $name ) ) {
+			return array();
+		}
+
+		// The rebuild may rename the table right now. That is no failure: the live table is written next.
+		$suppressed = $wpdb->suppress_errors( true );
+		$failed     = $this->store( $name, $rows, $removed );
+		$wpdb->suppress_errors( $suppressed );
+
+		return array() !== $failed && $this->table->exists( $name ) ? $failed : array();
 	}
 
 	/**
