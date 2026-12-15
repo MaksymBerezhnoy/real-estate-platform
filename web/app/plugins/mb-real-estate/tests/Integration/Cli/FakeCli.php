@@ -9,8 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Cli;
 
-use RuntimeException;
-
 /**
  * Records the output of a command. Stands in for the WP_CLI class and its progress bar.
  */
@@ -71,10 +69,10 @@ final class FakeCli {
 	 * @param string $message Message.
 	 * @return never
 	 *
-	 * @throws RuntimeException Always.
+	 * @throws CommandStopped Always.
 	 */
 	public static function error( string $message ): never {
-		throw new RuntimeException( esc_html( $message ) );
+		throw new CommandStopped( esc_html( $message ) );
 	}
 
 	/**
@@ -84,13 +82,13 @@ final class FakeCli {
 	 * @param array<string, int|string|bool> $assoc_args Arguments of the command.
 	 * @return void
 	 *
-	 * @throws RuntimeException Without --yes: the real method exits.
+	 * @throws CommandStopped Without --yes: the real method exits.
 	 */
 	public static function confirm( string $question, array $assoc_args = array() ): void {
 		self::$output[] = $question;
 
 		if ( empty( $assoc_args['yes'] ) ) {
-			throw new RuntimeException( 'Declined.' );
+			throw new CommandStopped( 'Declined.' );
 		}
 	}
 

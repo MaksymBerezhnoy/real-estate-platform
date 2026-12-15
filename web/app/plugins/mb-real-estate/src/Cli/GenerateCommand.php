@@ -76,26 +76,36 @@ final class GenerateCommand {
 		$count = $this->integer( $assoc_args, 'count' );
 		$seed  = $this->integer( $assoc_args, 'seed' );
 
-		// WP-CLI passes a negated flag (--no-reset) as false.
-		$reset = ! empty( $assoc_args['reset'] );
-		$min   = $reset ? 0 : 1;
+		$reset       = $this->flag( $assoc_args, 'reset' );
+		$skip_photos = $this->flag( $assoc_args, 'skip-photos' );
+
+		// WP_CLI::confirm() would take --yes=no for a yes.
+		$this->flag( $assoc_args, 'yes' );
+
+		$min = $reset ? 0 : 1;
 
 		if ( $count < $min || $count > self::MAX_COUNT ) {
 			WP_CLI::error( sprintf( 'The count must be between %d and %d.', $min, self::MAX_COUNT ) );
 		}
 
-		$date  = (string) ( $assoc_args['today'] ?? current_time( 'Y-m-d' ) );
-		$today = DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
+		$current = current_time( 'Y-m-d' );
+		$date    = (string) ( $assoc_args['today'] ?? $current );
+		$today   = DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
 
 		// PHP turns 2026-02-31 into March 3.
 		if ( false === $today || $today->format( 'Y-m-d' ) !== $date ) {
 			WP_CLI::error( 'The date must exist and have the YYYY-MM-DD format.' );
 		}
 
+		// WordPress would schedule the later listings instead of publishing them.
+		if ( $date > $current ) {
+			WP_CLI::error( 'The date must not be in the future.' );
+		}
+
 		$started = microtime( true );
 
-		// Wrong reference data must stop the command before a reset deletes anything.
-		$generator = $count > 0 ? $this->generator( $assoc_args ) : null;
+		// Wrong reference data or a missing photo must stop the command before a reset deletes anything.
+		$generator = $count > 0 ? $this->generator( $assoc_args, $skip_photos ) : null;
 		$purged    = $reset && $this->reset( $assoc_args );
 
 		if ( null === $generator ) {
@@ -151,22 +161,46 @@ final class GenerateCommand {
 	}
 
 	/**
-	 * Builds the generator from the reference data.
+	 * Reads a flag; a value (--reset=no) stops the command instead of turning the flag on.
 	 *
 	 * @param array<string, int|string|bool> $assoc_args Named arguments.
+	 * @param string                         $name       Flag name.
+	 * @return bool
+	 */
+	private function flag( array $assoc_args, string $name ): bool {
+		// WP-CLI passes --no-reset as false.
+		$value = $assoc_args[ $name ] ?? false;
+
+		if ( ! is_bool( $value ) ) {
+			WP_CLI::error( sprintf( 'The --%s flag takes no value.', $name ) );
+		}
+
+		return $value;
+	}
+
+	/**
+	 * Builds the generator from the reference data and checks the photo set.
+	 *
+	 * @param array<string, int|string|bool> $assoc_args  Named arguments.
+	 * @param bool                           $skip_photos Whether to create no galleries.
 	 * @return Generator
 	 */
-	private function generator( array $assoc_args ): Generator {
+	private function generator( array $assoc_args, bool $skip_photos ): Generator {
 		// Bedrock keeps wp-content in web/app, two levels below the project root.
 		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
 
 		try {
-			return new Generator(
+			$photos    = $skip_photos ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' );
+			$generator = new Generator(
 				Reference::from_directory( $directory ),
 				StreetMap::from_directory( $directory ),
 				Descriptions::from_directory( $directory ),
-				empty( $assoc_args['skip-photos'] ) ? new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' ) : null
+				$photos
 			);
+
+			$photos?->check();
+
+			return $generator;
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}

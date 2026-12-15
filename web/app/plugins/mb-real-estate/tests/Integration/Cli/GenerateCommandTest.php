@@ -14,7 +14,6 @@ use MB\RealEstate\Generator\HistorySampler;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
-use RuntimeException;
 use WP_UnitTestCase;
 
 /**
@@ -26,7 +25,7 @@ use WP_UnitTestCase;
 final class GenerateCommandTest extends WP_UnitTestCase {
 
 	/**
-	 * Arguments of a run that needs no photo set. A test passes null for an argument that is not given.
+	 * Arguments of a run that needs no photo set. A test sets null to leave an argument out.
 	 */
 	private const DEFAULTS = array(
 		'count'       => '2',
@@ -124,6 +123,13 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'word as date'          => array( array( 'today' => 'yesterday' ) + self::RESET, 'The date must exist and have the YYYY-MM-DD format.' ),
 			'another date format'   => array( array( 'today' => '01-12-2026' ) + self::RESET, 'The date must exist and have the YYYY-MM-DD format.' ),
 			'missing day'           => array( array( 'today' => '2026-02-31' ) + self::RESET, 'The date must exist and have the YYYY-MM-DD format.' ),
+			'future date'           => array( array( 'today' => gmdate( 'Y-m-d', time() + 2 * DAY_IN_SECONDS ) ) + self::RESET, 'The date must not be in the future.' ),
+			// WP-CLI passes the value of --reset=false as a string.
+			'--reset=false'         => array( array( 'reset' => 'false' ) + self::RESET, 'The --reset flag takes no value.' ),
+			'--reset=no'            => array( array( 'reset' => 'no' ) + self::RESET, 'The --reset flag takes no value.' ),
+			'--reset='              => array( array( 'reset' => '' ) + self::RESET, 'The --reset flag takes no value.' ),
+			'--yes=no'              => array( array( 'yes' => 'no' ) + self::RESET, 'The --yes flag takes no value.' ),
+			'--skip-photos=no'      => array( array( 'skip-photos' => 'no' ) + self::RESET, 'The --skip-photos flag takes no value.' ),
 			'short year'            => array( array( 'today' => '26-12-01' ) + self::RESET, 'The date must exist and have the YYYY-MM-DD format.' ),
 		);
 	}
@@ -263,18 +269,45 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without the photo set the command says how to get it.
+	 * Without the photo set or with a broken list of photos a reset deletes nothing.
 	 *
+	 * @dataProvider provide_wrong_photos
+	 *
+	 * @param string $missing  What is missing in the data directory.
+	 * @param string $manifest Content of the list, empty to keep it.
+	 * @param string $message  Part of the error.
 	 * @return void
 	 */
-	public function test_missing_photos(): void {
+	public function test_wrong_photos( string $missing, string $manifest, string $message ): void {
+		$existing  = $this->create_properties();
+		$directory = $this->data_directory( $missing );
+		$this->forbid_new_posts();
+
+		if ( '' !== $manifest ) {
+			file_put_contents( $directory . '/photos.json', $manifest ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+		}
+
 		$arguments = array(
-			'data-dir'    => $this->data_directory( 'photos' ),
+			'data-dir'    => $directory,
 			'skip-photos' => null,
 		);
 
-		$this->assertStringContainsString( 'run bin/download-photos.sh', $this->error_of( $arguments ) );
-		$this->assertSame( array(), $this->property_ids() );
+		$this->assertStringContainsString( $message, $this->error_of( $arguments + self::RESET ) );
+		$this->assertSame( array(), FakeCli::take() );
+		$this->assertSame( $existing, $this->property_ids() );
+	}
+
+	/**
+	 * Provides wrong photo sets.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function provide_wrong_photos(): array {
+		return array(
+			'no files'    => array( 'photos', '', 'run bin/download-photos.sh' ),
+			'no list'     => array( 'photos.json', '', 'photos.json&quot; is missing' ),
+			'broken list' => array( 'photos.json', '{', 'photos.json&quot; is not valid JSON' ),
+		);
 	}
 
 	/**
@@ -340,7 +373,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 * @return array<int, string>
 	 */
 	private function run_command( array $assoc_args ): array {
-		( new GenerateCommand() )( array(), $assoc_args + self::DEFAULTS );
+		( new GenerateCommand() )( array(), array_filter( $assoc_args + self::DEFAULTS, static fn ( mixed $value ): bool => null !== $value ) );
 
 		return FakeCli::take();
 	}
@@ -354,7 +387,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	private function error_of( array $assoc_args ): string {
 		try {
 			$this->run_command( $assoc_args );
-		} catch ( RuntimeException $exception ) {
+		} catch ( CommandStopped $exception ) {
 			return $exception->getMessage();
 		}
 

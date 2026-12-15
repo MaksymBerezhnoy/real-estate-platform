@@ -17,6 +17,7 @@ use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\PostTypes\Property;
+use RuntimeException;
 use WP_UnitTestCase;
 
 /**
@@ -145,6 +146,41 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 		$this->assertSame( $modified, filemtime( $this->shared_directory() . '/kitchen.jpg' ) );
 		$this->assertSame( $cache, get_option( PhotoLibrary::OPTION ) );
+	}
+
+	/**
+	 * The check asks only for the files that the import would copy.
+	 *
+	 * @return void
+	 */
+	public function test_check_needs_only_files_that_are_not_imported(): void {
+		$library = new PhotoLibrary( dirname( __DIR__, 2 ) . '/fixtures/photos.json', '/missing' );
+
+		$library->check();
+		$library->import();
+		$this->assertSame( 2, $library->available()['living-room'] );
+
+		unlink( $this->shared_directory() . '/kitchen.jpg' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- SharedPhotos keeps the file from wp_delete_file().
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'kitchen.jpg' );
+		$library->check();
+	}
+
+	/**
+	 * The check leaves the copying to the import.
+	 *
+	 * @return void
+	 */
+	public function test_check_writes_nothing(): void {
+		delete_option( PhotoLibrary::OPTION );
+		array_map( 'unlink', (array) glob( $this->shared_directory() . '/*' ) );
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->check();
+
+		$this->assertFalse( get_option( PhotoLibrary::OPTION ) );
+		$this->assertSame( array(), glob( $this->shared_directory() . '/*' ) );
 	}
 
 	/**

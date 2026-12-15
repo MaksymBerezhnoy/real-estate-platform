@@ -38,6 +38,23 @@ final class PhotoLibrary {
 	public function __construct( private readonly string $manifest, private readonly string $source ) {}
 
 	/**
+	 * Checks without writing anything that the import has every file it would copy.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the manifest or a file is missing.
+	 */
+	public function check(): void {
+		$cache = (array) get_option( self::OPTION, array() );
+
+		foreach ( JsonFile::read( $this->manifest )['photos'] as $photo ) {
+			if ( ! $this->is_imported( $photo, $cache ) ) {
+				$this->source_file( $photo['file'] );
+			}
+		}
+	}
+
+	/**
 	 * Copies new files to the uploads directory and creates their image sizes.
 	 *
 	 * @return void
@@ -45,7 +62,7 @@ final class PhotoLibrary {
 	 * @throws RuntimeException When a file is missing or cannot be processed.
 	 */
 	public function import(): void {
-		$directory = wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
+		$directory = $this->directory();
 		$cache     = (array) get_option( self::OPTION, array() );
 
 		wp_mkdir_p( $directory );
@@ -54,9 +71,9 @@ final class PhotoLibrary {
 			$file   = $photo['file'];
 			$target = $directory . '/' . $file;
 
-			if ( ( $cache[ $file ]['sha256'] ?? '' ) !== $photo['sha256'] || ! is_readable( $target ) ) {
-				if ( ! is_readable( $this->source . '/' . $file ) || ! copy( $this->source . '/' . $file, $target ) ) {
-					throw new RuntimeException( esc_html( sprintf( 'Photo "%s" is missing: run bin/download-photos.sh.', $file ) ) );
+			if ( ! $this->is_imported( $photo, $cache ) ) {
+				if ( ! copy( $this->source_file( $file ), $target ) ) {
+					throw new RuntimeException( esc_html( sprintf( 'Photo "%s" cannot be copied to the uploads directory.', $file ) ) );
 				}
 
 				$cache[ $file ] = array(
@@ -121,6 +138,44 @@ final class PhotoLibrary {
 				set_post_thumbnail( $post_id, $attachment_id );
 			}
 		}
+	}
+
+	/**
+	 * Checks whether this version of a photo is already in the uploads directory.
+	 *
+	 * @param array<string, string> $photo Photo from the manifest.
+	 * @param array<string, mixed>  $cache Imported photos by file name.
+	 * @return bool
+	 */
+	private function is_imported( array $photo, array $cache ): bool {
+		return ( $cache[ $photo['file'] ]['sha256'] ?? '' ) === $photo['sha256'] && is_readable( $this->directory() . '/' . $photo['file'] );
+	}
+
+	/**
+	 * Returns the directory of the imported files without creating it.
+	 *
+	 * @return string
+	 */
+	private function directory(): string {
+		return wp_get_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
+	}
+
+	/**
+	 * Returns the path of a file in the photo set.
+	 *
+	 * @param string $file File name.
+	 * @return string
+	 *
+	 * @throws RuntimeException When the file is missing.
+	 */
+	private function source_file( string $file ): string {
+		$path = $this->source . '/' . $file;
+
+		if ( ! is_readable( $path ) ) {
+			throw new RuntimeException( esc_html( sprintf( 'Photo "%s" is missing: run bin/download-photos.sh.', $file ) ) );
+		}
+
+		return $path;
 	}
 
 	/**
