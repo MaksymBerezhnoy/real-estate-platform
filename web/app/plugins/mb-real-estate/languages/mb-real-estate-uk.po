@@ -669,3 +669,76 @@ msgstr "Показує опубліковані об'єкти у вигляді 
 #: src/Rest/PropertiesController.php:110
 msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
+
+#. translators: %d: number of years.
+#: blocks/mortgage-calculator/render.php:45
+#, php-format
+msgid "%d year"
+msgid_plural "%d years"
+msgstr[0] "%d рік"
+msgstr[1] "%d роки"
+msgstr[2] "%d років"
+
+#. translators: %s: monthly payment, such as $1 156. Read by screen readers.
+#: blocks/mortgage-calculator/render.php:58
+#, php-format
+msgid "Monthly payment: %s"
+msgstr "Щомісячний платіж: %s"
+
+#: blocks/mortgage-calculator/render.php:71
+msgid "Down payment"
+msgstr "Перший внесок"
+
+#: blocks/mortgage-calculator/render.php:72
+msgid "Loan term"
+msgstr "Строк"
+
+#: blocks/mortgage-calculator/render.php:73
+msgid "Annual interest rate"
+msgstr "Ставка, річних"
+
+#: blocks/mortgage-calculator/render.php:85
+msgid "Mortgage calculator"
+msgstr "Іпотечний калькулятор"
+
+#: blocks/mortgage-calculator/render.php:88
+msgid "Property price, $"
+msgstr "Ціна об'єкта, $"
+
+#: blocks/mortgage-calculator/render.php:102
+msgid "Monthly payment"
+msgstr "Щомісячний платіж"
+
+#: blocks/mortgage-calculator/render.php:104
+msgid "Loan amount:"
+msgstr "Сума кредиту:"
+
+#: blocks/mortgage-calculator/render.php:106
+msgid "This is an estimate. Check the terms with your bank."
+msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
+
+#: build/mortgage-calculator/index.js:1
+msgid "The calculator appears when the property is published without a password, has a price and is not sold."
+msgstr "Калькулятор з'явиться, коли об'єкт буде опубліковано без пароля, він матиме ціну й не буде проданий."
+
+#: build/mortgage-calculator/index.js:1
+msgid "Settings"
+msgstr "Налаштування"
+
+#: build/mortgage-calculator/index.js:1
+msgid "Initial price, $"
+msgstr "Початкова ціна, $"
+
+#: build/mortgage-calculator/index.js:1
+msgid "Visitors can change it. On a property page the calculator uses the price of the property."
+msgstr "Відвідувачі можуть її змінити. На сторінці об'єкта калькулятор бере ціну цього об'єкта."
+
+#: blocks/mortgage-calculator/block.json
+msgctxt "block title"
+msgid "Mortgage Calculator"
+msgstr "Іпотечний калькулятор"
+
+#: blocks/mortgage-calculator/block.json
+msgctxt "block description"
+msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
+msgstr "Оцінює щомісячний платіж за іпотекою для поточного об'єкта або для ціни, яку вводить відвідувач."

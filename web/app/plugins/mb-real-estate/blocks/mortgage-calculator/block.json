@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/mortgage-calculator",
+	"version": "0.1.0",
+	"title": "Mortgage Calculator",
+	"category": "theme",
+	"icon": "calculator",
+	"description": "Estimates the monthly mortgage payment for the current property or for a price the visitor enters.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"price": {
+			"type": "integer",
+			"default": 100000
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"anchor": true,
+		"html": false,
+		"interactivity": true
+	},
+	"editorScript": "file:./index.js",
+	"viewScriptModule": "file:./view.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

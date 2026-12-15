@@ -1,0 +1,85 @@
+.mbre-mortgage-calculator {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wp--preset--spacing--40);
+	padding: var(--wp--preset--spacing--60);
+	background: var(--wp--preset--color--surface);
+	border-radius: var(--wp--preset--border-radius--x-large);
+
+	&__title,
+	&__note {
+		margin: 0;
+	}
+
+	&__title {
+		font-size: var(--wp--preset--font-size--x-large);
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 var(--wp--preset--spacing--20);
+	}
+
+	&__label {
+		font-size: var(--wp--preset--font-size--small);
+		font-weight: 600;
+	}
+
+	&__price,
+	&__slider {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		margin: 0;
+	}
+
+	&__price {
+		height: 48px;
+		margin-top: var(--wp--preset--spacing--10);
+		padding: 0 var(--wp--preset--spacing--40);
+		background: var(--wp--preset--color--base);
+		border: 1px solid var(--wp--preset--color--silver);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--contrast);
+		font: inherit;
+	}
+
+	&__slider {
+		height: 44px;
+		// Keeps the focus outline off the label above.
+		margin-top: var(--wp--preset--spacing--10);
+		accent-color: var(--wp--preset--color--primary);
+		cursor: pointer;
+	}
+
+	&__price:focus-visible,
+	&__slider:focus-visible {
+		outline: 2px solid var(--wp--preset--color--primary);
+		outline-offset: 2px;
+	}
+
+	&__result {
+		display: flex;
+		flex-direction: column;
+		gap: var(--wp--preset--spacing--10);
+		padding: var(--wp--preset--spacing--40);
+		background: var(--wp--preset--color--base);
+		border-radius: var(--wp--preset--border-radius--medium);
+		font-size: var(--wp--preset--font-size--small);
+	}
+
+	&__payment {
+		color: var(--wp--preset--color--primary-hover);
+		font-family: var(--wp--preset--font-family--heading);
+		font-size: var(--wp--preset--font-size--huge);
+		font-weight: 800;
+		line-height: 1.15;
+	}
+
+	&__note {
+		color: var(--wp--preset--color--muted);
+		font-size: var(--wp--preset--font-size--small);
+	}
+}
