@@ -145,7 +145,7 @@ real-estate-platform/            # Bedrock
     └── themes/mb-real-estate-theme/
         ├── theme.json           # design system: colors, fonts, spacing
         ├── assets/fonts/        # Manrope, Inter
-        ├── templates/           # front-page, archive, single, map search
+        ├── templates/           # front-page, archive, single, wide page, map search
         └── parts/               # header, footer
 ```
 

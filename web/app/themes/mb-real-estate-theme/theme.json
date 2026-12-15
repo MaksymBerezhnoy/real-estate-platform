@@ -526,6 +526,15 @@
 			}
 		}
 	},
+	"customTemplates": [
+		{
+			"name": "wide-page",
+			"title": "Wide page",
+			"postTypes": [
+				"page"
+			]
+		}
+	],
 	"templateParts": [
 		{
 			"name": "header",
