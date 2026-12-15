@@ -35,12 +35,34 @@ if ( $mbre_is_property ) {
 	$mbre_price = (int) MetaKey::Price->sanitize( $attributes['price'] ?? 0 );
 }
 
+// The sliders by their context key.
+$mbre_sliders = array(
+	'down'  => array(
+		'label' => __( 'Down payment', 'mb-real-estate' ),
+		'min'   => 10,
+		'max'   => 70,
+		'step'  => 5,
+	),
+	'years' => array(
+		'label' => __( 'Loan term', 'mb-real-estate' ),
+		'min'   => 1,
+		'max'   => 20,
+		'step'  => 1,
+	),
+	'rate'  => array(
+		'label' => __( 'Annual interest rate', 'mb-real-estate' ),
+		'min'   => 5,
+		'max'   => 25,
+		'step'  => 0.5,
+	),
+);
+
 $mbre_mortgage      = new Mortgage( $mbre_price );
 $mbre_decimal_point = $GLOBALS['wp_locale']->number_format['decimal_point'];
 $mbre_year_labels   = array();
 
 // Ukrainian has three plural forms: the script takes a ready label instead of choosing one.
-foreach ( range( 1, 20 ) as $mbre_years ) {
+foreach ( range( $mbre_sliders['years']['min'], $mbre_sliders['years']['max'] ) as $mbre_years ) {
 	/* translators: %d: number of years. */
 	$mbre_year_labels[ $mbre_years ] = sprintf( _n( '%d year', '%d years', $mbre_years, 'mb-real-estate' ), $mbre_years );
 }
@@ -66,13 +88,6 @@ $mbre_context = array(
 	),
 );
 
-// Label, minimum, maximum and step of each slider by its context key.
-$mbre_sliders = array(
-	'down'  => array( __( 'Down payment', 'mb-real-estate' ), '10', '70', '5' ),
-	'years' => array( __( 'Loan term', 'mb-real-estate' ), '1', '20', '1' ),
-	'rate'  => array( __( 'Annual interest rate', 'mb-real-estate' ), '5', '25', '0.5' ),
-);
-
 $mbre_id      = wp_unique_prefixed_id( 'mbre-mortgage-calculator-' );
 $mbre_wrapper = array(
 	'class'           => 'mbre-mortgage-calculator',
@@ -89,13 +104,13 @@ $mbre_wrapper = array(
 			<input class="mbre-mortgage-calculator__price" id="<?php echo esc_attr( "$mbre_id-price" ); ?>" type="number" min="0" max="<?php echo esc_attr( (string) MetaKey::Price->range()[1] ); ?>" step="1" inputmode="numeric" autocomplete="off" data-wp-bind--value="context.priceText" data-wp-on--input="actions.typePrice" data-wp-on--change="actions.correctPrice">
 		</div>
 	<?php } ?>
-	<?php foreach ( $mbre_sliders as $mbre_key => list( $mbre_label, $mbre_min, $mbre_max, $mbre_step ) ) { ?>
+	<?php foreach ( $mbre_sliders as $mbre_key => $mbre_slider ) { ?>
 		<div>
 			<div class="mbre-mortgage-calculator__row">
-				<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>"><?php echo esc_html( $mbre_label ); ?></label>
+				<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>"><?php echo esc_html( $mbre_slider['label'] ); ?></label>
 				<span data-wp-text="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>"></span>
 			</div>
-			<input class="mbre-mortgage-calculator__slider" id="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>" type="range" min="<?php echo esc_attr( $mbre_min ); ?>" max="<?php echo esc_attr( $mbre_max ); ?>" step="<?php echo esc_attr( $mbre_step ); ?>" autocomplete="off" data-mbre-context="<?php echo esc_attr( $mbre_key ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.$mbre_key" ); ?>" data-wp-bind--aria-valuetext="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>" data-wp-on--input="actions.moveSlider">
+			<input class="mbre-mortgage-calculator__slider" id="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>" type="range" min="<?php echo esc_attr( (string) $mbre_slider['min'] ); ?>" max="<?php echo esc_attr( (string) $mbre_slider['max'] ); ?>" step="<?php echo esc_attr( (string) $mbre_slider['step'] ); ?>" autocomplete="off" data-mbre-context="<?php echo esc_attr( $mbre_key ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.$mbre_key" ); ?>" data-wp-bind--aria-valuetext="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>" data-wp-on--input="actions.moveSlider">
 		</div>
 	<?php } ?>
 	<div class="mbre-mortgage-calculator__result">

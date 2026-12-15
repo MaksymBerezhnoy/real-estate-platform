@@ -41,6 +41,14 @@ store( 'mbre/mortgage-calculator', {
 		},
 		typePrice() {
 			const { ref } = getElement();
+
+			// An unfinished number, such as "12e", reads as empty. The last price stays in use,
+			// but its payment is not announced as the result of what is being typed.
+			if ( ref.validity.badInput ) {
+				clearTimeout( announcementTimer );
+				return;
+			}
+
 			const context = getContext();
 
 			// The field keeps what is typed; the calculation gets a number that is always valid.
@@ -54,8 +62,16 @@ store( 'mbre/mortgage-calculator', {
 		},
 		// Runs when the visitor leaves the field: shows the price that was used.
 		correctPrice() {
+			const { ref } = getElement();
 			const context = getContext();
+
 			context.priceText = String( context.price );
+
+			// The text in the context may be the same as before, and then the binding changes nothing.
+			if ( ref.validity.badInput ) {
+				ref.value = context.priceText;
+				recalculate();
+			}
 		},
 	},
 } );

@@ -60,6 +60,44 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Each slider has its range, its default value and a spoken text with units.
+	 *
+	 * @return void
+	 */
+	public function test_sliders(): void {
+		$tags    = new WP_HTML_Tag_Processor( $this->render_property() );
+		$sliders = array();
+
+		while ( $tags->next_tag( array( 'tag_name' => 'input' ) ) ) {
+			$sliders[ (string) $tags->get_attribute( 'data-mbre-context' ) ] = array_map( array( $tags, 'get_attribute' ), array( 'min', 'max', 'step', 'value', 'aria-valuetext' ) );
+		}
+
+		$this->assertSame(
+			array(
+				'down'  => array( '10', '70', '5', '30', "30% · \$35\u{00A0}400" ),
+				'years' => array( '1', '20', '1', '15', '15 years' ),
+				'rate'  => array( '5', '25', '0.5', '15', '15%' ),
+			),
+			$sliders
+		);
+	}
+
+	/**
+	 * The heading names the section.
+	 *
+	 * @return void
+	 */
+	public function test_heading_names_the_section(): void {
+		$tags = new WP_HTML_Tag_Processor( $this->render() );
+		$tags->next_tag( array( 'tag_name' => 'section' ) );
+		$name = $tags->get_attribute( 'aria-labelledby' );
+		$tags->next_tag( array( 'tag_name' => 'h2' ) );
+
+		$this->assertNotEmpty( $name );
+		$this->assertSame( $tags->get_attribute( 'id' ), $name );
+	}
+
+	/**
 	 * Nothing is printed for a property that is not for sale or whose price is unknown or hidden.
 	 *
 	 * @return void

@@ -671,7 +671,7 @@ msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
 #. translators: %d: number of years.
-#: blocks/mortgage-calculator/render.php:45
+#: blocks/mortgage-calculator/render.php:67
 #, php-format
 msgid "%d year"
 msgid_plural "%d years"
@@ -680,40 +680,40 @@ msgstr[1] "%d роки"
 msgstr[2] "%d років"
 
 #. translators: %s: monthly payment, such as $1 156. Read by screen readers.
-#: blocks/mortgage-calculator/render.php:58
+#: blocks/mortgage-calculator/render.php:80
 #, php-format
 msgid "Monthly payment: %s"
 msgstr "Щомісячний платіж: %s"
 
-#: blocks/mortgage-calculator/render.php:71
+#: blocks/mortgage-calculator/render.php:41
 msgid "Down payment"
 msgstr "Перший внесок"
 
-#: blocks/mortgage-calculator/render.php:72
+#: blocks/mortgage-calculator/render.php:47
 msgid "Loan term"
 msgstr "Строк"
 
-#: blocks/mortgage-calculator/render.php:73
+#: blocks/mortgage-calculator/render.php:53
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:85
+#: blocks/mortgage-calculator/render.php:100
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:88
+#: blocks/mortgage-calculator/render.php:103
 msgid "Property price, $"
 msgstr "Ціна об'єкта, $"
 
-#: blocks/mortgage-calculator/render.php:102
+#: blocks/mortgage-calculator/render.php:117
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:104
+#: blocks/mortgage-calculator/render.php:119
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:106
+#: blocks/mortgage-calculator/render.php:121
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 
