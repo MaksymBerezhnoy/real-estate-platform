@@ -25,6 +25,8 @@ use WP_UnitTestCase;
  */
 final class PhotoLibraryTest extends WP_UnitTestCase {
 
+	use TemporaryUploads;
+
 	private const PROPERTIES = 4;
 
 	/**
@@ -34,6 +36,8 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+
+		$this->use_temporary_uploads();
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 7 ) . '/data';
@@ -54,7 +58,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		$this->rmdir( $this->shared_directory() );
+		$this->delete_temporary_uploads();
 
 		parent::tear_down();
 	}
@@ -181,6 +185,34 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 		$this->assertFalse( get_option( PhotoLibrary::OPTION ) );
 		$this->assertSame( array(), glob( $this->shared_directory() . '/*' ) );
+	}
+
+	/**
+	 * The uploads directory must be writable only when there is something to copy.
+	 *
+	 * @return void
+	 */
+	public function test_check_needs_a_writable_directory_to_copy(): void {
+		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures';
+		$library   = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$directory = $this->shared_directory();
+
+		chmod( $directory, 0555 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+
+		if ( wp_is_writable( $directory ) ) {
+			$this->markTestSkipped( 'This user may write to any directory.' );
+		}
+
+		try {
+			$library->check();
+			delete_option( PhotoLibrary::OPTION );
+
+			$this->expectException( RuntimeException::class );
+			$this->expectExceptionMessage( 'is not writable' );
+			$library->check();
+		} finally {
+			chmod( $directory, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+		}
 	}
 
 	/**

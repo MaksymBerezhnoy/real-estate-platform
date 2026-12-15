@@ -51,7 +51,8 @@ final class GenerateCommand {
 	 *
 	 * [--today=<date>]
 	 * : Reference date of the listing history, YYYY-MM-DD. Listings are dated within two years
-	 * before it. Defaults to the current date; pass it to repeat a run on another day.
+	 * before it. It cannot be in the future. Defaults to the current date; pass it to repeat a run
+	 * on another day.
 	 *
 	 * [--reset]
 	 * : Delete every existing property with its gallery first. Asks for confirmation unless

@@ -38,19 +38,32 @@ final class PhotoLibrary {
 	public function __construct( private readonly string $manifest, private readonly string $source ) {}
 
 	/**
-	 * Checks without writing anything that the import has every file it would copy.
+	 * Checks without writing anything that the import can copy every file it needs.
 	 *
 	 * @return void
 	 *
-	 * @throws RuntimeException When the manifest or a file is missing.
+	 * @throws RuntimeException When the manifest or a file is missing, or the files cannot be copied.
 	 */
 	public function check(): void {
-		$cache = (array) get_option( self::OPTION, array() );
+		$cache      = (array) get_option( self::OPTION, array() );
+		$is_copying = false;
 
 		foreach ( JsonFile::read( $this->manifest )['photos'] as $photo ) {
 			if ( ! $this->is_imported( $photo, $cache ) ) {
 				$this->source_file( $photo['file'] );
+				$is_copying = true;
 			}
+		}
+
+		$directory = $this->directory();
+
+		// The import creates the missing directories in the closest existing one.
+		while ( ! file_exists( $directory ) ) {
+			$directory = dirname( $directory );
+		}
+
+		if ( $is_copying && ! wp_is_writable( $directory ) ) {
+			throw new RuntimeException( esc_html( sprintf( 'The photos cannot be copied: "%s" is not writable.', $directory ) ) );
 		}
 	}
 

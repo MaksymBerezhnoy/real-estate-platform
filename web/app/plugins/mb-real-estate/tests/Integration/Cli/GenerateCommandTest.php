@@ -11,9 +11,9 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Generator\HistorySampler;
-use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Tests\Integration\Generator\TemporaryUploads;
 use WP_UnitTestCase;
 
 /**
@@ -23,6 +23,8 @@ use WP_UnitTestCase;
  * TableStatisticsTest runs the real one.
  */
 final class GenerateCommandTest extends WP_UnitTestCase {
+
+	use TemporaryUploads;
 
 	/**
 	 * Arguments of a run that needs no photo set. A test sets null to leave an argument out.
@@ -56,6 +58,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
+		$this->use_temporary_uploads();
+
 		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
 
 		FakeCli::take();
@@ -68,17 +72,12 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		$photos = wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
-
 		if ( '' !== $this->directory ) {
 			array_map( 'unlink', (array) glob( $this->directory . '/*' ) );
 			rmdir( $this->directory ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty temporary directory.
 		}
 
-		// A missing directory would stop the method before the rollback.
-		if ( is_dir( $photos ) ) {
-			$this->rmdir( $photos );
-		}
+		$this->delete_temporary_uploads();
 
 		parent::tear_down();
 	}
@@ -308,6 +307,33 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'no list'     => array( 'photos.json', '', 'photos.json&quot; is missing' ),
 			'broken list' => array( 'photos.json', '{', 'photos.json&quot; is not valid JSON' ),
 		);
+	}
+
+	/**
+	 * When the photos cannot be copied, a reset deletes nothing.
+	 *
+	 * @return void
+	 */
+	public function test_read_only_uploads(): void {
+		$existing  = $this->create_properties();
+		$arguments = array(
+			'data-dir'    => $this->data_directory(),
+			'skip-photos' => null,
+		);
+		$this->forbid_new_posts();
+		chmod( $this->uploads, 0555 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+
+		if ( wp_is_writable( $this->uploads ) ) {
+			$this->markTestSkipped( 'This user may write to any directory.' );
+		}
+
+		try {
+			$this->assertStringContainsString( 'is not writable', $this->error_of( $arguments + self::RESET ) );
+		} finally {
+			chmod( $this->uploads, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+		}
+
+		$this->assertSame( $existing, $this->property_ids() );
 	}
 
 	/**
