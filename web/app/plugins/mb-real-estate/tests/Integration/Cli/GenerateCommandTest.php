@@ -95,6 +95,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 */
 	public function test_wrong_argument( array $assoc_args, string $message ): void {
 		$existing = $this->create_properties();
+		$this->forbid_new_posts();
 
 		$this->assertSame( $message, $this->error_of( $assoc_args ) );
 		$this->assertSame( array(), FakeCli::take() );
@@ -284,6 +285,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	public function test_wrong_data_directory(): void {
 		$existing = $this->create_properties();
 		$broken   = $this->data_directory( 'market.json' );
+		$this->forbid_new_posts();
 		file_put_contents( $broken . '/market.json', '{' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
 
 		foreach ( array( '/missing', $broken ) as $directory ) {
@@ -357,6 +359,15 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		}
 
 		$this->fail( 'The command has not stopped.' );
+	}
+
+	/**
+	 * Stops a command that should not generate anything: the test fails instead of creating a million properties.
+	 *
+	 * @return void
+	 */
+	private function forbid_new_posts(): void {
+		add_filter( 'wp_insert_post_empty_content', '__return_true' );
 	}
 
 	/**
