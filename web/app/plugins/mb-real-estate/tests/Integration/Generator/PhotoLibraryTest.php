@@ -216,12 +216,12 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the directory of the shared files.
+	 * Returns the directory of the shared files, always the temporary one: the tests delete files there.
 	 *
 	 * @return string
 	 */
 	private function shared_directory(): string {
-		return wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
+		return $this->uploads . '/' . SharedPhotos::DIRECTORY;
 	}
 
 	/**
