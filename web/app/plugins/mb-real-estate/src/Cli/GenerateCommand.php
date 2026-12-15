@@ -68,34 +68,37 @@ final class GenerateCommand {
 	 *     wp mbre generate --count=1000 --seed=42
 	 *     wp mbre generate --count=10000 --seed=42 --today=2026-12-01 --reset --yes
 	 *
-	 * @param array<int, string>         $args       Positional arguments.
-	 * @param array<string, string|bool> $assoc_args Named arguments.
+	 * @param array<int, string>             $args       Positional arguments.
+	 * @param array<string, int|string|bool> $assoc_args Named arguments.
 	 * @return void
 	 */
 	public function __invoke( array $args, array $assoc_args ): void {
-		$count = (int) $assoc_args['count'];
-		$seed  = (int) $assoc_args['seed'];
+		$count = $this->integer( $assoc_args, 'count' );
+		$seed  = $this->integer( $assoc_args, 'seed' );
 
-		$reset = isset( $assoc_args['reset'] );
+		// WP-CLI passes a negated flag (--no-reset) as false.
+		$reset = ! empty( $assoc_args['reset'] );
 		$min   = $reset ? 0 : 1;
 
 		if ( $count < $min || $count > self::MAX_COUNT ) {
 			WP_CLI::error( sprintf( 'The count must be between %d and %d.', $min, self::MAX_COUNT ) );
 		}
 
-		$today = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) ( $assoc_args['today'] ?? current_time( 'Y-m-d' ) ) );
+		$date  = (string) ( $assoc_args['today'] ?? current_time( 'Y-m-d' ) );
+		$today = DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
 
-		if ( false === $today ) {
-			WP_CLI::error( 'The date must have the YYYY-MM-DD format.' );
+		// PHP turns 2026-02-31 into March 3.
+		if ( false === $today || $today->format( 'Y-m-d' ) !== $date ) {
+			WP_CLI::error( 'The date must exist and have the YYYY-MM-DD format.' );
 		}
 
-		// Bedrock keeps wp-content in web/app, two levels below the project root.
-		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
-		$started   = microtime( true );
+		$started = microtime( true );
 
-		$purged = $reset && $this->reset( $assoc_args );
+		// Wrong reference data must stop the command before a reset deletes anything.
+		$generator = $count > 0 ? $this->generator( $assoc_args ) : null;
+		$purged    = $reset && $this->reset( $assoc_args );
 
-		if ( 0 === $count ) {
+		if ( null === $generator ) {
 			if ( $purged ) {
 				$this->refresh_statistics();
 			}
@@ -104,23 +107,12 @@ final class GenerateCommand {
 		}
 
 		$progress = make_progress_bar( 'Generating properties', $count );
-		$writing  = false;
 
 		try {
-			$generator = new Generator(
-				Reference::from_directory( $directory ),
-				StreetMap::from_directory( $directory ),
-				Descriptions::from_directory( $directory ),
-				isset( $assoc_args['skip-photos'] ) ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' )
-			);
-
-			$writing = true;
 			$generator->run( $count, $seed, $today, array( $progress, 'tick' ) );
 		} catch ( RuntimeException $exception ) {
 			// WP_CLI::error() exits, so a finally block would not run.
-			if ( $purged || $writing ) {
-				$this->refresh_statistics();
-			}
+			$this->refresh_statistics();
 
 			WP_CLI::error( $exception->getMessage() );
 		}
@@ -140,9 +132,50 @@ final class GenerateCommand {
 	}
 
 	/**
+	 * Reads a whole number; anything else stops the command instead of becoming 0.
+	 *
+	 * @param array<string, int|string|bool> $assoc_args Named arguments.
+	 * @param string                         $name       Argument name.
+	 * @return int
+	 */
+	private function integer( array $assoc_args, string $name ): int {
+		// WP-CLI removes an argument given without a value.
+		$value  = $assoc_args[ $name ] ?? false;
+		$number = is_bool( $value ) ? false : filter_var( $value, FILTER_VALIDATE_INT );
+
+		if ( false === $number ) {
+			WP_CLI::error( sprintf( 'The %s must be a whole number.', $name ) );
+		}
+
+		return $number;
+	}
+
+	/**
+	 * Builds the generator from the reference data.
+	 *
+	 * @param array<string, int|string|bool> $assoc_args Named arguments.
+	 * @return Generator
+	 */
+	private function generator( array $assoc_args ): Generator {
+		// Bedrock keeps wp-content in web/app, two levels below the project root.
+		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
+
+		try {
+			return new Generator(
+				Reference::from_directory( $directory ),
+				StreetMap::from_directory( $directory ),
+				Descriptions::from_directory( $directory ),
+				empty( $assoc_args['skip-photos'] ) ? new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' ) : null
+			);
+		} catch ( RuntimeException $exception ) {
+			WP_CLI::error( $exception->getMessage() );
+		}
+	}
+
+	/**
 	 * Deletes every property after a confirmation.
 	 *
-	 * @param array<string, string|bool> $assoc_args Named arguments.
+	 * @param array<string, int|string|bool> $assoc_args Named arguments.
 	 * @return bool Whether any property was deleted.
 	 */
 	private function reset( array $assoc_args ): bool {
