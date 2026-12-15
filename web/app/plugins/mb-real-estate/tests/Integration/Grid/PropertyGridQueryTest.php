@@ -115,6 +115,19 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A count out of range is not the "all posts" or the site default of WP_Query.
+	 *
+	 * @return void
+	 */
+	public function test_count_out_of_range(): void {
+		$this->create_property( '2024-01-01', 90_000, 50 );
+		$recent = $this->create_property( '2024-02-01', 90_000, 50 );
+
+		$this->assertSame( array( $recent ), ( new PropertyGridQuery() )->ids( -1, GridSort::Newest ) );
+		$this->assertSame( array( $recent ), ( new PropertyGridQuery() )->ids( 0, GridSort::Newest ) );
+	}
+
+	/**
 	 * Creates a property.
 	 *
 	 * @param string                $date  Publication date.

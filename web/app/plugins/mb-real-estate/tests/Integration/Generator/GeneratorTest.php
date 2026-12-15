@@ -11,7 +11,10 @@ namespace MB\RealEstate\Tests\Integration\Generator;
 
 use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
+use MB\RealEstate\Generator\Dice;
 use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\HistorySampler;
+use MB\RealEstate\Generator\PropertySampler;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Meta\MetaKey;
@@ -20,6 +23,8 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
+use WP_Error;
 use WP_UnitTestCase;
 
 /**
@@ -29,12 +34,21 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 	private const TODAY = '2026-12-01';
 
+	private const HISTORY_SEED = 118;
+
 	/**
 	 * Generator under test.
 	 *
 	 * @var Generator
 	 */
 	private Generator $generator;
+
+	/**
+	 * Reference data of the generator.
+	 *
+	 * @var Reference
+	 */
+	private Reference $reference;
 
 	/**
 	 * Builds the generator.
@@ -46,8 +60,9 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory       = dirname( __DIR__, 7 ) . '/data';
+		$this->reference = Reference::from_directory( $directory );
 		$this->generator = new Generator(
-			Reference::from_directory( $directory ),
+			$this->reference,
 			StreetMap::from_directory( $directory ),
 			Descriptions::from_directory( $directory )
 		);
@@ -155,6 +170,79 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$this->generator->run( 6, 7, new DateTimeImmutable( self::TODAY ) );
 
 		$this->assertSame( $first, $this->snapshot() );
+	}
+
+	/**
+	 * The sampled status, date, sale and previous price are the saved ones.
+	 *
+	 * @return void
+	 */
+	public function test_history_is_saved(): void {
+		$today    = new DateTimeImmutable( self::TODAY );
+		$sampler  = new PropertySampler( $this->reference );
+		$history  = new HistorySampler( $today );
+		$expected = array();
+
+		for ( $index = 0; $index < 4; $index++ ) {
+			$listing    = $history->sample( $sampler->sample( Dice::stream( self::HISTORY_SEED, $index, 'parameters' ) ), Dice::stream( self::HISTORY_SEED, $index, 'history' ) );
+			$expected[] = array( $listing->is_draft ? 'draft' : 'publish', $listing->published->format( 'Y-m-d H:i:s' ), $listing->is_sold, $listing->previous_price );
+		}
+
+		// The seed gives every kind of listing.
+		$this->assertCount( 2, array_unique( array_column( $expected, 0 ) ) );
+		$this->assertCount( 2, array_unique( array_column( $expected, 2 ) ) );
+		$this->assertGreaterThan( 0, max( array_column( $expected, 3 ) ) );
+
+		$this->generator->run( 4, self::HISTORY_SEED, $today );
+
+		$this->assertSame(
+			$expected,
+			array_map(
+				static fn ( \WP_Post $post ): array => array(
+					$post->post_status,
+					$post->post_date,
+					(bool) get_post_meta( $post->ID, MetaKey::Sold->value, true ),
+					(int) get_post_meta( $post->ID, MetaKey::PreviousPrice->value, true ),
+				),
+				$this->properties()
+			)
+		);
+	}
+
+	/**
+	 * A term or a property that cannot be saved stops the run; term counting is not left deferred.
+	 *
+	 * @dataProvider provide_failures
+	 *
+	 * @param string $hook    Filter that makes WordPress refuse.
+	 * @param mixed  $value   Its value.
+	 * @param string $message Error.
+	 * @return void
+	 */
+	public function test_failure_stops_the_run( string $hook, mixed $value, string $message ): void {
+		add_filter( $hook, static fn (): mixed => $value );
+
+		try {
+			$this->generator->run( 1, 7, new DateTimeImmutable( self::TODAY ) );
+			$this->fail( 'The run has not stopped.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( $message, $exception->getMessage() );
+		}
+
+		$this->assertFalse( wp_defer_term_counting() );
+		$this->assertSame( array(), $this->properties() );
+	}
+
+	/**
+	 * Provides failures.
+	 *
+	 * @return array<string, array{string, mixed, string}>
+	 */
+	public static function provide_failures(): array {
+		return array(
+			'term'     => array( 'pre_insert_term', new WP_Error( 'mbre_test', 'No term.' ), 'No term.' ),
+			'property' => array( 'wp_insert_post_empty_content', true, 'Content, title, and excerpt are empty.' ),
+		);
 	}
 
 	/**

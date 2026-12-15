@@ -195,6 +195,13 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		return array(
 			'newest, ties by ID'           => array( array(), array( 5, 6, 4, 3, 2, 1 ) ),
 			'cheapest, unknown last'       => array( array( 'sort' => 'price-asc' ), array( 1, 4, 5, 2, 3, 6 ) ),
+			'cheapest within a limit'      => array(
+				array(
+					'sort'      => 'price-asc',
+					'price_min' => 100,
+				),
+				array( 1, 4, 5, 2, 3 ),
+			),
 			'most expensive, unknown last' => array( array( 'sort' => 'price-desc' ), array( 3, 2, 5, 4, 1, 6 ) ),
 			'largest, unknown last'        => array( array( 'sort' => 'area-desc' ), array( 5, 4, 3, 2, 1, 6 ) ),
 			'type'                         => array( array( 'type' => 1 ), array( 1 ) ),
@@ -423,18 +430,20 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	 * @dataProvider provide_broken_queries
 	 *
 	 * @param string $start Start of the query that fails.
+	 * @param string $part  Another part of that query.
+	 * @param string $sort  Sort order.
 	 * @return void
 	 */
-	public function test_failed_query( string $start ): void {
+	public function test_failed_query( string $start, string $part, string $sort ): void {
 		global $wpdb;
 
-		$breaker = static fn ( string $query ): string => str_starts_with( $query, $start ) ? str_replace( 'mbre_property_index', 'mbre_missing', $query ) : $query;
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, $start ) && str_contains( $query, $part ) ? str_replace( 'mbre_property_index', 'mbre_missing', $query ) : $query;
 		$shown   = $wpdb->show_errors();
 		$log     = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The expected error is not for the console.
 
 		add_filter( 'query', $breaker );
 		ob_start();
-		$result = $this->search->search( SearchCriteria::from_input( array() ) );
+		$result = $this->search->search( SearchCriteria::from_input( array( 'sort' => $sort ) ) );
 		$output = ob_get_clean();
 		remove_filter( 'query', $breaker );
 
@@ -447,14 +456,17 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Provides the starts of both queries.
+	 * Provides the parts of every query and the sort order that runs it.
 	 *
-	 * @return array<string, array{string}>
+	 * @return array<string, array{string, string, string}>
 	 */
 	public static function provide_broken_queries(): array {
 		return array(
-			'count' => array( 'SELECT COUNT(*)' ),
-			'page'  => array( 'SELECT post_id' ),
+			'count'          => array( 'SELECT COUNT(*)', '', 'newest' ),
+			'page'           => array( 'SELECT post_id', '', 'newest' ),
+			'unknown prices' => array( 'SELECT COUNT(*)', 'AND price = 0', 'price-asc' ),
+			'known range'    => array( 'SELECT post_id', 'AND price > 0', 'price-asc' ),
+			'unknown range'  => array( 'SELECT post_id', 'AND price = 0', 'price-asc' ),
 		);
 	}
 
