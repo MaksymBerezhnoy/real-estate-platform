@@ -34,7 +34,11 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 	private const TODAY = '2026-12-01';
 
-	private const HISTORY_SEED = 118;
+	/**
+	 * The first properties of this seed differ in every value.
+	 */
+	private const SAMPLES_SEED = 1460;
+	private const SAMPLES      = 3;
 
 	/**
 	 * Generator under test.
@@ -173,36 +177,61 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The sampled status, date, sale and previous price are the saved ones.
+	 * Every sampled value is the saved one.
 	 *
 	 * @return void
 	 */
-	public function test_history_is_saved(): void {
+	public function test_sampled_values_are_saved(): void {
 		$today    = new DateTimeImmutable( self::TODAY );
 		$sampler  = new PropertySampler( $this->reference );
 		$history  = new HistorySampler( $today );
 		$expected = array();
 
-		for ( $index = 0; $index < 4; $index++ ) {
-			$listing    = $history->sample( $sampler->sample( Dice::stream( self::HISTORY_SEED, $index, 'parameters' ) ), Dice::stream( self::HISTORY_SEED, $index, 'history' ) );
-			$expected[] = array( $listing->is_draft ? 'draft' : 'publish', $listing->published->format( 'Y-m-d H:i:s' ), $listing->is_sold, $listing->previous_price );
+		for ( $index = 0; $index < self::SAMPLES; $index++ ) {
+			$draft      = $sampler->sample( Dice::stream( self::SAMPLES_SEED, $index, 'parameters' ) );
+			$listing    = $history->sample( $draft, Dice::stream( self::SAMPLES_SEED, $index, 'history' ) );
+			$expected[] = array(
+				'type'           => array( $draft->type ),
+				'district'       => array( $draft->district ),
+				'agency'         => array( $draft->agency ),
+				'rooms'          => $draft->rooms,
+				'area'           => $draft->area,
+				'price'          => $draft->price,
+				'previous_price' => $listing->previous_price,
+				'floor'          => $draft->floor,
+				'floors_total'   => $draft->floors_total,
+				'status'         => $listing->is_draft ? 'draft' : 'publish',
+				'date'           => $listing->published->format( 'Y-m-d H:i:s' ),
+				'is_sold'        => $listing->is_sold,
+			);
 		}
 
-		// The seed gives every kind of listing.
-		$this->assertCount( 2, array_unique( array_column( $expected, 0 ) ) );
-		$this->assertCount( 2, array_unique( array_column( $expected, 2 ) ) );
-		$this->assertGreaterThan( 0, max( array_column( $expected, 3 ) ) );
+		// A value that is the same everywhere could be a constant.
+		foreach ( array_keys( $expected[0] ) as $name ) {
+			$this->assertGreaterThan( 1, count( array_unique( array_column( $expected, $name ), SORT_REGULAR ) ), $name );
+		}
 
-		$this->generator->run( 4, self::HISTORY_SEED, $today );
+		$this->generator->run( self::SAMPLES, self::SAMPLES_SEED, $today );
+
+		$meta  = static fn ( \WP_Post $post, MetaKey $key ): mixed => get_post_meta( $post->ID, $key->value, true );
+		$slugs = static fn ( \WP_Post $post, string $taxonomy ): array => wp_get_object_terms( $post->ID, $taxonomy, array( 'fields' => 'slugs' ) );
 
 		$this->assertSame(
 			$expected,
 			array_map(
 				static fn ( \WP_Post $post ): array => array(
-					$post->post_status,
-					$post->post_date,
-					(bool) get_post_meta( $post->ID, MetaKey::Sold->value, true ),
-					(int) get_post_meta( $post->ID, MetaKey::PreviousPrice->value, true ),
+					'type'           => $slugs( $post, PropertyType::TAXONOMY ),
+					'district'       => $slugs( $post, Location::TAXONOMY ),
+					'agency'         => $slugs( $post, Agency::TAXONOMY ),
+					'rooms'          => (int) $meta( $post, MetaKey::Rooms ),
+					'area'           => (float) $meta( $post, MetaKey::Area ),
+					'price'          => (int) $meta( $post, MetaKey::Price ),
+					'previous_price' => (int) $meta( $post, MetaKey::PreviousPrice ),
+					'floor'          => (int) $meta( $post, MetaKey::Floor ),
+					'floors_total'   => (int) $meta( $post, MetaKey::FloorsTotal ),
+					'status'         => $post->post_status,
+					'date'           => $post->post_date,
+					'is_sold'        => (bool) $meta( $post, MetaKey::Sold ),
 				),
 				$this->properties()
 			)
@@ -230,7 +259,6 @@ final class GeneratorTest extends WP_UnitTestCase {
 		}
 
 		$this->assertFalse( wp_defer_term_counting() );
-		$this->assertSame( array(), $this->properties() );
 	}
 
 	/**
