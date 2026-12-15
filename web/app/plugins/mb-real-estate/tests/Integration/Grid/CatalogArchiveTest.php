@@ -65,7 +65,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Puts the built blocks and plain permalinks back.
+	 * Puts the built blocks, plain permalinks and the theme settings back.
 	 *
 	 * @return void
 	 */
@@ -81,6 +81,9 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '' );
 
 		parent::tear_down();
+
+		// The theme is switched back with the database, so WordPress does not clear its theme.json cache.
+		wp_clean_theme_json_cache();
 	}
 
 	/**
@@ -161,7 +164,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		update_option( 'posts_per_page', 1 );
 		$this->create_properties( 3 );
 
-		foreach ( array( '/properties/page/2/', '/properties/page/2/?mbre_rooms=2', '/properties/?paged=2' ) as $url ) {
+		foreach ( array( '/properties/page/2/', '/properties/page/2/?mbre_rooms=2', '/properties/page/2/?s=title', '/properties/?paged=2' ) as $url ) {
 			$this->assertSame( 404, $this->open( $url )[0], $url );
 			$this->assertNull( redirect_canonical( home_url( $url ), false ), $url );
 		}
