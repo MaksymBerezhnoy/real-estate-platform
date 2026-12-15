@@ -17,6 +17,7 @@ use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Agency;
 use RuntimeException;
 use WP_UnitTestCase;
 
@@ -310,6 +311,46 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->rebuilder->run();
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * After direct SQL the rows come from the database, not from the copies in the object cache.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_ignores_cached_copies(): void {
+		global $wpdb;
+
+		$post_id = $this->post_ids[0];
+		$agency  = self::factory()->term->create_and_get( array( 'taxonomy' => Agency::TAXONOMY ) );
+
+		update_post_meta( $post_id, MetaKey::Price->value, 100 );
+		( new RowBuilder() )->build_many( $this->post_ids ); // Fills the object cache.
+
+		$wpdb->update( $wpdb->posts, array( 'post_title' => 'Imported' ), array( 'ID' => $post_id ) );
+		$wpdb->update(
+			$wpdb->postmeta,
+			array( 'meta_value' => 200 ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One property.
+			array(
+				'post_id'  => $post_id,
+				'meta_key' => MetaKey::Price->value, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One property.
+			)
+		);
+		$wpdb->insert(
+			$wpdb->term_relationships,
+			array(
+				'object_id'        => $post_id,
+				'term_taxonomy_id' => $agency->term_taxonomy_id,
+			)
+		);
+
+		$this->rebuilder->run();
+
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT price, agency_id, search_text FROM %i WHERE post_id = %d', $this->table->name(), $post_id ), ARRAY_A );
+		wp_delete_term( $agency->term_id, Agency::TAXONOMY );
+
+		$this->assertSame( array( '200', (string) $agency->term_id ), array( $row['price'], $row['agency_id'] ) );
+		$this->assertStringContainsString( 'imported', $row['search_text'] );
 	}
 
 	/**

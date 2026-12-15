@@ -18,7 +18,8 @@
     "roots/bedrock-disallow-indexing": "^2.0",
     "roots/wordpress": "7.1.4",
     "roots/wp-config": "^1.0",
-    "vlucas/phpdotenv": "^5.0"
+    "vlucas/phpdotenv": "^5.0",
+    "wp-plugin/redis-cache": "^3.1"
   },
   "config": {
     "optimize-autoloader": true,
@@ -57,6 +58,7 @@
     "szepeviktor/phpstan-wordpress": "^2.0",
     "wp-coding-standards/wpcs": "^3.4",
     "wp-phpunit/wp-phpunit": "^7.1",
+    "wp-plugin/query-monitor": "^4.2",
     "yoast/phpunit-polyfills": "^4.0"
   },
   "autoload-dev": {

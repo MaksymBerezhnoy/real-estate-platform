@@ -157,6 +157,25 @@ Config::define('WP_POST_REVISIONS', env('WP_POST_REVISIONS') ?? true);
 Config::define('CONCATENATE_SCRIPTS', false);
 
 /**
+ * Persistent object cache (Redis)
+ *
+ * Without WP_REDIS_HOST the cache stays off, even when web/app/object-cache.php exists.
+ */
+if (env('WP_REDIS_HOST')) {
+    Config::define('WP_REDIS_HOST', env('WP_REDIS_HOST'));
+    Config::define('WP_REDIS_PORT', env('WP_REDIS_PORT') ?: 6379);
+    Config::define('WP_REDIS_DATABASE', env('WP_REDIS_DATABASE') ?: 0);
+    Config::define('WP_REDIS_PASSWORD', env('WP_REDIS_PASSWORD') ?: '');
+    Config::define('WP_REDIS_PREFIX', env('WP_REDIS_PREFIX') ?: 'mbre:');
+} else {
+    Config::define('WP_REDIS_DISABLED', true);
+}
+
+// Disable the ads in the admin and the HTML comment in the page footer
+Config::define('WP_REDIS_DISABLE_BANNERS', true);
+Config::define('WP_REDIS_DISABLE_COMMENT', true);
+
+/**
  * Debugging Settings
  */
 Config::define('WP_DEBUG_DISPLAY', false);

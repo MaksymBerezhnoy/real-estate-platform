@@ -184,6 +184,41 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
+## Object cache
+
+The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
+and options between requests. Search results are not cached: the index answers in milliseconds.
+
+The Redis service comes from the [ddev-redis](https://github.com/ddev/ddev-redis) add-on (v3.1.0, files in
+`.ddev/`) and starts with `ddev start`. WordPress uses it only after these steps:
+
+```bash
+printf "\nWP_REDIS_HOST='redis'\n" >> .env
+ddev wp plugin activate redis-cache query-monitor
+ddev wp redis enable     # flushes Redis and copies the drop-in to web/app/object-cache.php
+ddev wp redis status     # "Status: Connected", "Drop-in: Valid"
+```
+
+To check it, open any page as an administrator: the Object Cache panel of Query Monitor shows the hit
+rate. `ddev redis-cli DBSIZE` shows the number of keys; each starts with `WP_REDIS_PREFIX`, `mbre:` by
+default. The other variables are in `.env.example`.
+
+To turn the cache off, run `ddev wp redis disable`, then remove `WP_REDIS_HOST` from `.env`. Without the
+variable the drop-in does nothing, even if the file is still there.
+
+- **Redis is down.** The site answers 500 and WP-CLI stops with an error: since version 3.1 the plugin has
+  no fallback mode. Remove `WP_REDIS_HOST` and the site works again at once. Changes saved meanwhile do
+  not reach Redis, so flush it before turning the cache on again.
+- **When to flush.** Run `ddev wp cache flush` after direct SQL, a database import or a snapshot restore,
+  and after a time with only the variable removed. `wp redis enable` flushes by itself when it copies
+  the drop-in. `wp mbre index rebuild` reads the properties from the database, not from the cache.
+- **Shared Redis.** A flush empties the whole Redis database, not only the keys with the prefix: give every
+  site its own `WP_REDIS_DATABASE`.
+- **After an update of the plugin** run `ddev wp redis update-dropin`.
+
+Query Monitor is a development dependency. On activation it links `web/app/db.php` to its own file, which Git
+ignores. Deactivate it before a load test: it collects data on every request.
+
 ## Blocks
 
 Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property fields panel of the
@@ -277,6 +312,9 @@ site's database. Every run reinstalls the WordPress tables in it, so no cleanup 
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and
 `WP_TESTS_DB_HOST`, as the `PHPUnit` job in GitHub Actions does.
+
+The tests never load `web/app/object-cache.php`: they flush the cache all the time, which would empty the
+Redis of the site.
 
 ## License
 

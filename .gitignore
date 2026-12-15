@@ -27,6 +27,7 @@ CLAUDE.local.md
 !/web/app/uploads/.gitkeep
 /web/app/cache/
 /web/app/object-cache.php
+/web/app/db.php
 /web/app/languages/
 
 # Plugin and theme dependencies and build output
