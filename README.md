@@ -359,7 +359,8 @@ directory to `npx playwright show-report`.
 
 The code is licensed under [GPL-2.0-or-later](LICENSE). Third-party assets (photos,
 OpenStreetMap data, fonts) keep their own licenses and are listed with their sources as they
-are added.
+are added. The photo of the home page is listed in
+[the images directory of the theme](web/app/themes/mb-real-estate-theme/assets/images/README.md).
 
 The project skeleton (`config/`, `web/index.php`, `web/wp-config.php`, the mu-plugin autoloader)
 comes from [Bedrock](https://roots.io/bedrock/) by Roots, MIT license:
