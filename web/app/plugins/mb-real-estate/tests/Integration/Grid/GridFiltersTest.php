@@ -13,6 +13,7 @@ use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_UnitTestCase;
@@ -70,7 +71,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 */
 	public function test_parameters_are_not_query_vars(): void {
 		$filters = new GridFilters( array(), GridSort::Newest );
-		$names   = array_map( static fn ( string $field ): string => GridFilters::PREFIX . $field, array( ...array_keys( $filters->values ), 'page' ) );
+		$names   = array_map( array( GridFilters::class, 'name' ), array( ...array_keys( $filters->values ), 'page' ) );
 
 		// The test library drops the registered query vars from $wp.
 		$query_vars = array_merge( $GLOBALS['wp']->public_query_vars, array_column( get_taxonomies( array(), 'objects' ), 'query_var' ), array_column( get_post_types( array(), 'objects' ), 'query_var' ) );
@@ -97,8 +98,10 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 */
 	public function test_known_values(): void {
 		list( $type, , $district ) = $this->create_terms();
+		$agency                    = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
 
 		$query    = array(
+			'mbre_agency_id' => (string) $agency,
 			'mbre_type'      => (string) $type,
 			'mbre_district'  => (string) $district,
 			'mbre_price_max' => '100000',
@@ -111,7 +114,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$filters  = new GridFilters( $query + array( 'mbre_page' => '3' ), GridSort::Newest );
 		$criteria = $filters->criteria( 6 );
 
-		$this->assertSame( array( $type, $district, 100_000, 4, 3, 9 ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max ) );
+		$this->assertSame( array( $type, $district, $agency, 100_000, 4, 3, 9 ), array( $criteria->type, $criteria->district, $criteria->agency, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max ) );
 		$this->assertNotSame( '', $criteria->text );
 		$this->assertSame( array( SearchSort::PriceAscending, 3, 6 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
 		$this->assertSame( "Сім'ї <b>", $filters->values['text'] );
@@ -121,6 +124,69 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$this->assertEquals( $query + array( 'mbre_page' => '2' ), $link );
 		$this->assertStringNotContainsString( 'mbre_page', $filters->url( 1 ) );
 		$this->assertSame( '?mbre_sort=price-asc', $filters->reset_url() );
+
+		parse_str( substr( $filters->url_without( 'agency' ), 1 ), $link );
+		$this->assertEquals( array_diff_key( $query, array( 'mbre_agency_id' => '' ) ), $link );
+	}
+
+	/**
+	 * A chosen term without properties stays chosen: ignoring it would show the whole catalog.
+	 *
+	 * @return void
+	 */
+	public function test_chosen_terms_without_properties(): void {
+		list( , $city ) = $this->create_terms();
+
+		$terms = array(
+			'type'     => self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) ),
+			'district' => self::factory()->term->create(
+				array(
+					'taxonomy' => Location::TAXONOMY,
+					'parent'   => $city,
+				)
+			),
+			'agency'   => self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) ),
+		);
+
+		foreach ( $terms as $field => $term_id ) {
+			$filters = new GridFilters( array( GridFilters::name( $field ) => (string) $term_id ), GridSort::Newest );
+
+			$this->assertSame( (string) $term_id, $filters->values[ $field ] );
+			$this->assertSame( get_term( $term_id )->name, $filters->options[ $field ][ $term_id ] );
+			$this->assertSame( $term_id, $filters->criteria( 12 )->$field );
+			$this->assertTrue( $filters->is_active() );
+			$this->assertArrayNotHasKey( $term_id, ( new GridFilters( array(), GridSort::Newest ) )->options[ $field ] );
+		}
+	}
+
+	/**
+	 * A term is chosen only by its own ID in the right taxonomy, and a city or a part of a district is not a district.
+	 *
+	 * @return void
+	 */
+	public function test_wrong_terms_are_ignored(): void {
+		list( $type, $city, $district ) = $this->create_terms();
+
+		$agency = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+		$part   = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $district,
+			)
+		);
+
+		foreach ( array(
+			'type'     => array( $agency, $district ),
+			'district' => array( $agency, $city, $part ),
+			'agency'   => array( $type, $district, "0$agency", " $agency", "$agency.0", "-$agency", array( $agency ), $agency + 1000, '99999999999999999999' ),
+		) as $field => $values ) {
+			foreach ( $values as $value ) {
+				$filters = new GridFilters( array( GridFilters::name( $field ) => is_int( $value ) ? (string) $value : $value ), GridSort::Newest );
+
+				$this->assertFalse( $filters->is_active(), "$field: " . wp_json_encode( $value ) );
+				$this->assertSame( 0, $filters->criteria( 12 )->$field );
+			}
+		}
 	}
 
 	/**
@@ -176,7 +242,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 
 		$this->assertFalse( $filters->is_active() );
 		$this->assertSame( '?', $filters->url( 1 ) );
-		$this->assertSame( array( 0, 0, 0, 0, 0, 0, '' ), array( $criteria->type, $criteria->district, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max, $criteria->text ) );
+		$this->assertSame( array( 0, 0, 0, 0, 0, 0, 0, '' ), array( $criteria->type, $criteria->district, $criteria->agency, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max, $criteria->text ) );
 		$this->assertSame( array( SearchSort::AreaDescending, 1, 12 ), array( $criteria->sort, $criteria->page, $criteria->per_page ) );
 	}
 
@@ -186,7 +252,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 * @return array<string, array{array<string, mixed>}>
 	 */
 	public static function provide_bad_queries(): array {
-		$names  = array( 'mbre_type', 'mbre_district', 'mbre_price_max', 'mbre_rooms', 'mbre_floor_min', 'mbre_floor_max', 'mbre_sort', 'mbre_page' );
+		$names  = array( 'mbre_type', 'mbre_district', 'mbre_agency_id', 'mbre_price_max', 'mbre_rooms', 'mbre_floor_min', 'mbre_floor_max', 'mbre_sort', 'mbre_page' );
 		$floors = array( 'mbre_floor_min', 'mbre_floor_max' );
 
 		return array(

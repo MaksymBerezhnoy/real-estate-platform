@@ -185,5 +185,7 @@
 	&__footer {
 		padding-top: var(--wp--preset--spacing--30);
 		border-top: 1px solid var(--wp--preset--color--line);
+		// A long agency name of one word stays inside the card.
+		overflow-wrap: anywhere;
 	}
 }

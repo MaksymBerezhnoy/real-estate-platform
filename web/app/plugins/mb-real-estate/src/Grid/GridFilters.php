@@ -12,6 +12,7 @@ namespace MB\RealEstate\Grid;
 use MB\RealEstate\Card\Figures;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Term;
@@ -22,10 +23,7 @@ use WP_Term;
 final class GridFilters {
 
 	/**
-	 * Prefix of the query string parameters. The rest of the name is a field of SearchCriteria.
-	 *
-	 * Reserved are the keys of the post type and the taxonomies, such as mbre_agency: these are
-	 * query vars and would change the main query.
+	 * Prefix of the query string parameters. The rest of the name is a field of SearchCriteria, see name().
 	 */
 	public const PREFIX = 'mbre_';
 
@@ -38,6 +36,7 @@ final class GridFilters {
 
 	/**
 	 * Labels by field and value. An empty value means "any", for the sort order the default one.
+	 * For the agency there is only the chosen one: the panel has no list of agencies.
 	 *
 	 * @var array<string, array<array-key, string>>
 	 */
@@ -58,8 +57,9 @@ final class GridFilters {
 	 */
 	public function __construct( private readonly array $query, private readonly GridSort $default_sort ) {
 		$this->options = array(
-			'type'      => array( '' => __( 'All types', 'mb-real-estate' ) ) + $this->terms( PropertyType::TAXONOMY ),
-			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + $this->terms( Location::TAXONOMY ),
+			'type'      => array( '' => __( 'All types', 'mb-real-estate' ) ) + $this->terms( PropertyType::TAXONOMY ) + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
+			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + $this->terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
+			'agency'    => $this->chosen_term( Agency::TAXONOMY, 'agency' ),
 			'price_max' => $this->prices(),
 			'rooms'     => array(
 				''  => __( 'All', 'mb-real-estate' ),
@@ -71,21 +71,34 @@ final class GridFilters {
 			'sort'      => $this->sorts(),
 		);
 
-		$text   = $query[ self::PREFIX . 'text' ] ?? '';
+		$text   = $query[ self::name( 'text' ) ] ?? '';
 		$text   = is_string( $text ) ? mb_substr( wp_check_invalid_utf8( $text ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' ) : '';
 		$values = array( 'text' => '' === trim( $text ) ? '' : $text );
 
 		// A value without an option is ignored: otherwise it would filter while the panel shows "any".
 		foreach ( $this->options as $field => $options ) {
-			$value            = $query[ self::PREFIX . $field ] ?? '';
+			$value            = $query[ self::name( $field ) ] ?? '';
 			$values[ $field ] = is_string( $value ) && isset( $options[ $value ] ) ? $value : '';
 		}
 
 		foreach ( self::FLOORS as $field ) {
-			$values[ $field ] = $this->floor( $query[ self::PREFIX . $field ] ?? '' );
+			$values[ $field ] = $this->floor( $query[ self::name( $field ) ] ?? '' );
 		}
 
 		$this->values = $values;
+	}
+
+	/**
+	 * Returns the query string parameter of a field.
+	 *
+	 * The keys of the post type and the taxonomies are query vars and would change the main query:
+	 * mbre_agency is one, so the agency has another name.
+	 *
+	 * @param string $field Field.
+	 * @return string
+	 */
+	public static function name( string $field ): string {
+		return self::PREFIX . ( 'agency' === $field ? 'agency_id' : $field );
 	}
 
 	/**
@@ -105,7 +118,7 @@ final class GridFilters {
 		return SearchCriteria::from_input(
 			array(
 				'sort'     => '' === $values['sort'] ? $this->default_sort->value : $values['sort'],
-				'page'     => $this->query[ self::PREFIX . 'page' ] ?? 1,
+				'page'     => $this->query[ self::name( 'page' ) ] ?? 1,
 				'per_page' => $per_page,
 			) + $values
 		);
@@ -140,6 +153,16 @@ final class GridFilters {
 	}
 
 	/**
+	 * Returns the link to the first page of the same search without one filter.
+	 *
+	 * @param string $field Field of the filter.
+	 * @return string
+	 */
+	public function url_without( string $field ): string {
+		return $this->build_url( array( $field => '' ) + $this->values );
+	}
+
+	/**
 	 * Builds a relative link.
 	 *
 	 * @param array<string, string> $values Values by field.
@@ -149,7 +172,7 @@ final class GridFilters {
 		$query = array();
 
 		foreach ( array_filter( $values, static fn ( string $value ): bool => '' !== $value ) as $field => $value ) {
-			$query[ self::PREFIX . $field ] = $value;
+			$query[ self::name( $field ) ] = $value;
 		}
 
 		return '?' . http_build_query( $query );
@@ -172,16 +195,41 @@ final class GridFilters {
 	}
 
 	/**
-	 * Returns the names of the terms in use. A location is a district when its parent is a city, as in the search index.
+	 * Returns the names of the terms in use.
 	 *
 	 * @param string $taxonomy Taxonomy.
 	 * @return array<int, string>
 	 */
 	private function terms( string $taxonomy ): array {
 		$terms = get_terms( array( 'taxonomy' => $taxonomy ) );
-		$terms = is_array( $terms ) ? array_filter( $terms, static fn ( WP_Term $term ): bool => Location::TAXONOMY !== $taxonomy || 1 === count( get_ancestors( $term->term_id, $taxonomy, 'taxonomy' ) ) ) : array();
+		$terms = is_array( $terms ) ? array_filter( $terms, array( $this, 'is_filter' ) ) : array();
 
 		return wp_list_pluck( $terms, 'name', 'term_id' );
+	}
+
+	/**
+	 * Returns the name of the term chosen in the query string. It may have no properties: ignoring it would
+	 * show the whole catalog instead of an empty result.
+	 *
+	 * @param string $taxonomy Taxonomy.
+	 * @param string $field    Field.
+	 * @return array<int, string> Empty when there is no such term.
+	 */
+	private function chosen_term( string $taxonomy, string $field ): array {
+		$value = $this->query[ self::name( $field ) ] ?? '';
+		$term  = is_string( $value ) && (string) (int) $value === $value ? get_term( (int) $value, $taxonomy ) : null;
+
+		return $term instanceof WP_Term && $this->is_filter( $term ) ? array( $term->term_id => $term->name ) : array();
+	}
+
+	/**
+	 * Checks whether the index can filter by a term. A location is a district when its parent is a city.
+	 *
+	 * @param WP_Term $term Term.
+	 * @return bool
+	 */
+	private function is_filter( WP_Term $term ): bool {
+		return Location::TAXONOMY !== $term->taxonomy || 1 === count( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) );
 	}
 
 	/**

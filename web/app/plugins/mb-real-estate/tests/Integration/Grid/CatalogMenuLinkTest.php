@@ -50,10 +50,21 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 		foreach ( array( '/properties/', '/properties/?mbre_rooms=2&mbre_floor_min=3', '/properties/?mbre_page=2' ) as $url ) {
 			$this->go_to( home_url( $url ) );
 
-			$html = $this->render_header();
+			$html = $this->render_part( 'header' );
 			$this->assertSame( array( self::CATALOG ), $this->current_links( $html ), $url );
 			$this->assertSame( 1, substr_count( $html, 'current-menu-item' ), $url );
 		}
+	}
+
+	/**
+	 * The footer marks only the link to the whole catalog, not the ones to a type or a district.
+	 *
+	 * @return void
+	 */
+	public function test_footer_on_the_catalog(): void {
+		$this->go_to( home_url( '/properties/' ) );
+
+		$this->assertSame( array( self::CATALOG ), $this->current_links( $this->render_part( 'footer' ) ) );
 	}
 
 	/**
@@ -71,7 +82,7 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 			$this->go_to( $url );
 			$this->assertFalse( is_404(), $url );
 
-			$html = $this->render_header();
+			$html = $this->render_part( 'header' );
 			$this->assertSame( array(), $this->current_links( $html ), $url );
 			$this->assertStringContainsString( 'href="/properties/"', $html, $url );
 		}
@@ -158,12 +169,13 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Renders the header of the project's theme.
+	 * Renders a template part of the project's theme.
 	 *
+	 * @param string $name File name without the extension.
 	 * @return string
 	 */
-	private function render_header(): string {
-		return do_blocks( (string) file_get_contents( get_theme_root() . '/mb-real-estate-theme/parts/header.html' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+	private function render_part( string $name ): string {
+		return do_blocks( (string) file_get_contents( get_theme_root() . "/mb-real-estate-theme/parts/$name.html" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
 	}
 
 	/**

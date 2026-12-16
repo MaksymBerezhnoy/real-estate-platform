@@ -36,6 +36,7 @@
 	}
 
 	&__filters,
+	&__agency,
 	&__toolbar,
 	&__sort,
 	&__rooms,
@@ -152,6 +153,17 @@
 		margin: var(--wp--preset--spacing--30) 0 0;
 		color: var(--wp--preset--color--muted);
 		font-size: var(--wp--preset--font-size--small);
+	}
+
+	&__agency {
+		margin-top: var(--wp--preset--spacing--40);
+	}
+
+	// A long name of one word wraps inside the panel.
+	&__agency-name {
+		min-width: 0;
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 
 	&__toolbar {

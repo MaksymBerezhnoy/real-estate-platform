@@ -38,63 +38,63 @@ msgstr[0] "%d фото"
 msgstr[1] "%d фото"
 msgstr[2] "%d фото"
 
-#: blocks/property-grid/filters.php:32
+#: blocks/property-grid/filters.php:33
 msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
-#: blocks/property-grid/filters.php:34
+#: blocks/property-grid/filters.php:35
 #: blocks/property-search/render.php:50
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
-#: blocks/property-grid/filters.php:35
+#: blocks/property-grid/filters.php:36
 #: blocks/property-search/render.php:51
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
-#: blocks/property-grid/filters.php:37
+#: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:28
 msgid "Property type"
 msgstr "Тип нерухомості"
 
-#: blocks/property-grid/filters.php:38
+#: blocks/property-grid/filters.php:39
 msgid "District"
 msgstr "Район"
 
-#: blocks/property-grid/filters.php:39
+#: blocks/property-grid/filters.php:40
 #: src/Meta/MetaKey.php:54
 msgid "Price"
 msgstr "Ціна"
 
-#: blocks/property-grid/filters.php:42
+#: blocks/property-grid/filters.php:43
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr "Поверх"
 
-#: blocks/property-grid/filters.php:45
+#: blocks/property-grid/filters.php:46
 msgctxt "floor range"
 msgid "from"
 msgstr "від"
 
-#: blocks/property-grid/filters.php:46
+#: blocks/property-grid/filters.php:47
 msgctxt "floor range"
 msgid "to"
 msgstr "до"
 
-#: blocks/property-grid/filters.php:54
+#: blocks/property-grid/filters.php:55
 #: blocks/property-search/render.php:32
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
-#: blocks/property-grid/filters.php:62
+#: blocks/property-grid/filters.php:63
 msgid "Show"
 msgstr "Показати"
 
-#: blocks/property-grid/filters.php:64
+#: blocks/property-grid/filters.php:65
 msgid "Reset"
 msgstr "Скинути"
 
-#: blocks/property-grid/filters.php:72
+#: blocks/property-grid/filters.php:81
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr "Сортування"
@@ -153,7 +153,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:60
+#: mb-real-estate.php:61
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -263,11 +263,11 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:61
+#: src/Grid/GridFilters.php:60
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:62
+#: src/Grid/GridFilters.php:61
 msgid "All districts"
 msgstr "Усі райони"
 
@@ -275,32 +275,32 @@ msgstr "Усі райони"
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:193
+#: src/Grid/GridFilters.php:241
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:197
+#: src/Grid/GridFilters.php:245
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
 
-#: src/Grid/GridFilters.php:213
+#: src/Grid/GridFilters.php:261
 #: build/property-grid/index.js:1
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: src/Grid/GridFilters.php:214
+#: src/Grid/GridFilters.php:262
 #: build/property-grid/index.js:1
 msgid "Cheapest first"
 msgstr "Спочатку дешевші"
 
-#: src/Grid/GridFilters.php:215
+#: src/Grid/GridFilters.php:263
 #: build/property-grid/index.js:1
 msgid "Most expensive first"
 msgstr "Спочатку дорожчі"
 
-#: src/Grid/GridFilters.php:216
+#: src/Grid/GridFilters.php:264
 #: build/property-grid/index.js:1
 msgid "Largest first"
 msgstr "Спочатку більші за площею"
@@ -769,6 +769,16 @@ msgctxt "block description"
 msgid "Search form that opens the property catalog with the chosen filters."
 msgstr "Форма пошуку, яка відкриває каталог нерухомості з вибраними фільтрами."
 
-#: blocks/property-grid/filters.php:68
+#: blocks/property-grid/filters.php:69
 msgid "Houses are not shown: they have no floor."
 msgstr "Будинки не показано: у них немає поверху."
+
+#. translators: %s: agency name.
+#: blocks/property-grid/filters.php:75
+#, php-format
+msgid "Agency: %s"
+msgstr "Агентство: %s"
+
+#: blocks/property-grid/filters.php:76
+msgid "Remove the agency filter"
+msgstr "Прибрати фільтр за агентством"
