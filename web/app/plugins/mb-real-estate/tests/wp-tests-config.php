@@ -14,6 +14,13 @@ $mbre_root = dirname( __DIR__, 5 );
 define( 'ABSPATH', $mbre_root . '/web/wp/' );
 define( 'WP_CONTENT_DIR', $mbre_root . '/web/app' );
 
+// Every test flushes the object cache: with the drop-in of the site that would empty its Redis. Set
+// here, not in the bootstrap, because the installer runs in its own process and flushes it too.
+$GLOBALS['wp_filter']['enable_loading_object_cache_dropin'][10]['mbre_tests'] = array( // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- add_filter() does not exist yet.
+	'function'      => '__return_false',
+	'accepted_args' => 0,
+);
+
 // Defaults match the DDEV database container; CI overrides them with environment variables.
 define( 'DB_NAME', getenv( 'WP_TESTS_DB_NAME' ) ? getenv( 'WP_TESTS_DB_NAME' ) : 'db_tests' );
 define( 'DB_USER', getenv( 'WP_TESTS_DB_USER' ) ? getenv( 'WP_TESTS_DB_USER' ) : 'db' );
