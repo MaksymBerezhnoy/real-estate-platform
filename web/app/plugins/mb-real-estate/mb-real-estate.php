@@ -22,6 +22,7 @@ use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Editor\PropertyPanel;
+use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
@@ -86,6 +87,7 @@ function boot(): void {
 		new Agency(),
 		new Feature(),
 		new Property(),
+		new CatalogArchive(),
 		new PropertyMeta(),
 		new SharedPhotos(),
 		new GalleryCleanup(),
