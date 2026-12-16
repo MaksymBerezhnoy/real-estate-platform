@@ -246,6 +246,22 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The page links encode the arguments: a raw "&" would cut the text.
+	 *
+	 * @return void
+	 */
+	public function test_links_are_encoded(): void {
+		$headers = $this->request(
+			array(
+				'per_page' => '1',
+				'text'     => '& #',
+			)
+		)->get_headers();
+
+		$this->assertStringContainsString( 'text=%26+%23&', $headers['Link'] );
+	}
+
+	/**
 	 * A page after the last one is an error, as in the core endpoints; an empty result is not.
 	 *
 	 * @return void
@@ -328,6 +344,27 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 
 		$response = $this->request( array() );
 		$this->assertSame( array( $this->post_ids[2] ), array_column( $response->get_data(), 'id' ) );
+		$this->assertSame( '3', $response->get_headers()['X-WP-Total'] );
+	}
+
+	/**
+	 * Rows of a deleted property and of a post that is no longer a property are left out too. The rest is still a list.
+	 *
+	 * @return void
+	 */
+	public function test_rows_without_a_property(): void {
+		global $wpdb;
+
+		// The two newest ones come first.
+		$wpdb->delete( $wpdb->posts, array( 'ID' => $this->post_ids[2] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.
+		$wpdb->update( $wpdb->posts, array( 'post_type' => 'post' ), array( 'ID' => $this->post_ids[1] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bypasses the synchronization.
+		array_map( 'clean_post_cache', $this->post_ids );
+
+		$response = $this->request( array() );
+		$items    = $response->get_data();
+
+		$this->assertSame( array( 0 ), array_keys( $items ) );
+		$this->assertSame( $this->post_ids[0], $items[0]['id'] );
 		$this->assertSame( '3', $response->get_headers()['X-WP-Total'] );
 	}
 

@@ -11,7 +11,10 @@ namespace MB\RealEstate\Tests\Integration\Generator;
 
 use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
+use MB\RealEstate\Generator\Dice;
 use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\HistorySampler;
+use MB\RealEstate\Generator\PropertySampler;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Meta\MetaKey;
@@ -20,6 +23,8 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
+use WP_Error;
 use WP_UnitTestCase;
 
 /**
@@ -30,11 +35,24 @@ final class GeneratorTest extends WP_UnitTestCase {
 	private const TODAY = '2026-12-01';
 
 	/**
+	 * The first properties of this seed differ in every value.
+	 */
+	private const SAMPLES_SEED = 1460;
+	private const SAMPLES      = 3;
+
+	/**
 	 * Generator under test.
 	 *
 	 * @var Generator
 	 */
 	private Generator $generator;
+
+	/**
+	 * Reference data of the generator.
+	 *
+	 * @var Reference
+	 */
+	private Reference $reference;
 
 	/**
 	 * Builds the generator.
@@ -46,8 +64,9 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory       = dirname( __DIR__, 7 ) . '/data';
+		$this->reference = Reference::from_directory( $directory );
 		$this->generator = new Generator(
-			Reference::from_directory( $directory ),
+			$this->reference,
 			StreetMap::from_directory( $directory ),
 			Descriptions::from_directory( $directory )
 		);
@@ -155,6 +174,103 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$this->generator->run( 6, 7, new DateTimeImmutable( self::TODAY ) );
 
 		$this->assertSame( $first, $this->snapshot() );
+	}
+
+	/**
+	 * Every sampled value is the saved one.
+	 *
+	 * @return void
+	 */
+	public function test_sampled_values_are_saved(): void {
+		$today    = new DateTimeImmutable( self::TODAY );
+		$sampler  = new PropertySampler( $this->reference );
+		$history  = new HistorySampler( $today );
+		$expected = array();
+
+		for ( $index = 0; $index < self::SAMPLES; $index++ ) {
+			$draft      = $sampler->sample( Dice::stream( self::SAMPLES_SEED, $index, 'parameters' ) );
+			$listing    = $history->sample( $draft, Dice::stream( self::SAMPLES_SEED, $index, 'history' ) );
+			$expected[] = array(
+				'type'           => array( $draft->type ),
+				'district'       => array( $draft->district ),
+				'agency'         => array( $draft->agency ),
+				'rooms'          => $draft->rooms,
+				'area'           => $draft->area,
+				'price'          => $draft->price,
+				'previous_price' => $listing->previous_price,
+				'floor'          => $draft->floor,
+				'floors_total'   => $draft->floors_total,
+				'status'         => $listing->is_draft ? 'draft' : 'publish',
+				'date'           => $listing->published->format( 'Y-m-d H:i:s' ),
+				'is_sold'        => $listing->is_sold,
+			);
+		}
+
+		// A value that is the same everywhere could be a constant.
+		foreach ( array_keys( $expected[0] ) as $name ) {
+			$this->assertGreaterThan( 1, count( array_unique( array_column( $expected, $name ), SORT_REGULAR ) ), $name );
+		}
+
+		$this->generator->run( self::SAMPLES, self::SAMPLES_SEED, $today );
+
+		$meta  = static fn ( \WP_Post $post, MetaKey $key ): mixed => get_post_meta( $post->ID, $key->value, true );
+		$slugs = static fn ( \WP_Post $post, string $taxonomy ): array => wp_get_object_terms( $post->ID, $taxonomy, array( 'fields' => 'slugs' ) );
+
+		$this->assertSame(
+			$expected,
+			array_map(
+				static fn ( \WP_Post $post ): array => array(
+					'type'           => $slugs( $post, PropertyType::TAXONOMY ),
+					'district'       => $slugs( $post, Location::TAXONOMY ),
+					'agency'         => $slugs( $post, Agency::TAXONOMY ),
+					'rooms'          => (int) $meta( $post, MetaKey::Rooms ),
+					'area'           => (float) $meta( $post, MetaKey::Area ),
+					'price'          => (int) $meta( $post, MetaKey::Price ),
+					'previous_price' => (int) $meta( $post, MetaKey::PreviousPrice ),
+					'floor'          => (int) $meta( $post, MetaKey::Floor ),
+					'floors_total'   => (int) $meta( $post, MetaKey::FloorsTotal ),
+					'status'         => $post->post_status,
+					'date'           => $post->post_date,
+					'is_sold'        => (bool) $meta( $post, MetaKey::Sold ),
+				),
+				$this->properties()
+			)
+		);
+	}
+
+	/**
+	 * A term or a property that cannot be saved stops the run; term counting is not left deferred.
+	 *
+	 * @dataProvider provide_failures
+	 *
+	 * @param string $hook    Filter that makes WordPress refuse.
+	 * @param mixed  $value   Its value.
+	 * @param string $message Error.
+	 * @return void
+	 */
+	public function test_failure_stops_the_run( string $hook, mixed $value, string $message ): void {
+		add_filter( $hook, static fn (): mixed => $value );
+
+		try {
+			$this->generator->run( 1, 7, new DateTimeImmutable( self::TODAY ) );
+			$this->fail( 'The run has not stopped.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( $message, $exception->getMessage() );
+		}
+
+		$this->assertFalse( wp_defer_term_counting() );
+	}
+
+	/**
+	 * Provides failures.
+	 *
+	 * @return array<string, array{string, mixed, string}>
+	 */
+	public static function provide_failures(): array {
+		return array(
+			'term'     => array( 'pre_insert_term', new WP_Error( 'mbre_test', 'No term.' ), 'No term.' ),
+			'property' => array( 'wp_insert_post_empty_content', true, 'Content, title, and excerpt are empty.' ),
+		);
 	}
 
 	/**
