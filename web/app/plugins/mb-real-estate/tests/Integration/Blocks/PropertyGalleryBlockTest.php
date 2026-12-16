@@ -97,7 +97,7 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The browser loads the big photo first, the other tiles later and the photos of the viewer not at all.
+	 * The browser loads the big photo first, the other tiles right after it and the photos of the viewer not at all.
 	 *
 	 * @return void
 	 */
@@ -111,7 +111,9 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '300w', $big['srcset'] );
 
 		foreach ( array_slice( $images, 0, 4 ) as $small ) {
-			$this->assertSame( 'lazy', $small['loading'] );
+			// WordPress adds "auto" to the sizes of a lazy image, and then Chrome takes a file too small for the tile.
+			$this->assertArrayNotHasKey( 'loading', $small );
+			$this->assertStringNotContainsString( 'auto', $small['sizes'] );
 			$this->assertArrayNotHasKey( 'fetchpriority', $small );
 			$this->assertNotSame( $big['sizes'], $small['sizes'] );
 		}

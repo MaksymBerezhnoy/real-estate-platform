@@ -92,11 +92,11 @@ $mbre_wrapper = array(
 				// The text over the last tile already names the link.
 				'alt'     => $mbre_has_more ? '' : $mbre_photo['alt'],
 				'sizes'   => $mbre_get_sizes( $mbre_index ),
-				'loading' => 'lazy',
+				// The mosaic is at the top of the page. A lazy image would also get "auto" in its sizes.
+				'loading' => false,
 			);
 
 			if ( 0 === $mbre_index ) {
-				$mbre_image['loading']       = false;
 				$mbre_image['fetchpriority'] = 'high';
 			}
 			?>
