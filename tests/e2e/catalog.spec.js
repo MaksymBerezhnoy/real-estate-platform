@@ -39,6 +39,7 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 		await catalog.expectPage( 2 );
 		await expect( firstLink ).not.toHaveAttribute( 'href', firstAddress );
 		await catalog.expectTwoRooms( total );
+		await expectNoPageLoad();
 	} );
 
 	await test.step( 'Back shows the first page with the filter', async () => {

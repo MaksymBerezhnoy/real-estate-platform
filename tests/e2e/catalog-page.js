@@ -17,7 +17,8 @@ const STRINGS = {
 		twoRooms: '2 кімнати',
 		show: 'Показати',
 		results: "Знайдені об'єкти",
-		total: /^Знайдено об'єктів: /,
+		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
+		total: /^Знайдено об['’]єктів: /,
 		pages: 'Сторінки',
 	},
 };
@@ -68,17 +69,19 @@ export class CatalogPage {
 		await expect( this.page ).toHaveURL(
 			( url ) => url.searchParams.get( 'mbre_rooms' ) === '2'
 		);
+		// Without JavaScript this is a new document: its cards are counted when all of them are there.
+		await this.page.waitForLoadState();
 		await expect( this.twoRooms ).toBeChecked();
 		await expect.poll( () => this.readTotal() ).toBeLessThan( totalBefore );
 
 		const count = await this.cards.count();
 		expect( count ).toBeGreaterThan( 0 );
+		const { twoRooms } = this.strings;
 		await expect(
 			this.cards.filter( {
-				has: this.page.getByText( this.strings.twoRooms, {
-					exact: true,
-				} ),
-			} )
+				has: this.page.getByText( twoRooms, { exact: true } ),
+			} ),
+			`Every card says "${ twoRooms }", the text from STRINGS`
 		).toHaveCount( count );
 	}
 

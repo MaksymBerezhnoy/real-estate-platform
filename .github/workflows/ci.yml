@@ -103,9 +103,10 @@ jobs:
     name: PHPUnit
     runs-on: ubuntu-latest
     services:
-      # Same major version as the DDEV database in .ddev/config.yaml.
+      # Same major version as the DDEV database in .ddev/config.yaml. The official image, but from
+      # Amazon: Docker Hub has refused pulls here with "authentication required" and 429.
       mariadb:
-        image: mariadb:10.11
+        image: public.ecr.aws/docker/library/mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: db_tests
@@ -144,7 +145,6 @@ jobs:
     timeout-minutes: 10
     services:
       mariadb:
-        # The same official image as on Docker Hub, which limits pulls from GitHub runners (429).
         image: public.ecr.aws/docker/library/mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: root
