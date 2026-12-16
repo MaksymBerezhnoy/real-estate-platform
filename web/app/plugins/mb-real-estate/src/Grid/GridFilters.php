@@ -95,7 +95,8 @@ final class GridFilters {
 	 * @return SearchCriteria
 	 */
 	public function criteria( int $per_page ): SearchCriteria {
-		$values = $this->values;
+		$values          = $this->values;
+		$values['rooms'] = '';
 
 		// A reversed range means the floors between the two: the panel keeps them as typed.
 		if ( '' !== $values['floor_max'] && (int) $values['floor_min'] > (int) $values['floor_max'] ) {
