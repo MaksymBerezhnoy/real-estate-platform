@@ -9,8 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Blocks;
 
-use MB\RealEstate\Blocks\BlockFinder;
-use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
@@ -20,7 +18,6 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
-use WP_Block_Type;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
@@ -31,34 +28,18 @@ use WP_UnitTestCase;
  */
 final class PropertyGridBlockTest extends WP_UnitTestCase {
 
-	private const BLOCKS = array( 'mbre/property-grid', 'mbre/property-card' );
+	use SourceBlocks;
 
 	private const CARD = '<!-- wp:mbre/property-card {"className":"custom"} /-->';
 
 	/**
-	 * Built blocks replaced by the source ones.
-	 *
-	 * @var list<WP_Block_Type>
-	 */
-	private array $replaced = array();
-
-	/**
-	 * Registers the source blocks the way the plugin registers the built ones.
+	 * Registers the source blocks.
 	 *
 	 * @return void
 	 */
 	public function set_up(): void {
 		parent::set_up();
-
-		$registry = WP_Block_Type_Registry::get_instance();
-
-		foreach ( self::BLOCKS as $name ) {
-			if ( $registry->is_registered( $name ) ) {
-				$this->replaced[] = $registry->unregister( $name );
-			}
-		}
-
-		( new BlockRegistrar( new BlockFinder( __DIR__ . '/../../../blocks' ) ) )->register_blocks();
+		$this->register_source_blocks();
 	}
 
 	/**
@@ -67,13 +48,8 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		$registry = WP_Block_Type_Registry::get_instance();
-
-		array_map( array( $registry, 'unregister' ), self::BLOCKS );
-		array_map( array( $registry, 'register' ), $this->replaced );
-		$this->replaced = array();
-		$_GET           = array();
-
+		$this->restore_built_blocks();
+		$_GET = array();
 		parent::tear_down();
 	}
 

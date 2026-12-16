@@ -1,0 +1,17 @@
+{
+	"mortgages": [
+		{ "price": 118000, "down": 30, "years": 15, "rate": 15, "downPayment": 35400, "loan": 82600, "monthlyPayment": 1156 },
+		{ "price": 118000, "down": 30, "years": 15, "rate": 0, "downPayment": 35400, "loan": 82600, "monthlyPayment": 459 },
+		{ "price": 118000, "down": 10, "years": 20, "rate": 5.5, "downPayment": 11800, "loan": 106200, "monthlyPayment": 731 },
+		{ "price": 67000, "down": 70, "years": 1, "rate": 25, "downPayment": 46900, "loan": 20100, "monthlyPayment": 1910 },
+		{ "price": 1000000000, "down": 10, "years": 20, "rate": 25, "downPayment": 100000000, "loan": 900000000, "monthlyPayment": 18883946 },
+		{ "price": 5, "down": 10, "years": 1, "rate": 5, "downPayment": 1, "loan": 4, "monthlyPayment": 0 },
+		{ "price": 0, "down": 30, "years": 15, "rate": 15, "downPayment": 0, "loan": 0, "monthlyPayment": 0 }
+	],
+	"money": [
+		{ "amount": 0, "text": "$0" },
+		{ "amount": 950, "text": "$950" },
+		{ "amount": 35400, "text": "$35\u00a0400" },
+		{ "amount": 1000000000, "text": "$1\u00a0000\u00a0000\u00a0000" }
+	]
+}

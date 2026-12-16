@@ -212,6 +212,12 @@ A property grid with the filter panel sets the status of its page: 503 with `Ret
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
 
+The mortgage calculator takes the price of the property it is shown for and prints nothing for one that
+is sold, unpublished, behind a password or without a price. Anywhere else the visitor enters the price.
+The formula exists twice, in `src/Mortgage/Mortgage.php` for the first view and in
+`blocks/mortgage-calculator/calculation.mjs` for the browser. Their tests read the same
+`tests/fixtures/mortgage-examples.json`, so a new case belongs there.
+
 ## Translations
 
 Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
@@ -233,7 +239,7 @@ ddev composer i18n   # template, .po update, .l10n.php and JSON with wp i18n
 
 The editor scripts of the blocks get the domain from `block.json` and find their JSON in the
 plugin's languages directory, which the plugin registers when it loads its text domain; the
-property panel passes the path itself. The front-end script module has no strings: its text comes
+property panel passes the path itself. The front-end script modules have no strings: their text comes
 from the server. A script module with strings would need `wp_set_script_module_translations()`,
 because WordPress registers block modules with the default domain.
 

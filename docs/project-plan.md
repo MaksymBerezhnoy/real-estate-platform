@@ -134,6 +134,7 @@ real-estate-platform/            # Bedrock
     │   │   ├── Editor/          # property fields panel: script loading
     │   │   ├── Card/            # property card data: badge, listing age, figures
     │   │   ├── Grid/            # property grid: query, filters and sort orders
+    │   │   ├── Mortgage/        # mortgage calculation for the calculator block and the property page
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
     │   ├── blocks/              # property-search, property-card, property-grid,
