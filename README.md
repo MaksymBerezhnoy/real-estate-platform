@@ -291,8 +291,8 @@ translated and that the `.l10n.php` and JSON files match it.
 
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan, PHPUnit and the block linters, unit tests and build in
-GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright and the block linters, unit tests and build
+in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
@@ -326,6 +326,30 @@ database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and
 
 The tests never load `web/app/object-cache.php`: they flush the cache all the time, which would empty the
 Redis of the site.
+
+### Browser tests
+
+Playwright tests live in `tests/e2e/`. They open the catalog in Chromium, filter it, turn a page, go back
+and open a property; a second test uses the filter without JavaScript. Node.js 24 is required:
+
+```bash
+cd tests/e2e
+npm ci
+npx playwright install --only-shell chromium
+npm test
+```
+
+By default the tests open the DDEV site, which needs built blocks and more than 20 unsold two-room
+properties. They only read and expect no exact numbers. `E2E_BASE_URL` points them at another site:
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:8080 npm test
+```
+
+The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
+properties without photos on PHP's built-in web server. When a test fails, the job uploads the report with
+the traces and the log of the web server: unpack the artifact and pass its `tests/e2e/playwright-report`
+directory to `npx playwright show-report`.
 
 ## License
 
