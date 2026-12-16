@@ -144,7 +144,8 @@ jobs:
     timeout-minutes: 10
     services:
       mariadb:
-        image: mariadb:10.11
+        # The same official image as on Docker Hub, which limits pulls from GitHub runners (429).
+        image: public.ecr.aws/docker/library/mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: db
