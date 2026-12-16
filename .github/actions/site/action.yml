@@ -1,0 +1,89 @@
+name: Site
+description: >-
+  Builds the site, fills it with generated properties without photos and serves it.
+  Needs a MariaDB service on port 3306 with the database, user and password "db".
+
+inputs:
+  count:
+    description: Number of properties.
+    required: true
+
+outputs:
+  url:
+    description: Address of the site.
+    value: ${{ steps.install.outputs.url }}
+  log:
+    description: Log file of the web server, relative to the workspace.
+    value: ${{ steps.serve.outputs.log }}
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        coverage: none
+        tools: composer:v2
+
+    - uses: ramsey/composer-install@v4
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: web/app/plugins/mb-real-estate/.nvmrc
+        cache: npm
+        cache-dependency-path: |
+          web/app/plugins/mb-real-estate/package-lock.json
+          tests/e2e/package-lock.json
+
+    - name: Build the blocks
+      shell: bash
+      working-directory: web/app/plugins/mb-real-estate
+      run: npm ci && npm run build
+
+    - uses: ./.github/actions/wp-cli
+
+    # The password and the salts are new in every run and are never printed.
+    - name: Install WordPress
+      id: install
+      shell: bash
+      env:
+        URL: http://127.0.0.1:8080
+      run: |
+        {
+          printf "%s='db'\n" DB_NAME DB_USER DB_PASSWORD
+          echo "DB_HOST='127.0.0.1:3306'"
+          echo "WP_ENV='production'"
+          echo "WP_HOME='$URL'"
+          echo "WP_SITEURL='$URL/wp'"
+          echo "DISABLE_WP_CRON=true"
+          for key in {AUTH,SECURE_AUTH,LOGGED_IN,NONCE}_{KEY,SALT}; do
+            echo "$key='$(openssl rand -hex 32)'"
+          done
+        } > .env
+        wp core install --url="$URL" --title='Real Estate Platform' --skip-email \
+          --admin_user=admin --admin_email=admin@example.com --admin_password="$(openssl rand -hex 32)"
+        wp plugin activate mb-real-estate
+        wp theme activate mb-real-estate-theme
+        wp rewrite structure '/%postname%/'
+        echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+    # The photo set comes from a third party, so a required check must not need it.
+    - name: Generate properties
+      shell: bash
+      env:
+        COUNT: ${{ inputs.count }}
+      run: wp mbre generate --count="$COUNT" --seed=1 --today=2026-12-01 --skip-photos
+
+    # PHP's own server: WP-CLI brings the router for pretty permalinks, so there is nothing to
+    # configure. Without the workers it answers one request at a time.
+    - name: Start the web server
+      id: serve
+      shell: bash
+      env:
+        PHP_CLI_SERVER_WORKERS: 4
+        URL: ${{ steps.install.outputs.url }}
+      run: |
+        log=server.log
+        echo "log=$log" >> "$GITHUB_OUTPUT"
+        nohup wp server --host=127.0.0.1 --port=8080 > "$log" 2>&1 &
+        curl -sSf -o /dev/null --retry 20 --retry-delay 1 --retry-connrefused "$URL/properties/" || { cat "$log"; exit 1; }

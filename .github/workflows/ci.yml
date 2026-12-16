@@ -84,16 +84,13 @@ jobs:
           php-version: '8.3'
           coverage: none
 
+      - uses: ./.github/actions/wp-cli
+
       # The same make-pot command as "composer i18n", on the fresh build. Line numbers, the creation
       # date and the generator version are left out of the comparison: make-json reads only file names.
       - name: Check the translation template
-        env:
-          WP_CLI_URL: https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
-          WP_CLI_SHA512: be928f6b8ca1e8dfb9d2f4b75a13aa4aee0896f8a9a0a1c45cd5d2c98605e6172e6d014dda2e27f88c98befc16c040cbb2bd1bfa121510ea5cdf5f6a30fe8832
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/wp-cli.phar" "$WP_CLI_URL"
-          echo "$WP_CLI_SHA512  $RUNNER_TEMP/wp-cli.phar" | sha512sum -c -
-          php "$RUNNER_TEMP/wp-cli.phar" i18n make-pot . "$RUNNER_TEMP/mb-real-estate.pot" --domain=mb-real-estate --file-comment='This file is distributed under the GPL-2.0-or-later.' --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
+          wp i18n make-pot . "$RUNNER_TEMP/mb-real-estate.pot" --domain=mb-real-estate --file-comment='This file is distributed under the GPL-2.0-or-later.' --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
           normalize() {
             sed -E -e '/^"(POT-Creation-Date|X-Generator): /d' -e '/^#: /s/:[0-9]+( |$)/\1/g' "$1"
           }
@@ -106,9 +103,10 @@ jobs:
     name: PHPUnit
     runs-on: ubuntu-latest
     services:
-      # Same major version as the DDEV database in .ddev/config.yaml.
+      # Same major version as the DDEV database in .ddev/config.yaml. The official image, but from
+      # Amazon: Docker Hub has refused pulls here with "authentication required" and 429.
       mariadb:
-        image: mariadb:10.11
+        image: public.ecr.aws/docker/library/mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: db_tests
@@ -140,3 +138,52 @@ jobs:
 
       - name: Run PHPUnit
         run: composer test
+
+  playwright:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: public.ecr.aws/docker/library/mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+          MARIADB_USER: db
+          MARIADB_PASSWORD: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      # With this seed 53 of 200 properties match the filter of the test: three pages.
+      - uses: ./.github/actions/site
+        id: site
+        with:
+          count: 200
+
+      - name: Install Playwright
+        working-directory: tests/e2e
+        run: npm ci && npx playwright install --with-deps --only-shell chromium
+
+      - name: Run the browser tests
+        working-directory: tests/e2e
+        env:
+          E2E_BASE_URL: ${{ steps.site.outputs.url }}
+        run: npm test
+
+      # The report contains the traces.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report/
+            ${{ steps.site.outputs.log }}
+          if-no-files-found: ignore
+          retention-days: 7

@@ -110,6 +110,7 @@
 real-estate-platform/            # Bedrock
 ├── composer.json
 ├── .env.example                 # includes the language model API key name (stage 2)
+├── .github/actions/             # WP-CLI and a site with generated data, shared by CI jobs
 ├── .github/workflows/
 │   ├── ci.yml                   # PHPCS, PHPStan, block lint, tests and build, PHPUnit, Playwright
 │   └── performance.yml          # k6, Lighthouse CI
@@ -303,7 +304,7 @@ real-estate-platform/            # Bedrock
 | 2 | Блок «Ипотечный калькулятор», шаблоны каталога (`/properties/`) и страницы объекта в теме | Каталог и страница объекта работают целиком |
 | 3 | Блок «Поиск» в классическом режиме и шаблон главной: фото с поиском, «Новые объекты», «Районы», «Агентства» | Главная совпадает с прототипом, поиск ведёт в каталог с фильтрами |
 | 4 | PHPUnit: тесты построителя запросов, endpoint и генератора, подключение к CI | Тесты идут на каждый PR |
-| 5 | Playwright: сценарий «главная - фильтры - страница объекта», подключение к CI; Lighthouse CI для главной, каталога и страницы объекта | E2E-тест зелёный, Core Web Vitals проверяются на PR |
+| 5 | Playwright: сценарий «главная - фильтры - страница объекта», подключение к CI (сначала с каталога, главная добавляется вместе с её шаблоном); Lighthouse CI для главной, каталога и страницы объекта | E2E-тест зелёный, Core Web Vitals проверяются на PR |
 
 #### Неделя 5. Переводы, замеры, документация
 
