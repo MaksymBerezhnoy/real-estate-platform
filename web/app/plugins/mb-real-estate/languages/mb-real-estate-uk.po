@@ -38,63 +38,63 @@ msgstr[0] "%d фото"
 msgstr[1] "%d фото"
 msgstr[2] "%d фото"
 
-#: blocks/property-grid/filters.php:30
+#: blocks/property-grid/filters.php:32
 msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
-#: blocks/property-grid/filters.php:32
+#: blocks/property-grid/filters.php:34
 #: blocks/property-search/render.php:50
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
-#: blocks/property-grid/filters.php:33
+#: blocks/property-grid/filters.php:35
 #: blocks/property-search/render.php:51
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
-#: blocks/property-grid/filters.php:35
+#: blocks/property-grid/filters.php:37
 #: blocks/property-search/render.php:28
 msgid "Property type"
 msgstr "Тип нерухомості"
 
-#: blocks/property-grid/filters.php:36
+#: blocks/property-grid/filters.php:38
 msgid "District"
 msgstr "Район"
 
-#: blocks/property-grid/filters.php:37
+#: blocks/property-grid/filters.php:39
 #: src/Meta/MetaKey.php:54
 msgid "Price"
 msgstr "Ціна"
 
-#: blocks/property-grid/filters.php:40
+#: blocks/property-grid/filters.php:42
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr "Поверх"
 
-#: blocks/property-grid/filters.php:43
+#: blocks/property-grid/filters.php:45
 msgctxt "floor range"
 msgid "from"
 msgstr "від"
 
-#: blocks/property-grid/filters.php:44
+#: blocks/property-grid/filters.php:46
 msgctxt "floor range"
 msgid "to"
 msgstr "до"
 
-#: blocks/property-grid/filters.php:52
+#: blocks/property-grid/filters.php:54
 #: blocks/property-search/render.php:32
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
-#: blocks/property-grid/filters.php:60
+#: blocks/property-grid/filters.php:62
 msgid "Show"
 msgstr "Показати"
 
-#: blocks/property-grid/filters.php:62
+#: blocks/property-grid/filters.php:64
 msgid "Reset"
 msgstr "Скинути"
 
-#: blocks/property-grid/filters.php:67
+#: blocks/property-grid/filters.php:72
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr "Сортування"
@@ -153,7 +153,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:59
+#: mb-real-estate.php:60
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -174,9 +174,9 @@ msgstr "%s за м²"
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
-msgstr[0] "%d кімната"
-msgstr[1] "%d кімнати"
-msgstr[2] "%d кімнат"
+msgstr[0] "%d кімн."
+msgstr[1] "%d кімн."
+msgstr[2] "%d кімн."
 
 #: src/Card/PropertyCardFactory.php:124
 msgid "New"
@@ -768,3 +768,7 @@ msgstr "Пошук нерухомості"
 msgctxt "block description"
 msgid "Search form that opens the property catalog with the chosen filters."
 msgstr "Форма пошуку, яка відкриває каталог нерухомості з вибраними фільтрами."
+
+#: blocks/property-grid/filters.php:68
+msgid "Houses are not shown: they have no floor."
+msgstr "Будинки не показано: у них немає поверху."

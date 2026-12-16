@@ -14,7 +14,7 @@ const STRINGS = {
 	uk: {
 		filters: "Фільтри об'єктів",
 		rooms: 'Кількість кімнат',
-		twoRooms: '2 кімнати',
+		twoRooms: '2 кімн.',
 		show: 'Показати',
 		results: "Знайдені об'єкти",
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
