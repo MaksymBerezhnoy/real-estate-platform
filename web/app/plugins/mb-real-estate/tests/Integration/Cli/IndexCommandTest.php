@@ -18,7 +18,6 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use MB\RealEstate\Tests\Integration\Search\RealTables;
-use RuntimeException;
 use WP_UnitTestCase;
 
 /**
@@ -156,7 +155,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		try {
 			$this->command->rebuild( array(), array() );
 			$this->fail( 'The second rebuild has started.' );
-		} catch ( RuntimeException $exception ) {
+		} catch ( CommandStopped $exception ) {
 			$this->assertSame( 'Another index rebuild is running.', $exception->getMessage() );
 		}
 

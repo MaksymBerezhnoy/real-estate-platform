@@ -27,6 +27,8 @@ use WP_UnitTestCase;
  */
 final class PurgerTest extends WP_UnitTestCase {
 
+	use TemporaryUploads;
+
 	private const PROPERTIES = 5;
 
 	/**
@@ -36,6 +38,8 @@ final class PurgerTest extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+
+		$this->use_temporary_uploads();
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 7 ) . '/data';
@@ -56,7 +60,7 @@ final class PurgerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		$this->rmdir( wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY );
+		$this->delete_temporary_uploads();
 
 		parent::tear_down();
 	}

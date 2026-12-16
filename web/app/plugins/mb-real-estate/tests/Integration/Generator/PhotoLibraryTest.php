@@ -17,12 +17,15 @@ use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\PostTypes\Property;
+use RuntimeException;
 use WP_UnitTestCase;
 
 /**
  * Gallery tests, run with the placeholder images in tests/fixtures.
  */
 final class PhotoLibraryTest extends WP_UnitTestCase {
+
+	use TemporaryUploads;
 
 	private const PROPERTIES = 4;
 
@@ -33,6 +36,8 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+
+		$this->use_temporary_uploads();
 
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 7 ) . '/data';
@@ -53,7 +58,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		$this->rmdir( $this->shared_directory() );
+		$this->delete_temporary_uploads();
 
 		parent::tear_down();
 	}
@@ -148,12 +153,75 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the directory of the shared files.
+	 * The check asks only for the files that the import would copy.
+	 *
+	 * @return void
+	 */
+	public function test_check_needs_only_files_that_are_not_imported(): void {
+		$library = new PhotoLibrary( dirname( __DIR__, 2 ) . '/fixtures/photos.json', '/missing' );
+
+		$library->check();
+		$library->import();
+		$this->assertSame( 2, $library->available()['living-room'] );
+
+		unlink( $this->shared_directory() . '/kitchen.jpg' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- SharedPhotos keeps the file from wp_delete_file().
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'kitchen.jpg' );
+		$library->check();
+	}
+
+	/**
+	 * The check leaves the copying to the import.
+	 *
+	 * @return void
+	 */
+	public function test_check_writes_nothing(): void {
+		delete_option( PhotoLibrary::OPTION );
+		array_map( 'unlink', (array) glob( $this->shared_directory() . '/*' ) );
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->check();
+
+		$this->assertFalse( get_option( PhotoLibrary::OPTION ) );
+		$this->assertSame( array(), glob( $this->shared_directory() . '/*' ) );
+	}
+
+	/**
+	 * The uploads directory must be writable only when there is something to copy.
+	 *
+	 * @return void
+	 */
+	public function test_check_needs_a_writable_directory_to_copy(): void {
+		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures';
+		$library   = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$directory = $this->shared_directory();
+
+		chmod( $directory, 0555 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+
+		if ( wp_is_writable( $directory ) ) {
+			$this->markTestSkipped( 'This user may write to any directory.' );
+		}
+
+		try {
+			$library->check();
+			delete_option( PhotoLibrary::OPTION );
+
+			$this->expectException( RuntimeException::class );
+			$this->expectExceptionMessage( 'is not writable' );
+			$library->check();
+		} finally {
+			chmod( $directory, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
+		}
+	}
+
+	/**
+	 * Returns the directory of the shared files, always the temporary one: the tests delete files there.
 	 *
 	 * @return string
 	 */
 	private function shared_directory(): string {
-		return wp_upload_dir()['basedir'] . '/' . SharedPhotos::DIRECTORY;
+		return $this->uploads . '/' . SharedPhotos::DIRECTORY;
 	}
 
 	/**
