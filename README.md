@@ -262,6 +262,12 @@ The formula exists twice, in `src/Mortgage/Mortgage.php` for the first view and 
 `blocks/mortgage-calculator/calculation.mjs` for the browser. Their tests read the same
 `tests/fixtures/mortgage-examples.json`, so a new case belongs there.
 
+The property gallery shows up to five photos of the property as a mosaic, and all of them in a viewer, a
+native `<dialog>`. The photos are the images attached to the property, ordered by `menu_order`, with the
+featured image first. The viewer loads only the current photo and its neighbours. Without JavaScript a tile
+is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
+fit: its attached media source has no `menu_order`, and it prints every photo on the page.
+
 ## Translations
 
 Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.

@@ -1,0 +1,28 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-gallery",
+	"version": "0.1.0",
+	"title": "Property Gallery",
+	"category": "theme",
+	"icon": "format-gallery",
+	"description": "Shows the photos of the current property as a mosaic that opens in a viewer.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"align": {
+			"type": "string",
+			"default": "wide"
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"align": [ "wide" ],
+		"anchor": true,
+		"html": false,
+		"interactivity": true
+	},
+	"editorScript": "file:./index.js",
+	"viewScriptModule": "file:./view.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

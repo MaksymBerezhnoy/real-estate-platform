@@ -25,6 +25,7 @@ msgid "Property catalog: post type, taxonomies, search index, REST search and bl
 msgstr "Каталог нерухомості: тип запису, таксономії, пошуковий індекс, пошук через REST і блоки."
 
 #: blocks/property-card/render.php:23
+#: blocks/property-gallery/render.php:29
 #: src/Meta/MetaKey.php:63
 msgid "Sold"
 msgstr "Продано"
@@ -772,3 +773,53 @@ msgstr "Форма пошуку, яка відкриває каталог нер
 #: blocks/property-grid/filters.php:68
 msgid "Houses are not shown: they have no floor."
 msgstr "Будинки не показано: у них немає поверху."
+
+#. translators: 1: number of the photo, 2: number of all photos, 3: what the photo shows, or the property title.
+#: blocks/property-gallery/render.php:42
+#, php-format
+msgid "Photo %1$d of %2$d: %3$s"
+msgstr "Фото %1$d з %2$d: %3$s"
+
+#: blocks/property-gallery/render.php:74
+#: blocks/property-gallery/render.php:117
+msgid "Property photos"
+msgstr "Фото об'єкта"
+
+#. translators: %d: number of photos, always more than five.
+#: blocks/property-gallery/render.php:109
+#, php-format
+msgid "All %d photo"
+msgid_plural "All %d photos"
+msgstr[0] "Усі %d фото"
+msgstr[1] "Усі %d фото"
+msgstr[2] "Усі %d фото"
+
+#: blocks/property-gallery/render.php:121
+msgid "Close"
+msgstr "Закрити"
+
+#: blocks/property-gallery/render.php:130
+msgid "Previous photo"
+msgstr "Попереднє фото"
+
+#: blocks/property-gallery/render.php:133
+msgid "Next photo"
+msgstr "Наступне фото"
+
+#: build/property-gallery/index.js:1
+msgid "The photos appear when the property is published without a password."
+msgstr "Фото з'являться, коли об'єкт буде опубліковано без пароля."
+
+#: blocks/property-gallery/block.json
+msgctxt "block title"
+msgid "Property Gallery"
+msgstr "Галерея об'єкта"
+
+#: blocks/property-gallery/block.json
+msgctxt "block description"
+msgid "Shows the photos of the current property as a mosaic that opens in a viewer."
+msgstr "Показує фото поточного об'єкта мозаїкою, яка відкривається в режимі перегляду."
+
+#: build/property-gallery/index.js:1
+msgid "The photos of the property appear here."
+msgstr "Тут з'являться фото об'єкта."
