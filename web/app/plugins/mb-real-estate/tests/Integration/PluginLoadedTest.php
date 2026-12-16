@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration;
 
+use MB\RealEstate\Editor\PropertyPanel;
 use WP_UnitTestCase;
 
 /**
@@ -46,5 +47,29 @@ final class PluginLoadedTest extends WP_UnitTestCase {
 	public function test_plugin_boots_on_plugins_loaded(): void {
 		$this->assertSame( 10, has_action( 'plugins_loaded', 'MB\\RealEstate\\boot' ) );
 		$this->assertSame( 1, did_action( 'plugins_loaded' ) );
+	}
+
+	/**
+	 * No service is registered twice: the same method of a class is on a hook once.
+	 *
+	 * @return void
+	 */
+	public function test_services_are_registered_once(): void {
+		global $wp_filter;
+
+		$callbacks = array();
+
+		foreach ( $wp_filter as $hook => $filter ) {
+			foreach ( array_merge( ...array_values( $filter->callbacks ) ) as $callback ) {
+				$callable = $callback['function'];
+
+				if ( is_array( $callable ) && is_object( $callable[0] ) && str_starts_with( $callable[0]::class, 'MB\\RealEstate\\' ) ) {
+					$callbacks[] = "$hook: " . $callable[0]::class . '::' . $callable[1];
+				}
+			}
+		}
+
+		$this->assertContains( 'enqueue_block_editor_assets: ' . PropertyPanel::class . '::enqueue', $callbacks );
+		$this->assertSame( array(), array_values( array_diff_key( $callbacks, array_unique( $callbacks ) ) ) );
 	}
 }

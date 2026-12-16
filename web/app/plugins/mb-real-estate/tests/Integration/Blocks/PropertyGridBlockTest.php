@@ -295,6 +295,39 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A floor bound explains why there are no houses, next to the fields that cause it.
+	 *
+	 * @return void
+	 */
+	public function test_panel_floor_hint(): void {
+		$this->index( $this->create_properties( 1 ) );
+		$range = array(
+			'mbre_floor_min' => '2',
+			'mbre_floor_max' => '9',
+		);
+		$ids   = array();
+
+		foreach ( array( array( 'mbre_floor_min' => '2' ), array( 'mbre_floor_max' => '9' ), $range ) as $query ) {
+			$html = $this->render_panel( $query );
+
+			$this->assertSame( 1, preg_match( '/<p [^>]*id="([^"]+)"[^>]*>Houses are not shown: they have no floor\.</', $html, $matches ) );
+			$this->assertSame( 1, substr_count( $html, "id=\"{$matches[1]}\"" ) );
+			$this->assertSame( array( 'mbre_floor_min', 'mbre_floor_max' ), $this->described_fields( $html, $matches[1] ) );
+			$ids[] = $matches[1];
+		}
+
+		// Every grid has its own hint.
+		$this->assertSame( $ids, array_unique( $ids ) );
+
+		foreach ( array( array(), array( 'mbre_rooms' => '2' ), array( 'mbre_floor_min' => '0' ), array( 'mbre_floor_max' => 'abc' ) ) as $query ) {
+			$html = $this->render_panel( $query );
+
+			$this->assertStringNotContainsString( 'Houses are not shown', $html );
+			$this->assertStringNotContainsString( 'aria-describedby', $html );
+		}
+	}
+
+	/**
 	 * Pages keep the filters; a page after the last one leads back to the first.
 	 *
 	 * @return void
@@ -573,6 +606,26 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$_GET = $query;
 
 		return $this->render( $attributes );
+	}
+
+	/**
+	 * Returns the names of the fields described by an element.
+	 *
+	 * @param string $html Grid markup.
+	 * @param string $id   Element ID.
+	 * @return list<string>
+	 */
+	private function described_fields( string $html, string $id ): array {
+		$tags  = new WP_HTML_Tag_Processor( $html );
+		$names = array();
+
+		while ( $tags->next_tag() ) {
+			if ( $id === $tags->get_attribute( 'aria-describedby' ) ) {
+				$names[] = (string) $tags->get_attribute( 'name' );
+			}
+		}
+
+		return $names;
 	}
 
 	/**

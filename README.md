@@ -246,7 +246,8 @@ project's blocks are not registered and the property fields panel is not shown.
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
 `mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_text`, `mbre_sort`, `mbre_page`), so a search
 is a link. A value the panel cannot show is ignored. A floor range from a higher floor to a lower one
-finds the floors between them, and a floor bound leaves out houses, which have no floor.
+finds the floors between them, and a floor bound leaves out houses, which have no floor: the panel then
+says so under the fields.
 
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with

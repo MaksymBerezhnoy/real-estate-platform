@@ -79,7 +79,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<form', $html );
 		$this->assertSame( 20, substr_count( $html, '<article' ) );
 		$this->assertStringContainsString( 'Properties found: 21', $html );
-		$this->assertStringContainsString( 'href="/properties/"', $html );
+		$this->assertStringContainsString( 'href="' . home_url( '/properties/' ) . '" aria-current="page"', $html );
 		$this->assertStringNotContainsString( '/about/', $html );
 		// The region ID is a counter: a single region has the same one on every page of the catalog.
 		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region=' ) );

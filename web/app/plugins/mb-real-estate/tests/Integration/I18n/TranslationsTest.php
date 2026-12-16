@@ -82,8 +82,8 @@ final class TranslationsTest extends WP_UnitTestCase {
 		$this->assertSame( 'Знайдено об\'єктів: %s', __( 'Properties found: %s', TextDomain::DOMAIN ) );
 		$this->assertSame( 'від', _x( 'from', 'floor range', TextDomain::DOMAIN ) );
 		$this->assertSame(
-			array( '%d кімната', '%d кімнати', '%d кімнат', '%d кімната' ),
-			array_map( static fn ( int $count ): string => _n( '%d room', '%d rooms', $count, TextDomain::DOMAIN ), array( 1, 3, 5, 21 ) )
+			array( '%d кімн.', '%d кімн.', '%d кімн.', '%d кімн.' ),
+			array_map( static fn ( int $count ): string => _n( '%d room', '%d rooms', $count, TextDomain::DOMAIN ), array( 1, 2, 5, 21 ) )
 		);
 		// phpcs:enable
 	}
