@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-search",
+	"version": "0.1.0",
+	"title": "Property Search",
+	"category": "theme",
+	"icon": "search",
+	"description": "Search form that opens the property catalog with the chosen filters.",
+	"textdomain": "mb-real-estate",
+	"supports": {
+		"anchor": true,
+		"html": false
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}
