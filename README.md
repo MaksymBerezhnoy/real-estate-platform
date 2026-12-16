@@ -252,6 +252,9 @@ A property grid with the filter panel sets the status of its page: 503 with `Ret
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
 
+The property search block is a plain GET form that opens the catalog, the archive of the post type, with
+these parameters. Its lists come from the same `GridFilters` class, and it has no front-end script.
+
 The mortgage calculator takes the price of the property it is shown for and prints nothing for one that
 is sold, unpublished, behind a password or without a price. Anywhere else the visitor enters the price.
 The formula exists twice, in `src/Mortgage/Mortgage.php` for the first view and in

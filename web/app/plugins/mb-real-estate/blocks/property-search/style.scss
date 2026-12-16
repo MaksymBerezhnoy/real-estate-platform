@@ -1,0 +1,55 @@
+.mbre-property-search {
+	// Keeps the visually hidden labels inside the panel.
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--wp--preset--spacing--30);
+	padding: var(--wp--preset--spacing--40);
+	background: var(--wp--preset--color--base);
+	border-radius: var(--wp--preset--border-radius--x-large);
+	box-shadow: var(--wp--preset--shadow--large);
+	// The panel stands on a photo with white text.
+	color: var(--wp--preset--color--contrast);
+
+	&__title {
+		margin: 0;
+		font-family: var(--wp--preset--font-family--heading);
+		font-size: var(--wp--preset--font-size--large);
+		font-weight: 700;
+	}
+
+	&__fields {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--wp--preset--spacing--30);
+	}
+
+	&__control {
+		box-sizing: border-box;
+		flex: 1 1 160px;
+		min-width: 0;
+		max-width: 100%;
+		height: 48px;
+		padding: 0 var(--wp--preset--spacing--40);
+		background: var(--wp--preset--color--base);
+		border: 1px solid var(--wp--preset--color--silver);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--contrast);
+		font: inherit;
+	}
+
+	&__text {
+		flex: 3 1 260px;
+	}
+
+	&__control:focus-visible {
+		outline: 2px solid var(--wp--preset--color--primary);
+		outline-offset: 2px;
+	}
+
+	// Colors, font and focus come from the button element of theme.json.
+	&__button {
+		flex: 1 1 140px;
+		cursor: pointer;
+	}
+}
