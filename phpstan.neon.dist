@@ -5,6 +5,7 @@ parameters:
     paths:
         - bin
         - web/app/plugins/mb-real-estate
+        - web/app/themes/mb-real-estate-theme
     # WP_UnitTestCase and the tests_*() helpers are not autoloaded: the test library is
     # loaded by tests/bootstrap.php at run time, so PHPStan reads the same files directly.
     scanDirectories:

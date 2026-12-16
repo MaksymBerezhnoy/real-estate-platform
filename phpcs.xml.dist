@@ -7,6 +7,7 @@
 		web/wp-config.php, the mu-plugin autoloader) keeps its upstream PSR-12 style.
 	-->
 	<file>web/app/plugins/mb-real-estate</file>
+	<file>web/app/themes/mb-real-estate-theme</file>
 
 	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
