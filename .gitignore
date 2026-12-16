@@ -39,8 +39,8 @@ build/
 /data/photos/
 
 # Tests and tooling output
-/test-results/
-/playwright-report/
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
 /.lighthouseci/
 .phpunit.result.cache
 .phpunit.cache

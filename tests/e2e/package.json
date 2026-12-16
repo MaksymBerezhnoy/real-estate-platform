@@ -1,0 +1,16 @@
+{
+	"name": "real-estate-platform-e2e",
+	"private": true,
+	"description": "Browser tests of the site.",
+	"license": "GPL-2.0-or-later",
+	"type": "module",
+	"engines": {
+		"node": "24"
+	},
+	"scripts": {
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.0"
+	}
+}
