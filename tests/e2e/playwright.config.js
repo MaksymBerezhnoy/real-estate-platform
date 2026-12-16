@@ -10,6 +10,8 @@ export default defineConfig( {
 	reporter: isCI
 		? [ [ 'github' ], [ 'list' ], [ 'html', { open: 'never' } ] ]
 		: 'list',
+	// Otherwise the report, a public artifact, gets the email of the commit author and the whole diff.
+	captureGitInfo: { commit: false, diff: false },
 	use: {
 		baseURL:
 			process.env.E2E_BASE_URL ??

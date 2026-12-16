@@ -26,12 +26,6 @@ const STRINGS = {
  * The catalog page: its elements as a visitor knows them, by role, label and text.
  */
 export class CatalogPage {
-	/**
-	 * Opens the catalog.
-	 *
-	 * @param {import('@playwright/test').Page} page Browser page.
-	 * @return {Promise<CatalogPage>} Catalog page.
-	 */
 	static async open( page ) {
 		const response = await page.goto( '/properties/' );
 		expect( response.status() ).toBe( 200 );
@@ -59,30 +53,17 @@ export class CatalogPage {
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
 	}
 
-	/**
-	 * Reads the number of found properties. Its thousands separator depends on the language.
-	 *
-	 * @return {Promise<number>} Number.
-	 */
+	// The thousands separator depends on the language.
 	async readTotal() {
 		return Number( ( await this.total.innerText() ).replace( /\D/g, '' ) );
 	}
 
-	/**
-	 * Returns the title of a card, which is the text of its only link.
-	 *
-	 * @param {import('@playwright/test').Locator} card Card.
-	 * @return {import('@playwright/test').Locator} Link.
-	 */
+	// The text of the link is the title of the property.
 	link( card ) {
 		return card.getByRole( 'heading' ).getByRole( 'link' );
 	}
 
-	/**
-	 * Checks the address, the filter, the number of found properties and every card on the page.
-	 *
-	 * @param {number} totalBefore Number of found properties without the filter.
-	 */
+	// Checks the address, the panel, the number of found properties and every card on the page.
 	async expectTwoRooms( totalBefore ) {
 		await expect( this.page ).toHaveURL(
 			( url ) => url.searchParams.get( 'mbre_rooms' ) === '2'
@@ -101,11 +82,6 @@ export class CatalogPage {
 		).toHaveCount( count );
 	}
 
-	/**
-	 * Checks which page of the results is shown.
-	 *
-	 * @param {number} number Page number.
-	 */
 	async expectPage( number ) {
 		await expect(
 			this.pages.getByRole( 'link', { name: `${ number }`, exact: true } )
