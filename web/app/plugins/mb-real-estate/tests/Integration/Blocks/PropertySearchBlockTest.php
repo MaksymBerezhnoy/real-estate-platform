@@ -173,6 +173,29 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Markup that a filter adds to the catalog link stays text, in the address and in the hidden input.
+	 *
+	 * @return void
+	 */
+	public function test_archive_link_is_escaped(): void {
+		add_filter( 'post_type_archive_link', static fn (): string => home_url( '/?a"><i>=b"><u>' ) );
+
+		$html = $this->render();
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		// esc_url() drops the characters that are not allowed in an address.
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'form' ) ) );
+		$this->assertSame( home_url( '/?ai=bu' ), $tags->get_attribute( 'action' ) );
+		$this->assertEqualsCanonicalizing( array( 'class', 'aria-labelledby', 'role', 'method', 'action' ), $tags->get_attribute_names_with_prefix( '' ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'input' ) ) );
+		$this->assertSame( array( 'hidden', 'a"><i>', 'b"><u>' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'name', 'value' ) ) );
+		$this->assertEqualsCanonicalizing( array( 'type', 'name', 'value' ), $tags->get_attribute_names_with_prefix( '' ) );
+
+		$this->assertDoesNotMatchRegularExpression( '/<[iu]>/', $html );
+	}
+
+	/**
 	 * A link from another page can lead to the form.
 	 *
 	 * @return void
