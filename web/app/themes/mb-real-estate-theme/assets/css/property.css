@@ -5,7 +5,7 @@
 }
 
 /* Without a description its heading stays alone: the content block prints nothing. */
-.mbre-property .wp-block-group:has(> h2:only-child) {
+.mbre-property__description:has(> h2:only-child) {
 	display: none;
 
 	+ * {
