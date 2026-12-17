@@ -32,7 +32,7 @@ $mbre_districts = array(
 
 <!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|30"}},"layout":{"type":"flex","flexWrap":"wrap"}} -->
 <div class="wp-block-group"><!-- wp:paragraph {"textColor":"base","fontSize":"small"} -->
-<p class="has-base-color has-text-color has-small-font-size">Популярні райони:</p>
+<p class="has-base-color has-text-color has-small-font-size">Райони:</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:buttons {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->

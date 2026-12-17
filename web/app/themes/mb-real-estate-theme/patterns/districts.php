@@ -10,7 +10,7 @@
 
 declare( strict_types=1 );
 
-// Only districts that a photo really shows, see assets/images/README.md.
+// Each photo shows the district or the view from it, see assets/images/README.md.
 $mbre_tiles = array(
 	array( 'Подільський район', '/location/kyiv/podilskyi/', 'district-podilskyi.webp' ),
 	array( 'Печерський район', '/location/kyiv/pecherskyi/', 'district-pecherskyi.webp' ),
