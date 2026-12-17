@@ -1,0 +1,15 @@
+{
+	"name": "real-estate-platform-lighthouse",
+	"private": true,
+	"description": "Lighthouse checks of the site.",
+	"license": "GPL-2.0-or-later",
+	"engines": {
+		"node": "24"
+	},
+	"scripts": {
+		"test": "lhci autorun && node check-pages.mjs"
+	},
+	"devDependencies": {
+		"@lhci/cli": "0.17.0"
+	}
+}

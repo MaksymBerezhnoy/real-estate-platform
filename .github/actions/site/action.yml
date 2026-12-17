@@ -34,6 +34,7 @@ runs:
         cache-dependency-path: |
           web/app/plugins/mb-real-estate/package-lock.json
           tests/e2e/package-lock.json
+          tests/lighthouse/package-lock.json
 
     - name: Build the blocks
       shell: bash
@@ -86,7 +87,8 @@ runs:
         ids=$(wp post list --post_type=mbre_property --post_status=publish --orderby=date --order=DESC --posts_per_page=3 --format=ids)
         [ -n "$ids" ] || { echo 'There are no published properties.' >&2; exit 1; }
         for id in $ids; do
-          wp media import "$RUNNER_TEMP"/photo-*.jpg --post_id="$id"
+          wp media import "$RUNNER_TEMP"/photo-1.jpg --post_id="$id" --featured_image
+          wp media import "$RUNNER_TEMP"/photo-[23].jpg --post_id="$id"
         done
 
     # PHP's own server: WP-CLI brings the router for pretty permalinks, so there is nothing to
