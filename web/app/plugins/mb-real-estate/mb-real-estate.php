@@ -19,6 +19,7 @@ namespace MB\RealEstate;
 
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
+use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Editor\PropertyPanel;
@@ -96,6 +97,7 @@ function boot(): void {
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
+		new PropertyBreadcrumbs(),
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),

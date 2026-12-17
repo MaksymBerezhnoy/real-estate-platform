@@ -82,8 +82,14 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$html    = $this->render( $post_id, 'price' );
 		$payment = Figures::money( ( new Mortgage( 118_000 ) )->monthly_payment );
 
-		$this->assertSame( "\$118\u{00A0}000 \$1\u{00A0}903 per m² · from $payment per month Podil Estate Real estate agency All properties of the agency", $this->text( $html ) );
+		$this->assertSame( "\$118\u{00A0}000 \$1\u{00A0}903 per m² · from $payment per month PE Podil Estate Real estate agency All properties of the agency", $this->text( $html ) );
 		$this->assertStringContainsString( 'href="' . esc_url( (string) CatalogTerms::url( get_term( $agency ) ) ) . '"', $html );
+		$this->assertStringContainsString( '__initials" aria-hidden="true">PE</span>', $html );
+
+		// No square for a name without letters and digits.
+		wp_update_term( $agency, Agency::TAXONOMY, array( 'name' => '***' ) );
+		$this->assertStringNotContainsString( '__initials', $this->render( $post_id, 'price' ) );
+
 		// The calculator link needs an anchor.
 		$this->assertSame( 1, substr_count( $html, '<a ' ) );
 	}
@@ -139,7 +145,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $html, '<p' ) );
 
 		$this->add_term( $post_id, Agency::TAXONOMY, 'Podil Estate' );
-		$this->assertSame( 'Sold Podil Estate Real estate agency All properties of the agency', $this->text( $this->render( $post_id, 'price', 'mortgage' ) ) );
+		$this->assertSame( 'Sold PE Podil Estate Real estate agency All properties of the agency', $this->text( $this->render( $post_id, 'price', 'mortgage' ) ) );
 	}
 
 	/**
@@ -152,7 +158,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( '', $this->render( $post_id, 'price', 'mortgage' ) );
 
 		$this->add_term( $post_id, Agency::TAXONOMY, 'Podil Estate' );
-		$this->assertSame( 'Podil Estate Real estate agency All properties of the agency', $this->text( $this->render( $post_id, 'price', 'mortgage' ) ) );
+		$this->assertSame( 'PE Podil Estate Real estate agency All properties of the agency', $this->text( $this->render( $post_id, 'price', 'mortgage' ) ) );
 
 		$this->assertStringNotContainsString( 'per m²', $this->render( $this->create_property( array( 'mbre_area' => 0 ) ), 'price' ) );
 	}

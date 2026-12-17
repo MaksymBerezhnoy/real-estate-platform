@@ -1,6 +1,6 @@
 name: Site
 description: >-
-  Builds the site, fills it with generated properties without photos and serves it.
+  Builds the site, fills it with generated properties, the newest with drawn photos, and serves it.
   Needs a MariaDB service on port 3306 with the database, user and password "db".
 
 inputs:
@@ -73,6 +73,18 @@ runs:
       env:
         COUNT: ${{ inputs.count }}
       run: wp mbre generate --count="$COUNT" --seed=1 --today=2026-12-01 --skip-photos
+
+    # Plain colored pictures. Three properties, because a sold one is not in the catalog.
+    - name: Add photos to the newest properties
+      shell: bash
+      run: |
+        for number in 1 2 3; do
+          php -r '$image = imagecreatetruecolor( 1200, 800 ); imagefill( $image, 0, 0, 5000000 * (int) $argv[1] ); imagejpeg( $image, $argv[2] );' \
+            "$number" "$RUNNER_TEMP/photo-$number.jpg"
+        done
+        for id in $(wp post list --post_type=mbre_property --orderby=date --order=DESC --posts_per_page=3 --format=ids); do
+          wp media import "$RUNNER_TEMP"/photo-*.jpg --post_id="$id"
+        done
 
     # PHP's own server: WP-CLI brings the router for pretty permalinks, so there is nothing to
     # configure. Without the workers it answers one request at a time.
