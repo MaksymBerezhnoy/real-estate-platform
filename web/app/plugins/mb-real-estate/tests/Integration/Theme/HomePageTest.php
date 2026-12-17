@@ -9,8 +9,10 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Theme;
 
+use MB\RealEstate\Generator\JsonFile;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -19,13 +21,13 @@ use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
 
 /**
- * Home page tests. The page is rendered from the theme's template, its hero pattern and the source blocks.
+ * Home page tests. The page is rendered from the theme's template, its patterns and the source blocks.
  */
 final class HomePageTest extends WP_UnitTestCase {
 
 	use SourceBlocks;
 
-	private const PATTERN = 'mb-real-estate-theme/hero';
+	private const PATTERNS = array( 'mb-real-estate-theme/hero', 'mb-real-estate-theme/districts' );
 
 	/**
 	 * Turns on the theme with its patterns, the source blocks and the archive address.
@@ -43,6 +45,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 		( new PropertyType() )->register_taxonomy();
 		( new Location() )->register_taxonomy();
+		( new Agency() )->register_taxonomy();
 		( new Property() )->register_post_type();
 		flush_rewrite_rules( false );
 	}
@@ -55,8 +58,10 @@ final class HomePageTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		$this->restore_built_blocks();
 
-		if ( WP_Block_Patterns_Registry::get_instance()->is_registered( self::PATTERN ) ) {
-			unregister_block_pattern( self::PATTERN );
+		foreach ( self::PATTERNS as $pattern ) {
+			if ( WP_Block_Patterns_Registry::get_instance()->is_registered( $pattern ) ) {
+				unregister_block_pattern( $pattern );
+			}
 		}
 
 		remove_theme_support( 'block-templates' );
@@ -75,7 +80,7 @@ final class HomePageTest extends WP_UnitTestCase {
 	 */
 	public function test_sections(): void {
 		$this->create_property( 'Old', '2026-01-01 10:00:00' );
-		$this->create_property( 'New', '2026-01-02 10:00:00' );
+		$this->create_property( 'New', '2026-01-02 10:00:00', agency: 'Agency' );
 
 		foreach ( array( 'posts', 'page' ) as $show_on_front ) {
 			update_option( 'show_on_front', $show_on_front );
@@ -88,6 +93,9 @@ final class HomePageTest extends WP_UnitTestCase {
 					array( '2', 'Нові об’єкти' ),
 					array( '3', 'New' ),
 					array( '3', 'Old' ),
+					array( '2', 'Райони Києва' ),
+					array( '2', 'Агентства в каталозі' ),
+					array( '3', 'Agency' ),
 					array( '2', 'Порахуйте щомісячний платіж' ),
 					array( '2', 'Mortgage calculator' ),
 				),
@@ -126,14 +134,16 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The photo is a decorative file of the theme that the browser loads first.
+	 * Photos are decorative files of the theme: the browser loads the hero first and the districts when they are needed.
 	 *
 	 * @return void
 	 */
-	public function test_hero_photo(): void {
+	public function test_photos(): void {
+		// Once for both kinds of photos: WordPress removes the filters of the theme after the test.
 		require_once get_theme_file_path( 'functions.php' );
 
-		$tags = new WP_HTML_Tag_Processor( $this->main( $this->open_home() ) );
+		$html = $this->main( $this->open_home() );
+		$tags = new WP_HTML_Tag_Processor( $html );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'img' ) ) );
 
 		$this->assertSame( '', $tags->get_attribute( 'alt' ) );
@@ -143,6 +153,22 @@ final class HomePageTest extends WP_UnitTestCase {
 		$file = str_replace( get_theme_file_uri(), get_theme_file_path(), (string) $tags->get_attribute( 'src' ) );
 		$this->assertFileExists( $file );
 		$this->assertLessThan( 200_000, filesize( $file ) );
+
+		foreach ( array( 'podilskyi', 'pecherskyi', 'dniprovskyi' ) as $slug ) {
+			do {
+				$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'img' ) ) );
+				$file = str_replace( get_theme_file_uri(), get_theme_file_path(), (string) $tags->get_attribute( 'src' ) );
+			} while ( ! str_ends_with( $file, "district-$slug.webp" ) );
+
+			$this->assertSame( '', $tags->get_attribute( 'alt' ) );
+			$this->assertSame( 'lazy', $tags->get_attribute( 'loading' ) );
+			$this->assertNull( $tags->get_attribute( 'fetchpriority' ) );
+			$this->assertLessThan( 120_000, filesize( $file ) );
+
+			// A wrong size would move the page when the photo arrives.
+			$size = (array) wp_getimagesize( $file );
+			$this->assertSame( array( (string) $size[0], (string) $size[1] ), array( $tags->get_attribute( 'width' ), $tags->get_attribute( 'height' ) ) );
+		}
 
 		$covers = array(
 			'mbre-hero other' => 'high',
@@ -159,14 +185,32 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A district tile has one link, and the last one leads to the whole catalog.
+	 *
+	 * @return void
+	 */
+	public function test_district_tiles(): void {
+		$html = $this->main( $this->open_home() );
+		$this->assertSame( 4, preg_match_all( '/<div class="[^"]*mbre-tile.*?<\/p>/s', $html, $tiles ) );
+
+		$this->assertSame(
+			array( '/location/kyiv/podilskyi/', '/location/kyiv/pecherskyi/', '/location/kyiv/dniprovskyi/', '/properties/' ),
+			$this->attributes( implode( '', $tiles[0] ), 'href' )
+		);
+		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
+	}
+
+	/**
 	 * Every internal link of the page leads to something that exists.
 	 *
 	 * @return void
 	 */
 	public function test_links(): void {
-		$this->create_property( 'Property', '2026-01-01 10:00:00' );
+		$market = JsonFile::read( dirname( __DIR__, 7 ) . '/data/market.json' );
+
+		$this->create_property( 'Property', '2026-01-01 10:00:00', agency: 'Agency' );
 		$this->create_terms( PropertyType::TAXONOMY, array( 'apartment', 'house' ) );
-		$this->create_terms( Location::TAXONOMY, array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ), $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0] );
+		$this->create_terms( Location::TAXONOMY, array_column( $market['districts'], 'slug' ), $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0] );
 
 		$html  = $this->open_home();
 		$links = $this->attributes( $html, 'href' );
@@ -174,12 +218,14 @@ final class HomePageTest extends WP_UnitTestCase {
 
 		$this->assertContains( '/properties/', $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
+		$this->assertContains( '/#agencies', $links );
+		$this->assertCount( 11, preg_grep( '/^\/location\/kyiv\/[a-z]+\/$/', $links ), 'Quick links, tiles and the footer.' );
 
 		foreach ( $links as $link ) {
 			list( $url, $anchor ) = explode( '#', str_replace( home_url(), '', $link ) ) + array( 1 => '' );
 
-			// The agencies section and the English version of the site are not there yet.
-			if ( ! str_starts_with( $url, '/' ) || 'agencies' === $anchor ) {
+			// The English version of the site is not there yet.
+			if ( ! str_starts_with( $url, '/' ) ) {
 				continue;
 			}
 
@@ -302,13 +348,14 @@ final class HomePageTest extends WP_UnitTestCase {
 	/**
 	 * Creates a published property.
 	 *
-	 * @param string $title Title.
-	 * @param string $date  Publication date.
-	 * @param int    $price Price.
+	 * @param string $title  Title.
+	 * @param string $date   Publication date.
+	 * @param int    $price  Price.
+	 * @param string $agency Agency name, empty for none.
 	 * @return void
 	 */
-	private function create_property( string $title, string $date, int $price = 50_000 ): void {
-		self::factory()->post->create(
+	private function create_property( string $title, string $date, int $price = 50_000, string $agency = '' ): void {
+		$post_id = self::factory()->post->create(
 			array(
 				'post_type'  => Property::POST_TYPE,
 				'post_title' => $title,
@@ -316,5 +363,9 @@ final class HomePageTest extends WP_UnitTestCase {
 				'meta_input' => array( MetaKey::Price->value => $price ),
 			)
 		);
+
+		if ( '' !== $agency ) {
+			wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
+		}
 	}
 }

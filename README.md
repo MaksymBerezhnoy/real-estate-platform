@@ -274,6 +274,11 @@ featured image first. The viewer loads only the current photo and its neighbours
 is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
 fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
+The agencies block shows the agencies with the most published properties, three by default, each with a link
+from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
+term includes sold properties, which the catalog does not show. The districts on the home page are a
+pattern of the theme, not a block, because their photos belong to fixed districts.
+
 ## Translations
 
 Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
