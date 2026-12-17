@@ -45,7 +45,7 @@
 | --- | --- |
 | Главная | Фото города с блоком поиска, быстрые ссылки на районы, «Новые объекты», «Районы», «Агентства сети», секция с самим калькулятором, где посетитель вводит цену (в прототипе здесь плашка со ссылкой) |
 | Каталог | Горизонтальная панель фильтров, сетка карточек по четыре в ряд, сортировка, пагинация, кнопка «Поиск на карте» |
-| Страница объекта | Мозаика галереи, карточка с ценой и агентством, ключевые параметры, описание, характеристики, калькулятор, похожие объекты (режим `similar` блока `mbre/property-grid`: тот же тип и район, цена 70-130%, сначала новые) |
+| Страница объекта | Мозаика галереи, карточка с ценой и агентством, ключевые параметры, описание, характеристики, калькулятор, похожие объекты (режим `similar` блока `mbre/property-grid`: тот же тип и район, цена 70-130%, сначала новые). Хлебные крошки «каталог / город / район / объект» - блок ядра `core/breadcrumbs`. На телефоне цена и калькулятор стоят перед описанием |
 | Поиск на карте | Карта с метками цен, рисование области, список объектов внутри неё |
 
 **Дизайн-система в `theme.json`.** Все блоки берут значения только из неё, через CSS-переменные WordPress.
@@ -147,8 +147,8 @@ real-estate-platform/            # Bedrock
     │   └── tests/               # PHPUnit
     └── themes/mb-real-estate-theme/
         ├── theme.json           # design system: colors, fonts, spacing
-        ├── assets/              # fonts (Manrope, Inter), home page photo
-        ├── functions.php        # loading priority of the home page photo
+        ├── assets/              # fonts (Manrope, Inter), home page photo, few styles
+        ├── functions.php        # loading priority of the home page photo, styles of assets/css
         ├── patterns/            # home page hero
         ├── templates/           # front-page, archive, single, wide page, map search
         └── parts/               # header, footer

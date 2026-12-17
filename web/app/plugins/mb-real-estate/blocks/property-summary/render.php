@@ -11,6 +11,7 @@
 declare( strict_types=1 );
 
 use MB\RealEstate\Card\Figures;
+use MB\RealEstate\Card\Initials;
 use MB\RealEstate\Card\PropertyCardFactory;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\Meta\MetaKey;
@@ -131,6 +132,7 @@ if ( 'facts' === $mbre_part ) {
 
 $mbre_agency     = $mbre_terms( Agency::TAXONOMY )[0] ?? null;
 $mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : null;
+$mbre_initials   = Initials::of( $mbre_card->agency );
 $mbre_monthly    = '';
 $mbre_anchor     = '';
 
@@ -177,8 +179,13 @@ if ( ! $mbre_card->is_sold ) {
 	<?php } ?>
 	<?php if ( null !== $mbre_agency ) { ?>
 		<div class="mbre-property-summary__agency">
-			<p class="mbre-property-summary__name"><?php echo esc_html( $mbre_agency->name ); ?></p>
-			<p class="mbre-property-summary__label"><?php esc_html_e( 'Real estate agency', 'mb-real-estate' ); ?></p>
+			<?php if ( '' !== $mbre_initials ) { ?>
+				<span class="mbre-property-summary__initials" aria-hidden="true"><?php echo esc_html( $mbre_initials ); ?></span>
+			<?php } ?>
+			<div>
+				<p class="mbre-property-summary__name"><?php echo esc_html( $mbre_agency->name ); ?></p>
+				<p class="mbre-property-summary__label"><?php esc_html_e( 'Real estate agency', 'mb-real-estate' ); ?></p>
+			</div>
 		</div>
 		<?php if ( null !== $mbre_agency_url ) { ?>
 			<a class="mbre-property-summary__button" href="<?php echo esc_url( $mbre_agency_url ); ?>"><?php esc_html_e( 'All properties of the agency', 'mb-real-estate' ); ?></a>

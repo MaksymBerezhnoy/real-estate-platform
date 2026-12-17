@@ -63,6 +63,9 @@
 	}
 
 	&__agency {
+		display: flex;
+		align-items: center;
+		gap: var(--wp--preset--spacing--30);
 		padding-top: var(--wp--preset--spacing--40);
 		border-top: 1px solid var(--wp--preset--color--line);
 
@@ -71,6 +74,20 @@
 			padding-top: 0;
 			border-top: 0;
 		}
+	}
+
+	// The square of the agencies block, whose styles may be absent from the page.
+	&__initials {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		background: var(--wp--preset--color--primary-tint);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--primary-hover);
+		font-family: var(--wp--preset--font-family--heading);
+		font-weight: 800;
 	}
 
 	&__name {

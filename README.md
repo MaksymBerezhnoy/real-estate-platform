@@ -289,6 +289,13 @@ The monthly payment is the first result of the mortgage calculator, and links to
 holds its HTML anchor. A part without data prints nothing. The figures come from `PropertyCardFactory`, so
 they look the same as on a card; next to the gallery the three parts add no database query.
 
+The property page is the template `single-mbre_property.html` of the theme. The price and the calculator
+stand between the facts and the description, so on a phone they come before the long text. Two columns only
+put the same blocks side by side; the order in the document, for the keyboard and screen readers, is the
+same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
+are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
+redirect to the catalog, and hides both behind a password.
+
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
 term includes sold properties, which the catalog does not show. The districts on the home page are a
@@ -366,7 +373,8 @@ Redis of the site.
 ### Browser tests
 
 Playwright tests live in `tests/e2e/`. They open the catalog in Chromium, filter it, turn a page, go back
-and open a property; a second test uses the filter without JavaScript. Node.js 24 is required:
+and open a property; a second test uses the filter without JavaScript. A third one looks at a property: its
+price, photos, and the monthly payment that leads to the calculator. Node.js 24 is required:
 
 ```bash
 cd tests/e2e
@@ -376,16 +384,17 @@ npm test
 ```
 
 By default the tests open the DDEV site, which needs built blocks and more than 20 unsold two-room
-properties. They only read and expect no exact numbers. `E2E_BASE_URL` points them at another site:
+properties, one of them with photos on the first page of the catalog. They only read and expect no exact
+numbers. `E2E_BASE_URL` points them at another site:
 
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
-properties without photos on PHP's built-in web server. When a test fails, the job uploads the report with
-the traces and the log of the web server: unpack the artifact and pass its `tests/e2e/playwright-report`
-directory to `npx playwright show-report`.
+properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job
+uploads the report with the traces and the log of the web server: unpack the artifact and pass its
+`tests/e2e/playwright-report` directory to `npx playwright show-report`.
 
 ## License
 

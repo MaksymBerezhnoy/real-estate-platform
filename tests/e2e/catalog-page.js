@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-// The plugin strings the test looks for, by site language. The only place that depends on it.
+// The plugin strings the test looks for, by site language.
 const STRINGS = {
 	en: {
 		filters: 'Property filters',
@@ -10,6 +10,7 @@ const STRINGS = {
 		results: 'Found properties',
 		total: /^Properties found: /,
 		pages: 'Pages',
+		photos: /^\s*\d+ photos\s*$/,
 	},
 	uk: {
 		filters: "Фільтри об'єктів",
@@ -20,8 +21,20 @@ const STRINGS = {
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
 		total: /^Знайдено об['’]єктів: /,
 		pages: 'Сторінки',
+		photos: /^\s*(?!1 )\d+ фото\s*$/,
 	},
 };
+
+/**
+ * Picks the strings of the language the open page is in.
+ */
+export async function pickStrings( page, stringsByLanguage ) {
+	const language = await page.locator( 'html' ).getAttribute( 'lang' );
+	const strings = stringsByLanguage[ language.slice( 0, 2 ) ];
+	expect( strings, `Strings for "${ language }"` ).toBeDefined();
+
+	return strings;
+}
 
 /**
  * The catalog page: its elements as a visitor knows them, by role, label and text.
@@ -31,11 +44,7 @@ export class CatalogPage {
 		const response = await page.goto( '/properties/' );
 		expect( response.status() ).toBe( 200 );
 
-		const language = await page.locator( 'html' ).getAttribute( 'lang' );
-		const strings = STRINGS[ language.slice( 0, 2 ) ];
-		expect( strings, `Strings for "${ language }"` ).toBeDefined();
-
-		return new CatalogPage( page, strings );
+		return new CatalogPage( page, await pickStrings( page, STRINGS ) );
 	}
 
 	constructor( page, strings ) {
@@ -62,6 +71,13 @@ export class CatalogPage {
 	// The text of the link is the title of the property.
 	link( card ) {
 		return card.getByRole( 'heading' ).getByRole( 'link' );
+	}
+
+	// The first property with a gallery to walk through.
+	cardWithPhotos() {
+		return this.cards
+			.filter( { has: this.page.getByText( this.strings.photos ) } )
+			.first();
 	}
 
 	// Checks the address, the panel, the number of found properties and every card on the page.

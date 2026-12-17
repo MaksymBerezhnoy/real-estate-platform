@@ -1,0 +1,35 @@
+/* A title can have a word longer than a phone screen. */
+.wp-block-breadcrumbs,
+.mbre-property .wp-block-post-title {
+	overflow-wrap: anywhere;
+}
+
+/* Without a description its heading stays alone: the content block prints nothing. */
+.mbre-property__description:has(> h2:only-child) {
+	display: none;
+
+	+ * {
+		margin-block-start: 0;
+	}
+}
+
+/*
+ * The three parts of a property: the facts, the price with the calculator, the description.
+ * In one column the price stands between the other two. In two columns it takes the right one,
+ * and the last row gets the free height, so the description stays right under the facts.
+ */
+@media (min-width: 960px) {
+	.wp-block-group.mbre-property {
+		grid-template-columns: minmax(0, 1fr) 360px;
+		grid-template-rows: auto 1fr;
+	}
+
+	.mbre-property > :nth-child(2) {
+		grid-row: span 2;
+	}
+}
+
+/* The similar properties: the gap of the parts above, not the smaller one of the page. */
+.mbre-property + .mbre-property-grid {
+	margin-block-start: var(--wp--preset--spacing--70);
+}

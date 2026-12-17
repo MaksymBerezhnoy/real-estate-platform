@@ -64,3 +64,21 @@ function mbre_add_cover_styles(): void {
 	);
 }
 add_action( 'init', 'mbre_add_cover_styles' );
+
+/**
+ * Adds the styles of the property page, the only page with breadcrumbs.
+ *
+ * @return void
+ */
+function mbre_add_property_styles(): void {
+	wp_enqueue_block_style(
+		'core/breadcrumbs',
+		array(
+			'handle' => 'mbre-property',
+			'src'    => get_theme_file_uri( 'assets/css/property.css' ),
+			'path'   => get_theme_file_path( 'assets/css/property.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+		)
+	);
+}
+add_action( 'init', 'mbre_add_property_styles' );
