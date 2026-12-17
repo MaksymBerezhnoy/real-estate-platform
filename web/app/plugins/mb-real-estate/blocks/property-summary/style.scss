@@ -10,6 +10,7 @@
 	}
 
 	&--price {
+		box-sizing: border-box;
 		padding: var(--wp--preset--spacing--60);
 		background: var(--wp--preset--color--base);
 		border: 1px solid var(--wp--preset--color--line);
@@ -32,13 +33,16 @@
 	// The badge of the card, whose styles may be absent from the page.
 	&__sold {
 		width: fit-content;
-		margin-bottom: var(--wp--preset--spacing--20);
 		padding: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
 		background: var(--wp--preset--color--contrast);
 		border-radius: var(--wp--preset--border-radius--small);
 		color: var(--wp--preset--color--base);
 		font-size: var(--wp--preset--font-size--x-small);
 		font-weight: 600;
+
+		&:not(:last-child) {
+			margin-bottom: var(--wp--preset--spacing--20);
+		}
 	}
 
 	&__price,

@@ -62,6 +62,10 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( self::PARTS, $block->attributes['part']['enum'] );
 		$this->assertSame( self::PARTS, array_column( array_column( $block->get_variations(), 'attributes' ), 'part' ) );
 
+		// The editor finds the variation of a block by "part", and offers the price in place of the block itself.
+		$this->assertSame( array_fill( 0, 3, array( 'part' ) ), array_column( $block->get_variations(), 'isActive' ) );
+		$this->assertSame( array( 'price' => true ), array_column( $block->get_variations(), 'isDefault', 'name' ) );
+
 		$post_id = $this->create_property();
 		$this->assertSame( $this->render( $post_id, 'price' ), trim( ( new WP_Block( array( 'blockName' => 'mbre/property-summary' ), array( 'postId' => $post_id ) ) )->render() ) );
 		$this->assertSame( $this->render( $post_id, 'price' ), $this->render( $post_id, 'unknown' ) );
@@ -92,11 +96,19 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 	public function test_calculator_anchor(): void {
 		$post_id = $this->create_property();
 
-		foreach ( array( 'mortgage', '#mortgage' ) as $anchor ) {
+		foreach ( array( 'mortgage', '#mortgage', ' mortgage ', ' # mortgage ' ) as $anchor ) {
 			$this->assertMatchesRegularExpression( '/<a [^>]*href="#mortgage">from \$[^<]+ per month<\/a>/', $this->render( $post_id, 'price', $anchor ) );
 		}
 
 		$this->assertStringNotContainsString( 'onclick="', $this->render( $post_id, 'price', 'x" onclick="alert(1)' ) );
+
+		// Nothing is left of these in a URL.
+		foreach ( array( ' ', '#', '<>', 'a:b' ) as $anchor ) {
+			$html = $this->render( $post_id, 'price', $anchor );
+
+			$this->assertStringContainsString( 'per month', $html );
+			$this->assertStringNotContainsString( '<a ', $html );
+		}
 	}
 
 	/**
@@ -108,6 +120,26 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$text = $this->text( $this->render( $this->create_property( array( 'mbre_sold' => true ) ), 'price', 'mortgage' ) );
 
 		$this->assertSame( "Sold \$118\u{00A0}000 \$1\u{00A0}903 per m²", $text );
+	}
+
+	/**
+	 * The label does not depend on the price or the agency.
+	 *
+	 * @return void
+	 */
+	public function test_sold_without_price(): void {
+		$post_id = $this->create_property(
+			array(
+				'mbre_sold'  => true,
+				'mbre_price' => 0,
+			)
+		);
+		$html    = $this->render( $post_id, 'price', 'mortgage' );
+		$this->assertSame( 'Sold', $this->text( $html ) );
+		$this->assertSame( 1, substr_count( $html, '<p' ) );
+
+		$this->add_term( $post_id, Agency::TAXONOMY, 'Podil Estate' );
+		$this->assertSame( 'Sold Podil Estate Real estate agency All properties of the agency', $this->text( $this->render( $post_id, 'price', 'mortgage' ) ) );
 	}
 
 	/**
@@ -198,6 +230,10 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->add_term( $post_id, Location::TAXONOMY, 'Podil', $city );
 		$this->assertStringStartsWith( '5 Main Street, Podil Rooms', $this->text( $this->render( $post_id, 'facts' ) ) );
 
+		$html = $this->render( $this->create_property( array( 'mbre_address' => '' ) ), 'facts' );
+		$this->assertStringContainsString( '<dl', $html );
+		$this->assertStringNotContainsString( '<p', str_replace( '<path', '', $html ) );
+
 		$empty = array( 'mbre_address' => '' ) + array_fill_keys( array( 'mbre_rooms', 'mbre_area', 'mbre_floor', 'mbre_floors_total' ), 0 );
 		$this->assertSame( '', $this->render( $this->create_property( $empty ), 'facts' ) );
 	}
@@ -217,6 +253,8 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'Features Balcony Parking', $this->text( $html ) );
 		$this->assertSame( 2, substr_count( $html, '<li' ) );
+		// Safari takes the list semantics away together with the markers.
+		$this->assertStringContainsString( 'role="list"', $html );
 		$this->assertStringNotContainsString( '<a ', $html );
 		$this->assertSame( 1, preg_match( '/aria-labelledby="([^"]+)".*<h2[^>]* id="\1"/s', $html ) );
 	}

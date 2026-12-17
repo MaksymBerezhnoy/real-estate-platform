@@ -861,11 +861,11 @@ msgstr "Поверхів"
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:178
+#: blocks/property-summary/render.php:181
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
-#: blocks/property-summary/render.php:181
+#: blocks/property-summary/render.php:184
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
 

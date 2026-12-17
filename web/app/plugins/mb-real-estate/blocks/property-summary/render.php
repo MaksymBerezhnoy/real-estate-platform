@@ -51,7 +51,7 @@ if ( 'features' === $mbre_part ) {
 	?>
 	<section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
 		<h2 class="mbre-property-summary__title" id="<?php echo esc_attr( $mbre_id ); ?>"><?php echo esc_html_x( 'Features', 'property page heading', 'mb-real-estate' ); ?></h2>
-		<ul class="mbre-property-summary__features">
+		<ul class="mbre-property-summary__features" role="list">
 			<?php foreach ( $mbre_features as $mbre_feature ) { ?>
 				<li class="mbre-property-summary__feature"><?php echo esc_html( $mbre_feature->name ); ?></li>
 			<?php } ?>
@@ -134,7 +134,7 @@ $mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : n
 $mbre_monthly    = '';
 $mbre_anchor     = '';
 
-if ( '' === $mbre_card->price && null === $mbre_agency ) {
+if ( '' === $mbre_card->price && ! $mbre_card->is_sold && null === $mbre_agency ) {
 	return;
 }
 
@@ -145,25 +145,28 @@ if ( ! $mbre_card->is_sold ) {
 
 	// The calculator is not shown for a property with a password, even an entered one.
 	if ( '' === $mbre_post->post_password ) {
-		$mbre_anchor = ltrim( $attributes['calculatorAnchor'], '#' );
+		$mbre_anchor = sanitize_url( '#' . trim( $attributes['calculatorAnchor'], "# \t\n\r" ) );
 	}
 }
 ?>
 <div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
-	<?php if ( '' !== $mbre_card->price ) { ?>
+	<?php if ( '' !== $mbre_card->price || $mbre_card->is_sold ) { ?>
 		<div>
 			<?php if ( $mbre_card->is_sold ) { ?>
 				<p class="mbre-property-summary__sold"><?php esc_html_e( 'Sold', 'mb-real-estate' ); ?></p>
 			<?php } ?>
-			<p class="mbre-property-summary__price"><?php echo esc_html( $mbre_card->price ); ?></p>
+			<?php if ( '' !== $mbre_card->price ) { ?>
+				<p class="mbre-property-summary__price"><?php echo esc_html( $mbre_card->price ); ?></p>
+			<?php } ?>
 			<?php if ( '' !== $mbre_card->price_per_meter || '' !== $mbre_monthly ) { ?>
 				<p class="mbre-property-summary__note">
 					<?php
 					echo esc_html( $mbre_card->price_per_meter );
 					echo '' !== $mbre_card->price_per_meter && '' !== $mbre_monthly ? ' · ' : '';
 
-					if ( '' !== $mbre_anchor ) {
-						printf( '<a class="mbre-property-summary__link" href="%1$s">%2$s</a>', esc_url( "#$mbre_anchor" ), esc_html( $mbre_monthly ) );
+					// An anchor without usable characters leaves an empty URL or a bare "#".
+					if ( strlen( $mbre_anchor ) > 1 ) {
+						printf( '<a class="mbre-property-summary__link" href="%1$s">%2$s</a>', esc_url( $mbre_anchor ), esc_html( $mbre_monthly ) );
 					} else {
 						echo esc_html( $mbre_monthly );
 					}

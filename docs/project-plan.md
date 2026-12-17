@@ -139,7 +139,8 @@ real-estate-platform/            # Bedrock
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
     │   ├── blocks/              # property-search, property-card, property-grid,
-    │   │                        # property-gallery, mortgage-calculator, property-map (stage 2)
+    │   │                        # property-gallery, property-summary, mortgage-calculator,
+    │   │                        # property-map (stage 2)
     │   ├── editor/              # React panel of property fields in the editor sidebar
     │   ├── build/               # built blocks and editor scripts, not in Git
     │   ├── admin/               # React app for the Tools page
