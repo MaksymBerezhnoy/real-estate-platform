@@ -143,17 +143,17 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: blocks/property-grid/render.php:39
+#: blocks/property-grid/render.php:54
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: blocks/property-grid/render.php:43
+#: blocks/property-grid/render.php:58
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:98
+#: blocks/property-grid/render.php:121
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
@@ -940,3 +940,41 @@ msgstr "Характеристики об'єкта"
 msgctxt "block variation description"
 msgid "The list of features of the current property."
 msgstr "Перелік характеристик поточного об'єкта."
+
+#: blocks/property-grid/header.php:18
+msgid "Similar properties"
+msgstr "Схожі об'єкти"
+
+#: blocks/property-grid/header.php:19
+msgid "All properties in the district"
+msgstr "Усі об'єкти в районі"
+
+#: build/property-grid/index.js:1
+msgid "The properties similar to the current one appear here on the page of a property."
+msgstr "На сторінці об'єкта тут з'являться об'єкти, схожі на нього."
+
+#: build/property-grid/index.js:1
+msgid "Similar to the current property"
+msgstr "Схожі на поточний об'єкт"
+
+#: build/property-grid/index.js:1
+msgid "The newest properties of the same type and district for a close price, with a heading. The filters and the sort order do not apply."
+msgstr "Найновіші об'єкти того самого типу й району з близькою ціною, із заголовком. Фільтри та порядок сортування не застосовуються."
+
+#: blocks/property-grid/block.json
+msgctxt "block variation title"
+msgid "Similar Properties"
+msgstr "Схожі об'єкти"
+
+#: blocks/property-grid/block.json
+msgctxt "block variation description"
+msgid "Shows properties like the current one: the same type and district, a close price."
+msgstr "Показує об'єкти, схожі на поточний: той самий тип і район, близька ціна."
+
+#: build/property-grid/index.js:1
+msgid "There are no similar properties. This one must be published without a password and have a type, a district and a price, and the search index must be built."
+msgstr "Схожих об'єктів немає. Цей об'єкт має бути опублікований без пароля та мати тип, район і ціну, а пошуковий індекс має бути побудований."
+
+#: build/property-grid/index.js:1
+msgid "The heading of the block is one level higher."
+msgstr "Заголовок блока на один рівень вищий."

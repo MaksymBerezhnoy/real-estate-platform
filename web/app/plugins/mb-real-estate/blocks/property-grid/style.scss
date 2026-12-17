@@ -10,6 +10,24 @@
 		list-style: none;
 	}
 
+	&__header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--wp--preset--spacing--20) var(--wp--preset--spacing--60);
+		margin-bottom: var(--wp--preset--spacing--50);
+	}
+
+	&__title {
+		margin: 0;
+	}
+
+	&__all {
+		padding-block: var(--wp--preset--spacing--20);
+		font-weight: 600;
+	}
+
 	// Cards in a row have the same height.
 	&__item {
 		display: grid;
