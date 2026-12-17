@@ -21,9 +21,7 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 
 	await test.step( 'the page has the title, the price, the facts and the calculator', async () => {
 		await expect( property.heading ).toHaveText( title );
-		await expect(
-			property.main.getByText( price, { exact: true } )
-		).toBeVisible();
+		await expect( property.price( price ) ).toBeVisible();
 
 		for ( const name of property.strings.facts ) {
 			await expect( property.fact( name ) ).toHaveText( /\S/ );

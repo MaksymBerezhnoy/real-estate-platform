@@ -34,6 +34,7 @@ export class PropertyPage {
 	constructor( page, strings ) {
 		const main = page.getByRole( 'main' );
 
+		this.page = page;
 		this.strings = strings;
 		this.main = main;
 		this.heading = page.getByRole( 'heading', { level: 1 } );
@@ -51,6 +52,13 @@ export class PropertyPage {
 		} );
 		// The calculator, only when it is the element the address points to.
 		this.linkTarget = this.calculator.and( page.locator( ':target' ) );
+	}
+
+	// Not in a card: a similar property may cost the same.
+	price( text ) {
+		return this.main
+			.getByText( text, { exact: true } )
+			.and( this.page.locator( ':not(article *)' ) );
 	}
 
 	// The value is the next element after its name.
