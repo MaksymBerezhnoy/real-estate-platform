@@ -29,6 +29,8 @@ const limits = ( { lcp, images } ) => ( {
 	'cumulative-layout-shift': [ 'error', { maxNumericValue: 0.05 } ],
 	'total-blocking-time': [ 'warn', { maxNumericValue: 200 } ],
 	// Measured 40-70 ms. The LCP above is simulated and stays the same when the server answers 1.5 s later.
+	// Check at every upgrade of Lighthouse CI that this audit still exists: for a missing one it takes
+	// document-latency-insight, whose value is 0, so the limit would always pass with only a warning in the log.
 	'server-response-time': [ 'error', { maxNumericValue: 300 } ],
 	'resource-summary:image:size': [
 		'error',
@@ -40,7 +42,8 @@ const limits = ( { lcp, images } ) => ( {
 		{ maxNumericValue: 90 * KILOBYTE },
 	],
 	'categories:accessibility': [ 'error', { minScore: 1 } ],
-	// Measured 0.92: the pages have no meta description. One more failed audit gives less than 0.9.
+	// Measured 0.92: the pages have no meta description. One more failed audit gives less than 0.9. Raise
+	// the limit to 1 together with the description, otherwise one failed audit will pass.
 	'categories:seo': [ 'error', { minScore: 0.9 } ],
 } );
 
@@ -57,14 +60,16 @@ module.exports = {
 			numberOfRuns: 5,
 			settings: { chromeFlags: '--ignore-certificate-errors' },
 		},
+		// That each page gets its limits is checked in check-pages.mjs.
 		assert: {
 			assertMatrix: [
 				// Measured 3.9 s and 436 KB: the photo of the first screen and three districts.
 				page( '/$', limits( { lcp: 4800, images: 550 } ) ),
-				// Measured 2.1 s and 8 KB.
-				page( '/properties/$', limits( { lcp: 2700, images: 60 } ) ),
-				// Measured 1.5 s and 8 KB.
-				page( '/property/', limits( { lcp: 2100, images: 60 } ) ),
+				// Measured 2.1 s and 8 KB: three photos 768 pixels wide. A single original of 16 KB in their
+				// place already gives more than 20 KB.
+				page( '/properties/$', limits( { lcp: 2700, images: 20 } ) ),
+				// Measured 1.5 s and 8 KB, three photos too.
+				page( '/property/', limits( { lcp: 2100, images: 20 } ) ),
 			],
 		},
 		upload: {

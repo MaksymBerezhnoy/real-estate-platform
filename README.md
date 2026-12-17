@@ -416,7 +416,8 @@ uploads the report with the traces and the log of the web server: unpack the art
 `tests/lighthouse/` checks the home page, the catalog and a property with photos with Lighthouse CI: five
 runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
 paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
-and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is.
+and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
+check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.
 
 The limits are measured on the site of the `Lighthouse` job in GitHub Actions, so they catch a regression and
 do not describe a real server: PHP's built-in one compresses nothing, and the photos there are plain colored
