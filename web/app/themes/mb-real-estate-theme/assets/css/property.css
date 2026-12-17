@@ -4,6 +4,15 @@
 	overflow-wrap: anywhere;
 }
 
+/* Without a description its heading stays alone: the content block prints nothing. */
+.mbre-property .wp-block-group:has(> h2:only-child) {
+	display: none;
+
+	+ * {
+		margin-block-start: 0;
+	}
+}
+
 /*
  * The three parts of a property: the facts, the price with the calculator, the description.
  * In one column the price stands between the other two. In two columns it takes the right one,

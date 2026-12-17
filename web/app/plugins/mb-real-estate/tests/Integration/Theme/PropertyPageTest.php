@@ -190,6 +190,30 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A title is never behind the password, so an address written in it stays visible.
+	 *
+	 * @return void
+	 */
+	public function test_password_does_not_hide_the_title(): void {
+		// Like the titles of the generator, with the address from the meta.
+		$title = '2-room apartment, 5 Main Street';
+		$html  = $this->open(
+			$this->create_property(
+				array(),
+				array(
+					'post_password' => 'secret',
+					'post_title'    => $title,
+				)
+			)
+		);
+
+		$this->assertStringContainsString( $title, wp_get_document_title() );
+		$this->assertMatchesRegularExpression( "/<h1[^>]*>Protected: $title</", $html );
+		$this->assertStringContainsString( "<span aria-current=\"page\">Protected: $title</span>", $html );
+		$this->assertSame( 2, substr_count( $html, 'Main Street' ), 'Only the heading and the breadcrumb show it.' );
+	}
+
+	/**
 	 * A sold property has neither the calculator nor its place.
 	 *
 	 * @return void

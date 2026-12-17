@@ -49,6 +49,8 @@ export class PropertyPage {
 		this.calculator = main.getByRole( 'region', {
 			name: strings.calculator,
 		} );
+		// The calculator, only when it is the element the address points to.
+		this.linkTarget = this.calculator.and( page.locator( ':target' ) );
 	}
 
 	// The value is the next element after its name.
@@ -59,8 +61,9 @@ export class PropertyPage {
 			.locator( 'xpath=following-sibling::dd' );
 	}
 
+	// The label of the current photo. Not looked up in the viewer: a closed dialog has no role.
 	photo( number ) {
-		return this.viewer.getByText( this.strings.photo( number ) );
+		return this.main.getByText( this.strings.photo( number ) );
 	}
 
 	// The thousands separator depends on the language.

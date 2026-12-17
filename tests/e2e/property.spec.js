@@ -33,9 +33,11 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 	} );
 
 	await test.step( 'the viewer opens, shows the next photo and closes by Escape', async () => {
+		// Only the script writes this text. Before that a click opens the file of the photo.
+		await expect( property.photo( 1 ) ).toBeAttached();
+
 		await property.firstPhoto.click();
 		await expect( property.viewer ).toBeVisible();
-		await expect( property.photo( 1 ) ).toBeAttached();
 
 		await property.nextPhoto.click();
 		await expect( property.photo( 2 ) ).toBeAttached();
@@ -51,8 +53,7 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 		const payment = await property.readMonthlyPayment();
 		await property.monthlyLink.click();
 
-		await expect( page ).toHaveURL( ( url ) => url.hash !== '' );
-		await expect( property.calculator ).toBeInViewport();
+		await expect( property.linkTarget ).toBeInViewport();
 		await expect( property.payment ).toHaveText( payment );
 	} );
 
