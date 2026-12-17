@@ -16,6 +16,7 @@ use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block_Type_Registry;
@@ -325,6 +326,66 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( 'Houses are not shown', $html );
 			$this->assertStringNotContainsString( 'aria-describedby', $html );
 		}
+	}
+
+	/**
+	 * The chosen agency is named in the panel, kept by the form and the pages, and removed by its own link.
+	 *
+	 * @return void
+	 */
+	public function test_panel_agency(): void {
+		$ids    = $this->create_properties( 4 );
+		$agency = self::factory()->term->create(
+			array(
+				'taxonomy' => Agency::TAXONOMY,
+				'name'     => 'Roof & "Sons"',
+			)
+		);
+
+		foreach ( array_slice( $ids, 1 ) as $post_id ) {
+			wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
+		}
+
+		$this->index( $ids );
+		$query = array(
+			'mbre_agency_id' => (string) $agency,
+			'mbre_price_max' => '60000',
+			'mbre_sort'      => 'price-asc',
+			'mbre_page'      => '2',
+		);
+		$html  = $this->render_panel( $query, '{"showFilters":true,"count":2}' );
+
+		$this->assertSame( array( 'Property 4' ), $this->titles( $html ) );
+		$this->assertStringContainsString( 'Agency: Roof &amp; &quot;Sons&quot;<', $html );
+		$this->assertSame( 1, preg_match( '/<form.*<\/form>/s', $html, $form ) );
+		$this->assertStringContainsString( "<input type=\"hidden\" name=\"mbre_agency_id\" value=\"$agency\">", $form[0] );
+		$this->assertMatchesRegularExpression( '/href="\?mbre_price_max=60000&#038;mbre_sort=price-asc" data-wp-on--click="actions.reset">Remove the agency filter</', $html );
+		$this->assertStringContainsString( "href=\"?mbre_agency_id=$agency&#038;mbre_price_max=60000&#038;mbre_sort=price-asc\"", $html );
+		$this->assertStringContainsString( 'href="?mbre_sort=price-asc"', $html );
+
+		foreach ( array( array(), array( 'mbre_agency_id' => array( (string) $agency ) ), array( 'mbre_agency_id' => '0' ) ) as $query ) {
+			$html = $this->render_panel( $query );
+
+			$this->assertCount( 4, $this->titles( $html ) );
+			$this->assertStringNotContainsString( 'mbre_agency_id', $html );
+			$this->assertStringNotContainsString( 'Agency:', $html );
+		}
+	}
+
+	/**
+	 * An agency without properties gives an empty result, not the whole catalog.
+	 *
+	 * @return void
+	 */
+	public function test_panel_agency_without_properties(): void {
+		$this->index( $this->create_properties( 1 ) );
+		$agency = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+
+		$html = $this->render_panel( array( 'mbre_agency_id' => (string) $agency ) );
+
+		$this->assertSame( array(), $this->titles( $html ) );
+		$this->assertStringContainsString( 'No properties match these filters', $html );
+		$this->assertStringContainsString( 'Remove the agency filter', $html );
 	}
 
 	/**
