@@ -162,7 +162,8 @@ jobs:
       - uses: actions/checkout@v7
 
       # With this seed 53 of 200 properties are unsold with two rooms, three pages of the catalog, and 19 are
-      # unsold houses with four rooms or more.
+      # unsold houses with four rooms or more. The tests need such houses on both sides of $200,000: 11 cost
+      # up to that, 8 more.
       - uses: ./.github/actions/site
         id: site
         with:

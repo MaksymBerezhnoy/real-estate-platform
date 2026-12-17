@@ -391,9 +391,16 @@ npx playwright install --only-shell chromium
 npm test
 ```
 
-By default the tests open the DDEV site, which needs built blocks, more than 20 unsold two-room properties,
-unsold houses with four rooms or more on both sides of $200,000, and a property with photos on the first page
-of the catalog. They only read and expect no exact numbers. `E2E_BASE_URL` points them at another site:
+By default the tests open the DDEV site. They only read and expect no exact numbers, but the site needs
+built blocks and this data:
+
+- more than 20 unsold two-room properties;
+- unsold houses with four rooms or more on both sides of $200,000;
+- at least two agencies with unsold properties. The first agency on the home page must be one of them: the
+  agencies are ordered by the number of all their properties, sold ones included;
+- a property with photos on the first page of the catalog.
+
+`E2E_BASE_URL` points the tests at another site:
 
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
