@@ -1,0 +1,187 @@
+<?php
+/**
+ * Property summary block template.
+ *
+ * @package MB\RealEstate
+ *
+ * @var array<string, mixed> $attributes Block attributes.
+ * @var WP_Block             $block      Block instance.
+ */
+
+declare( strict_types=1 );
+
+use MB\RealEstate\Card\Figures;
+use MB\RealEstate\Card\PropertyCardFactory;
+use MB\RealEstate\Grid\CatalogTerms;
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Mortgage\Mortgage;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
+use MB\RealEstate\Taxonomies\PropertyType;
+
+defined( 'ABSPATH' ) || exit;
+
+// get_post( 0 ) would return the current post of the loop.
+$mbre_post_id = (int) ( $block->context['postId'] ?? 0 );
+$mbre_post    = $mbre_post_id > 0 ? get_post( $mbre_post_id ) : null;
+
+if ( ! $mbre_post instanceof WP_Post || Property::POST_TYPE !== $mbre_post->post_type || 'publish' !== $mbre_post->post_status || post_password_required( $mbre_post ) ) {
+	return;
+}
+
+$mbre_part    = $attributes['part'];
+$mbre_wrapper = array( 'class' => "mbre-property-summary mbre-property-summary--$mbre_part" );
+$mbre_number  = static fn ( MetaKey $key ): int => (int) get_post_meta( $mbre_post_id, $key->value, true );
+$mbre_terms   = static function ( string $taxonomy ) use ( $mbre_post_id ): array {
+	$terms = get_the_terms( $mbre_post_id, $taxonomy );
+
+	return is_array( $terms ) ? array_values( $terms ) : array();
+};
+
+if ( 'features' === $mbre_part ) {
+	$mbre_features = $mbre_terms( Feature::TAXONOMY );
+
+	if ( array() === $mbre_features ) {
+		return;
+	}
+
+	$mbre_id                         = wp_unique_prefixed_id( 'mbre-property-summary-' );
+	$mbre_wrapper['aria-labelledby'] = $mbre_id;
+	?>
+	<section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
+		<h2 class="mbre-property-summary__title" id="<?php echo esc_attr( $mbre_id ); ?>"><?php echo esc_html_x( 'Features', 'property page heading', 'mb-real-estate' ); ?></h2>
+		<ul class="mbre-property-summary__features" role="list">
+			<?php foreach ( $mbre_features as $mbre_feature ) { ?>
+				<li class="mbre-property-summary__feature"><?php echo esc_html( $mbre_feature->name ); ?></li>
+			<?php } ?>
+		</ul>
+	</section>
+	<?php
+	return;
+}
+
+$mbre_card = ( new PropertyCardFactory() )->build( $mbre_post );
+
+if ( 'facts' === $mbre_part ) {
+	$mbre_rooms  = $mbre_number( MetaKey::Rooms );
+	$mbre_floor  = $mbre_number( MetaKey::Floor );
+	$mbre_floors = $mbre_number( MetaKey::FloorsTotal );
+	// Floor 0 means a house, which has only a number of floors.
+	$mbre_is_house = 0 === $mbre_floor;
+	$mbre_storey   = (string) ( $mbre_is_house ? $mbre_floors : $mbre_floor );
+
+	if ( ! $mbre_is_house && $mbre_floors > 0 ) {
+		/* translators: 1: floor of the apartment, 2: number of floors in the building. */
+		$mbre_storey = sprintf( __( '%1$d of %2$d', 'mb-real-estate' ), $mbre_floor, $mbre_floors );
+	}
+
+	$mbre_facts = array(
+		array(
+			'label' => __( 'Rooms', 'mb-real-estate' ),
+			'value' => (string) $mbre_rooms,
+			'icon'  => 'M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 15h18M7 9V7h10v2',
+		),
+		array(
+			'label' => __( 'Area', 'mb-real-estate' ),
+			'value' => $mbre_card->area,
+			'icon'  => 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v4M4 15h4',
+		),
+		array(
+			'label' => $mbre_is_house ? __( 'Floors', 'mb-real-estate' ) : __( 'Floor', 'mb-real-estate' ),
+			'value' => $mbre_storey,
+			'icon'  => 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10 8h4M10 12h4M10 16h4',
+		),
+		array(
+			'label' => __( 'Property type', 'mb-real-estate' ),
+			'value' => $mbre_terms( PropertyType::TAXONOMY )[0]->name ?? '',
+			'icon'  => 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+		),
+	);
+	$mbre_facts = array_filter( $mbre_facts, static fn ( array $fact ): bool => ! in_array( $fact['value'], array( '', '0' ), true ) );
+
+	if ( '' === $mbre_card->address && array() === $mbre_facts ) {
+		return;
+	}
+	?>
+	<div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
+		<?php if ( '' !== $mbre_card->address ) { ?>
+			<p class="mbre-property-summary__address">
+				<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+				<?php echo esc_html( $mbre_card->address ); ?>
+			</p>
+		<?php } ?>
+		<?php if ( array() !== $mbre_facts ) { ?>
+			<dl class="mbre-property-summary__facts">
+				<?php foreach ( $mbre_facts as $mbre_fact ) { ?>
+					<div class="mbre-property-summary__fact">
+						<dt class="mbre-property-summary__label">
+							<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="<?php echo esc_attr( $mbre_fact['icon'] ); ?>"/></svg>
+							<?php echo esc_html( $mbre_fact['label'] ); ?>
+						</dt>
+						<dd class="mbre-property-summary__value"><?php echo esc_html( $mbre_fact['value'] ); ?></dd>
+					</div>
+				<?php } ?>
+			</dl>
+		<?php } ?>
+	</div>
+	<?php
+	return;
+}
+
+$mbre_agency     = $mbre_terms( Agency::TAXONOMY )[0] ?? null;
+$mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : null;
+$mbre_monthly    = '';
+$mbre_anchor     = '';
+
+if ( '' === $mbre_card->price && ! $mbre_card->is_sold && null === $mbre_agency ) {
+	return;
+}
+
+if ( ! $mbre_card->is_sold ) {
+	$mbre_mortgage = new Mortgage( $mbre_number( MetaKey::Price ) );
+	/* translators: %s: monthly mortgage payment. */
+	$mbre_monthly = sprintf( __( 'from %s per month', 'mb-real-estate' ), Figures::money( $mbre_mortgage->monthly_payment ) );
+
+	// The calculator is not shown for a property with a password, even an entered one.
+	if ( '' === $mbre_post->post_password ) {
+		$mbre_anchor = sanitize_url( '#' . trim( $attributes['calculatorAnchor'], "# \t\n\r" ) );
+	}
+}
+?>
+<div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
+	<?php if ( '' !== $mbre_card->price || $mbre_card->is_sold ) { ?>
+		<div>
+			<?php if ( $mbre_card->is_sold ) { ?>
+				<p class="mbre-property-summary__sold"><?php esc_html_e( 'Sold', 'mb-real-estate' ); ?></p>
+			<?php } ?>
+			<?php if ( '' !== $mbre_card->price ) { ?>
+				<p class="mbre-property-summary__price"><?php echo esc_html( $mbre_card->price ); ?></p>
+			<?php } ?>
+			<?php if ( '' !== $mbre_card->price_per_meter || '' !== $mbre_monthly ) { ?>
+				<p class="mbre-property-summary__note">
+					<?php
+					echo esc_html( $mbre_card->price_per_meter );
+					echo '' !== $mbre_card->price_per_meter && '' !== $mbre_monthly ? ' · ' : '';
+
+					// An anchor without usable characters leaves an empty URL or a bare "#".
+					if ( strlen( $mbre_anchor ) > 1 ) {
+						printf( '<a class="mbre-property-summary__link" href="%1$s">%2$s</a>', esc_url( $mbre_anchor ), esc_html( $mbre_monthly ) );
+					} else {
+						echo esc_html( $mbre_monthly );
+					}
+					?>
+				</p>
+			<?php } ?>
+		</div>
+	<?php } ?>
+	<?php if ( null !== $mbre_agency ) { ?>
+		<div class="mbre-property-summary__agency">
+			<p class="mbre-property-summary__name"><?php echo esc_html( $mbre_agency->name ); ?></p>
+			<p class="mbre-property-summary__label"><?php esc_html_e( 'Real estate agency', 'mb-real-estate' ); ?></p>
+		</div>
+		<?php if ( null !== $mbre_agency_url ) { ?>
+			<a class="mbre-property-summary__button" href="<?php echo esc_url( $mbre_agency_url ); ?>"><?php esc_html_e( 'All properties of the agency', 'mb-real-estate' ); ?></a>
+		<?php } ?>
+	<?php } ?>
+</div>

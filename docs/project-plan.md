@@ -21,7 +21,7 @@
 - каталог объектов на продажу с типом недвижимости (квартира, дом), городом и районом;
 - классический поиск с фильтрами по цене, площади, этажу, числу комнат, типу и району;
 - четыре страницы: главная, каталог, страница объекта, служебная страница индекса в админке;
-- 6 блоков: поиск, карточка объекта, сетка объектов с фильтрами, ипотечный калькулятор, галерея объекта, агентства;
+- 7 блоков: поиск, карточка объекта, сетка объектов с фильтрами, ипотечный калькулятор, галерея объекта, данные объекта (один блок с тремя вариациями: цена, параметры, характеристики), агентства;
 - два языка интерфейса и контента: украинский и английский.
 
 **Этап 2. Карта и AI-поиск:**
@@ -139,7 +139,8 @@ real-estate-platform/            # Bedrock
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
     │   ├── blocks/              # property-search, property-card, property-grid,
-    │   │                        # property-gallery, mortgage-calculator, agencies, property-map (stage 2)
+    │   │                        # property-gallery, property-summary, mortgage-calculator,
+    │   │                        # agencies, property-map (stage 2)
     │   ├── editor/              # React panel of property fields in the editor sidebar
     │   ├── build/               # built blocks and editor scripts, not in Git
     │   ├── admin/               # React app for the Tools page
@@ -353,7 +354,7 @@ real-estate-platform/            # Bedrock
 
 - [ ] Bedrock-установка в Git с feature-branch workflow
 - [ ] Плагин на Composer с PSR-4 автозагрузкой и классами PHP 8
-- [ ] 6 Gutenberg-блоков: динамический рендер, InnerBlocks, InspectorControls
+- [ ] 7 Gutenberg-блоков: динамический рендер, InnerBlocks, InspectorControls
 - [ ] REST endpoint поиска со схемой и `permission_callback`; nonce публичному GET не нужен, для запросов с cookie его проверяет ядро
 - [ ] PHPCS (WPCS) и PHPStan level 5 в GitHub Actions на каждый PR
 - [ ] PHPUnit-тесты и один Playwright-тест в CI

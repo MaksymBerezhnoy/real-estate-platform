@@ -274,6 +274,13 @@ featured image first. The viewer loads only the current photo and its neighbours
 is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
 fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
+The property summary shows the data of the current property. The page has it in three places, so the
+attribute `part` chooses one, and each part is a block variation: `price` is the panel with the price, the
+monthly payment and the agency, `facts` the address and the key figures, `features` the list of features.
+The monthly payment is the first result of the mortgage calculator, and links to it when `calculatorAnchor`
+holds its HTML anchor. A part without data prints nothing. The figures come from `PropertyCardFactory`, so
+they look the same as on a card; next to the gallery the three parts add no database query.
+
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
 term includes sold properties, which the catalog does not show. The districts on the home page are a

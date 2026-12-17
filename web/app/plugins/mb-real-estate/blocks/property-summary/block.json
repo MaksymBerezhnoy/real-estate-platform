@@ -1,0 +1,59 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-summary",
+	"version": "0.1.0",
+	"title": "Property Summary",
+	"category": "theme",
+	"icon": "money-alt",
+	"description": "Shows the data of the current property: the price, the key facts or the features.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"part": {
+			"type": "string",
+			"enum": [ "price", "facts", "features" ],
+			"default": "price"
+		},
+		"calculatorAnchor": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"variations": [
+		{
+			"name": "price",
+			"title": "Property Price",
+			"description": "The price, the monthly payment and the agency of the current property.",
+			"icon": "money-alt",
+			"attributes": { "part": "price" },
+			"isActive": [ "part" ],
+			"isDefault": true,
+			"scope": [ "inserter", "transform" ]
+		},
+		{
+			"name": "facts",
+			"title": "Property Facts",
+			"description": "The address, rooms, area, floor and type of the current property.",
+			"icon": "info-outline",
+			"attributes": { "part": "facts" },
+			"isActive": [ "part" ],
+			"scope": [ "inserter", "transform" ]
+		},
+		{
+			"name": "features",
+			"title": "Property Features",
+			"description": "The list of features of the current property.",
+			"icon": "tag",
+			"attributes": { "part": "features" },
+			"isActive": [ "part" ],
+			"scope": [ "inserter", "transform" ]
+		}
+	],
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}
