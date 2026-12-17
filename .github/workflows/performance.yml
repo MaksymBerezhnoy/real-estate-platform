@@ -2,10 +2,6 @@ name: Performance
 
 on:
   pull_request:
-  # Temporary: measures the thresholds before the pull request is open.
-  push:
-    branches:
-      - feature/lighthouse-ci
 
 permissions:
   contents: read
