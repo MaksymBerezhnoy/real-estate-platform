@@ -1,0 +1,52 @@
+<?php
+/**
+ * Title: Districts of Kyiv
+ * Slug: mb-real-estate-theme/districts
+ * Description: Photos of districts with links to their properties.
+ * Inserter: no
+ *
+ * @package MB\RealEstate\Theme
+ */
+
+declare( strict_types=1 );
+
+// Each photo shows the district or the view from it, see assets/images/README.md.
+$mbre_tiles = array(
+	array( 'Подільський район', '/location/kyiv/podilskyi/', 'district-podilskyi.webp' ),
+	array( 'Печерський район', '/location/kyiv/pecherskyi/', 'district-pecherskyi.webp' ),
+	array( 'Дніпровський район', '/location/kyiv/dniprovskyi/', 'district-dniprovskyi.webp' ),
+	array( 'Усі райони', '/properties/', '' ),
+);
+?>
+<!-- wp:group {"align":"wide","style":{"spacing":{"blockGap":"var:preset|spacing|50"}},"layout":{"type":"default"}} -->
+<div class="wp-block-group alignwide"><!-- wp:heading -->
+<h2 class="wp-block-heading">Райони Києва</h2>
+<!-- /wp:heading -->
+
+<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|50"}},"layout":{"type":"grid","minimumColumnWidth":"240px"}} -->
+<div class="wp-block-group">
+<?php
+foreach ( $mbre_tiles as list( $mbre_name, $mbre_path, $mbre_file ) ) {
+	// Attributes, photo and layer of a tile without a photo.
+	$mbre_url   = '';
+	$mbre_img   = '';
+	$mbre_dim   = 100;
+	$mbre_layer = 'has-background-dim-100 has-background-dim';
+
+	if ( '' !== $mbre_file ) {
+		$mbre_photo = esc_url( get_theme_file_uri( "assets/images/$mbre_file" ) );
+		$mbre_url   = '"url":"' . $mbre_photo . '",';
+		$mbre_img   = '<img class="wp-block-cover__image-background" alt="" src="' . $mbre_photo . '" data-object-fit="cover"/>';
+		$mbre_dim   = 50;
+		// The block saves no class for 50%, and the editor would call other markup broken.
+		$mbre_layer = 'has-background-dim';
+	}
+	?>
+<!-- wp:cover {<?php echo $mbre_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?>"dimRatio":<?php echo (int) $mbre_dim; ?>,"overlayColor":"contrast","isUserOverlayColor":true,"minHeight":200,"contentPosition":"bottom left","className":"mbre-tile","style":{"border":{"radius":"var:preset|border-radius|large"},"spacing":{"padding":{"top":"var:preset|spacing|40","right":"var:preset|spacing|40","bottom":"var:preset|spacing|40","left":"var:preset|spacing|40"}}},"layout":{"type":"default"}} -->
+<div class="wp-block-cover has-custom-content-position is-position-bottom-left mbre-tile" style="border-radius:var(--wp--preset--border-radius--large);padding-top:var(--wp--preset--spacing--40);padding-right:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--40);padding-left:var(--wp--preset--spacing--40);min-height:200px"><?php echo $mbre_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?><span aria-hidden="true" class="wp-block-cover__background has-contrast-background-color <?php echo esc_attr( $mbre_layer ); ?>"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph {"style":{"elements":{"link":{"color":{"text":"var:preset|color|base"}}},"typography":{"fontWeight":"700"}},"textColor":"base","fontSize":"x-large","fontFamily":"heading"} -->
+<p class="has-base-color has-text-color has-link-color has-heading-font-family has-x-large-font-size" style="font-weight:700"><a href="<?php echo esc_url( $mbre_path ); ?>"><?php echo esc_html( $mbre_name ); ?></a></p>
+<!-- /wp:paragraph --></div></div>
+<!-- /wp:cover -->
+<?php } ?></div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->

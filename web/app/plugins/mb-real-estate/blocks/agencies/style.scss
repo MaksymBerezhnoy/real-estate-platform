@@ -1,0 +1,56 @@
+.mbre-agencies {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+	gap: var(--wp--preset--spacing--50);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__card {
+		// Keeps the visually hidden name inside the card.
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--wp--preset--spacing--30);
+		padding: var(--wp--preset--spacing--60);
+		background: var(--wp--preset--color--base);
+		border: 1px solid var(--wp--preset--color--line);
+		border-radius: var(--wp--preset--border-radius--large);
+		color: var(--wp--preset--color--contrast);
+	}
+
+	&__header {
+		display: flex;
+		align-items: center;
+		gap: var(--wp--preset--spacing--40);
+		max-width: 100%;
+	}
+
+	&__initials {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		background: var(--wp--preset--color--primary-tint);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--primary-hover);
+		font-family: var(--wp--preset--font-family--heading);
+		font-size: var(--wp--preset--font-size--large);
+		font-weight: 800;
+	}
+
+	&__name {
+		min-width: 0;
+		margin: 0;
+		overflow-wrap: anywhere;
+		font-size: var(--wp--preset--font-size--large);
+		font-weight: 700;
+	}
+
+	&__link {
+		padding-block: var(--wp--preset--spacing--20);
+		font-weight: 600;
+	}
+}

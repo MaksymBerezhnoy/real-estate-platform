@@ -1,0 +1,43 @@
+/* A tile with one link that covers it whole. */
+.wp-block-cover.mbre-tile {
+	isolation: isolate;
+}
+
+/* The link is positioned against the tile, so the container of the text must not be. */
+.wp-block-cover.mbre-tile .wp-block-cover__inner-container {
+	position: static;
+}
+
+.wp-block-cover.mbre-tile .wp-block-cover__image-background,
+.wp-block-cover.mbre-tile .wp-block-cover__background {
+	z-index: -1;
+}
+
+.mbre-tile p a {
+	text-decoration: none;
+}
+
+.mbre-tile p a:hover {
+	text-decoration: underline;
+}
+
+.mbre-tile p a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: var(--wp--preset--border-radius--large);
+}
+
+.mbre-tile p a:focus-visible {
+	outline: none;
+}
+
+.mbre-tile p a:focus-visible::after {
+	outline: 3px solid var(--wp--preset--color--accent);
+	outline-offset: -3px;
+}
+
+/* The green outline of the theme is hard to see on a dark photo. */
+.mbre-hero .wp-block-button__link:focus-visible {
+	outline-color: var(--wp--preset--color--accent);
+}
