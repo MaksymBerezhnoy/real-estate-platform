@@ -11,7 +11,11 @@ namespace MB\RealEstate\Tests\Integration\Theme;
 
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Grid\CatalogTerms;
+use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -254,12 +258,64 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Only the first photo of the gallery has a high priority, even with more photos in the description.
+	 * The similar properties end the page, also the page of a sold property.
+	 *
+	 * @dataProvider sold_and_not
+	 *
+	 * @param bool $is_sold Whether the current property is sold.
+	 * @return void
+	 */
+	public function test_similar_properties( bool $is_sold ): void {
+		$html = $this->open( $this->create_with_similar( 4, array( 'mbre_sold' => $is_sold ) ) );
+		$this->assertSame( 1, preg_match( '/mbre-property-summary--features.*(<div [^>]*mbre-property-grid .*<\/ul>\s*<\/div>)\s*<\/main>$/s', $html, $section ) );
+
+		preg_match_all( '/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $section[1], $headings );
+		$this->assertSame( array( '2', '3', '3', '3', '3' ), $headings[1] );
+
+		// The current property is called "Flat".
+		$titles = array_map( 'wp_strip_all_tags', $headings[2] );
+		$this->assertSame( 'Similar properties', array_shift( $titles ) );
+		$this->assertEqualsCanonicalizing( array( 'Similar 1', 'Similar 2', 'Similar 3', 'Similar 4' ), $titles );
+
+		$this->assertMatchesRegularExpression( '/^<div [^>]*alignwide/', $section[1] );
+		$this->assertStringContainsString( 'sizes="auto, ' . esc_attr( GridImageSizes::for_align( 'wide' ) ), $section[1] );
+	}
+
+	/**
+	 * Data for test_similar_properties().
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public function sold_and_not(): array {
+		return array(
+			'for sale' => array( false ),
+			'sold'     => array( true ),
+		);
+	}
+
+	/**
+	 * Without similar properties and behind a password the section leaves nothing.
+	 *
+	 * @return void
+	 */
+	public function test_no_similar_properties(): void {
+		$alone     = $this->open( $this->create_with_similar( 0 ) );
+		$protected = $this->open( $this->create_with_similar( 1, array(), array( 'post_password' => 'secret' ) ) );
+
+		foreach ( array( $alone, $protected ) as $html ) {
+			$this->assertStringNotContainsString( 'Similar properties', $html );
+			$this->assertStringNotContainsString( 'mbre-property-grid', $html );
+			$this->assertDoesNotMatchRegularExpression( '/<div[^>]*>\s*<\/div>\s*<\/main>/', $html );
+		}
+	}
+
+	/**
+	 * Only the first photo of the gallery has a high priority, even with more photos below it.
 	 *
 	 * @return void
 	 */
 	public function test_one_image_has_a_high_priority(): void {
-		$post_id = $this->create_property();
+		$post_id = $this->create_with_similar( 1 );
 		wp_update_post(
 			array(
 				'ID'           => $post_id,
@@ -271,12 +327,16 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		$images = array();
 
 		while ( $tags->next_tag( array( 'tag_name' => 'img' ) ) ) {
-			$images[ basename( (string) $tags->get_attribute( 'src' ) ) ] = $tags->get_attribute( 'fetchpriority' );
+			$src = $tags->get_attribute( 'src' );
+
+			// The image of the viewer gets its address from the script.
+			if ( null !== $src ) {
+				$images[] = array( basename( (string) $src ), $tags->get_attribute( 'fetchpriority' ) );
+			}
 		}
 
-		$this->assertSame( 'high', $images['photo-0.jpg'] );
-		$this->assertArrayHasKey( 'big.jpg', $images );
-		$this->assertSame( array( 'photo-0.jpg' => 'high' ), array_filter( $images ) );
+		// Two photos of the gallery, one of the description and one of the similar property.
+		$this->assertSame( array( array( 'photo-0.jpg', 'high' ), array( 'photo-1.jpg', null ), array( 'big.jpg', null ), array( 'photo-0.jpg', null ) ), $images );
 	}
 
 	/**
@@ -355,9 +415,35 @@ final class PropertyPageTest extends WP_UnitTestCase {
 					'height' => 800,
 				)
 			);
+
+			if ( 0 === $index ) {
+				set_post_thumbnail( $post_id, $photo_id );
+			}
 		}
 
 		return $post_id;
+	}
+
+	/**
+	 * Creates a property and others like it, and writes all of them to the search index.
+	 *
+	 * @param int                     $count Number of similar properties.
+	 * @param array<string, int|bool> $meta  Meta values by key.
+	 * @param array<string, string>   $args  Post fields.
+	 * @return int
+	 */
+	private function create_with_similar( int $count, array $meta = array(), array $args = array() ): int {
+		$post_ids = array( $this->create_property( $meta, $args ) );
+
+		for ( $number = 1; $number <= $count; $number++ ) {
+			$post_ids[] = $this->create_property( array(), array( 'post_title' => "Similar $number" ) );
+		}
+
+		$table = new IndexTable();
+		$this->assertTrue( $table->write( $table->name(), ( new RowBuilder() )->build_many( $post_ids ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		return $post_ids[0];
 	}
 
 	/**

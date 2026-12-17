@@ -28,3 +28,8 @@
 		grid-row: span 2;
 	}
 }
+
+/* The similar properties: the gap of the parts above, not the smaller one of the page. */
+.mbre-property + .mbre-property-grid {
+	margin-block-start: var(--wp--preset--spacing--70);
+}

@@ -292,8 +292,9 @@ they look the same as on a card; next to the gallery the three parts add no data
 The property page is the template `single-mbre_property.html` of the theme. The price and the calculator
 stand between the facts and the description, so on a phone they come before the long text. Two columns only
 put the same blocks side by side; the order in the document, for the keyboard and screen readers, is the
-same on every screen. The breadcrumbs are the core block. `PropertyBreadcrumbs` tells it to go through the
-city and the district, whose links redirect to the catalog, and hides both behind a password.
+same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
+are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
+redirect to the catalog, and hides both behind a password.
 
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
