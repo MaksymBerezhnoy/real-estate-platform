@@ -187,7 +187,9 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 ## Object cache
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
-and options between requests. Search results are not cached: the index answers in milliseconds.
+and options between requests. Search results are not cached: the index answers in milliseconds. What this
+changes under load is in [the report](docs/benchmarks/object-cache.md): much for the home page, little for the
+other pages.
 
 The Redis service comes from the [ddev-redis](https://github.com/ddev/ddev-redis) add-on (v3.1.0, files in
 `.ddev/`) and starts with `ddev start`. WordPress uses it only after these steps:
@@ -434,6 +436,48 @@ LIGHTHOUSE_BASE_URL=http://127.0.0.1:8080 npm test
 Without `LIGHTHOUSE_BASE_URL` it opens the DDEV site. There the photos are real and weigh more than the limits
 allow, and the SEO score is low because a development site asks search engines not to index it. The numbers
 are in the reports in `tests/lighthouse/reports/`.
+
+### Load test
+
+`tests/load/` holds a [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) scenario. Visitors search
+the catalog with random filters, open properties and come to the home page, while a WP-CLI process saves
+properties. One command runs it against the DDEV site for about a minute and a half; k6 2.x must be
+installed on the host:
+
+```bash
+tests/load/run.sh
+```
+
+The command fails when the 95th percentile of a page is over its limit, a request or a content check fails,
+the index misses a saved price, or the data is not the same afterwards. It changes the prices of the ten
+newest unsold properties and puts them back, also after Ctrl+C. After `kill -9` the visitors finish
+their run, and the saves go on until 1,000 seconds after `START_DELAY` and `DURATION` have passed; the next
+run ends the saves and puts the prices back first. While another run is alive, a new one stops with an error.
+Run it only against a local or a test site.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SEED` | `42` | The same seed sends the same requests, as long as the data is the same |
+| `RATE`, `DURATION` | `4`, `60` | New visitors per second, and for how many seconds they come |
+| `CONCURRENCY` | `0` | Above 0: this many visitors at a time without pauses, to see the highest rate |
+| `LIMIT_FACTOR` | `1` | Multiplies the limits, for a slower machine |
+| `WRITE_PAUSE` | `1` | Seconds between two saves, 0 for no saves |
+| `START_DELAY` | `0` | Seconds between reading the choices and the first visitor, to empty a cache |
+| `LOG_REQUESTS` | | Any value prints every request |
+| `BASE_URL`, `WP` | the DDEV site, `ddev exec wp` | Another site, and how to run WP-CLI there. With saves one needs the other |
+
+Arguments go to `k6 run`: `tests/load/run.sh --summary-export=summary.json`.
+
+With 9.7 thousand properties on a development machine, p50 / p95 in ms:
+
+| Page | Without Redis | Warm Redis | Warm Redis, a save every second |
+| --- | ---: | ---: | ---: |
+| Home | 163 / 217 | 24 / 37 | 149 / 187 |
+| Catalog | 28 / 41 | 27 / 40 | 27 / 41 |
+| Search endpoint | 12 / 22 | 11 / 23 | 11 / 21 |
+| Property | 26 / 36 | 24 / 35 | 25 / 35 |
+
+Method, limits and the reasons: [The site under load, without and with Redis](docs/benchmarks/object-cache.md).
 
 ## License
 
