@@ -1,0 +1,171 @@
+# The site under load, without and with Redis
+
+Measured on 2026-12-17 at commit `f869638` with the scenario in `tests/load/` (see "Load test" in the
+README): 9,698 published properties, the local DDEV site.
+
+- **Redis helps one page, the home page: 163 ms to 24 ms at the median.** Its grid of new properties runs a
+  query of 120-130 ms, and Redis keeps the result.
+- **Any save of a property takes that gain away.** With a save every second the home page takes 149 ms with
+  a warm Redis and 159 ms without Redis.
+- **The catalog, the endpoint and the property page hardly change: 1-2 ms.** The database takes only 3-5 ms
+  of the 26-28 ms of a catalog or a property page, so there is little to save.
+- The limits of the scenario are for regressions on this machine. They say nothing about a server.
+
+## Method
+
+- Apple M4 Pro, 24 GB; DDEV v1.25.5 on OrbStack (14 CPUs, 12 GB); nginx, PHP-FPM 8.3 with 8 processes;
+  MariaDB 10.11.19 with a buffer pool of 512 MB, more than the 270 MB of the tables that are read; Redis
+  8.12.2, PhpRedis 6.3.0, Redis Object Cache 3.1.1; k6 v2.4.0 on the same computer, over HTTPS.
+- The site ran in the production environment of Bedrock, with Query Monitor deactivated: no `SAVEQUERIES`,
+  no `WP_DEBUG`, no Xdebug. Before each series a request read these constants in PHP-FPM.
+- One load for every run: `SEED=42 RATE=6 DURATION=90`, which is 540 visits and the same 2,700 requests.
+  60% are catalog pages, 15% the endpoint, 20% property pages and 5% the home page.
+- **Without Redis**: the drop-in is removed. **Cold**: Redis is emptied seconds before the first visitor.
+  **Warm**: the same 2,700 requests ran before. A cold run is cold only at its start.
+- **With saves**: a WP-CLI process saves one of ten properties about every second.
+- Three runs each, the states in another order every time. The tables show the median of the three runs and
+  in brackets the lowest and the highest.
+- Two runs without Redis were thrown away and repeated: the computer went to sleep in the middle of them
+  (system log), and they took 39 and 99 minutes instead of two.
+
+## Response time, ms
+
+Every run in this table answered 26 requests per second, the rate of the visitors. No request failed and no
+content check failed in any of the 24 runs behind this report.
+
+| Page | State | p50 | p95 | p50 with saves | p95 with saves |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Home | Without Redis | 163 (163-180) | 217 (209-240) | 159 (156-174) | 213 (194-271) |
+| Home | Cold | 25 (25-27) | 41 (41-43) | 155 (153-155) | 200 (198-238) |
+| Home | Warm | **24** (24-24) | **37** (33-39) | 149 (149-150) | 187 (186-216) |
+| Catalog | Without Redis | 28 (28-31) | 41 (40-47) | 28 (27-30) | 41 (40-47) |
+| Catalog | Cold | 28 (28-29) | 44 (43-47) | 28 (28-29) | 44 (42-46) |
+| Catalog | Warm | 27 (27-27) | 40 (40-41) | 27 (27-27) | 41 (39-41) |
+| Endpoint | Without Redis | 12 (12-13) | 22 (22-25) | 12 (11-12) | 23 (20-26) |
+| Endpoint | Cold | 12 (12-12) | 23 (23-24) | 12 (12-12) | 24 (22-24) |
+| Endpoint | Warm | 11 (11-12) | 23 (21-23) | 11 (11-11) | 21 (21-23) |
+| Property | Without Redis | 26 (25-28) | 36 (32-42) | 26 (24-27) | 34 (33-43) |
+| Property | Cold | 26 (26-26) | 39 (38-40) | 26 (26-27) | 40 (34-40) |
+| Property | Warm | 24 (24-25) | 35 (34-35) | 25 (25-25) | 35 (35-36) |
+
+Requests per run: home 116, catalog 1,614, endpoint 446, property 524. The p95 of the home page therefore
+rests on six requests.
+
+**An empty Redis costs little.** In the first ten seconds after the flush the medians were 32-41 ms for the
+home page, 30-35 for the catalog, 13-18 for the endpoint and 25-33 for a property.
+
+**Saves and the index.** The nine runs with saves made 758 of them. After each one the index had the new
+price, and at the end the endpoint found the last price of every property. The checksums of the posts, the
+meta, the term relationships and the index were the same before and after every run.
+
+### Full speed
+
+Eight visitors at a time, as many as PHP-FPM has processes, without pauses, no saves.
+
+| | Without Redis | Warm |
+| --- | ---: | ---: |
+| Requests per second | 190 (184-203) | 230 (220-235) |
+| Home, p50 / p95 | 262 / 355 | 32 / 41 |
+| Catalog, p50 / p95 | 30 / 49 | 35 / 49 |
+| Endpoint, p50 / p95 | 13 / 32 | 15 / 30 |
+| Property, p50 / p95 | 27 / 44 | 34 / 44 |
+
+The site answers 21% more requests, and all of that comes from the home page. The other pages are slower at
+the median with Redis. A likely reason: PHP no longer waits for the query of the home page, so more processes
+compete for the CPU. That was not measured.
+
+k6 and the site share one computer, so these numbers compare the two states and are not the capacity of
+the site.
+
+## Queries per page
+
+Counted for one request in a process of its own, in the production environment with `SAVEQUERIES` switched
+on for that process only. Number of queries and their time in ms, median of 11 requests.
+
+| Page | Without Redis | Cold | Warm |
+| --- | ---: | ---: | ---: |
+| Home | 34, 135.4 | 33, 125.9 | 0, 0 |
+| Catalog | 28, 3.3 | 27, 3.2 | 2, 1.0 |
+| Catalog, 2 rooms, a district, to $100,000 | 28, 5.1 | 27, 4.9 | 2, 2.8 |
+| Property with similar ones | 32, 2.8 | 33, 2.9 | 2, 0.9 |
+
+The two queries that stay with a warm Redis are those of the search index: search results are not cached on
+purpose. Redis removes 26 of the 28 queries of a catalog page, but together they took about 2 ms, and the
+same values now have to be read from Redis.
+
+## Two questions about queries
+
+**(a) The districts of the search block on the home page.** They cost one extra query: 0.04-0.06 ms, none
+with a warm Redis. All four queries behind the choices of the filters take about 0.2 ms. Nothing to do.
+
+**(b) The grid of new properties on the home page.** `PropertyGridQuery` asks `WP_Query` for the four newest
+unsold properties. Without Redis that query runs for every visitor. With Redis it runs again after a save of
+any post, which makes the stored result invalid. The table shows the query itself, 21 runs, in ms:
+
+| Way | Median | p95 | Entries read |
+| --- | ---: | ---: | --- |
+| Now: `WP_Query`, "no `mbre_sold` or not 1" | 124 | 126 | 250,783 |
+| `WP_Query`, "`mbre_sold` is not 1" only | 21 | 23 | 26,958 |
+| `WP_Query` with `NOT EXISTS ( ... mbre_sold = 1 )` | 11 | 12 | 10,013 |
+| `PropertySearch`, the index table | 0.8 | 0.8 | 4 |
+| Now, the result is in the cache | 0.05 | 0.05 | - |
+
+All of them return the same four properties. The two `WP_Query` variants in the middle were measured in
+another session, where the current query took 133 ms.
+
+The slow part is the `OR` between "has no `mbre_sold`" and "is not 1". For it WordPress joins the meta table
+twice, the second time without a condition on the key, so MariaDB reads every meta row of every property,
+then groups and sorts them (`Using temporary; Using filesort`).
+
+**Proposal: read this grid from the index table.** It is the only way that does not grow with the number of
+properties, and the home page would no longer need Redis to be fast. The price: the grid without filters was
+kept away from the index on purpose, so that it works while the index is missing or being rebuilt. The
+`NOT EXISTS` variant can stay as the way for that case. Nothing was changed here.
+
+## The limits
+
+`tests/load/run.sh` ends with an error when the 95th percentile of a kind of request is over its limit. The
+limits are two to four times what was measured, so that only a real change trips them: 150 ms for the
+catalog and a property, 100 ms for the endpoint, 500 ms for the home page. With the default load, saves and
+Redis, in the development environment:
+
+| Run | Catalog | Endpoint | Property | Home | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| As it is | 52 | 29 | 47 | 204 | pass |
+| Every query of the index 60 ms slower | **216** | **183** | **179** | 186 | fail |
+| Every query of the index 200 ms slower | **1,650** | **1,630** | **1,620** | **1,350** | fail |
+| As it is again | 46 | 24 | 42 | 188 | pass |
+
+With 60 ms only the pages that use the index fail. With 200 ms all PHP processes are busy, and the home page
+waits in the queue behind them. The slowdown was a temporary plugin outside the repository.
+
+## Limits of these numbers
+
+- A development machine: the client, PHP, MariaDB and Redis share the CPU, and the database hardly needs the disk.
+  Other programs were running, among them the file synchronization of DDEV with about 40% of one core.
+- The first runs were on battery power, the later ones on mains. The order of the states changed between the
+  rounds, and no shift shows in the numbers.
+- Only HTML and JSON were requested: no images, scripts or styles, and no logged-in visitors.
+- A save once a second is far more than an agency does. It shows what a save costs, not a usual day.
+- One volume, 9,698 properties. What the query of the home page costs with 50 and 100 thousand was not
+  measured.
+- Redis ran next to PHP. Over a network every read costs more.
+
+## Repeating it
+
+The site has to run in the production environment. A temporary file does that without a change of `.env`:
+
+```bash
+echo 'WP_ENV=production' > .env.local
+ddev mutagen sync
+ddev wp plugin deactivate query-monitor
+SEED=42 RATE=6 DURATION=90 LIMIT_FACTOR=100 tests/load/run.sh                             # with saves
+SEED=42 RATE=6 DURATION=90 LIMIT_FACTOR=100 WRITE_PAUSE=0 tests/load/run.sh               # without
+SEED=42 RATE=6 DURATION=90 LIMIT_FACTOR=100 WRITE_PAUSE=0 CONCURRENCY=8 tests/load/run.sh # full speed
+rm .env.local
+ddev mutagen sync
+ddev wp plugin activate query-monitor
+```
+
+`ddev wp redis disable` before a series gives the state without Redis, `ddev wp redis enable` brings it back.
+For the cold state run with `START_DELAY=15` and call `ddev redis-flush` after k6 has printed its scenario.

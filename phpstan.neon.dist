@@ -4,6 +4,7 @@ parameters:
     level: 5
     paths:
         - bin
+        - tests/load
         - web/app/plugins/mb-real-estate
         - web/app/themes/mb-real-estate-theme
     # WP_UnitTestCase and the tests_*() helpers are not autoloaded: the test library is
