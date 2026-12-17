@@ -32,8 +32,10 @@ $price  = MetaKey::Price->value;
 $index  = ( new IndexTable() )->name();
 
 $restore = static function () use ( $wpdb, $price, $index ): void {
-	$backup = get_option( MBRE_WRITER_BACKUP, array() );
-	$sync   = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
+	// Without those that somebody has deleted since.
+	$backup = array_filter( get_option( MBRE_WRITER_BACKUP, array() ), static fn ( int $post_id ): bool => null !== get_post( $post_id ), ARRAY_FILTER_USE_KEY );
+	$rows   = new RowBuilder();
+	$sync   = new IndexSync( new IndexTable(), new IndexState(), $rows );
 
 	foreach ( $backup as $post_id => $old ) {
 		// This process may still hold the values from before the saves and would not write them.
@@ -47,11 +49,15 @@ $restore = static function () use ( $wpdb, $price, $index ): void {
 	// Now, not at the end of the process: without the backup nothing would correct a row that was not written.
 	$sync->flush();
 
-	foreach ( $backup as $post_id => $old ) {
-		$row = $wpdb->get_var( $wpdb->prepare( "SELECT price FROM $index WHERE post_id = %d", $post_id ) );
+	// A property that is no longer public has no row.
+	$public = array_column( $rows->build_many( array_keys( $backup ) ), 'post_id' );
 
-		if ( null === $row || (int) $row !== (int) $old['price'] ) {
-			WP_CLI::error( sprintf( 'Property %d: the old price is not in the index. The old values stay in the option %s.', $post_id, MBRE_WRITER_BACKUP ) );
+	foreach ( $backup as $post_id => $old ) {
+		$expected = in_array( $post_id, $public, true ) ? (int) $old['price'] : null;
+		$row      = $wpdb->get_var( $wpdb->prepare( "SELECT price FROM $index WHERE post_id = %d", $post_id ) );
+
+		if ( ( null === $row ? null : (int) $row ) !== $expected ) {
+			WP_CLI::error( sprintf( 'Property %d: the index does not have the old price. The old values are kept, to give them up: wp option delete %s', $post_id, MBRE_WRITER_BACKUP ) );
 		}
 	}
 
@@ -140,10 +146,14 @@ foreach ( $saved as $post_id => $value ) {
 	}
 }
 
+// First: a failed restore ends the process.
+if ( array() !== $errors ) {
+	WP_CLI::error_multi_line( $errors );
+}
+
 $restore();
 
 if ( array() !== $errors ) {
-	WP_CLI::error_multi_line( $errors );
 	WP_CLI::error( sprintf( '%d problems after %d saves.', count( $errors ), $number ) );
 }
 

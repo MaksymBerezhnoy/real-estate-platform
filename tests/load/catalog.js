@@ -9,15 +9,15 @@ const RATE = Number( __ENV.RATE || 4 ); // New visitors per second.
 const DURATION = Number( __ENV.DURATION || 60 ); // Seconds in which visitors arrive.
 const CONCURRENCY = Number( __ENV.CONCURRENCY || 0 ); // Visitors at a time without pauses, 0 for visitors with pauses.
 const START_DELAY = Number( __ENV.START_DELAY || 0 ); // Seconds between setup() and the first visitor.
-const LIMIT_FACTOR = Number( __ENV.LIMIT_FACTOR || 1 ); // Multiplies the limits, for a slower machine.
+const LIMIT_FACTOR = Number( __ENV.LIMIT_FACTOR || 1 ); // Multiplies the limits, for another machine.
 
 const ACTIONS = 5;
 
 // Share of each kind of request in percent.
 const SHARES = { catalog: 60, api: 15, property: 20, home: 5 };
 
-// Limits of the 95th percentile in ms. The home page gets more: after every save its grid is queried anew.
-const LIMITS = { catalog: 150, api: 100, property: 150, home: 500 };
+// Limits of the 95th percentile in ms, for a development machine. docs/benchmarks/object-cache.md has the numbers.
+const LIMITS = { catalog: 150, api: 100, property: 150, home: 150 };
 
 const load = CONCURRENCY
 	? {
