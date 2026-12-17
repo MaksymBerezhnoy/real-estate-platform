@@ -7,8 +7,8 @@ README): 9,698 published properties, the local DDEV site.
   query of 120-130 ms, and Redis keeps the result.
 - **Any save of a property takes that gain away.** With a save every second the home page takes 149 ms with
   a warm Redis and 159 ms without Redis.
-- **The catalog, the endpoint and the property page hardly change: 1-2 ms.** The database takes only 3-5 ms
-  of the 26-28 ms of a catalog or a property page, so there is little to save.
+- **The catalog, the endpoint and the property page hardly change: 1-2 ms.** The database takes about 3 ms
+  of a catalog or a property page (5 ms with filters) and Redis removes 2 of them, out of 26-28 ms.
 - The limits of the scenario are for regressions on this machine. They say nothing about a server.
 
 ## Method

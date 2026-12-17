@@ -12,6 +12,7 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 read -ra wp <<< "${WP:-ddev exec wp}"     # How to run WP-CLI. "ddev wp" would wait for the file synchronization.
 write_pause="${WRITE_PAUSE:-1}"           # Seconds between two saves, 0 for no saves.
 writer_pid=''
+pid_file=/tmp/mbre-load-test.pid          # The same for every checkout: they share the site.
 
 # From the standard input: the path in the container is another one.
 writer() {
@@ -23,6 +24,7 @@ finish() {
 	local status=$?
 	trap - EXIT
 	trap '' INT TERM
+	[[ "$status" != 105 ]] || status=130    # The code of k6 for Ctrl+C.
 
 	if [[ -n "$writer_pid" ]]; then
 		# Again if it was still starting and had nothing to stop.
@@ -39,16 +41,33 @@ finish() {
 		status=1
 	fi
 
+	rm -f "$pid_file"
 	exit "$status"
 }
 
+trap 'exit 130' INT TERM
+
+if [[ -n "${BASE_URL:-}" && -z "${WP:-}" && "$write_pause" != 0 ]]; then
+	echo 'BASE_URL without WP: the saves would go to the DDEV site. Set WP, or WRITE_PAUSE=0.' >&2
+	exit 1
+fi
+
+other="$(cat "$pid_file" 2> /dev/null || true)"
+if [[ -n "$other" && "$(ps -o command= -p "$other" || true)" == *run.sh* ]]; then
+	echo "Another load test is running, process $other." >&2
+	exit 1
+fi
+echo $$ > "$pid_file"
+
+# A killed run leaves its writer running, or only the values of a killed writer.
+writer stop
 writer restore
 checksum="$(writer checksum)"
 trap finish EXIT
-trap 'exit 130' INT TERM
 
 if [[ "$write_pause" != 0 ]]; then
-	writer run 900 "$write_pause" &
+	# Longer than any run: k6 waits at most 15 minutes for the visitors that are still there.
+	writer run "$(( ${START_DELAY:-0} + ${DURATION:-0} + 1000 ))" "$write_pause" &
 	writer_pid=$!
 fi
 

@@ -450,8 +450,9 @@ tests/load/run.sh
 
 The command fails when the 95th percentile of a page is over its limit, a request or a content check fails,
 the index misses a saved price, or the data is not the same afterwards. It changes the prices of the ten
-newest unsold properties and puts them back, also after Ctrl+C. After a killed run the next one does that
-first. Run it only against a local or a test site.
+newest unsold properties and puts them back, also after Ctrl+C. After `kill -9` the visitors finish
+their run and the saves go on for up to 20 minutes; the next run ends the saves and puts the prices back
+first. While another run is alive, a new one stops with an error. Run it only against a local or a test site.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -462,7 +463,7 @@ first. Run it only against a local or a test site.
 | `WRITE_PAUSE` | `1` | Seconds between two saves, 0 for no saves |
 | `START_DELAY` | `0` | Seconds between reading the choices and the first visitor, to empty a cache |
 | `LOG_REQUESTS` | | Any value prints every request |
-| `BASE_URL`, `WP` | the DDEV site, `ddev exec wp` | Another site, and how to run WP-CLI there |
+| `BASE_URL`, `WP` | the DDEV site, `ddev exec wp` | Another site, and how to run WP-CLI there. With saves one needs the other |
 
 Arguments go to `k6 run`: `tests/load/run.sh --summary-export=summary.json`.
 

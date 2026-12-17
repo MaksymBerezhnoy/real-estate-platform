@@ -16,7 +16,10 @@
 // No strict_types: "wp eval-file" evaluates the file after code of its own.
 
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 
 global $wpdb;
 
@@ -29,14 +32,19 @@ $price  = MetaKey::Price->value;
 $index  = ( new IndexTable() )->name();
 
 $restore = static function () use ( $wpdb, $price ): void {
+	$sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
+
 	foreach ( get_option( MBRE_WRITER_BACKUP, array() ) as $post_id => $old ) {
 		// This process may still hold the values from before the saves and would not write them.
 		clean_post_cache( $post_id );
 		update_post_meta( $post_id, $price, $old['price'] );
 		$wpdb->update( $wpdb->posts, $old['dates'], array( 'ID' => $post_id ) );
 		clean_post_cache( $post_id );
+		$sync->mark( $post_id );
 	}
 
+	// Now, not at the end of the process: without the backup nothing would correct a row that was not written.
+	$sync->flush();
 	delete_option( MBRE_WRITER_BACKUP );
 };
 
@@ -61,7 +69,7 @@ if ( ! in_array( $action, array( 'run', 'restore' ), true ) ) {
 }
 
 if ( '1' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', MBRE_WRITER_LOCK ) ) ) {
-	WP_CLI::error( 'Another writer is running.' );
+	WP_CLI::error( 'Another writer is running. To end it: wp eval-file tests/load/writer.php stop' );
 }
 
 $restore();

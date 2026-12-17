@@ -211,10 +211,13 @@ const actions = {
 		get( 'property', link, {
 			'the right property': ( response ) =>
 				count( response, ` postid-${ id } ` ) === 1,
+			// With the attribute: the styles of the blocks contain the names too.
 			'price, gallery and calculator': ( response ) =>
-				[ 'summary--price', 'gallery ', 'mortgage' ].every( ( name ) =>
-					String( response.body ).includes( name )
-				),
+				[
+					'class="mbre-property-summary mbre-property-summary--price ',
+					'class="mbre-property-gallery ',
+					'class="mbre-mortgage-calculator ',
+				].every( ( text ) => count( response, text ) === 1 ),
 		} );
 	},
 
