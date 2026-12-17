@@ -1,13 +1,10 @@
-import { expect, test } from '@playwright/test';
-
 import { CatalogPage } from './catalog-page.js';
+import { expect, test } from './fixtures.js';
+import { PropertyPage } from './property-page.js';
 
 test( 'a visitor filters the catalog, turns a page and opens a property', async ( {
 	page,
 } ) => {
-	const pageErrors = [];
-	page.on( 'pageerror', ( error ) => pageErrors.push( error.stack ) );
-
 	const catalog = await CatalogPage.open( page );
 	const firstLink = catalog.link( catalog.cards.first() );
 
@@ -23,8 +20,7 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 		expect( await page.evaluate( () => window.isMarked ) ).toBe( true );
 
 	await test.step( 'the filter works without a page load', async () => {
-		// The button goes away when the script has taken over the form.
-		await expect( catalog.showButton ).toBeHidden();
+		await catalog.waitForScript();
 		await catalog.twoRooms.check();
 		await catalog.expectTwoRooms( total );
 		await expectNoPageLoad();
@@ -51,17 +47,8 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 	} );
 
 	await test.step( 'a card opens the page of its property', async () => {
-		const title = ( await firstLink.innerText() ).trim();
-		const response = page.waitForResponse( firstAddress );
-		// The link covers the card, so a click anywhere on the card follows it.
-		await catalog.cards.first().click();
-
-		expect( ( await response ).status() ).toBe( 200 );
-		await expect( page ).toHaveURL( firstAddress );
-		await expect( catalog.heading ).toHaveText( title );
+		await PropertyPage.open( catalog, catalog.cards.first() );
 	} );
-
-	expect( pageErrors ).toEqual( [] );
 } );
 
 test.describe( 'without JavaScript', () => {

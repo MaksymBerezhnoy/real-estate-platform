@@ -161,7 +161,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # With this seed 53 of 200 properties match the filter of the test: three pages.
+      # With this seed 53 of 200 properties are unsold with two rooms, three pages of the catalog, and 19 are
+      # unsold houses with four rooms or more.
       - uses: ./.github/actions/site
         id: site
         with:
