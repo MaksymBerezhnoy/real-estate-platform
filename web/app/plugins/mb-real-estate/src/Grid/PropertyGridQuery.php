@@ -11,7 +11,8 @@ namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
-use WP_Post;
+use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchCriteria;
 use WP_Query;
 
 /**
@@ -25,6 +26,16 @@ final class PropertyGridQuery {
 	public const MAX_COUNT = 24;
 
 	/**
+	 * Constructor.
+	 *
+	 * @param PropertySearch $search Search in the index.
+	 */
+	public function __construct(
+		private readonly PropertySearch $search,
+	) {
+	}
+
+	/**
 	 * Returns the IDs of published, unsold properties without a password.
 	 *
 	 * A property without a price or an area is left out when the grid is sorted by it.
@@ -34,51 +45,80 @@ final class PropertyGridQuery {
 	 * @return list<int>
 	 */
 	public function ids( int $count, GridSort $sort ): array {
-		$meta_key   = $this->meta_key( $sort );
-		$order      = array(
-			'date' => 'DESC',
-			'ID'   => 'DESC',
-		);
-		$meta_query = array(
-			array(
-				'relation' => 'OR',
+		$count    = self::clamp_count( $count );
+		$meta_key = $this->meta_key( $sort );
+		$result   = $this->search->search(
+			SearchCriteria::from_input(
 				array(
-					'key'     => MetaKey::Sold->value,
-					'compare' => 'NOT EXISTS',
-				),
-				array(
-					'key'     => MetaKey::Sold->value,
-					'value'   => '1',
-					'compare' => '!=',
-				),
-			),
-		);
-
-		if ( null !== $meta_key ) {
-			$order = array( 'sort_value' => $sort->direction() ) + $order;
-
-			$meta_query['sort_value'] = array(
-				'key'     => $meta_key->value,
-				'value'   => 0,
-				'compare' => '>',
-				'type'    => 'DECIMAL(12,2)',
-			);
-		}
-
-		$query = new WP_Query(
-			array(
-				'post_type'      => Property::POST_TYPE,
-				'post_status'    => 'publish',
-				'has_password'   => false,
-				'posts_per_page' => self::clamp_count( $count ),
-				'no_found_rows'  => true,
-				'fields'         => 'ids',
-				'orderby'        => $order,
-				'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A grid without filters must not depend on the state of the search index.
+					'sort'      => $sort->value,
+					'per_page'  => $count,
+					'price_min' => MetaKey::Price === $meta_key ? 1 : 0,
+					'area_min'  => MetaKey::Area === $meta_key ? 0.01 : 0,
+				)
 			)
 		);
 
-		return array_values( array_map( static fn ( int|WP_Post $post ): int => $post instanceof WP_Post ? $post->ID : $post, $query->posts ) );
+		return null !== $result && $result->is_complete ? array_values( $result->ids ) : $this->ids_without_the_index( $count, $sort );
+	}
+
+	/**
+	 * Returns the same IDs from the posts and their meta, the source of truth.
+	 *
+	 * @param int      $count Number of properties.
+	 * @param GridSort $sort  Sort order.
+	 * @return list<int>
+	 */
+	private function ids_without_the_index( int $count, GridSort $sort ): array {
+		$meta_key = $this->meta_key( $sort );
+		$args     = array(
+			'post_type'      => Property::POST_TYPE,
+			'post_status'    => 'publish',
+			'has_password'   => false,
+			'posts_per_page' => $count,
+			'no_found_rows'  => true,
+			'fields'         => 'ids',
+			// Equal properties in the order of SearchSort::order_by().
+			'orderby'        => array_fill_keys( array( null === $meta_key ? 'date' : 'sort_value', 'ID' ), $sort->direction() ),
+		);
+
+		if ( null !== $meta_key ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Only while the index cannot answer.
+			$args['meta_query'] = array(
+				'sort_value' => array(
+					'key'     => $meta_key->value,
+					'value'   => 0,
+					'compare' => '>',
+					'type'    => 'DECIMAL(12,2)',
+				),
+			);
+		}
+
+		$query  = new WP_Query();
+		$unsold = fn ( string $where, WP_Query $current ): string => $current === $query ? $where . $this->unsold_clause() : $where;
+
+		add_filter( 'posts_where', $unsold, 10, 2 );
+
+		try {
+			return array_values( $query->query( $args ) );
+		} finally {
+			remove_filter( 'posts_where', $unsold );
+		}
+	}
+
+	/**
+	 * Returns the SQL condition for an unsold property.
+	 *
+	 * WP_Meta_Query would join the meta table without a key to find the properties without the meta.
+	 *
+	 * @return string
+	 */
+	private function unsold_clause(): string {
+		global $wpdb;
+
+		return (string) $wpdb->prepare(
+			" AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS mbre_sold WHERE mbre_sold.post_id = {$wpdb->posts}.ID AND mbre_sold.meta_key = %s AND mbre_sold.meta_value = '1' )",
+			MetaKey::Sold->value
+		);
 	}
 
 	/**

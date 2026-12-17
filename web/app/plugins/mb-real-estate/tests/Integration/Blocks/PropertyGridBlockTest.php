@@ -72,7 +72,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_saved_card_is_rendered_for_each_property(): void {
-		$this->create_properties( 2 );
+		$this->index( $this->create_properties( 2 ) );
 
 		$html = $this->render( '', self::CARD );
 
@@ -87,7 +87,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_default_card(): void {
-		$this->create_properties( 2 );
+		$this->index( $this->create_properties( 2 ) );
 
 		$html = $this->render();
 
@@ -101,7 +101,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_only_cards_are_rendered(): void {
-		$this->create_properties( 2 );
+		$this->index( $this->create_properties( 2 ) );
 		$note = '<!-- wp:paragraph --><p>Note</p><!-- /wp:paragraph -->';
 
 		foreach ( array( $note, $note . self::CARD ) as $inner_blocks ) {
@@ -118,7 +118,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_count(): void {
-		$this->create_properties( 10 );
+		$this->index( $this->create_properties( 10 ) );
 
 		$this->assertSame( 8, substr_count( $this->render(), '<article' ) );
 		$this->assertSame( 3, substr_count( $this->render( '{"count":3}' ), '<article' ) );
@@ -131,7 +131,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_sort(): void {
-		$this->create_properties( 2 );
+		$this->index( $this->create_properties( 2 ) );
 
 		$this->assertMatchesRegularExpression( '/>Property 1<.*>Property 2</s', $this->render( '{"sort":"price-asc"}' ) );
 		$this->assertMatchesRegularExpression( '/>Property 2<.*>Property 1</s', $this->render( '{"sort":"rand"}' ) );
@@ -143,7 +143,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_card_context(): void {
-		$this->create_properties( 1 );
+		$this->index( $this->create_properties( 1 ) );
 
 		$default = $this->render();
 		$custom  = $this->render( '{"align":"","headingLevel":2}' );
@@ -160,7 +160,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_queries_do_not_depend_on_the_count(): void {
-		$this->create_properties( 10 );
+		$this->index( $this->create_properties( 10 ) );
 
 		$this->assertSame( $this->count_queries( 2 ), $this->count_queries( 10 ) );
 	}
@@ -180,7 +180,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_query_string_without_the_panel(): void {
-		$this->create_properties( 2 );
+		$this->index( $this->create_properties( 2 ) );
 		$before = $this->render();
 		$_GET   = array(
 			'mbre_price_max' => '60000',
@@ -190,6 +190,24 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( $before, $this->render() );
 		$this->assertStringNotContainsString( '<form', $before );
+	}
+
+	/**
+	 * Without the index the posts answer: the same markup and no error.
+	 *
+	 * @return void
+	 */
+	public function test_without_the_index(): void {
+		$this->index( $this->create_properties( 2 ) );
+		$html  = $this->render( '', self::CARD );
+		$state = new IndexState();
+
+		$this->assertSame( array( 'Property 2', 'Property 1' ), $this->titles( $html ) );
+
+		foreach ( array( 'A failed write.', IndexState::NOT_FILLED ) as $problem ) {
+			$state->mark_incomplete( $problem );
+			$this->assertSame( $html, $this->render( '', self::CARD ) );
+		}
 	}
 
 	/**
@@ -549,6 +567,8 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		);
 		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
 		$this->render_panel();
+		// A grid without the panel does not need the index.
+		$this->render();
 
 		$this->assertSame( array( 404, 404, 503 ), $codes );
 	}
