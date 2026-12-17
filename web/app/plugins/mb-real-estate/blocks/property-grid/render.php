@@ -31,9 +31,9 @@ $mbre_is_similar   = ! empty( $attributes['similar'] );
 $mbre_show_filters = ! $mbre_is_similar && ! empty( $attributes['showFilters'] );
 $mbre_level        = $attributes['headingLevel'] ?? null;
 $mbre_wrapper      = array( 'class' => 'mbre-property-grid' );
+$mbre_search       = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
 
 if ( $mbre_is_similar ) {
-	$mbre_search  = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
 	$mbre_similar = ( new SimilarProperties( $mbre_search ) )->find( (int) ( $block->context['postId'] ?? 0 ), $mbre_count );
 
 	if ( null === $mbre_similar ) {
@@ -47,7 +47,7 @@ if ( $mbre_is_similar ) {
 } elseif ( $mbre_show_filters ) {
 	$mbre_filters         = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
 	$mbre_criteria        = $mbre_filters->criteria( $mbre_count );
-	$mbre_result          = ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( $mbre_criteria );
+	$mbre_result          = $mbre_search->search( $mbre_criteria );
 	$mbre_ids             = array_values( $mbre_result->ids ?? array() );
 	$mbre_id              = wp_unique_prefixed_id( 'mbre-property-grid-' );
 	$mbre_is_out_of_range = $mbre_criteria->page > max( 1, $mbre_result->total_pages ?? 1 );
@@ -82,7 +82,7 @@ if ( $mbre_is_similar ) {
 
 	GridStatus::send( null === $mbre_result, $mbre_is_out_of_range );
 } else {
-	$mbre_ids = ( new PropertyGridQuery() )->ids( $mbre_count, $mbre_sort );
+	$mbre_ids = ( new PropertyGridQuery( $mbre_search ) )->ids( $mbre_count, $mbre_sort );
 }
 
 CardCache::prime( $mbre_ids );

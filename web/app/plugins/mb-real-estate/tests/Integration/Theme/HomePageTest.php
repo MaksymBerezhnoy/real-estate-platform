@@ -12,6 +12,9 @@ namespace MB\RealEstate\Tests\Integration\Theme;
 use MB\RealEstate\Generator\JsonFile;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
@@ -346,7 +349,7 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Creates a published property.
+	 * Creates a published property and writes it to the search index.
 	 *
 	 * @param string $title  Title.
 	 * @param string $date   Publication date.
@@ -367,5 +370,9 @@ final class HomePageTest extends WP_UnitTestCase {
 		if ( '' !== $agency ) {
 			wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
 		}
+
+		$table = new IndexTable();
+		$this->assertTrue( $table->write( $table->name(), ( new RowBuilder() )->build_many( array( $post_id ) ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
 	}
 }
