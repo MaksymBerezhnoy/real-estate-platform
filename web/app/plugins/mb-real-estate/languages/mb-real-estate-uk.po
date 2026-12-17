@@ -731,6 +731,7 @@ msgstr "Розрахунок орієнтовний. Умови уточнюйт
 msgid "The calculator appears when the property is published without a password, has a price and is not sold."
 msgstr "Калькулятор з'явиться, коли об'єкт буде опубліковано без пароля, він матиме ціну й не буде проданий."
 
+#: build/agencies/index.js:1
 #: build/mortgage-calculator/index.js:1
 #: build/property-summary/index.js:1
 msgid "Settings"
@@ -840,6 +841,29 @@ msgstr "Агентство: %s"
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
+#: blocks/agencies/render.php:49
+#: blocks/property-summary/render.php:184
+msgid "All properties of the agency"
+msgstr "Усі об'єкти агентства"
+
+#: build/agencies/index.js:1
+msgid "The agencies appear when they have published properties."
+msgstr "Агентства з'являться, коли матимуть опубліковані об'єкти."
+
+#: build/agencies/index.js:1
+msgid "Number of agencies"
+msgstr "Кількість агентств"
+
+#: blocks/agencies/block.json
+msgctxt "block title"
+msgid "Agencies"
+msgstr "Агентства"
+
+#: blocks/agencies/block.json
+msgctxt "block description"
+msgid "Shows the agencies with the most properties and links to their properties in the catalog."
+msgstr "Показує агентства з найбільшою кількістю об'єктів і посилання на їхні об'єкти в каталозі."
+
 #: blocks/property-summary/render.php:53
 msgctxt "property page heading"
 msgid "Features"
@@ -864,10 +888,6 @@ msgstr "від %s на місяць"
 #: blocks/property-summary/render.php:181
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
-
-#: blocks/property-summary/render.php:184
-msgid "All properties of the agency"
-msgstr "Усі об'єкти агентства"
 
 #: build/property-summary/index.js:1
 msgid "Nothing to show: the property has no such data, is not published or has a password."

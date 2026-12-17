@@ -16,5 +16,5 @@ Tags: full-site-editing, wide-blocks
 
 /*
  * This file only carries the theme header. Block themes do not enqueue style.css
- * automatically: all styles come from theme.json.
+ * automatically: all styles come from theme.json, except the few of assets/css/cover.css.
  */

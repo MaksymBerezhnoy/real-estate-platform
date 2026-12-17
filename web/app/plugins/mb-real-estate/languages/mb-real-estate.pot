@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-17T11:50:09+02:00\n"
+"POT-Creation-Date: 2026-12-17T11:54:25+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -21,6 +21,11 @@ msgstr ""
 #. Description of the plugin
 #: mb-real-estate.php
 msgid "Property catalog: post type, taxonomies, search index, REST search and blocks."
+msgstr ""
+
+#: blocks/agencies/render.php:49
+#: blocks/property-summary/render.php:184
+msgid "All properties of the agency"
 msgstr ""
 
 #: blocks/mortgage-calculator/render.php:41
@@ -291,10 +296,6 @@ msgstr ""
 
 #: blocks/property-summary/render.php:181
 msgid "Real estate agency"
-msgstr ""
-
-#: blocks/property-summary/render.php:184
-msgid "All properties of the agency"
 msgstr ""
 
 #: mb-real-estate.php:61
@@ -744,17 +745,26 @@ msgstr ""
 msgid "No property types found."
 msgstr ""
 
+#: build/agencies/index.js:1
+msgid "The agencies appear when they have published properties."
+msgstr ""
+
+#: build/agencies/index.js:1
+#: build/mortgage-calculator/index.js:1
+#: build/property-summary/index.js:1
+msgid "Settings"
+msgstr ""
+
+#: build/agencies/index.js:1
+msgid "Number of agencies"
+msgstr ""
+
 #: build/editor/property-panel.js:1
 msgid "Property details"
 msgstr ""
 
 #: build/mortgage-calculator/index.js:1
 msgid "The calculator appears when the property is published without a password, has a price and is not sold."
-msgstr ""
-
-#: build/mortgage-calculator/index.js:1
-#: build/property-summary/index.js:1
-msgid "Settings"
 msgstr ""
 
 #: build/mortgage-calculator/index.js:1
@@ -819,6 +829,16 @@ msgstr ""
 
 #: build/property-summary/index.js:1
 msgid "HTML anchor of the mortgage calculator on the same page. The monthly payment links to it."
+msgstr ""
+
+#: blocks/agencies/block.json
+msgctxt "block title"
+msgid "Agencies"
+msgstr ""
+
+#: blocks/agencies/block.json
+msgctxt "block description"
+msgid "Shows the agencies with the most properties and links to their properties in the catalog."
 msgstr ""
 
 #: blocks/mortgage-calculator/block.json
