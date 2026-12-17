@@ -12,7 +12,7 @@ import {
 import { __ } from '@wordpress/i18n';
 
 import metadata from './block.json';
-import Preview from './preview';
+import { Preview, SimilarPreview } from './preview';
 
 const TEMPLATE = [ [ 'mbre/property-card' ] ];
 
@@ -36,7 +36,8 @@ const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 } ) );
 
 export default function Edit( {
-	attributes: { count, sort, headingLevel, showFilters },
+	attributes: { count, sort, headingLevel, showFilters, similar },
+	context: { postId, postType },
 	setAttributes,
 } ) {
 	// Mounted but hidden: the editor saves the card template, the author sees the server preview.
@@ -51,21 +52,38 @@ export default function Edit( {
 				<PanelBody title={ __( 'Properties', 'mb-real-estate' ) }>
 					<ToggleControl
 						__nextHasNoMarginBottom
-						label={ __( 'Show filters', 'mb-real-estate' ) }
-						help={ __(
-							'Visitors can filter, sort and page through all properties. Use it in one grid per page.',
+						label={ __(
+							'Similar to the current property',
 							'mb-real-estate'
 						) }
-						checked={ showFilters }
+						help={ __(
+							'The newest properties of the same type and district for a close price, with a heading. The filters and the sort order do not apply.',
+							'mb-real-estate'
+						) }
+						checked={ similar }
 						onChange={ ( value ) =>
-							setAttributes( { showFilters: value } )
+							setAttributes( { similar: value } )
 						}
 					/>
+					{ ! similar && (
+						<ToggleControl
+							__nextHasNoMarginBottom
+							label={ __( 'Show filters', 'mb-real-estate' ) }
+							help={ __(
+								'Visitors can filter, sort and page through all properties. Use it in one grid per page.',
+								'mb-real-estate'
+							) }
+							checked={ showFilters }
+							onChange={ ( value ) =>
+								setAttributes( { showFilters: value } )
+							}
+						/>
+					) }
 					<RangeControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label={
-							showFilters
+							showFilters && ! similar
 								? __( 'Properties per page', 'mb-real-estate' )
 								: __( 'Number of properties', 'mb-real-estate' )
 						}
@@ -77,37 +95,57 @@ export default function Edit( {
 							value = metadata.attributes.count.default
 						) => setAttributes( { count: value } ) }
 					/>
-					<SelectControl
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						label={ __( 'Sort order', 'mb-real-estate' ) }
-						options={ SORT_OPTIONS }
-						value={ sort }
-						onChange={ ( value ) =>
-							setAttributes( { sort: value } )
-						}
-					/>
+					{ ! similar && (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Sort order', 'mb-real-estate' ) }
+							options={ SORT_OPTIONS }
+							value={ sort }
+							onChange={ ( value ) =>
+								setAttributes( { sort: value } )
+							}
+						/>
+					) }
 					<SelectControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label={ __( 'Card heading level', 'mb-real-estate' ) }
-						help={ __(
-							'One level below the heading above the grid.',
-							'mb-real-estate'
+						help={
+							similar
+								? __(
+										'The heading of the block is one level higher.',
+										'mb-real-estate'
+									)
+								: __(
+										'One level below the heading above the grid.',
+										'mb-real-estate'
+									)
+						}
+						options={
+							similar
+								? HEADING_OPTIONS.slice( 1 )
+								: HEADING_OPTIONS
+						}
+						value={ String(
+							// As in render.php: the block prints the heading above the cards itself.
+							similar ? Math.max( 3, headingLevel ) : headingLevel
 						) }
-						options={ HEADING_OPTIONS }
-						value={ String( headingLevel ) }
 						onChange={ ( value ) =>
 							setAttributes( { headingLevel: Number( value ) } )
 						}
 					/>
 				</PanelBody>
 			</InspectorControls>
-			<Preview
-				count={ count }
-				sort={ sort }
-				showFilters={ showFilters }
-			/>
+			{ similar ? (
+				<SimilarPreview
+					count={ count }
+					headingLevel={ headingLevel }
+					postId={ postType === 'mbre_property' ? postId : 0 }
+				/>
+			) : (
+				<Preview attributes={ { count, sort, showFilters } } />
+			) }
 			<div { ...templateProps } />
 		</div>
 	);

@@ -28,8 +28,13 @@
 		"showFilters": {
 			"type": "boolean",
 			"default": false
+		},
+		"similar": {
+			"type": "boolean",
+			"default": false
 		}
 	},
+	"usesContext": [ "postId", "postType" ],
 	"providesContext": {
 		"mbre/headingLevel": "headingLevel"
 	},
@@ -39,6 +44,18 @@
 		"html": false,
 		"interactivity": true
 	},
+	"variations": [
+		{
+			"name": "similar",
+			"title": "Similar Properties",
+			"description": "Shows properties like the current one: the same type and district, a close price.",
+			"attributes": {
+				"similar": true,
+				"count": 4
+			},
+			"isActive": [ "similar" ]
+		}
+	],
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
 	"style": "file:./style-index.css",
