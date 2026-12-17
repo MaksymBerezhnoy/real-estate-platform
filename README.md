@@ -188,8 +188,8 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
 and options between requests. Search results are not cached: the index answers in milliseconds. What this
-changes under load is in [the report](docs/benchmarks/object-cache.md): 26-34 fewer queries per page, but only
-1-2 ms, because none of them is slow.
+changes under load is in [the report](docs/benchmarks/object-cache.md): 26-34 fewer queries per page, which took
+only 2-3 ms together, so the response time changes by 1 ms at most.
 
 The Redis service comes from the [ddev-redis](https://github.com/ddev/ddev-redis) add-on (v3.1.0, files in
 `.ddev/`) and starts with `ddev start`. WordPress uses it only after these steps:

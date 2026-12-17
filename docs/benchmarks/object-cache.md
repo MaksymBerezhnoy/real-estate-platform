@@ -1,14 +1,20 @@
 # The site under load, without and with Redis
 
 Measured on 2026-12-17 at commit `f869638` with the scenario in `tests/load/` (see "Load test" in the
-README): 9,698 published properties, the local DDEV site. The home page has changed since, see
-"The home page after the change": everything else here still describes the old one.
+README): 9,698 published properties, the local DDEV site. The home page has changed since, in #76.
 
-- **Redis helps one page, the home page: 163 ms to 24 ms at the median.** Its grid of new properties runs a
-  query of 120-130 ms, and Redis keeps the result.
-- **Any save of a property takes that gain away.** With a save every second the home page takes 149 ms with
+**Now, at commit `c2ea6c6`: the home page takes about 25 ms at the median without Redis, with a warm one, and
+with a warm one and a save every second.** Redis changes the median of any page by 1 ms at most. The numbers
+are in "The home page after the change". An empty Redis, saves without Redis and full speed were not measured
+again.
+
+**Before #76**, which the other sections describe:
+
+- **Redis helped one page, the home page: 163 ms to 24 ms at the median.** Its grid of new properties ran a
+  query of 120-130 ms, and Redis kept the result.
+- **Any save of a property took that gain away.** With a save every second the home page took 149 ms with
   a warm Redis and 159 ms without Redis.
-- **The catalog, the endpoint and the property page hardly change: 1-2 ms.** The database takes about 3 ms
+- **The catalog, the endpoint and the property page hardly changed: 1-2 ms.** The database takes about 3 ms
   of a catalog or a property page (5 ms with filters) and Redis removes 2 of them, out of 26-28 ms.
 - The limits of the scenario are for regressions on this machine. They say nothing about a server.
 
@@ -134,15 +140,38 @@ p50 and p95 in ms:
 
 The home page is as fast without Redis as with it, and a save no longer slows it down. Its queries take 4.1 ms
 instead of 135.4 without Redis (36 queries) and 1.1 ms with a warm one: the two queries of the index, which
-are not cached. The other pages gave the same numbers as before, within 1-4 ms.
+are not cached.
+
+All pages in these nine runs. No request and no content check failed:
+
+| Page | State | p50 | p95 |
+| --- | --- | ---: | ---: |
+| Home | Without Redis | 25 (25-25) | 36 (35-38) |
+| Home | Warm | 24 (24-25) | 38 (34-39) |
+| Home | Warm, with saves | 25 (25-25) | 36 (36-41) |
+| Catalog | Without Redis | 27 (27-27) | 40 (40-40) |
+| Catalog | Warm | 26 (26-26) | 40 (39-40) |
+| Catalog | Warm, with saves | 27 (26-27) | 40 (40-41) |
+| Endpoint | Without Redis | 11 (11-11) | 22 (21-22) |
+| Endpoint | Warm | 11 (11-11) | 22 (20-22) |
+| Endpoint | Warm, with saves | 11 (11-11) | 21 (21-23) |
+| Property | Without Redis | 24 (24-24) | 32 (32-34) |
+| Property | Warm | 24 (23-24) | 33 (33-33) |
+| Property | Warm, with saves | 24 (24-25) | 34 (33-34) |
 
 ## The limits
 
-`tests/load/run.sh` ends with an error when the 95th percentile of a kind of request is over its limit. The
-limits are two to four times what was measured, so that only a real change trips them: 150 ms for the
-catalog and a property, 100 ms for the endpoint, and at that time 500 ms for the home page. Since its change
-the home page has the 150 ms of the others. With the default load, saves and Redis, in the development
-environment, before the change:
+`tests/load/run.sh` ends with an error when the 95th percentile of a kind of request is over its limit: 150 ms
+for the catalog, a property and the home page, 100 ms for the endpoint. That is about four times the p95 in
+the production environment above, and two and a half to four times the one of the usual run in the development
+environment, so that only a real change trips them. Two usual runs with saves and Redis after #76:
+
+| Run | Catalog | Endpoint | Property | Home | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| First | 49 | 26 | 42 | 48 | pass |
+| Second | 46 | 25 | 42 | 61 | pass |
+
+Before #76 the home page had a limit of 500 ms. The same load at that time, also on a slower site:
 
 | Run | Catalog | Endpoint | Property | Home | Result |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -151,8 +180,9 @@ environment, before the change:
 | Every query of the index 200 ms slower | **1,650** | **1,630** | **1,620** | **1,350** | fail |
 | As it is again | 46 | 24 | 42 | 188 | pass |
 
-With 60 ms only the pages that use the index fail. With 200 ms all PHP processes are busy, and the home page
-waits in the queue behind them. The slowdown was a temporary plugin outside the repository.
+With 60 ms only the pages that used the index failed; the home page is one of them now. With 200 ms all PHP
+processes were busy, and the home page waited in the queue behind them. The slowdown was a temporary plugin
+outside the repository.
 
 ## The check in GitHub Actions
 
@@ -168,6 +198,9 @@ without a reason. The home page gets only 22 requests in a run, so its p95 is cl
 | --- | ---: | ---: | ---: | ---: |
 | Lowest and highest p95 | 44-85 | 26-48 | 41-77 | 41-86 |
 | Limit, `LIMIT_FACTOR=0.8` | 120 | 80 | 120 | 120 |
+
+In the runs with the old query of the home page, below, the catalog reached 87 ms, the endpoint 53 and a
+property 81: a little more than in this table and still under the limits.
 
 **The number of properties.** The old query of the home page shows how many it takes to notice a query that
 grows with the data:
