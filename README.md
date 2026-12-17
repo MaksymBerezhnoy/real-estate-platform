@@ -259,6 +259,14 @@ A property grid with the filter panel sets the status of its page: 503 with `Ret
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
 
+A grid with the "Similar to the current property" setting shows the newest properties of the same type and
+district for 70% to 130% of the price, never the current one. `SimilarProperties` compares the current
+property by the values that `RowBuilder` would store for it and asks the search index, so a part of a
+district counts as its district here too. The grid then prints its own heading and a link to the district,
+because both must disappear together with the cards, and it prints nothing when there is nothing to
+compare by, nothing is found or the index cannot answer. The filter panel and the sort order do not apply
+in this mode.
+
 The property search block is a plain GET form that opens the catalog, the archive of the post type, with
 these parameters. Its lists come from the same `GridFilters` class, and it has no front-end script.
 

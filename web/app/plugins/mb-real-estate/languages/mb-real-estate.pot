@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-17T11:54:25+02:00\n"
+"POT-Creation-Date: 2026-12-17T12:02:48+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -197,6 +197,14 @@ msgstr ""
 msgid "Sort order"
 msgstr ""
 
+#: blocks/property-grid/header.php:18
+msgid "Similar properties"
+msgstr ""
+
+#: blocks/property-grid/header.php:19
+msgid "All properties in the district"
+msgstr ""
+
 #: blocks/property-grid/message.php:23
 msgid "Please try again in a few minutes"
 msgstr ""
@@ -237,17 +245,17 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: blocks/property-grid/render.php:39
+#: blocks/property-grid/render.php:54
 msgid "The search is not available right now"
 msgstr ""
 
 #. translators: %s: number of properties.
-#: blocks/property-grid/render.php:43
+#: blocks/property-grid/render.php:58
 #, php-format
 msgid "Properties found: %s"
 msgstr ""
 
-#: blocks/property-grid/render.php:98
+#: blocks/property-grid/render.php:121
 msgid "Found properties"
 msgstr ""
 
@@ -796,6 +804,22 @@ msgid "There are no published properties to show."
 msgstr ""
 
 #: build/property-grid/index.js:1
+msgid "There are no similar properties. This one must be published without a password and have a type, a district and a price."
+msgstr ""
+
+#: build/property-grid/index.js:1
+msgid "The properties similar to the current one appear here on the page of a property."
+msgstr ""
+
+#: build/property-grid/index.js:1
+msgid "Similar to the current property"
+msgstr ""
+
+#: build/property-grid/index.js:1
+msgid "The newest properties of the same type and district for a close price, with a heading. The filters and the sort order do not apply."
+msgstr ""
+
+#: build/property-grid/index.js:1
 msgid "Show filters"
 msgstr ""
 
@@ -879,6 +903,16 @@ msgstr ""
 #: blocks/property-grid/block.json
 msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
+msgstr ""
+
+#: blocks/property-grid/block.json
+msgctxt "block variation title"
+msgid "Similar Properties"
+msgstr ""
+
+#: blocks/property-grid/block.json
+msgctxt "block variation description"
+msgid "Shows properties like the current one: the same type and district, a close price."
 msgstr ""
 
 #: blocks/property-search/block.json

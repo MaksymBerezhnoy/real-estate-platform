@@ -16,6 +16,7 @@ use MB\RealEstate\Grid\GridImageSizes;
 use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\GridStatus;
 use MB\RealEstate\Grid\PropertyGridQuery;
+use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
@@ -26,10 +27,24 @@ defined( 'ABSPATH' ) || exit;
 
 $mbre_count        = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
 $mbre_sort         = GridSort::from_attribute( $attributes['sort'] ?? null );
-$mbre_show_filters = ! empty( $attributes['showFilters'] );
+$mbre_is_similar   = ! empty( $attributes['similar'] );
+$mbre_show_filters = ! $mbre_is_similar && ! empty( $attributes['showFilters'] );
+$mbre_level        = $attributes['headingLevel'] ?? null;
 $mbre_wrapper      = array( 'class' => 'mbre-property-grid' );
 
-if ( $mbre_show_filters ) {
+if ( $mbre_is_similar ) {
+	$mbre_search  = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+	$mbre_similar = ( new SimilarProperties( $mbre_search ) )->find( (int) ( $block->context['postId'] ?? 0 ), $mbre_count );
+
+	if ( null === $mbre_similar ) {
+		return;
+	}
+
+	$mbre_ids     = $mbre_similar['ids'];
+	$mbre_all_url = $mbre_similar['url'];
+	// The heading above the cards must not be the first level: that is the title of the page.
+	$mbre_level = in_array( $mbre_level, array( 3, 4, 5, 6 ), true ) ? $mbre_level : 3;
+} elseif ( $mbre_show_filters ) {
 	$mbre_filters         = new GridFilters( wp_unslash( $_GET ), $mbre_sort ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
 	$mbre_criteria        = $mbre_filters->criteria( $mbre_count );
 	$mbre_result          = ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( $mbre_criteria );
@@ -83,15 +98,23 @@ $mbre_card    = array_values( $mbre_cards )[0] ?? array(
 );
 $mbre_context = array(
 	'postType'          => Property::POST_TYPE,
-	'mbre/headingLevel' => $attributes['headingLevel'] ?? null,
+	'mbre/headingLevel' => $mbre_level,
 	'mbre/imageSizes'   => GridImageSizes::for_align( (string) ( $attributes['align'] ?? '' ) ),
 );
 
 // A card is empty when its property was unpublished after the index had been written.
 $mbre_items = array_filter( array_map( static fn ( int $post_id ): string => ( new WP_Block( $mbre_card, array( 'postId' => $post_id ) + $mbre_context ) )->render(), $mbre_ids ) );
+
+if ( $mbre_is_similar && array() === $mbre_items ) {
+	return;
+}
 ?>
 <div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
 	<?php
+	if ( $mbre_is_similar ) {
+		require __DIR__ . '/header.php';
+	}
+
 	if ( $mbre_show_filters ) {
 		require __DIR__ . '/filters.php';
 		?>

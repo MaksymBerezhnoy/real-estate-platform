@@ -14,13 +14,21 @@ const GridPlaceholder = ( props ) => (
 	/>
 );
 
-export default function Preview( { count, sort, showFilters } ) {
-	// Only what changes the picture: other settings would reload it for nothing.
+// Pass only the attributes that change the picture: others would reload it for nothing.
+export function Preview( {
+	attributes,
+	urlQueryArgs,
+	emptyText = __(
+		'There are no published properties to show.',
+		'mb-real-estate'
+	),
+} ) {
 	const { content, status, error } = useServerSideRender( {
 		block: metadata.name,
-		attributes: { count, sort, showFilters },
+		attributes,
+		urlQueryArgs,
 	} );
-	const [ html, setHtml ] = useState( '' );
+	const [ html, setHtml ] = useState( null );
 
 	// The hook drops the content while it loads: the last preview stays on the screen.
 	useEffect( () => {
@@ -33,7 +41,7 @@ export default function Preview( { count, sort, showFilters } ) {
 		return <GridPlaceholder instructions={ error } />;
 	}
 
-	if ( ! html ) {
+	if ( html === null ) {
 		return (
 			<GridPlaceholder>
 				<Spinner />
@@ -42,11 +50,26 @@ export default function Preview( { count, sort, showFilters } ) {
 	}
 
 	// Without the filters an empty grid is only a wrapper; with them the server explains it itself.
-	if ( ! showFilters && ! html.includes( 'mbre-property-grid__list' ) ) {
+	if (
+		! attributes.showFilters &&
+		! html.includes( 'mbre-property-grid__list' )
+	) {
+		return <GridPlaceholder instructions={ emptyText } />;
+	}
+
+	return (
+		<Disabled style={ { opacity: status === 'success' ? 1 : 0.3 } }>
+			<RawHTML>{ html }</RawHTML>
+		</Disabled>
+	);
+}
+
+export function SimilarPreview( { count, headingLevel, postId } ) {
+	if ( ! postId ) {
 		return (
 			<GridPlaceholder
 				instructions={ __(
-					'There are no published properties to show.',
+					'The properties similar to the current one appear here on the page of a property.',
 					'mb-real-estate'
 				) }
 			/>
@@ -54,8 +77,13 @@ export default function Preview( { count, sort, showFilters } ) {
 	}
 
 	return (
-		<Disabled style={ { opacity: status === 'success' ? 1 : 0.3 } }>
-			<RawHTML>{ html }</RawHTML>
-		</Disabled>
+		<Preview
+			attributes={ { similar: true, count, headingLevel } }
+			urlQueryArgs={ { post_id: postId } }
+			emptyText={ __(
+				'There are no similar properties. This one must be published without a password and have a type, a district and a price.',
+				'mb-real-estate'
+			) }
+		/>
 	);
 }
