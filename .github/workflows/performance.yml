@@ -1,0 +1,63 @@
+name: Performance
+
+on:
+  pull_request:
+  # Temporary: measures the thresholds before the pull request is open.
+  push:
+    branches:
+      - feature/lighthouse-ci
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Not a required check: the numbers of a shared runner vary.
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: public.ecr.aws/docker/library/mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+          MARIADB_USER: db
+          MARIADB_PASSWORD: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/site
+        id: site
+        with:
+          count: 200
+
+      - name: Install Lighthouse CI
+        working-directory: tests/lighthouse
+        run: npm ci
+
+      # With the Chrome of the runner.
+      - name: Check the pages
+        working-directory: tests/lighthouse
+        env:
+          LIGHTHOUSE_BASE_URL: ${{ steps.site.outputs.url }}
+        run: npm test
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: tests/lighthouse/reports/
+          if-no-files-found: ignore
+          retention-days: 7
