@@ -1,33 +1,24 @@
-import { expect, test } from '@playwright/test';
-
 import { CatalogPage } from './catalog-page.js';
+import { expect, test } from './fixtures.js';
 import { PropertyPage } from './property-page.js';
 
 test( 'a visitor looks at a property, its photos and the monthly payment', async ( {
 	page,
 } ) => {
-	const pageErrors = [];
-	page.on( 'pageerror', ( error ) => pageErrors.push( error.stack ) );
-
 	const catalog = await CatalogPage.open( page );
-	const card = catalog.cardWithPhotos();
-	const title = ( await catalog.link( card ).innerText() ).trim();
-	const address = await catalog.link( card ).getAttribute( 'href' );
-	const price = await card.getByText( /^\$[\d\s.,]+$/ ).innerText();
+	const property = await PropertyPage.open(
+		catalog,
+		catalog.cardWithPhotos()
+	);
+	const address = page.url();
 
-	await card.click();
-	await expect( page ).toHaveURL( address );
-	const property = await PropertyPage.on( page );
-
-	await test.step( 'the page has the title, the price, the facts and the calculator', async () => {
-		await expect( property.heading ).toHaveText( title );
-		await expect( property.price( price ) ).toBeVisible();
-
+	await test.step( 'the page has the facts and the calculator', async () => {
+		await expect( property.type ).toHaveText( /\S/ );
 		for ( const name of property.strings.facts ) {
 			await expect( property.fact( name ) ).toHaveText( /\S/ );
 		}
 
-		await expect( property.calculator ).toBeVisible();
+		await expect( property.calculator.region ).toBeVisible();
 	} );
 
 	await test.step( 'the viewer opens, shows the next photo and closes by Escape', async () => {
@@ -52,8 +43,6 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 		await property.monthlyLink.click();
 
 		await expect( property.linkTarget ).toBeInViewport();
-		await expect( property.payment ).toHaveText( payment );
+		await expect( property.calculator.payment ).toHaveText( payment );
 	} );
-
-	expect( pageErrors ).toEqual( [] );
 } );

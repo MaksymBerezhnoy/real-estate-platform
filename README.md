@@ -372,9 +372,17 @@ Redis of the site.
 
 ### Browser tests
 
-Playwright tests live in `tests/e2e/`. They open the catalog in Chromium, filter it, turn a page, go back
-and open a property; a second test uses the filter without JavaScript. A third one looks at a property: its
-price, photos, and the monthly payment that leads to the calculator. Node.js 24 is required:
+Playwright tests live in `tests/e2e/` and run in Chromium:
+
+- `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
+  opens its property; the link of an agency becomes a filter that can be removed; the mortgage calculator
+  shows an amount for any input.
+- `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
+  same filter works through the button.
+- `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
+  calculator.
+
+Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
 cd tests/e2e
@@ -383,9 +391,16 @@ npx playwright install --only-shell chromium
 npm test
 ```
 
-By default the tests open the DDEV site, which needs built blocks and more than 20 unsold two-room
-properties, one of them with photos on the first page of the catalog. They only read and expect no exact
-numbers. `E2E_BASE_URL` points them at another site:
+By default the tests open the DDEV site. They only read and expect no exact numbers, but the site needs
+built blocks and this data:
+
+- more than 20 unsold two-room properties;
+- unsold houses with four rooms or more on both sides of $200,000;
+- at least two agencies with unsold properties. The first agency on the home page must be one of them: the
+  agencies are ordered by the number of all their properties, sold ones included;
+- a property with photos on the first page of the catalog.
+
+`E2E_BASE_URL` points the tests at another site:
 
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080 npm test

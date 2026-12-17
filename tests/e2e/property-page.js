@@ -1,21 +1,22 @@
-import { pickStrings } from './catalog-page.js';
+import { expect } from '@playwright/test';
+
+import { Calculator } from './calculator.js';
+import { pickStrings } from './strings.js';
 
 // The plugin strings the test looks for, by site language.
 const STRINGS = {
 	en: {
-		facts: [ 'Rooms', 'Area', 'Property type' ],
+		type: 'Property type',
+		facts: [ 'Rooms', 'Area' ],
 		monthly: /^from \$[\d\s.,]+ per month$/,
-		calculator: 'Mortgage calculator',
-		payment: 'Monthly payment',
 		gallery: 'Property photos',
 		nextPhoto: 'Next photo',
 		photo: ( number ) => new RegExp( `^Photo ${ number } of \\d+: ` ),
 	},
 	uk: {
-		facts: [ 'Кімнати', 'Площа', 'Тип нерухомості' ],
+		type: 'Тип нерухомості',
+		facts: [ 'Кімнати', 'Площа' ],
 		monthly: /^від \$[\d\s.,]+ на місяць$/,
-		calculator: 'Іпотечний калькулятор',
-		payment: 'Щомісячний платіж',
 		gallery: "Фото об'єкта",
 		nextPhoto: 'Наступне фото',
 		photo: ( number ) => new RegExp( `^Фото ${ number } з \\d+: ` ),
@@ -26,12 +27,33 @@ const STRINGS = {
  * The page of a property: its elements as a visitor knows them, by role, label and text.
  */
 export class PropertyPage {
-	// Takes the page a property is already open on.
-	static async on( page ) {
-		return new PropertyPage( page, await pickStrings( page, STRINGS ) );
+	// Follows a card of the catalog and checks that its property has opened.
+	static async open( catalog, card ) {
+		const { page } = catalog;
+		const { title, address, price } = await catalog.read( card );
+
+		// The link covers the card, so a click anywhere on the card follows it.
+		await card.click();
+		await expect( page ).toHaveURL( address );
+		// Not from a response event: the browser may have prefetched the page.
+		const status = await page.evaluate(
+			() =>
+				window.performance.getEntriesByType( 'navigation' )[ 0 ]
+					.responseStatus
+		);
+		expect( status ).toBe( 200 );
+		const property = new PropertyPage(
+			page,
+			await pickStrings( page, STRINGS ),
+			await Calculator.on( page )
+		);
+		await expect( property.heading ).toHaveText( title );
+		await expect( property.price( price ) ).toBeVisible();
+
+		return property;
 	}
 
-	constructor( page, strings ) {
+	constructor( page, strings, calculator ) {
 		const main = page.getByRole( 'main' );
 
 		this.page = page;
@@ -47,11 +69,10 @@ export class PropertyPage {
 			name: strings.nextPhoto,
 		} );
 		this.monthlyLink = main.getByRole( 'link', { name: strings.monthly } );
-		this.calculator = main.getByRole( 'region', {
-			name: strings.calculator,
-		} );
+		this.calculator = calculator;
+		this.type = this.fact( strings.type );
 		// The calculator, only when it is the element the address points to.
-		this.linkTarget = this.calculator.and( page.locator( ':target' ) );
+		this.linkTarget = calculator.region.and( page.locator( ':target' ) );
 	}
 
 	// Not in a card: a similar property may cost the same.
@@ -78,11 +99,5 @@ export class PropertyPage {
 	async readMonthlyPayment() {
 		const text = await this.monthlyLink.innerText();
 		return text.match( /\$[\d\s.,]*\d/ )[ 0 ];
-	}
-
-	get payment() {
-		return this.calculator
-			.getByText( this.strings.payment, { exact: true } )
-			.locator( 'xpath=following-sibling::*[1]' );
 	}
 }

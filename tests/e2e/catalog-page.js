@@ -1,11 +1,23 @@
 import { expect } from '@playwright/test';
 
+import { pickStrings, toNumber } from './strings.js';
+
+// The text of a price without "per month" or "per m²".
+const PRICE = /^\$[\d\s.,]+$/;
+
 // The plugin strings the test looks for, by site language.
 const STRINGS = {
 	en: {
 		filters: 'Property filters',
+		type: 'Property type',
+		price: 'Price',
 		rooms: 'Number of rooms',
 		twoRooms: '2 rooms',
+		cardRooms: /^\d+ rooms?$/,
+		// A card of an apartment says on which floor it is, such as "5/9 fl.".
+		houseFloors: /^\d+ floors?$/,
+		agency: ( name ) => `Agency: ${ name }`,
+		removeAgency: 'Remove the agency filter',
 		show: 'Show',
 		results: 'Found properties',
 		total: /^Properties found: /,
@@ -14,8 +26,14 @@ const STRINGS = {
 	},
 	uk: {
 		filters: "Фільтри об'єктів",
+		type: 'Тип нерухомості',
+		price: 'Ціна',
 		rooms: 'Кількість кімнат',
 		twoRooms: '2 кімн.',
+		cardRooms: /^\d+ кімн\.$/,
+		houseFloors: /^\d+ поверх(и|ів)?$/,
+		agency: ( name ) => `Агентство: ${ name }`,
+		removeAgency: 'Прибрати фільтр за агентством',
 		show: 'Показати',
 		results: "Знайдені об'єкти",
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
@@ -26,23 +44,23 @@ const STRINGS = {
 };
 
 /**
- * Picks the strings of the language the open page is in.
- */
-export async function pickStrings( page, stringsByLanguage ) {
-	const language = await page.locator( 'html' ).getAttribute( 'lang' );
-	const strings = stringsByLanguage[ language.slice( 0, 2 ) ];
-	expect( strings, `Strings for "${ language }"` ).toBeDefined();
-
-	return strings;
-}
-
-/**
  * The catalog page: its elements as a visitor knows them, by role, label and text.
  */
 export class CatalogPage {
 	static async open( page ) {
 		const response = await page.goto( '/properties/' );
 		expect( response.status() ).toBe( 200 );
+
+		return CatalogPage.on( page );
+	}
+
+	// Takes the page after a link or a form has led to the catalog.
+	static async on( page ) {
+		await expect( page ).toHaveURL(
+			( url ) => url.pathname === '/properties/'
+		);
+		// The cards are counted when all of them are there.
+		await page.waitForLoadState();
 
 		return new CatalogPage( page, await pickStrings( page, STRINGS ) );
 	}
@@ -54,18 +72,38 @@ export class CatalogPage {
 		this.page = page;
 		this.strings = strings;
 		this.heading = page.getByRole( 'heading', { level: 1 } );
-		this.twoRooms = form
-			.getByRole( 'group', { name: strings.rooms } )
-			.getByRole( 'radio', { name: '2', exact: true } );
+		this.form = form;
+		this.twoRooms = this.rooms( '2' );
+		this.type = form.getByRole( 'combobox', { name: strings.type } );
+		this.price = form.getByRole( 'combobox', { name: strings.price } );
+		this.removeAgency = form.getByRole( 'link', {
+			name: strings.removeAgency,
+		} );
 		this.showButton = form.getByRole( 'button', { name: strings.show } );
 		this.total = form.getByText( strings.total );
 		this.cards = results.getByRole( 'article' );
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
 	}
 
-	// The thousands separator depends on the language.
+	rooms( name ) {
+		return this.form
+			.getByRole( 'group', { name: this.strings.rooms } )
+			.getByRole( 'radio', { name, exact: true } );
+	}
+
+	agency( name ) {
+		return this.form.getByText( this.strings.agency( name ), {
+			exact: true,
+		} );
+	}
+
 	async readTotal() {
-		return Number( ( await this.total.innerText() ).replace( /\D/g, '' ) );
+		return toNumber( await this.total.innerText() );
+	}
+
+	// The button goes away when the script has taken over the form.
+	async waitForScript() {
+		await expect( this.showButton ).toBeHidden();
 	}
 
 	// The text of the link is the title of the property.
@@ -80,25 +118,60 @@ export class CatalogPage {
 			.first();
 	}
 
+	// Reads what the page of the property must repeat.
+	async read( card ) {
+		return {
+			title: ( await this.link( card ).innerText() ).trim(),
+			address: await this.link( card ).getAttribute( 'href' ),
+			price: await card.getByText( PRICE ).innerText(),
+		};
+	}
+
 	// Checks the address, the panel, the number of found properties and every card on the page.
 	async expectTwoRooms( totalBefore ) {
 		await expect( this.page ).toHaveURL(
 			( url ) => url.searchParams.get( 'mbre_rooms' ) === '2'
 		);
-		// Without JavaScript this is a new document: its cards are counted when all of them are there.
+		// Without JavaScript this is a new document, see on().
 		await this.page.waitForLoadState();
 		await expect( this.twoRooms ).toBeChecked();
 		await expect.poll( () => this.readTotal() ).toBeLessThan( totalBefore );
 
+		await this.expectEveryCard( this.strings.twoRooms );
+	}
+
+	// Checks that every card on the page has an element with exactly this text.
+	async expectEveryCard( text ) {
 		const count = await this.cards.count();
 		expect( count ).toBeGreaterThan( 0 );
-		const { twoRooms } = this.strings;
 		await expect(
 			this.cards.filter( {
-				has: this.page.getByText( twoRooms, { exact: true } ),
+				has: this.page.getByText( text, { exact: true } ),
 			} ),
-			`Every card says "${ twoRooms }", the text from STRINGS`
+			`Every card says "${ text }"`
 		).toHaveCount( count );
+	}
+
+	// Checks that every card on the page is of a house with 4 rooms or more.
+	async expectBigHouses() {
+		await this.readFromCards( this.strings.houseFloors );
+		const rooms = await this.readFromCards( this.strings.cardRooms );
+		expect( Math.min( ...rooms ) ).toBeGreaterThanOrEqual( 4 );
+	}
+
+	readPrices() {
+		return this.readFromCards( PRICE );
+	}
+
+	// Reads one number from every card on the page.
+	async readFromCards( pattern ) {
+		const texts = await this.cards.getByText( pattern ).allInnerTexts();
+		expect( texts.length ).toBeGreaterThan( 0 );
+		expect( texts, `Every card has ${ pattern }` ).toHaveLength(
+			await this.cards.count()
+		);
+
+		return texts.map( toNumber );
 	}
 
 	async expectPage( number ) {
