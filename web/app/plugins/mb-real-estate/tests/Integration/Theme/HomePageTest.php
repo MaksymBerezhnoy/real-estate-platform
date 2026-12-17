@@ -11,6 +11,8 @@ namespace MB\RealEstate\Tests\Integration\Theme;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_Block_Patterns_Registry;
 use WP_HTML_Tag_Processor;
@@ -39,6 +41,8 @@ final class HomePageTest extends WP_UnitTestCase {
 		_register_theme_block_patterns();
 
 		$this->set_permalink_structure( '/%postname%/' );
+		( new PropertyType() )->register_taxonomy();
+		( new Location() )->register_taxonomy();
 		( new Property() )->register_post_type();
 		flush_rewrite_rules( false );
 	}
@@ -161,6 +165,8 @@ final class HomePageTest extends WP_UnitTestCase {
 	 */
 	public function test_links(): void {
 		$this->create_property( 'Property', '2026-01-01 10:00:00' );
+		$this->create_terms( PropertyType::TAXONOMY, array( 'apartment', 'house' ) );
+		$this->create_terms( Location::TAXONOMY, array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ), $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0] );
 
 		$html  = $this->open_home();
 		$links = $this->attributes( $html, 'href' );
@@ -270,6 +276,27 @@ final class HomePageTest extends WP_UnitTestCase {
 		}
 
 		return $values;
+	}
+
+	/**
+	 * Creates terms.
+	 *
+	 * @param string   $taxonomy Taxonomy.
+	 * @param string[] $slugs    Slugs.
+	 * @param int      $city     Parent term ID.
+	 * @return int[]
+	 */
+	private function create_terms( string $taxonomy, array $slugs, int $city = 0 ): array {
+		return array_map(
+			static fn ( string $slug ): int => self::factory()->term->create(
+				array(
+					'taxonomy' => $taxonomy,
+					'slug'     => $slug,
+					'parent'   => $city,
+				)
+			),
+			$slugs
+		);
 	}
 
 	/**

@@ -24,6 +24,7 @@ use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\Grid\CatalogMenuLink;
+use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\SharedPhotos;
@@ -90,6 +91,7 @@ function boot(): void {
 		new Property(),
 		new CatalogArchive(),
 		new CatalogMenuLink(),
+		new CatalogTerms(),
 		new PropertyMeta(),
 		new SharedPhotos(),
 		new GalleryCleanup(),

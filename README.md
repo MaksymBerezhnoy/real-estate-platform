@@ -244,10 +244,16 @@ The plugin registers every block it finds in `build/`. Without a build the site 
 project's blocks are not registered and the property fields panel is not shown.
 
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
-`mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_text`, `mbre_sort`, `mbre_page`), so a search
-is a link. A value the panel cannot show is ignored. A floor range from a higher floor to a lower one
+`mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_agency_id`, `mbre_text`, `mbre_sort`,
+`mbre_page`), so a search is a link. A value the panel cannot show is ignored. A floor range from a higher floor to a lower one
 finds the floors between them, and a floor bound leaves out houses, which have no floor: the panel then
-says so under the fields.
+says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
+that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
+
+The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
+`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog. The status
+is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
+out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
 
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
