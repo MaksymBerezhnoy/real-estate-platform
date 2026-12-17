@@ -451,8 +451,9 @@ tests/load/run.sh
 The command fails when the 95th percentile of a page is over its limit, a request or a content check fails,
 the index misses a saved price, or the data is not the same afterwards. It changes the prices of the ten
 newest unsold properties and puts them back, also after Ctrl+C. After `kill -9` the visitors finish
-their run and the saves go on for up to 20 minutes; the next run ends the saves and puts the prices back
-first. While another run is alive, a new one stops with an error. Run it only against a local or a test site.
+their run, and the saves go on until 1,000 seconds after `START_DELAY` and `DURATION` have passed; the next
+run ends the saves and puts the prices back first. While another run is alive, a new one stops with an error.
+Run it only against a local or a test site.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

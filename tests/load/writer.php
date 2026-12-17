@@ -31,10 +31,11 @@ $action = $args[0] ?? '';
 $price  = MetaKey::Price->value;
 $index  = ( new IndexTable() )->name();
 
-$restore = static function () use ( $wpdb, $price ): void {
-	$sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
+$restore = static function () use ( $wpdb, $price, $index ): void {
+	$backup = get_option( MBRE_WRITER_BACKUP, array() );
+	$sync   = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
 
-	foreach ( get_option( MBRE_WRITER_BACKUP, array() ) as $post_id => $old ) {
+	foreach ( $backup as $post_id => $old ) {
 		// This process may still hold the values from before the saves and would not write them.
 		clean_post_cache( $post_id );
 		update_post_meta( $post_id, $price, $old['price'] );
@@ -45,6 +46,15 @@ $restore = static function () use ( $wpdb, $price ): void {
 
 	// Now, not at the end of the process: without the backup nothing would correct a row that was not written.
 	$sync->flush();
+
+	foreach ( $backup as $post_id => $old ) {
+		$row = $wpdb->get_var( $wpdb->prepare( "SELECT price FROM $index WHERE post_id = %d", $post_id ) );
+
+		if ( null === $row || (int) $row !== (int) $old['price'] ) {
+			WP_CLI::error( sprintf( 'Property %d: the old price is not in the index. The old values stay in the option %s.', $post_id, MBRE_WRITER_BACKUP ) );
+		}
+	}
+
 	delete_option( MBRE_WRITER_BACKUP );
 };
 

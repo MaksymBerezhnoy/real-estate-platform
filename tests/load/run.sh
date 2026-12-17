@@ -47,6 +47,18 @@ finish() {
 
 trap 'exit 130' INT TERM
 
+for name in DURATION START_DELAY; do
+	if [[ ! "${!name:-0}" =~ ^(0|[1-9][0-9]*)$ ]]; then
+		echo "$name must be a whole number of seconds." >&2
+		exit 1
+	fi
+done
+if [[ ! "$write_pause" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+	echo 'WRITE_PAUSE must be a number of seconds.' >&2
+	exit 1
+fi
+[[ "$write_pause" =~ [1-9] ]] || write_pause=0
+
 if [[ -n "${BASE_URL:-}" && -z "${WP:-}" && "$write_pause" != 0 ]]; then
 	echo 'BASE_URL without WP: the saves would go to the DDEV site. Set WP, or WRITE_PAUSE=0.' >&2
 	exit 1
@@ -66,8 +78,10 @@ checksum="$(writer checksum)"
 trap finish EXIT
 
 if [[ "$write_pause" != 0 ]]; then
-	# Longer than any run: k6 waits at most 15 minutes for the visitors that are still there.
-	writer run "$(( ${START_DELAY:-0} + ${DURATION:-0} + 1000 ))" "$write_pause" &
+	# Longer than any run: the last visitors get a minute after DURATION, and with CONCURRENCY 15 minutes in all.
+	write_time=$(( ${START_DELAY:-0} + ${DURATION:-0} + 1000 ))
+	# Only the script itself may run finish.
+	(trap - EXIT; writer run "$write_time" "$write_pause") &
 	writer_pid=$!
 fi
 
