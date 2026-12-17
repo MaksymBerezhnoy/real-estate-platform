@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Not a required check: the numbers of a shared runner vary.
+  # Not a required check, see the limits in tests/lighthouse/lighthouserc.cjs.
   lighthouse:
     name: Lighthouse
     runs-on: ubuntu-latest

@@ -117,6 +117,7 @@ real-estate-platform/            # Bedrock
 ├── config/
 ├── tests/
 │   ├── e2e/                     # Playwright
+│   ├── lighthouse/              # Lighthouse CI: страницы и пороги
 │   └── load/                    # k6 scenario for the search endpoint
 └── web/app/
     ├── plugins/mb-real-estate/
