@@ -111,10 +111,17 @@ export default function Edit( {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						label={ __( 'Card heading level', 'mb-real-estate' ) }
-						help={ __(
-							'One level below the heading above the grid.',
-							'mb-real-estate'
-						) }
+						help={
+							similar
+								? __(
+										'The heading of the block is one level higher.',
+										'mb-real-estate'
+									)
+								: __(
+										'One level below the heading above the grid.',
+										'mb-real-estate'
+									)
+						}
 						options={
 							similar
 								? HEADING_OPTIONS.slice( 1 )

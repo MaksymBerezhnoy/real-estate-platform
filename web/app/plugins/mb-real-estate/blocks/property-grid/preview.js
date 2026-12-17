@@ -81,7 +81,7 @@ export function SimilarPreview( { count, headingLevel, postId } ) {
 			attributes={ { similar: true, count, headingLevel } }
 			urlQueryArgs={ { post_id: postId } }
 			emptyText={ __(
-				'There are no similar properties. This one must be published without a password and have a type, a district and a price.',
+				'There are no similar properties. This one must be published without a password and have a type, a district and a price, and the search index must be built.',
 				'mb-real-estate'
 			) }
 		/>

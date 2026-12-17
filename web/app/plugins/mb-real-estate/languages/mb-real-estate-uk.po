@@ -950,10 +950,6 @@ msgid "All properties in the district"
 msgstr "Усі об'єкти в районі"
 
 #: build/property-grid/index.js:1
-msgid "There are no similar properties. This one must be published without a password and have a type, a district and a price."
-msgstr "Схожих об'єктів немає. Цей об'єкт має бути опублікований без пароля та мати тип, район і ціну."
-
-#: build/property-grid/index.js:1
 msgid "The properties similar to the current one appear here on the page of a property."
 msgstr "На сторінці об'єкта тут з'являться об'єкти, схожі на нього."
 
@@ -974,3 +970,11 @@ msgstr "Схожі об'єкти"
 msgctxt "block variation description"
 msgid "Shows properties like the current one: the same type and district, a close price."
 msgstr "Показує об'єкти, схожі на поточний: той самий тип і район, близька ціна."
+
+#: build/property-grid/index.js:1
+msgid "There are no similar properties. This one must be published without a password and have a type, a district and a price, and the search index must be built."
+msgstr "Схожих об'єктів немає. Цей об'єкт має бути опублікований без пароля та мати тип, район і ціну, а пошуковий індекс має бути побудований."
+
+#: build/property-grid/index.js:1
+msgid "The heading of the block is one level higher."
+msgstr "Заголовок блока на один рівень вищий."
