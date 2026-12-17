@@ -1,7 +1,8 @@
 # The site under load, without and with Redis
 
 Measured on 2026-12-17 at commit `f869638` with the scenario in `tests/load/` (see "Load test" in the
-README): 9,698 published properties, the local DDEV site.
+README): 9,698 published properties, the local DDEV site. The home page has changed since, see
+"The home page after the change": everything else here still describes the old one.
 
 - **Redis helps one page, the home page: 163 ms to 24 ms at the median.** Its grid of new properties runs a
   query of 120-130 ms, and Redis keeps the result.
@@ -117,17 +118,31 @@ The slow part is the `OR` between "has no `mbre_sold`" and "is not 1". For it Wo
 twice, the second time without a condition on the key, so MariaDB reads every meta row of every property,
 then groups and sorts them (`Using temporary; Using filesort`).
 
-**Proposal: read this grid from the index table.** It is the only way that does not grow with the number of
-properties, and the home page would no longer need Redis to be fast. The price: the grid without filters was
-kept away from the index on purpose, so that it works while the index is missing or being rebuilt. The
-`NOT EXISTS` variant can stay as the way for that case. Nothing was changed here.
+**Done in #76: this grid is read from the index table.** It is the only way that does not grow with the number
+of properties. While the index is missing or incomplete, the `NOT EXISTS` variant answers instead.
+
+## The home page after the change
+
+Measured on 2026-12-17 at commit `c2ea6c6` with the same method and the same 2,700 requests, three runs each,
+p50 and p95 in ms:
+
+| State | p50 before | p95 before | p50 | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Without Redis | 163 | 217 | **25** (25-25) | **36** (35-38) |
+| Warm | 24 | 37 | 24 (24-25) | 38 (34-39) |
+| Warm, with saves | 149 | 187 | **25** (25-25) | **36** (36-41) |
+
+The home page is as fast without Redis as with it, and a save no longer slows it down. Its queries take 4.1 ms
+instead of 135.4 without Redis (36 queries) and 1.1 ms with a warm one: the two queries of the index, which
+are not cached. The other pages gave the same numbers as before, within 1-4 ms.
 
 ## The limits
 
 `tests/load/run.sh` ends with an error when the 95th percentile of a kind of request is over its limit. The
 limits are two to four times what was measured, so that only a real change trips them: 150 ms for the
-catalog and a property, 100 ms for the endpoint, 500 ms for the home page. With the default load, saves and
-Redis, in the development environment:
+catalog and a property, 100 ms for the endpoint, and at that time 500 ms for the home page. Since its change
+the home page has the 150 ms of the others. With the default load, saves and Redis, in the development
+environment, before the change:
 
 | Run | Catalog | Endpoint | Property | Home | Result |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -139,6 +154,47 @@ Redis, in the development environment:
 With 60 ms only the pages that use the index fail. With 200 ms all PHP processes are busy, and the home page
 waits in the queue behind them. The slowdown was a temporary plugin outside the repository.
 
+## The check in GitHub Actions
+
+The `k6` job runs the same scenario with saves, but two new visitors per second, on the site of
+`.github/actions/site`: PHP's built-in server with four processes, no Redis. Measured on 2026-12-17 on
+throwaway branches.
+
+**The limits.** 28 runs of the unchanged site with 5,000 and 7,000 properties on 17 runners, p95 in ms. One
+factor fits all four kinds. The runners differ almost by two, so a limit closer to the numbers would fail
+without a reason. The home page gets only 22 requests in a run, so its p95 is close to the slowest one.
+
+| | Catalog | Endpoint | Property | Home |
+| --- | ---: | ---: | ---: | ---: |
+| Lowest and highest p95 | 44-85 | 26-48 | 41-77 | 41-86 |
+| Limit, `LIMIT_FACTOR=0.8` | 120 | 80 | 120 | 120 |
+
+**The number of properties.** The old query of the home page shows how many it takes to notice a query that
+grows with the data:
+
+| Properties | Building the site, s | p95 of the home page, old query | Over 120 ms |
+| ---: | ---: | ---: | --- |
+| 200 | 71 | 79-84 | 0 of 2 runs |
+| 2,000 | 85 | 111-113 | 0 of 2 |
+| 5,000 | 99-174 | 101-210 | 8 of 10 |
+| **7,000** | 112-232 | 127-252 | 16 of 16 |
+| 10,000 | 285 | 232-238 | 2 of 2 |
+
+With 10,000 the job would take more than six minutes, with 7,000 it takes between three and a half and five
+and a half.
+
+**The proof.** The job itself failed on a site with every query of the index 60 ms slower (all four kinds),
+with the old query of the home page (237 ms) and with the calculator removed from the property page (the
+content check). On the unchanged site it passed.
+
+**What it cannot see:**
+
+- a slowdown that leaves a page under its limit: on a fast runner up to about 75 ms per page. 30 ms more per
+  query of the index went over the limits in all four runs, 60 ms as well;
+- a query that becomes slow only with more than 7,000 properties;
+- filters and deep pages that the 600 requests of this seed do not ask for;
+- anything about Redis, about many visitors at a time, and about images, scripts and styles.
+
 ## Limits of these numbers
 
 - A development machine: the client, PHP, MariaDB and Redis share the CPU, and the database hardly needs the disk.
@@ -147,8 +203,7 @@ waits in the queue behind them. The slowdown was a temporary plugin outside the 
   rounds, and no shift shows in the numbers.
 - Only HTML and JSON were requested: no images, scripts or styles, and no logged-in visitors.
 - A save once a second is far more than an agency does. It shows what a save costs, not a usual day.
-- One volume, 9,698 properties. What the query of the home page costs with 50 and 100 thousand was not
-  measured.
+- One volume, 9,698 properties.
 - Redis ran next to PHP. Over a network every read costs more.
 
 ## Repeating it

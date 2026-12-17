@@ -188,8 +188,8 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
 and options between requests. Search results are not cached: the index answers in milliseconds. What this
-changes under load is in [the report](docs/benchmarks/object-cache.md): much for the home page, little for the
-other pages.
+changes under load is in [the report](docs/benchmarks/object-cache.md): 26-34 fewer queries per page, but only
+1-2 ms, because none of them is slow.
 
 The Redis service comes from the [ddev-redis](https://github.com/ddev/ddev-redis) add-on (v3.1.0, files in
 `.ddev/`) and starts with `ddev start`. WordPress uses it only after these steps:
@@ -336,8 +336,8 @@ translated and that the `.l10n.php` and JSON files match it.
 
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse and the block linters, unit tests
-and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse, k6 and the block linters, unit
+tests and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
@@ -451,7 +451,7 @@ tests/load/run.sh
 The command fails when the 95th percentile of a page is over its limit, a request or a content check fails,
 the index misses a saved price, or the data is not the same afterwards. It changes the prices of the ten
 newest unsold properties and puts them back, also after Ctrl+C. After `kill -9` the visitors finish
-their run, and the saves go on until 1,000 seconds after `START_DELAY` and `DURATION` have passed; the next
+their run, and the saves go on for 1,000 seconds plus the `START_DELAY` and `DURATION` that were set; the next
 run ends the saves and puts the prices back first. While another run is alive, a new one stops with an error.
 Run it only against a local or a test site.
 
@@ -460,7 +460,7 @@ Run it only against a local or a test site.
 | `SEED` | `42` | The same seed sends the same requests, as long as the data is the same |
 | `RATE`, `DURATION` | `4`, `60` | New visitors per second, and for how many seconds they come |
 | `CONCURRENCY` | `0` | Above 0: this many visitors at a time without pauses, to see the highest rate |
-| `LIMIT_FACTOR` | `1` | Multiplies the limits, for a slower machine |
+| `LIMIT_FACTOR` | `1` | Multiplies the limits, for another machine |
 | `WRITE_PAUSE` | `1` | Seconds between two saves, 0 for no saves |
 | `START_DELAY` | `0` | Seconds between reading the choices and the first visitor, to empty a cache |
 | `LOG_REQUESTS` | | Any value prints every request |
@@ -468,14 +468,22 @@ Run it only against a local or a test site.
 
 Arguments go to `k6 run`: `tests/load/run.sh --summary-export=summary.json`.
 
+The `k6` job in GitHub Actions runs the same command with saves on every pull request: 7,000 generated
+properties, two new visitors per second for a minute, `LIMIT_FACTOR=0.8`, no Redis. It notices a search that
+became 60 ms slower per query, but not a small slowdown, and it is not a required check. The summary of k6 is
+an artifact of the run for seven days.
+
 With 9.7 thousand properties on a development machine, p50 / p95 in ms:
 
 | Page | Without Redis | Warm Redis | Warm Redis, a save every second |
 | --- | ---: | ---: | ---: |
-| Home | 163 / 217 | 24 / 37 | 149 / 187 |
-| Catalog | 28 / 41 | 27 / 40 | 27 / 41 |
-| Search endpoint | 12 / 22 | 11 / 23 | 11 / 21 |
-| Property | 26 / 36 | 24 / 35 | 25 / 35 |
+| Home | 25 / 36 | 24 / 38 | 25 / 36 |
+| Catalog | 27 / 40 | 26 / 40 | 27 / 40 |
+| Search endpoint | 11 / 22 | 11 / 22 | 11 / 21 |
+| Property | 24 / 32 | 24 / 33 | 24 / 34 |
+
+Before its grid was read from the index table, the home page took 163 / 217 ms without Redis and 149 / 187 ms
+while properties were saved.
 
 Method, limits and the reasons: [The site under load, without and with Redis](docs/benchmarks/object-cache.md).
 

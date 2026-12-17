@@ -57,3 +57,61 @@ jobs:
           path: tests/lighthouse/reports/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Not a required check, see "The check in GitHub Actions" in docs/benchmarks/object-cache.md.
+  k6:
+    name: k6
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: public.ecr.aws/docker/library/mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+          MARIADB_USER: db
+          MARIADB_PASSWORD: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/site
+        id: site
+        with:
+          # Fewer properties hide a slow query: with 5,000 some runners let one of the home page pass.
+          count: 7000
+
+      - name: Install k6
+        env:
+          K6_URL: https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/k6.tar.gz" "$K6_URL"
+          echo "$K6_SHA256  $RUNNER_TEMP/k6.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/k6.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/bin"
+
+      # With "shell: bash" a failed test is not hidden by tee.
+      - name: Run the load test
+        shell: bash
+        env:
+          BASE_URL: ${{ steps.site.outputs.url }}
+          WP: wp
+          RATE: 2
+          LIMIT_FACTOR: 0.8
+        run: |
+          mkdir k6-report
+          tests/load/run.sh --summary-export=k6-report/summary.json 2>&1 | tee k6-report/output.txt
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-report
+          path: k6-report/
+          if-no-files-found: ignore
+          retention-days: 7
