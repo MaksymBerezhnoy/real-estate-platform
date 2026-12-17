@@ -41,6 +41,8 @@ build/
 # Tests and tooling output
 /tests/e2e/test-results/
 /tests/e2e/playwright-report/
+/tests/lighthouse/.lighthouseci/
+/tests/lighthouse/reports/
 /.lighthouseci/
 .phpunit.result.cache
 .phpunit.cache

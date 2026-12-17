@@ -336,8 +336,8 @@ translated and that the `.l10n.php` and JSON files match it.
 
 ## Code quality
 
-Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright and the block linters, unit tests and build
-in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse and the block linters, unit tests
+and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
@@ -412,6 +412,30 @@ The `Playwright` job in GitHub Actions builds a site of its own with `.github/ac
 properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job
 uploads the report with the traces and the log of the web server: unpack the artifact and pass its
 `tests/e2e/playwright-report` directory to `npx playwright show-report`.
+
+### Lighthouse
+
+`tests/lighthouse/` checks the home page, the catalog and a property with photos with Lighthouse CI: five
+runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
+paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
+and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
+check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.
+
+The limits are measured on the site of the `Lighthouse` job in GitHub Actions, so they catch a regression and
+do not describe a real server: PHP's built-in one compresses nothing, and the photos there are plain colored
+pictures. The job keeps its reports as an artifact of the run for seven days and is not a required check.
+
+Locally it needs Node.js 24 and Chrome:
+
+```bash
+cd tests/lighthouse
+npm ci
+LIGHTHOUSE_BASE_URL=http://127.0.0.1:8080 npm test
+```
+
+Without `LIGHTHOUSE_BASE_URL` it opens the DDEV site. There the photos are real and weigh more than the limits
+allow, and the SEO score is low because a development site asks search engines not to index it. The numbers
+are in the reports in `tests/lighthouse/reports/`.
 
 ### Load test
 
