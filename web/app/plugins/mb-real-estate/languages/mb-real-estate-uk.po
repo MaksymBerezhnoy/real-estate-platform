@@ -26,6 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
+#: blocks/property-summary/render.php:156
 #: src/Meta/MetaKey.php:63
 msgid "Sold"
 msgstr "Продано"
@@ -55,6 +56,7 @@ msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:28
+#: blocks/property-summary/render.php:96
 msgid "Property type"
 msgstr "Тип нерухомості"
 
@@ -68,6 +70,7 @@ msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:43
+#: blocks/property-summary/render.php:91
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr "Поверх"
@@ -159,19 +162,19 @@ msgid "MB Real Estate is not running: run \"composer install\" in the plugin dir
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:61
+#: src/Card/PropertyCardFactory.php:73
 #, php-format
 msgid "Photo: %s"
 msgstr "Фото: %s"
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:67
+#: src/Card/PropertyCardFactory.php:79
 #, php-format
 msgid "%s per m²"
 msgstr "%s за м²"
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:69
+#: src/Card/PropertyCardFactory.php:81
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
@@ -179,28 +182,28 @@ msgstr[0] "%d кімн."
 msgstr[1] "%d кімн."
 msgstr[2] "%d кімн."
 
-#: src/Card/PropertyCardFactory.php:124
+#: src/Card/PropertyCardFactory.php:136
 msgid "New"
 msgstr "Нове"
 
-#: src/Card/PropertyCardFactory.php:125
+#: src/Card/PropertyCardFactory.php:137
 msgid "Price reduced"
 msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:146
+#: src/Card/PropertyCardFactory.php:158
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:159
+#: src/Card/PropertyCardFactory.php:171
 #, php-format
 msgid "%s fl."
 msgstr "%s пов."
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:163
+#: src/Card/PropertyCardFactory.php:175
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
@@ -208,28 +211,28 @@ msgstr[0] "%d поверх"
 msgstr[1] "%d поверхи"
 msgstr[2] "%d поверхів"
 
-#: src/Card/PropertyCardFactory.php:180
+#: src/Card/PropertyCardFactory.php:192
 msgid "Today"
 msgstr "Сьогодні"
 
-#: src/Card/PropertyCardFactory.php:180
+#: src/Card/PropertyCardFactory.php:192
 msgid "Yesterday"
 msgstr "Вчора"
 
-#: src/Card/PropertyCardFactory.php:181
+#: src/Card/PropertyCardFactory.php:193
 msgid "A week ago"
 msgstr "Тиждень тому"
 
-#: src/Card/PropertyCardFactory.php:182
+#: src/Card/PropertyCardFactory.php:194
 msgid "A month ago"
 msgstr "Місяць тому"
 
-#: src/Card/PropertyCardFactory.php:183
+#: src/Card/PropertyCardFactory.php:195
 msgid "A year ago"
 msgstr "Рік тому"
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:189
+#: src/Card/PropertyCardFactory.php:201
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -238,7 +241,7 @@ msgstr[1] "%d дні тому"
 msgstr[2] "%d днів тому"
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:191
+#: src/Card/PropertyCardFactory.php:203
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -247,7 +250,7 @@ msgstr[1] "%d тижні тому"
 msgstr[2] "%d тижнів тому"
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:193
+#: src/Card/PropertyCardFactory.php:205
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -256,7 +259,7 @@ msgstr[1] "%d місяці тому"
 msgstr[2] "%d місяців тому"
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:195
+#: src/Card/PropertyCardFactory.php:207
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -310,10 +313,12 @@ msgstr "Спочатку більші за площею"
 msgid "Previous price"
 msgstr "Попередня ціна"
 
+#: blocks/property-summary/render.php:86
 #: src/Meta/MetaKey.php:56
 msgid "Area"
 msgstr "Площа"
 
+#: blocks/property-summary/render.php:81
 #: src/Meta/MetaKey.php:57
 msgid "Rooms"
 msgstr "Кімнати"
@@ -727,6 +732,7 @@ msgid "The calculator appears when the property is published without a password,
 msgstr "Калькулятор з'явиться, коли об'єкт буде опубліковано без пароля, він матиме ціну й не буде проданий."
 
 #: build/mortgage-calculator/index.js:1
+#: build/property-summary/index.js:1
 msgid "Settings"
 msgstr "Налаштування"
 
@@ -833,3 +839,84 @@ msgstr "Агентство: %s"
 #: blocks/property-grid/filters.php:76
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
+
+#: blocks/property-summary/render.php:53
+msgctxt "property page heading"
+msgid "Features"
+msgstr "Характеристики"
+
+#. translators: 1: floor of the apartment, 2: number of floors in the building.
+#: blocks/property-summary/render.php:76
+#, php-format
+msgid "%1$d of %2$d"
+msgstr "%1$d з %2$d"
+
+#: blocks/property-summary/render.php:91
+msgid "Floors"
+msgstr "Поверхів"
+
+#. translators: %s: monthly mortgage payment.
+#: blocks/property-summary/render.php:144
+#, php-format
+msgid "from %s per month"
+msgstr "від %s на місяць"
+
+#: blocks/property-summary/render.php:178
+msgid "Real estate agency"
+msgstr "Агентство нерухомості"
+
+#: blocks/property-summary/render.php:181
+msgid "All properties of the agency"
+msgstr "Усі об'єкти агентства"
+
+#: build/property-summary/index.js:1
+msgid "Nothing to show: the property has no such data, is not published or has a password."
+msgstr "Нічого показати: об'єкт не має таких даних, не опублікований або захищений паролем."
+
+#: build/property-summary/index.js:1
+msgid "Calculator anchor"
+msgstr "Якір калькулятора"
+
+#: build/property-summary/index.js:1
+msgid "HTML anchor of the mortgage calculator on the same page. The monthly payment links to it."
+msgstr "HTML-якір іпотечного калькулятора на цій самій сторінці. На нього посилається щомісячний платіж."
+
+#: blocks/property-summary/block.json
+msgctxt "block title"
+msgid "Property Summary"
+msgstr "Дані об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block description"
+msgid "Shows the data of the current property: the price, the key facts or the features."
+msgstr "Показує дані поточного об'єкта: ціну, основні параметри або характеристики."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Price"
+msgstr "Ціна об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The price, the monthly payment and the agency of the current property."
+msgstr "Ціна, щомісячний платіж та агентство поточного об'єкта."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Facts"
+msgstr "Параметри об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The address, rooms, area, floor and type of the current property."
+msgstr "Адреса, кімнати, площа, поверх і тип поточного об'єкта."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Features"
+msgstr "Характеристики об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The list of features of the current property."
+msgstr "Перелік характеристик поточного об'єкта."

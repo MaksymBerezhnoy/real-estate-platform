@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-17T11:17:41+02:00\n"
+"POT-Creation-Date: 2026-12-17T11:39:59+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -71,6 +71,7 @@ msgstr ""
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
+#: blocks/property-summary/render.php:156
 #: src/Meta/MetaKey.php:63
 msgid "Sold"
 msgstr ""
@@ -130,6 +131,7 @@ msgstr ""
 
 #: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:28
+#: blocks/property-summary/render.php:96
 msgid "Property type"
 msgstr ""
 
@@ -143,6 +145,7 @@ msgid "Price"
 msgstr ""
 
 #: blocks/property-grid/filters.php:43
+#: blocks/property-summary/render.php:91
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr ""
@@ -255,80 +258,119 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: blocks/property-summary/render.php:53
+msgctxt "property page heading"
+msgid "Features"
+msgstr ""
+
+#. translators: 1: floor of the apartment, 2: number of floors in the building.
+#: blocks/property-summary/render.php:76
+#, php-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: blocks/property-summary/render.php:81
+#: src/Meta/MetaKey.php:57
+msgid "Rooms"
+msgstr ""
+
+#: blocks/property-summary/render.php:86
+#: src/Meta/MetaKey.php:56
+msgid "Area"
+msgstr ""
+
+#: blocks/property-summary/render.php:91
+msgid "Floors"
+msgstr ""
+
+#. translators: %s: monthly mortgage payment.
+#: blocks/property-summary/render.php:144
+#, php-format
+msgid "from %s per month"
+msgstr ""
+
+#: blocks/property-summary/render.php:178
+msgid "Real estate agency"
+msgstr ""
+
+#: blocks/property-summary/render.php:181
+msgid "All properties of the agency"
+msgstr ""
+
 #: mb-real-estate.php:61
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:61
+#: src/Card/PropertyCardFactory.php:73
 #, php-format
 msgid "Photo: %s"
 msgstr ""
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:67
+#: src/Card/PropertyCardFactory.php:79
 #, php-format
 msgid "%s per m²"
 msgstr ""
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:69
+#: src/Card/PropertyCardFactory.php:81
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:124
+#: src/Card/PropertyCardFactory.php:136
 msgid "New"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:125
+#: src/Card/PropertyCardFactory.php:137
 msgid "Price reduced"
 msgstr ""
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:146
+#: src/Card/PropertyCardFactory.php:158
 #, php-format
 msgid "%s m²"
 msgstr ""
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:159
+#: src/Card/PropertyCardFactory.php:171
 #, php-format
 msgid "%s fl."
 msgstr ""
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:163
+#: src/Card/PropertyCardFactory.php:175
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:180
+#: src/Card/PropertyCardFactory.php:192
 msgid "Today"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:180
+#: src/Card/PropertyCardFactory.php:192
 msgid "Yesterday"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:181
+#: src/Card/PropertyCardFactory.php:193
 msgid "A week ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:182
+#: src/Card/PropertyCardFactory.php:194
 msgid "A month ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:183
+#: src/Card/PropertyCardFactory.php:195
 msgid "A year ago"
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:189
+#: src/Card/PropertyCardFactory.php:201
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -336,7 +378,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:191
+#: src/Card/PropertyCardFactory.php:203
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -344,7 +386,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:193
+#: src/Card/PropertyCardFactory.php:205
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -352,7 +394,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:195
+#: src/Card/PropertyCardFactory.php:207
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -403,14 +445,6 @@ msgstr ""
 
 #: src/Meta/MetaKey.php:55
 msgid "Previous price"
-msgstr ""
-
-#: src/Meta/MetaKey.php:56
-msgid "Area"
-msgstr ""
-
-#: src/Meta/MetaKey.php:57
-msgid "Rooms"
 msgstr ""
 
 #: src/Meta/MetaKey.php:59
@@ -719,6 +753,7 @@ msgid "The calculator appears when the property is published without a password,
 msgstr ""
 
 #: build/mortgage-calculator/index.js:1
+#: build/property-summary/index.js:1
 msgid "Settings"
 msgstr ""
 
@@ -774,6 +809,18 @@ msgstr ""
 msgid "One level below the heading above the grid."
 msgstr ""
 
+#: build/property-summary/index.js:1
+msgid "Nothing to show: the property has no such data, is not published or has a password."
+msgstr ""
+
+#: build/property-summary/index.js:1
+msgid "Calculator anchor"
+msgstr ""
+
+#: build/property-summary/index.js:1
+msgid "HTML anchor of the mortgage calculator on the same page. The monthly payment links to it."
+msgstr ""
+
 #: blocks/mortgage-calculator/block.json
 msgctxt "block title"
 msgid "Mortgage Calculator"
@@ -822,4 +869,44 @@ msgstr ""
 #: blocks/property-search/block.json
 msgctxt "block description"
 msgid "Search form that opens the property catalog with the chosen filters."
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block title"
+msgid "Property Summary"
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block description"
+msgid "Shows the data of the current property: the price, the key facts or the features."
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Price"
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The price, the monthly payment and the agency of the current property."
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Facts"
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The address, rooms, area, floor and type of the current property."
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Features"
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The list of features of the current property."
 msgstr ""

@@ -42,6 +42,18 @@ final class PropertyCardFactory {
 			return null;
 		}
 
+		return $this->build( $post, $now );
+	}
+
+	/**
+	 * Returns the card of a property whose visibility the caller has checked.
+	 *
+	 * @param WP_Post                $post Property.
+	 * @param DateTimeImmutable|null $now  Current date and time, the site clock by default.
+	 * @return PropertyCard
+	 */
+	public function build( WP_Post $post, ?DateTimeImmutable $now = null ): PropertyCard {
+		$post_id         = $post->ID;
 		$price           = (int) $this->meta( $post_id, MetaKey::Price );
 		$area            = (float) $this->meta( $post_id, MetaKey::Area );
 		$rooms           = (int) $this->meta( $post_id, MetaKey::Rooms );
