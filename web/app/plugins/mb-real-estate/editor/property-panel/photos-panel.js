@@ -4,7 +4,7 @@ import { Button, Flex, FlexItem, Spinner } from '@wordpress/components';
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
@@ -17,17 +17,47 @@ const POST_TYPE = 'mbre_property';
 const FIELD = 'mbre_photos';
 const MAX_PHOTOS = window.mbreMaxPhotos ?? 50;
 
+// Loads the photos that the panel opens with in one request. The rows wait for it: a row that asks
+// for its photo first sends a request of its own. A photo added later is loaded by its row.
+const useInitialPhotos = ( photoIds ) => {
+	const [ initialIds, setInitialIds ] = useState( photoIds );
+
+	useEffect( () => {
+		if ( initialIds === undefined && photoIds !== undefined ) {
+			setInitialIds( photoIds );
+		}
+	}, [ initialIds, photoIds ] );
+
+	return useSelect(
+		( select ) => {
+			if ( ! initialIds?.length ) {
+				return initialIds === undefined;
+			}
+
+			const query = { include: initialIds, per_page: initialIds.length };
+			select( coreStore ).getEntityRecords( 'root', 'media', query );
+
+			return ! select( coreStore ).hasFinishedResolution(
+				'getEntityRecords',
+				[ 'root', 'media', query ]
+			);
+		},
+		[ initialIds ]
+	);
+};
+
 const Photo = ( {
 	id,
 	position,
 	total,
 	focusRequest,
+	onFocused,
 	onMove,
 	onRemove,
 	dragProps,
 	className,
 } ) => {
-	// One request per photo, cached by the editor's data store for the whole session.
+	// Found in the store after the first request of the panel, or loaded on its own.
 	const { media, isLoading } = useSelect(
 		( select ) => ( {
 			media: select( coreStore ).getEntityRecord( 'root', 'media', id ),
@@ -38,16 +68,20 @@ const Photo = ( {
 		} ),
 		[ id ]
 	);
-	const moveUpRef = useRef();
-	const moveDownRef = useRef();
+	const buttonRefs = {
+		up: useRef(),
+		down: useRef(),
+		remove: useRef(),
+	};
 
-	// A moved photo's buttons leave the DOM and come back, which takes the keyboard focus away.
+	// A moved row leaves the DOM and comes back, and a removed one is gone: either takes the focus away.
+	// The request is cleared once used, so a row that is shown again later does not take the focus.
 	useEffect( () => {
 		if ( focusRequest?.id === id ) {
-			const ref = focusRequest.direction < 0 ? moveUpRef : moveDownRef;
-			ref.current?.focus();
+			buttonRefs[ focusRequest.button ].current?.focus();
+			onFocused();
 		}
-	}, [ focusRequest, id ] );
+	} );
 
 	const number = position + 1;
 	const thumbnail =
@@ -76,7 +110,7 @@ const Photo = ( {
 							) }
 				</FlexItem>
 				<Button
-					ref={ moveUpRef }
+					ref={ buttonRefs.up }
 					size="small"
 					icon="arrow-up-alt2"
 					label={ sprintf(
@@ -89,7 +123,7 @@ const Photo = ( {
 					onClick={ () => onMove( position, position - 1 ) }
 				/>
 				<Button
-					ref={ moveDownRef }
+					ref={ buttonRefs.down }
 					size="small"
 					icon="arrow-down-alt2"
 					label={ sprintf(
@@ -102,6 +136,7 @@ const Photo = ( {
 					onClick={ () => onMove( position, position + 1 ) }
 				/>
 				<Button
+					ref={ buttonRefs.remove }
 					size="small"
 					icon="no-alt"
 					label={ sprintf(
@@ -123,19 +158,28 @@ const PhotosPanel = ( { postId } ) => {
 		FIELD,
 		postId
 	);
-	// The photo whose move button should get the focus back after a move from the keyboard.
+	// The row and the button ("up", "down" or "remove") that get the focus after a keyboard action.
 	const [ focusRequest, setFocusRequest ] = useState( null );
+	const clearFocusRequest = useCallback( () => setFocusRequest( null ), [] );
 	// Positions of the dragged photo and of the photo under the mouse.
 	const [ drag, setDrag ] = useState( null );
 	const addButtonRef = useRef();
 	const { createWarningNotice } = useDispatch( noticesStore );
+	const isLoading = useInitialPhotos( photoIds );
 
 	if ( ! Array.isArray( photoIds ) ) {
 		return null;
 	}
 
+	// Returns whether the photo moved: a drop on its own place changes nothing.
 	const move = ( from, to ) => {
-		setPhotoIds( movePhoto( photoIds, from, to ) );
+		const next = movePhoto( photoIds, from, to );
+
+		if ( next === photoIds ) {
+			return false;
+		}
+
+		setPhotoIds( next );
 		speak(
 			sprintf(
 				/* translators: 1: new position of the photo, 2: number of photos. */
@@ -144,17 +188,33 @@ const PhotosPanel = ( { postId } ) => {
 				photoIds.length
 			)
 		);
+
+		return true;
 	};
 
 	const moveWithKeyboard = ( from, to ) => {
-		move( from, to );
-		setFocusRequest( { id: photoIds[ from ], direction: to - from } );
+		if ( move( from, to ) ) {
+			setFocusRequest( {
+				id: photoIds[ from ],
+				button: to < from ? 'up' : 'down',
+			} );
+		}
 	};
 
 	const remove = ( position ) => {
-		setPhotoIds( removePhoto( photoIds, position ) );
+		const next = removePhoto( photoIds, position );
+		// The photo that takes the removed one's place, else the one before it.
+		const neighbour = next[ position ] ?? next[ position - 1 ];
+
+		setPhotoIds( next );
 		speak( __( 'Photo removed.', 'mb-real-estate' ) );
-		addButtonRef.current?.focus();
+
+		if ( neighbour === undefined ) {
+			// Hidden from users who cannot upload: then the focus has nowhere to go in the panel.
+			addButtonRef.current?.focus();
+		} else {
+			setFocusRequest( { id: neighbour, button: 'remove' } );
+		}
 	};
 
 	const add = ( media ) => {
@@ -233,7 +293,8 @@ const PhotosPanel = ( { postId } ) => {
 					'mb-real-estate'
 				) }
 			</p>
-			{ photoIds.length > 0 && (
+			{ isLoading && <Spinner /> }
+			{ ! isLoading && photoIds.length > 0 && (
 				<ol className="mbre-photos">
 					{ photoIds.map( ( id, position ) => (
 						<Photo
@@ -242,6 +303,7 @@ const PhotosPanel = ( { postId } ) => {
 							position={ position }
 							total={ photoIds.length }
 							focusRequest={ focusRequest }
+							onFocused={ clearFocusRequest }
 							onMove={ moveWithKeyboard }
 							onRemove={ remove }
 							dragProps={ getDragProps( position ) }

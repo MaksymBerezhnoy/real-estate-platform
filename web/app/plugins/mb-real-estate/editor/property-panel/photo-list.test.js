@@ -14,6 +14,7 @@ const photos = Object.freeze( [ 11, 12, 13, 14 ] );
 	[ 'to the same place', 2, 2, photos ],
 	[ 'above the first', 0, -1, photos ],
 	[ 'below the last', 3, 4, photos ],
+	[ 'from just past the end', 4, 0, photos ],
 	[ 'from a missing place', 7, 0, photos ],
 ].forEach( ( [ name, from, to, expected ] ) => {
 	test( `moves a photo ${ name }`, () => {

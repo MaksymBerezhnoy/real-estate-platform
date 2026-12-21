@@ -80,6 +80,7 @@ final class PhotosField implements Service {
 	 * @return list<int>
 	 */
 	public function get( array $post ): array {
+		// The controller keeps the ID in the data even when _fields leaves it out of the response.
 		return PropertyPhotos::find( (int) $post['id'] );
 	}
 
@@ -110,6 +111,9 @@ final class PhotosField implements Service {
 			return $prepared_post;
 		}
 
-		return $this->writer->validate( (int) $request->get_param( 'id' ), $ids ) ?? $prepared_post;
+		// WordPress sets featured_media before the field is saved, so the list is checked against it.
+		$featured = $request->has_param( 'featured_media' ) ? (int) $request->get_param( 'featured_media' ) : null;
+
+		return $this->writer->validate( (int) $request->get_param( 'id' ), $ids, $featured ) ?? $prepared_post;
 	}
 }

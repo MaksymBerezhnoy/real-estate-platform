@@ -20,25 +20,29 @@ final class GalleryWriter {
 	/**
 	 * Checks that every photo of a list may belong to the property.
 	 *
-	 * @param int        $post_id Property ID, 0 for a property that does not exist yet.
-	 * @param array<int> $ids     Attachment IDs in gallery order.
+	 * @param int        $post_id  Property ID, 0 for a property that does not exist yet.
+	 * @param array<int> $ids      Attachment IDs in gallery order.
+	 * @param int|null   $featured Featured image that the list is saved with, null for the stored one.
 	 * @return WP_Error|null The first problem, or null for a valid list.
 	 */
-	public function validate( int $post_id, array $ids ): ?WP_Error {
+	public function validate( int $post_id, array $ids, ?int $featured = null ): ?WP_Error {
 		if ( $post_id > 0 && ! current_user_can( 'edit_post', $post_id ) ) {
 			return $this->error( __( 'You cannot change the photos of this property.', 'mb-real-estate' ), 403 );
 		}
 
-		$featured = $post_id > 0 ? (int) get_post_thumbnail_id( $post_id ) : 0;
+		$stored     = $post_id > 0 ? (int) get_post_thumbnail_id( $post_id ) : 0;
+		$featured ??= $stored;
 
 		foreach ( array_values( $ids ) as $position => $id ) {
-			// Checked first, and also for a missing ID: nothing else is told about posts the user cannot edit.
-			if ( ! current_user_can( 'edit_post', $id ) ) {
+			$attachment = get_post( $id );
+			$in_gallery = $post_id > 0 && $attachment instanceof WP_Post && ( $post_id === $attachment->post_parent || $id === $stored );
+
+			// The right to edit the property covers the photos already in its gallery. An added photo needs its own,
+			// checked first and also for a missing ID: nothing else is told about posts the user cannot edit.
+			if ( ! $in_gallery && ! current_user_can( 'edit_post', $id ) ) {
 				/* translators: %d: attachment ID. */
 				return $this->error( sprintf( __( 'You cannot use the attachment %d.', 'mb-real-estate' ), $id ) );
 			}
-
-			$attachment = get_post( $id );
 
 			if ( ! $attachment instanceof WP_Post || 'attachment' !== $attachment->post_type || ! wp_attachment_is_image( $attachment ) ) {
 				/* translators: %d: attachment ID. */

@@ -979,30 +979,30 @@ msgstr "Схожих об'єктів немає. Цей об'єкт має бу�
 msgid "The heading of the block is one level higher."
 msgstr "Заголовок блока на один рівень вищий."
 
-#: src/Media/GalleryWriter.php:29
+#: src/Media/GalleryWriter.php:30
 msgid "You cannot change the photos of this property."
 msgstr "Ви не можете змінювати фото цього об'єкта."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:38
+#: src/Media/GalleryWriter.php:44
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr "Ви не можете використати вкладення %d."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:45
+#: src/Media/GalleryWriter.php:49
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr "Вкладення %d не є зображенням."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:55
+#: src/Media/GalleryWriter.php:59
 #, php-format
 msgid "The image %d belongs to another post."
 msgstr "Зображення %d належить іншому запису."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:60
+#: src/Media/GalleryWriter.php:64
 #, php-format
 msgid "The image %d belongs to another post, so it can only stay the main photo."
 msgstr "Зображення %d належить іншому запису, тому може лишатися тільки головним фото."

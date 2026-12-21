@@ -84,6 +84,40 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The field is read when _fields asks only for it, for one property and for a list.
+	 *
+	 * @return void
+	 */
+	public function test_fields_parameter(): void {
+		$request = new WP_REST_Request( 'GET', "/wp/v2/properties/{$this->post_id}" );
+		$request->set_query_params(
+			array(
+				'context' => 'edit',
+				'_fields' => PhotosField::NAME,
+			)
+		);
+
+		$this->assertSame( array( PhotosField::NAME => $this->photos ), $this->served_data( $request ) );
+
+		$other   = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$photo   = $this->create_image( $other, 0 );
+		$request = new WP_REST_Request( 'GET', '/wp/v2/properties' );
+		$request->set_query_params(
+			array(
+				'context' => 'edit',
+				'_fields' => PhotosField::NAME,
+				'include' => array( $this->post_id, $other ),
+				'orderby' => 'include',
+			)
+		);
+
+		$this->assertSame(
+			array( array( PhotosField::NAME => $this->photos ), array( PhotosField::NAME => array( $photo ) ) ),
+			$this->served_data( $request )
+		);
+	}
+
+	/**
 	 * Readers never see the field, also on a property behind a password.
 	 *
 	 * @return void
@@ -139,6 +173,63 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 
 		wp_delete_attachment( $photo, true );
 		$this->delete_temporary_uploads();
+	}
+
+	/**
+	 * The author of the property orders and removes its photos, also those that other users uploaded.
+	 *
+	 * @return void
+	 */
+	public function test_author_manages_photos_of_other_uploaders(): void {
+		$admin     = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$uploaded  = $this->create_image( $this->post_id, 3, 'photo.jpg', 'image/jpeg', $admin );
+		$generated = $this->create_image( $this->post_id, 4, 'photo.jpg', 'image/jpeg', 0 );
+		$library   = $this->create_image( 0, 0, 'photo.jpg', 'image/jpeg', $admin );
+		update_post_meta( $this->post_id, '_thumbnail_id', $library );
+
+		$this->assertFalse( current_user_can( 'edit_post', $uploaded ) );
+		$this->assertFalse( current_user_can( 'edit_post', $generated ) );
+		$this->assertFalse( current_user_can( 'edit_post', $library ) );
+
+		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $library, $generated, $uploaded ) ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( $library, $generated, $uploaded ), PropertyPhotos::find( $this->post_id ) );
+		$this->assertSame( array( 0, 0, 0 ), array_map( 'wp_get_post_parent_id', $this->photos ) );
+
+		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $generated ) ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( $generated ), PropertyPhotos::find( $this->post_id ) );
+		$this->assertSame( array( 0, 0 ), array_map( 'wp_get_post_parent_id', array( $library, $uploaded ) ) );
+
+		// Once out of the gallery, an image of another user cannot be added back.
+		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $generated, $uploaded ) ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 0, wp_get_post_parent_id( $uploaded ) );
+	}
+
+	/**
+	 * The schema limits the list.
+	 *
+	 * @return void
+	 */
+	public function test_schema_limits(): void {
+		$before = $this->snapshot( array() );
+
+		foreach ( array(
+			'too many'  => range( 1, PhotosField::MAX_PHOTOS + 1 ),
+			'duplicate' => array( $this->photos[1], $this->photos[1] ),
+			'zero'      => array( 0 ),
+		) as $case => $ids ) {
+			$response = $this->request( 'PUT', array( PhotosField::NAME => $ids ) );
+
+			$this->assertSame( 400, $response->get_status(), $case );
+			$this->assertSame( 'rest_invalid_param', $response->get_data()['code'], $case );
+		}
+
+		$this->assertSame( $before, $this->snapshot( array() ) );
 	}
 
 	/**
@@ -247,6 +338,33 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A list that would be invalid with the featured_media of the request fails before the post is saved.
+	 *
+	 * @return void
+	 */
+	public function test_featured_media_is_checked_before_saving(): void {
+		$borrowed = $this->create_image( self::factory()->post->create( array( 'post_author' => $this->author ) ), 0 );
+		update_post_meta( $this->post_id, '_thumbnail_id', $borrowed );
+
+		$this->assertSame( 200, $this->request( 'PUT', array( PhotosField::NAME => array( $borrowed, $this->photos[0] ) ) )->get_status() );
+
+		$before   = $this->snapshot( array( 'borrowed' => $borrowed ) );
+		$response = $this->request(
+			'PUT',
+			array(
+				'title'           => 'Changed',
+				'featured_media'  => $this->photos[0],
+				PhotosField::NAME => array( $borrowed, $this->photos[0] ),
+			)
+		);
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertNotSame( 'Changed', get_the_title( $this->post_id ) );
+		$this->assertSame( $before, $this->snapshot( array( 'borrowed' => $borrowed ) ) );
+		$this->assertSame( $borrowed, (int) get_post_thumbnail_id( $this->post_id ) );
+	}
+
+	/**
 	 * An autosave does not save the photos: they change only with the post itself.
 	 *
 	 * @return void
@@ -306,6 +424,16 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Returns the data of a response as the server sends it, with _fields applied.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return mixed
+	 */
+	private function served_data( WP_REST_Request $request ): mixed {
+		return rest_filter_response_fields( rest_do_request( $request ), rest_get_server(), $request )->get_data();
+	}
+
+	/**
 	 * Returns the parent and order of the photos and the other attachments, and the featured image.
 	 *
 	 * @param array<string, int> $others Other attachment IDs.
@@ -332,7 +460,7 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	 * @param int      $order     Place in the gallery.
 	 * @param string   $file      File name.
 	 * @param string   $type      MIME type.
-	 * @param int|null $author    Author, null for the property's author.
+	 * @param int|null $author    Author, 0 for none, null for the property's author.
 	 * @return int
 	 */
 	private function create_image( int $parent_id, int $order, string $file = 'photo.jpg', string $type = 'image/jpeg', ?int $author = null ): int {

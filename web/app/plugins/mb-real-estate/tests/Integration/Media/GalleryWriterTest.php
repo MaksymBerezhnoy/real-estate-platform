@@ -98,6 +98,28 @@ final class GalleryWriterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A user who cannot edit the property changes none of its photos, also without the REST API.
+	 *
+	 * @return void
+	 */
+	public function test_needs_the_right_to_edit_the_property(): void {
+		$first  = $this->create_image( $this->post_id, 0 );
+		$second = $this->create_image( $this->post_id, 1 );
+		set_post_thumbnail( $this->post_id, $first );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$writer = new GalleryWriter();
+
+		foreach ( array( $writer->validate( $this->post_id, array( $second, $first ) ), $writer->save( $this->post_id, array() ) ) as $error ) {
+			$this->assertInstanceOf( WP_Error::class, $error );
+			$this->assertSame( 403, $error->get_error_data()['status'] );
+		}
+
+		$this->assertSame( array( $first, $second ), PropertyPhotos::find( $this->post_id ) );
+		$this->assertSame( $first, (int) get_post_thumbnail_id( $this->post_id ) );
+	}
+
+	/**
 	 * A new property accepts only images that belong to no post.
 	 *
 	 * @return void

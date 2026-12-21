@@ -252,8 +252,10 @@ the featured image, so the core "Featured image" panel is hidden on this screen.
 the post: the panel edits the REST field `mbre_photos` (edit context only, up to 50 IDs), and
 `GalleryWriter` sets `post_parent` and `menu_order` of the listed images, detaches the removed ones
 without deleting them and sets the featured image. Before anything is saved, the whole list is checked:
-an image the user cannot edit, a file that is not an image and an image of another post make the
-request fail. An image uploaded in the media modal is attached to the property at once, as everywhere
+an added image the user cannot edit, a file that is not an image and an image of another post make the
+request fail. The photos already in the gallery need only the right to edit the property, whoever uploaded
+them. A featured image borrowed from another post stays attached to that post, so it can only stay the
+first photo: moved down, it would drop out of the gallery. An image uploaded in the media modal is attached to the property at once, as everywhere
 in WordPress, even if the post is not saved afterwards.
 
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,

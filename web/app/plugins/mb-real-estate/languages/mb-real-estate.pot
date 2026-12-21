@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T23:14:22+02:00\n"
+"POT-Creation-Date: 2026-12-21T23:31:21+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -452,30 +452,30 @@ msgstr ""
 msgid "Largest first"
 msgstr ""
 
-#: src/Media/GalleryWriter.php:29
+#: src/Media/GalleryWriter.php:30
 msgid "You cannot change the photos of this property."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:38
+#: src/Media/GalleryWriter.php:44
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:45
+#: src/Media/GalleryWriter.php:49
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:55
+#: src/Media/GalleryWriter.php:59
 #, php-format
 msgid "The image %d belongs to another post."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:60
+#: src/Media/GalleryWriter.php:64
 #, php-format
 msgid "The image %d belongs to another post, so it can only stay the main photo."
 msgstr ""
