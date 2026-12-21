@@ -228,7 +228,7 @@ ignores. Deactivate it before a load test: it collects data on every request.
 
 ## Blocks
 
-Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property fields panel of the
+Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property panels of the
 block editor in `editor/` next to it. Both are built with `@wordpress/scripts` into `build/`, which
 is not stored in Git. Node.js 24 is required:
 
@@ -243,7 +243,18 @@ npm run test:js    # unit tests, Node.js test runner
 ```
 
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
-project's blocks are not registered and the property fields panel is not shown.
+project's blocks are not registered and the property panels are not shown.
+
+The property editor has two panels of its own in the sidebar. "Property details" edits the meta fields.
+"Photos" lists the images attached to the property in gallery order: drag a photo or use its arrow
+buttons to move it, remove it from the gallery, or add images from the media library. The first photo is
+the featured image, so the core "Featured image" panel is hidden on this screen. Changes are saved with
+the post: the panel edits the REST field `mbre_photos` (edit context only, up to 50 IDs), and
+`GalleryWriter` sets `post_parent` and `menu_order` of the listed images, detaches the removed ones
+without deleting them and sets the featured image. Before anything is saved, the whole list is checked:
+an image the user cannot edit, a file that is not an image and an image of another post make the
+request fail. An image uploaded in the media modal is attached to the property at once, as everywhere
+in WordPress, even if the post is not saved afterwards.
 
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
 `mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_agency_id`, `mbre_text`, `mbre_sort`,
