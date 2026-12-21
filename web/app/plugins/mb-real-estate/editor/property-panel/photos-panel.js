@@ -289,7 +289,7 @@ const PhotosPanel = ( { postId } ) => {
 		>
 			<p className="mbre-photos__help">
 				{ __(
-					'The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order.',
+					'The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too.',
 					'mb-real-estate'
 				) }
 			</p>

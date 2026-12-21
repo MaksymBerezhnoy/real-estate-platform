@@ -1054,10 +1054,6 @@ msgid "Photos"
 msgstr "Фото"
 
 #: build/editor/property-panel.js:6
-msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order."
-msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками."
-
-#: build/editor/property-panel.js:6
 #: build/editor/property-panel.js:7
 msgid "Add photos"
 msgstr "Додати фото"
@@ -1067,3 +1063,7 @@ msgstr "Додати фото"
 #, js-format
 msgid "A property can have up to %d photos. The rest were not added."
 msgstr "Об'єкт може мати до %d фото. Решту не додано."
+
+#: build/editor/property-panel.js:6
+msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too."
+msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці; коли об'єкт видаляють назавжди, його фото видаляються теж."

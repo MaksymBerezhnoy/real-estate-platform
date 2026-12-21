@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T23:31:21+02:00\n"
+"POT-Creation-Date: 2026-12-21T23:54:34+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -842,7 +842,7 @@ msgid "Photos"
 msgstr ""
 
 #: build/editor/property-panel.js:6
-msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order."
+msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too."
 msgstr ""
 
 #: build/editor/property-panel.js:6

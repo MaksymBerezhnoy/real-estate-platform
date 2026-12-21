@@ -43,7 +43,8 @@ ddev wp mbre generate --count=10000 --seed=42 --today=2026-12-01
 The same `--seed`, `--count` and `--today` always produce the same properties. Useful flags:
 
 - `--reset` deletes every existing property with its gallery first (asks for confirmation;
-  `--yes` skips the question). With `--count=0` the command only deletes.
+  `--yes` skips the question). With `--count=0` the command only deletes. A photo that another post
+  uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
 After a run that writes or deletes properties, failed runs included, the command runs
@@ -255,7 +256,14 @@ without deleting them and sets the featured image. Before anything is saved, the
 an added image the user cannot edit, a file that is not an image and an image of another post make the
 request fail. The photos already in the gallery need only the right to edit the property, whoever uploaded
 them. A featured image borrowed from another post stays attached to that post, so it can only stay the
-first photo: moved down, it would drop out of the gallery. An image uploaded in the media modal is attached to the property at once, as everywhere
+first photo: moved down, it would drop out of the gallery.
+
+When a property is deleted permanently, `GalleryCleanup` deletes its attached photos with their files,
+except a photo that another post uses as its featured image: that one is detached and kept, so the other
+post keeps its image. The property's own featured image link protects nothing. One query finds such photos
+for the whole gallery; `meta_value` has no index, so it reads every `_thumbnail_id` row once, about 7 ms
+with 10,000 properties, while core already reads them once per deleted photo. A photo used only inside the
+content of another post is not looked for and is deleted with the property. An image uploaded in the media modal is attached to the property at once, as everywhere
 in WordPress, even if the post is not saved afterwards.
 
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,

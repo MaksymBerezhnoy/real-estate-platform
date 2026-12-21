@@ -15,6 +15,8 @@ use WP_Post;
 
 /**
  * Deletes the photos of a property when the property is deleted permanently.
+ *
+ * A photo that another post uses as its featured image is kept and detached.
  */
 final class GalleryCleanup implements Service {
 
@@ -28,7 +30,7 @@ final class GalleryCleanup implements Service {
 	}
 
 	/**
-	 * Deletes the attachments of a property.
+	 * Deletes the attachments of a property, except those featured by other posts.
 	 *
 	 * @param int     $post_id Post ID.
 	 * @param WP_Post $post    Post that is about to be deleted.
@@ -49,8 +51,46 @@ final class GalleryCleanup implements Service {
 			)
 		);
 
+		$kept = $this->find_featured_elsewhere( $post_id, $attachments );
+
 		foreach ( $attachments as $attachment_id ) {
-			wp_delete_attachment( $attachment_id, true );
+			if ( in_array( $attachment_id, $kept, true ) ) {
+				// WordPress would point it to the parent of the property in the database without clearing its cache.
+				wp_update_post(
+					array(
+						'ID'          => $attachment_id,
+						'post_parent' => 0,
+					)
+				);
+			} else {
+				wp_delete_attachment( $attachment_id, true );
+			}
 		}
+	}
+
+	/**
+	 * Returns the attachments that posts other than the property use as their featured image.
+	 *
+	 * @param int        $post_id        Property ID.
+	 * @param array<int> $attachment_ids Attachment IDs of the property.
+	 * @return array<int, int>
+	 */
+	private function find_featured_elsewhere( int $post_id, array $attachment_ids ): array {
+		global $wpdb;
+
+		if ( array() === $attachment_ids ) {
+			return array();
+		}
+
+		// meta_value has no index, so one query reads the thumbnail links once for the whole gallery.
+		// Strings, as WordPress compares meta values: a number would convert every value of the column.
+		$placeholders = implode( ', ', array_fill( 0, count( $attachment_ids ), '%s' ) );
+		$values       = array_map( 'strval', $attachment_ids );
+		$sql          = "SELECT DISTINCT meta_value FROM %i WHERE meta_key = '_thumbnail_id' AND post_id <> %d AND meta_value IN ($placeholders)";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- A list of %s placeholders; a deletion is not cached.
+		$featured = $wpdb->get_col( $wpdb->prepare( $sql, $wpdb->postmeta, $post_id, ...$values ) );
+
+		return array_map( 'intval', $featured );
 	}
 }
