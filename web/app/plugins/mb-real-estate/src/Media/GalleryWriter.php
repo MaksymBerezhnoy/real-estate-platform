@@ -22,7 +22,7 @@ final class GalleryWriter {
 	 *
 	 * @param int        $post_id  Property ID, 0 for a property that does not exist yet.
 	 * @param array<int> $ids      Attachment IDs in gallery order.
-	 * @param int|null   $featured Featured image that the list is saved with, null for the stored one.
+	 * @param int|null   $featured Featured image that the request ends with, null for the stored one.
 	 * @return WP_Error|null The first problem, or null for a valid list.
 	 */
 	public function validate( int $post_id, array $ids, ?int $featured = null ): ?WP_Error {
@@ -30,38 +30,35 @@ final class GalleryWriter {
 			return $this->error( __( 'You cannot change the photos of this property.', 'mb-real-estate' ), 403 );
 		}
 
-		$stored     = $post_id > 0 ? (int) get_post_thumbnail_id( $post_id ) : 0;
-		$featured ??= $stored;
+		$featured ??= $post_id > 0 ? (int) get_post_thumbnail_id( $post_id ) : 0;
 
 		foreach ( array_values( $ids ) as $position => $id ) {
 			$attachment = get_post( $id );
-			$in_gallery = $post_id > 0 && $attachment instanceof WP_Post && ( $post_id === $attachment->post_parent || $id === $stored );
+			$is_image   = $attachment instanceof WP_Post && 'attachment' === $attachment->post_type && wp_attachment_is_image( $attachment );
 
-			// The right to edit the property covers the photos already in its gallery. An added photo needs its own,
+			// The featured image may stay in the list without being attached: it belongs to another post or user.
+			$kept_featured = $id === $featured && $is_image && ! $this->can_attach( $attachment, $post_id );
+
+			// The right to edit the property covers the photos attached to it. Any other photo needs its own,
 			// checked first and also for a missing ID: nothing else is told about posts the user cannot edit.
-			if ( ! $in_gallery && ! current_user_can( 'edit_post', $id ) ) {
+			if ( ! $kept_featured && ! $this->is_attached( $attachment, $post_id ) && ! current_user_can( 'edit_post', $id ) ) {
 				/* translators: %d: attachment ID. */
 				return $this->error( sprintf( __( 'You cannot use the attachment %d.', 'mb-real-estate' ), $id ) );
 			}
 
-			if ( ! $attachment instanceof WP_Post || 'attachment' !== $attachment->post_type || ! wp_attachment_is_image( $attachment ) ) {
+			if ( ! $is_image ) {
 				/* translators: %d: attachment ID. */
 				return $this->error( sprintf( __( 'The attachment %d is not an image.', 'mb-real-estate' ), $id ) );
 			}
 
-			if ( ! $this->is_attached_elsewhere( $attachment, $post_id ) ) {
-				continue;
+			if ( $kept_featured && 0 !== $position ) {
+				/* translators: %d: attachment ID. */
+				return $this->error( sprintf( __( 'The image %d cannot be attached to this property, so it can only stay the main photo.', 'mb-real-estate' ), $id ) );
 			}
 
-			// The featured image may come from another post. It stays where it is, so it can only stay featured.
-			if ( $id !== $featured ) {
+			if ( ! $kept_featured && ! $this->can_attach( $attachment, $post_id ) ) {
 				/* translators: %d: attachment ID. */
 				return $this->error( sprintf( __( 'The image %d belongs to another post.', 'mb-real-estate' ), $id ) );
-			}
-
-			if ( 0 !== $position ) {
-				/* translators: %d: attachment ID. */
-				return $this->error( sprintf( __( 'The image %d belongs to another post, so it can only stay the main photo.', 'mb-real-estate' ), $id ) );
 			}
 		}
 
@@ -71,7 +68,8 @@ final class GalleryWriter {
 	/**
 	 * Attaches the listed photos in their order, detaches the other photos and sets the featured image.
 	 *
-	 * Nothing changes when the list is invalid. Attachments are never deleted.
+	 * Nothing changes when the list is invalid. Attachments are never deleted. A featured image that cannot be
+	 * attached keeps its parent.
 	 *
 	 * @param int        $post_id Property ID.
 	 * @param array<int> $ids     Attachment IDs in gallery order.
@@ -95,9 +93,7 @@ final class GalleryWriter {
 		}
 
 		foreach ( $ids as $position => $id ) {
-			$attachment = get_post( $id );
-
-			if ( $attachment instanceof WP_Post && ! $this->is_attached_elsewhere( $attachment, $post_id ) ) {
+			if ( $this->can_attach( get_post( $id ), $post_id ) ) {
 				$changes[ $id ] = array( $post_id, $position );
 			}
 		}
@@ -122,14 +118,29 @@ final class GalleryWriter {
 	}
 
 	/**
-	 * Checks whether an attachment belongs to a post other than the property.
+	 * Checks whether an attachment is attached to the property.
 	 *
-	 * @param WP_Post $attachment Attachment.
-	 * @param int     $post_id    Property ID.
+	 * @param WP_Post|null $attachment Attachment.
+	 * @param int          $post_id    Property ID, 0 for a new property.
 	 * @return bool
 	 */
-	private function is_attached_elsewhere( WP_Post $attachment, int $post_id ): bool {
-		return 0 !== $attachment->post_parent && $post_id !== $attachment->post_parent;
+	private function is_attached( ?WP_Post $attachment, int $post_id ): bool {
+		return $post_id > 0 && null !== $attachment && $post_id === $attachment->post_parent;
+	}
+
+	/**
+	 * Checks whether an attachment is or may be attached to the property: an unattached one needs the right to edit it.
+	 *
+	 * @param WP_Post|null $attachment Attachment.
+	 * @param int          $post_id    Property ID, 0 for a new property.
+	 * @return bool
+	 */
+	private function can_attach( ?WP_Post $attachment, int $post_id ): bool {
+		if ( null === $attachment ) {
+			return false;
+		}
+
+		return $this->is_attached( $attachment, $post_id ) || ( 0 === $attachment->post_parent && current_user_can( 'edit_post', $attachment->ID ) );
 	}
 
 	/**

@@ -65,6 +65,23 @@ final class GalleryCleanupTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A featured image inside the gallery itself, such as the poster of a video, protects nothing.
+	 *
+	 * @return void
+	 */
+	public function test_featured_image_inside_the_gallery_is_deleted(): void {
+		$property               = $this->create_post_with_photos( Property::POST_TYPE );
+		list( $video, $poster ) = $property['photos'];
+
+		update_post_meta( $video, '_thumbnail_id', $poster );
+
+		wp_delete_post( $property['id'], true );
+
+		$this->assertNull( get_post( $video ) );
+		$this->assertNull( get_post( $poster ) );
+	}
+
+	/**
 	 * A property in the trash keeps its photos: it can still be restored.
 	 *
 	 * @return void

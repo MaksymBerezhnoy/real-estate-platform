@@ -30,7 +30,7 @@ final class GalleryCleanup implements Service {
 	}
 
 	/**
-	 * Deletes the attachments of a property, except those featured by other posts.
+	 * Deletes the attachments of a property, except those featured by posts outside the gallery.
 	 *
 	 * @param int     $post_id Post ID.
 	 * @param WP_Post $post    Post that is about to be deleted.
@@ -69,7 +69,7 @@ final class GalleryCleanup implements Service {
 	}
 
 	/**
-	 * Returns the attachments that posts other than the property use as their featured image.
+	 * Returns the attachments that posts outside the gallery use as their featured image.
 	 *
 	 * @param int        $post_id        Property ID.
 	 * @param array<int> $attachment_ids Attachment IDs of the property.
@@ -82,14 +82,18 @@ final class GalleryCleanup implements Service {
 			return array();
 		}
 
+		// The property and its own attachments (a video with a poster image) protect nothing: all of them are deleted.
+		$post_ids          = array( $post_id, ...$attachment_ids );
+		$post_placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
+
 		// meta_value has no index, so one query reads the thumbnail links once for the whole gallery.
 		// Strings, as WordPress compares meta values: a number would convert every value of the column.
-		$placeholders = implode( ', ', array_fill( 0, count( $attachment_ids ), '%s' ) );
-		$values       = array_map( 'strval', $attachment_ids );
-		$sql          = "SELECT DISTINCT meta_value FROM %i WHERE meta_key = '_thumbnail_id' AND post_id <> %d AND meta_value IN ($placeholders)";
+		$value_placeholders = implode( ', ', array_fill( 0, count( $attachment_ids ), '%s' ) );
+		$values             = array_map( 'strval', $attachment_ids );
+		$sql                = "SELECT DISTINCT meta_value FROM %i WHERE meta_key = '_thumbnail_id' AND post_id NOT IN ($post_placeholders) AND meta_value IN ($value_placeholders)";
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- A list of %s placeholders; a deletion is not cached.
-		$featured = $wpdb->get_col( $wpdb->prepare( $sql, $wpdb->postmeta, $post_id, ...$values ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Lists of placeholders; a deletion is not cached.
+		$featured = $wpdb->get_col( $wpdb->prepare( $sql, $wpdb->postmeta, ...$post_ids, ...$values ) );
 
 		return array_map( 'intval', $featured );
 	}

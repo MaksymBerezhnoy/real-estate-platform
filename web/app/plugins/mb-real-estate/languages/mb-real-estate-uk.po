@@ -984,28 +984,28 @@ msgid "You cannot change the photos of this property."
 msgstr "Ви не можете змінювати фото цього об'єкта."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:44
+#: src/Media/GalleryWriter.php:46
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr "Ви не можете використати вкладення %d."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:49
+#: src/Media/GalleryWriter.php:51
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr "Вкладення %d не є зображенням."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:59
+#: src/Media/GalleryWriter.php:61
 #, php-format
 msgid "The image %d belongs to another post."
 msgstr "Зображення %d належить іншому запису."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:64
+#: src/Media/GalleryWriter.php:56
 #, php-format
-msgid "The image %d belongs to another post, so it can only stay the main photo."
-msgstr "Зображення %d належить іншому запису, тому може лишатися тільки головним фото."
+msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
+msgstr "Зображення %d не можна прикріпити до цього об'єкта, тому воно може лишатися тільки головним фото."
 
 #: src/Media/PhotosField.php:62
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
@@ -1065,8 +1065,8 @@ msgid "A property can have up to %d photos. The rest were not added."
 msgstr "Об'єкт може мати до %d фото. Решту не додано."
 
 #: build/editor/property-panel.js:6
-msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too."
-msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці; коли об'єкт видаляють назавжди, його фото видаляються теж."
+msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library. Deleting the property permanently deletes its attached photos, except featured images of other posts."
+msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці. Видалення об'єкта назавжди видаляє прикріплені до нього фото, крім тих, що є зображеннями інших записів."
 
 #. translators: %d: number of images that were not added.
 #: build/editor/property-panel.js:7

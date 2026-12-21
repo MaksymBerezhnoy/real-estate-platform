@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T23:58:44+02:00\n"
+"POT-Creation-Date: 2026-12-22T00:13:40+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -457,27 +457,27 @@ msgid "You cannot change the photos of this property."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:44
+#: src/Media/GalleryWriter.php:46
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:49
+#: src/Media/GalleryWriter.php:51
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:59
+#: src/Media/GalleryWriter.php:56
 #, php-format
-msgid "The image %d belongs to another post."
+msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:64
+#: src/Media/GalleryWriter.php:61
 #, php-format
-msgid "The image %d belongs to another post, so it can only stay the main photo."
+msgid "The image %d belongs to another post."
 msgstr ""
 
 #: src/Media/PhotosField.php:62
@@ -842,7 +842,7 @@ msgid "Photos"
 msgstr ""
 
 #: build/editor/property-panel.js:6
-msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too."
+msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library. Deleting the property permanently deletes its attached photos, except featured images of other posts."
 msgstr ""
 
 #: build/editor/property-panel.js:6

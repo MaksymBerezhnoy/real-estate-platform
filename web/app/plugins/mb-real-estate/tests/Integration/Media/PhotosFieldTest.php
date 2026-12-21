@@ -178,6 +178,8 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	/**
 	 * The author of the property orders and removes its photos, also those that other users uploaded.
 	 *
+	 * Another user's unattached image may stay the main photo, but it is not attached, so deleting the property keeps it.
+	 *
 	 * @return void
 	 */
 	public function test_author_manages_photos_of_other_uploaders(): void {
@@ -185,29 +187,42 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 		$uploaded  = $this->create_image( $this->post_id, 3, 'photo.jpg', 'image/jpeg', $admin );
 		$generated = $this->create_image( $this->post_id, 4, 'photo.jpg', 'image/jpeg', 0 );
 		$library   = $this->create_image( 0, 0, 'photo.jpg', 'image/jpeg', $admin );
-		update_post_meta( $this->post_id, '_thumbnail_id', $library );
 
 		$this->assertFalse( current_user_can( 'edit_post', $uploaded ) );
 		$this->assertFalse( current_user_can( 'edit_post', $generated ) );
 		$this->assertFalse( current_user_can( 'edit_post', $library ) );
 
+		// WordPress does not check the right to use the image sent as featured_media.
+		$this->assertSame( 200, $this->request( 'PUT', array( 'featured_media' => $library ) )->get_status() );
+
 		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $library, $generated, $uploaded ) ) );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( array( $library, $generated, $uploaded ), PropertyPhotos::find( $this->post_id ) );
+		$this->assertSame( 0, wp_get_post_parent_id( $library ) );
 		$this->assertSame( array( 0, 0, 0 ), array_map( 'wp_get_post_parent_id', $this->photos ) );
 
-		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $generated ) ) );
+		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $library, $generated ) ) );
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( array( $generated ), PropertyPhotos::find( $this->post_id ) );
-		$this->assertSame( array( 0, 0 ), array_map( 'wp_get_post_parent_id', array( $library, $uploaded ) ) );
-
-		// Once out of the gallery, an image of another user cannot be added back.
-		$response = $this->request( 'PUT', array( PhotosField::NAME => array( $generated, $uploaded ) ) );
-
-		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( array( $library, $generated ), PropertyPhotos::find( $this->post_id ) );
 		$this->assertSame( 0, wp_get_post_parent_id( $uploaded ) );
+
+		// Once out of the gallery, an image of another user cannot be added back, and the unattached one stays first.
+		$before = $this->snapshot( array( $library, $generated, $uploaded ) );
+
+		foreach ( array( array( $library, $generated, $uploaded ), array( $generated, $library ) ) as $ids ) {
+			$this->assertSame( 400, $this->request( 'PUT', array( PhotosField::NAME => $ids ) )->get_status() );
+			$this->assertSame( $before, $this->snapshot( array( $library, $generated, $uploaded ) ) );
+		}
+
+		$request = new WP_REST_Request( 'DELETE', "/wp/v2/properties/{$this->post_id}" );
+		$request->set_query_params( array( 'force' => true ) );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertNull( get_post( $generated ) );
+		$this->assertInstanceOf( \WP_Post::class, get_post( $library ) );
+		$this->assertInstanceOf( \WP_Post::class, get_post( $uploaded ) );
 	}
 
 	/**
@@ -338,30 +353,66 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A list that would be invalid with the featured_media of the request fails before the post is saved.
+	 * The list is checked against the featured image the request ends with, before the post is saved.
+	 *
+	 * A stored featured image that cannot be attached gives no rights once the request replaces it.
 	 *
 	 * @return void
 	 */
 	public function test_featured_media_is_checked_before_saving(): void {
-		$borrowed = $this->create_image( self::factory()->post->create( array( 'post_author' => $this->author ) ), 0 );
-		update_post_meta( $this->post_id, '_thumbnail_id', $borrowed );
+		$admin  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$stored = array(
+			'of another post' => $this->create_image( self::factory()->post->create( array( 'post_author' => $this->author ) ), 0 ),
+			'of another user' => $this->create_image( 0, 0, 'photo.jpg', 'image/jpeg', $admin ),
+		);
 
-		$this->assertSame( 200, $this->request( 'PUT', array( PhotosField::NAME => array( $borrowed, $this->photos[0] ) ) )->get_status() );
+		foreach ( $stored as $case => $image ) {
+			update_post_meta( $this->post_id, '_thumbnail_id', $image );
 
-		$before   = $this->snapshot( array( 'borrowed' => $borrowed ) );
+			$this->assertSame( 200, $this->request( 'PUT', array( PhotosField::NAME => array( $image, $this->photos[0] ) ) )->get_status(), $case );
+
+			$before = $this->snapshot( $stored );
+
+			foreach ( array(
+				'another featured image' => array(
+					'featured_media'  => $this->photos[0],
+					PhotosField::NAME => array( $image, $this->photos[0] ),
+				),
+				'no featured image'      => array(
+					'featured_media'  => 0,
+					PhotosField::NAME => array( $image ),
+				),
+			) as $variant => $params ) {
+				$response = $this->request( 'PUT', array( 'title' => 'Changed' ) + $params );
+
+				$this->assertSame( 400, $response->get_status(), "$case, $variant" );
+				$this->assertNotSame( 'Changed', get_the_title( $this->post_id ), "$case, $variant" );
+				$this->assertSame( $before, $this->snapshot( $stored ), "$case, $variant" );
+			}
+		}
+	}
+
+	/**
+	 * An image of another user sent as featured_media may be the main photo in the same request, and stays unattached.
+	 *
+	 * @return void
+	 */
+	public function test_featured_media_of_another_user(): void {
+		$library = $this->create_image( 0, 0, 'photo.jpg', 'image/jpeg', self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
 		$response = $this->request(
 			'PUT',
 			array(
 				'title'           => 'Changed',
-				'featured_media'  => $this->photos[0],
-				PhotosField::NAME => array( $borrowed, $this->photos[0] ),
+				'featured_media'  => $library,
+				PhotosField::NAME => array( $library, $this->photos[1] ),
 			)
 		);
 
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertNotSame( 'Changed', get_the_title( $this->post_id ) );
-		$this->assertSame( $before, $this->snapshot( array( 'borrowed' => $borrowed ) ) );
-		$this->assertSame( $borrowed, (int) get_post_thumbnail_id( $this->post_id ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Changed', get_the_title( $this->post_id ) );
+		$this->assertSame( array( $library, $this->photos[1] ), PropertyPhotos::find( $this->post_id ) );
+		$this->assertSame( 0, wp_get_post_parent_id( $library ) );
 	}
 
 	/**
@@ -384,24 +435,48 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A property created through the endpoint gets the photos too.
+	 * A property created through the endpoint gets the photos too, with the same rules.
 	 *
 	 * @return void
 	 */
 	public function test_new_property(): void {
-		$library = $this->create_image( 0, 0 );
-		$request = new WP_REST_Request( 'POST', '/wp/v2/properties' );
-		$request->set_body_params(
-			array(
-				'title'           => 'New',
-				PhotosField::NAME => array( $library ),
+		$own     = $this->create_image( 0, 0 );
+		$library = $this->create_image( 0, 0, 'photo.jpg', 'image/jpeg', self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$count   = static fn (): int => count(
+			get_posts(
+				array(
+					'post_type'   => Property::POST_TYPE,
+					'post_status' => 'any',
+					'fields'      => 'ids',
+					'numberposts' => -1,
+				)
 			)
 		);
-		$response = rest_do_request( $request );
+		$create  = static function ( array $params ): WP_REST_Response {
+			$request = new WP_REST_Request( 'POST', '/wp/v2/properties' );
+			$request->set_body_params( array( 'title' => 'New' ) + $params );
+
+			return rest_do_request( $request );
+		};
+
+		$properties = $count();
+		$response   = $create( array( PhotosField::NAME => array( $library, $own ) ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( $properties, $count() );
+
+		$response = $create(
+			array(
+				'featured_media'  => $library,
+				PhotosField::NAME => array( $library, $own ),
+			)
+		);
 
 		$this->assertSame( 201, $response->get_status() );
-		$this->assertSame( array( $library ), $response->get_data()[ PhotosField::NAME ] );
+		$this->assertSame( array( $library, $own ), $response->get_data()[ PhotosField::NAME ] );
 		$this->assertSame( $library, $response->get_data()['featured_media'] );
+		$this->assertSame( 0, wp_get_post_parent_id( $library ) );
+		$this->assertSame( $response->get_data()['id'], wp_get_post_parent_id( $own ) );
 	}
 
 	/**
@@ -436,7 +511,7 @@ final class PhotosFieldTest extends WP_UnitTestCase {
 	/**
 	 * Returns the parent and order of the photos and the other attachments, and the featured image.
 	 *
-	 * @param array<string, int> $others Other attachment IDs.
+	 * @param array<int|string, int> $others Other attachment IDs.
 	 * @return array<string, mixed>
 	 */
 	private function snapshot( array $others ): array {

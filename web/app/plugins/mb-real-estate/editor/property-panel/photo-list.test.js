@@ -23,7 +23,15 @@ const photos = Object.freeze( [ 11, 12, 13, 14 ] );
 	[ 'from a missing place', 7, 0, photos ],
 ].forEach( ( [ name, from, to, expected ] ) => {
 	test( `moves a photo ${ name }`, () => {
-		assert.deepEqual( movePhoto( photos, from, to ), expected );
+		const result = movePhoto( photos, from, to );
+
+		assert.deepEqual( result, expected );
+		// The panel takes the same array for "nothing moved" and then saves and announces nothing.
+		if ( expected === photos ) {
+			assert.equal( result, photos );
+		} else {
+			assert.notEqual( result, photos );
+		}
 	} );
 } );
 

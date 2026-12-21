@@ -315,7 +315,7 @@ const PhotosPanel = ( { postId } ) => {
 		>
 			<p className="mbre-photos__help">
 				{ __(
-					'The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too.',
+					'The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library. Deleting the property permanently deletes its attached photos, except featured images of other posts.',
 					'mb-real-estate'
 				) }
 			</p>
