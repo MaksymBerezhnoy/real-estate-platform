@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 // eslint-disable-next-line vitest/no-import-node-test -- Vitest is not installed, Node.js runs the tests.
 import { test } from 'node:test';
 
-import { addPhotos, movePhoto, removePhoto } from './photo-list.js';
+import {
+	addPhotos,
+	movePhoto,
+	removePhoto,
+	splitSelection,
+} from './photo-list.js';
 
 const photos = Object.freeze( [ 11, 12, 13, 14 ] );
 
@@ -56,5 +61,25 @@ test( 'adds no more photos than the limit', () => {
 	assert.deepEqual( addPhotos( photos, [ 12 ], 2 ), {
 		ids: photos,
 		skipped: 0,
+	} );
+} );
+
+test( 'leaves out chosen images that belong to another post', () => {
+	const media = [
+		{ id: 21, uploadedTo: 0 },
+		{ id: 22, uploadedTo: 7 },
+		{ id: 23, uploadedTo: 9 },
+		{ id: 24, uploadedTo: 7 },
+		{ id: 11, uploadedTo: 9 },
+		{ id: 25 },
+	];
+
+	assert.deepEqual( splitSelection( media, photos, 7 ), {
+		ids: [ 21, 22, 24, 25 ],
+		attachedElsewhere: 1,
+	} );
+	assert.deepEqual( splitSelection( [], photos, 7 ), {
+		ids: [],
+		attachedElsewhere: 0,
 	} );
 } );

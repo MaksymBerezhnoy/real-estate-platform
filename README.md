@@ -248,7 +248,8 @@ project's blocks are not registered and the property panels are not shown.
 
 The property editor has two panels of its own in the sidebar. "Property details" edits the meta fields.
 "Photos" lists the images attached to the property in gallery order: drag a photo or use its arrow
-buttons to move it, remove it from the gallery, or add images from the media library. The first photo is
+buttons to move it, remove it from the gallery, or add images from the media library. Chosen images
+that are attached to another post are left out with a notice, before the server would reject the list. The first photo is
 the featured image, so the core "Featured image" panel is hidden on this screen. Changes are saved with
 the post: the panel edits the REST field `mbre_photos` (edit context only, up to 50 IDs), and
 `GalleryWriter` sets `post_parent` and `menu_order` of the listed images, detaches the removed ones

@@ -30,3 +30,18 @@ export const addPhotos = ( ids, newIds, limit ) => {
 		skipped: Math.max( 0, fresh.length - room ),
 	};
 };
+
+// Splits the images chosen in the media modal. An image attached to another post cannot join the
+// gallery, and the server would reject the whole list. The modal gives the parent as uploadedTo.
+export const splitSelection = ( media, ids, postId ) => {
+	const chosen = media.filter( ( { id } ) => ! ids.includes( id ) );
+	const isElsewhere = ( { uploadedTo } ) =>
+		Number( uploadedTo ) > 0 && Number( uploadedTo ) !== postId;
+
+	return {
+		ids: chosen
+			.filter( ( item ) => ! isElsewhere( item ) )
+			.map( ( { id } ) => id ),
+		attachedElsewhere: chosen.filter( isElsewhere ).length,
+	};
+};

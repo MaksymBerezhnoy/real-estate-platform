@@ -616,7 +616,7 @@ msgstr "Додати тип нерухомості"
 msgid "No property types found."
 msgstr "Типів нерухомості не знайдено."
 
-#: build/editor/property-panel.js:7
+#: build/editor/property-panel.js:8
 msgid "Property details"
 msgstr "Характеристики об'єкта"
 
@@ -1054,12 +1054,12 @@ msgid "Photos"
 msgstr "Фото"
 
 #: build/editor/property-panel.js:6
-#: build/editor/property-panel.js:7
+#: build/editor/property-panel.js:8
 msgid "Add photos"
 msgstr "Додати фото"
 
 #. translators: %d: largest number of photos.
-#: build/editor/property-panel.js:7
+#: build/editor/property-panel.js:8
 #, js-format
 msgid "A property can have up to %d photos. The rest were not added."
 msgstr "Об'єкт може мати до %d фото. Решту не додано."
@@ -1067,3 +1067,12 @@ msgstr "Об'єкт може мати до %d фото. Решту не дода
 #: build/editor/property-panel.js:6
 msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library; when the property is deleted permanently, its photos are deleted too."
 msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці; коли об'єкт видаляють назавжди, його фото видаляються теж."
+
+#. translators: %d: number of images that were not added.
+#: build/editor/property-panel.js:7
+#, js-format
+msgid "%d image belongs to another post and was not added."
+msgid_plural "%d images belong to other posts and were not added."
+msgstr[0] "%d зображення належить іншому запису, його не додано."
+msgstr[1] "%d зображення належать іншим записам, їх не додано."
+msgstr[2] "%d зображень належать іншим записам, їх не додано."

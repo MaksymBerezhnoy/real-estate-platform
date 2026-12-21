@@ -5,10 +5,15 @@ import { store as coreStore, useEntityProp } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
-import { addPhotos, movePhoto, removePhoto } from './photo-list';
+import {
+	addPhotos,
+	movePhoto,
+	removePhoto,
+	splitSelection,
+} from './photo-list';
 import './photos-panel.scss';
 
 const POST_TYPE = 'mbre_property';
@@ -35,11 +40,15 @@ const useInitialPhotos = ( photoIds ) => {
 			}
 
 			const query = { include: initialIds, per_page: initialIds.length };
-			select( coreStore ).getEntityRecords( 'root', 'media', query );
+			select( coreStore ).getEntityRecords(
+				'postType',
+				'attachment',
+				query
+			);
 
 			return ! select( coreStore ).hasFinishedResolution(
 				'getEntityRecords',
-				[ 'root', 'media', query ]
+				[ 'postType', 'attachment', query ]
 			);
 		},
 		[ initialIds ]
@@ -60,10 +69,14 @@ const Photo = ( {
 	// Found in the store after the first request of the panel, or loaded on its own.
 	const { media, isLoading } = useSelect(
 		( select ) => ( {
-			media: select( coreStore ).getEntityRecord( 'root', 'media', id ),
+			media: select( coreStore ).getEntityRecord(
+				'postType',
+				'attachment',
+				id
+			),
 			isLoading: ! select( coreStore ).hasFinishedResolution(
 				'getEntityRecord',
-				[ 'root', 'media', id ]
+				[ 'postType', 'attachment', id ]
 			),
 		} ),
 		[ id ]
@@ -218,13 +231,26 @@ const PhotosPanel = ( { postId } ) => {
 	};
 
 	const add = ( media ) => {
-		const result = addPhotos(
-			photoIds,
-			media.map( ( { id } ) => id ),
-			MAX_PHOTOS
-		);
+		const selection = splitSelection( media, photoIds, postId );
+		const result = addPhotos( photoIds, selection.ids, MAX_PHOTOS );
 
 		setPhotoIds( result.ids );
+
+		if ( selection.attachedElsewhere > 0 ) {
+			createWarningNotice(
+				sprintf(
+					/* translators: %d: number of images that were not added. */
+					_n(
+						'%d image belongs to another post and was not added.',
+						'%d images belong to other posts and were not added.',
+						selection.attachedElsewhere,
+						'mb-real-estate'
+					),
+					selection.attachedElsewhere
+				),
+				{ type: 'snackbar' }
+			);
+		}
 
 		if ( result.skipped > 0 ) {
 			createWarningNotice(
