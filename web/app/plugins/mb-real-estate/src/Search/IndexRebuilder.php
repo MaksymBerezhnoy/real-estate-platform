@@ -107,10 +107,9 @@ final class IndexRebuilder {
 				return true;
 			}
 
-			$is_deleted = delete_option( self::RUN_OPTION );
-			$this->table->drop( $this->table->build_name() );
+			$this->remove_run();
 
-			return $is_deleted;
+			return true;
 		} catch ( RuntimeException ) {
 			return false;
 		} finally {
@@ -138,9 +137,7 @@ final class IndexRebuilder {
 					throw new RebuildRunningException( 'Another index rebuild is running.' );
 				}
 
-				// Before its table: if this start fails, the old rebuild has to look replaced, not running.
-				delete_option( self::RUN_OPTION );
-				$this->table->drop( $this->table->build_name() );
+				$this->remove_run();
 
 				// The search does not answer from a table that was never filled: no second table is needed.
 				$is_direct = ! $this->state->is_filled() && $this->table->is_empty();
@@ -342,6 +339,24 @@ final class IndexRebuilder {
 		}
 
 		return is_array( $run ) ? $run : null;
+	}
+
+	/**
+	 * Removes the running rebuild, if there is one, and its table.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When it cannot be removed. Then its table stays too.
+	 */
+	private function remove_run(): void {
+		// Before the table: a rebuild without one would count as running, although it cannot go on.
+		delete_option( self::RUN_OPTION );
+
+		if ( null !== $this->load() ) {
+			throw new RuntimeException( 'The old index rebuild cannot be removed.' );
+		}
+
+		$this->table->drop( $this->table->build_name() );
 	}
 
 	/**

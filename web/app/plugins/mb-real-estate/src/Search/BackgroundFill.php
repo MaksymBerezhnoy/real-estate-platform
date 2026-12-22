@@ -147,15 +147,17 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
+		if ( null !== $progress && ! $progress->is_background ) {
+			// Abandoned, so the start replaces it. Until then it is not ours: it may still be alive.
+			$progress = null;
+		}
+
 		// Planned before the work, in case this process is killed.
 		$this->schedule_after_failure( $attempt );
 
 		try {
-			if ( null === $progress || ! $progress->is_background ) {
-				$progress = $this->rebuilder->start( false, true );
-			}
-
-			$progress = $this->rebuilder->step( $progress->token );
+			$progress ??= $this->rebuilder->start( false, true );
+			$progress   = $this->rebuilder->step( $progress->token );
 
 			if ( ! $progress->is_done ) {
 				$this->schedule( $attempt );
@@ -176,16 +178,17 @@ final class BackgroundFill implements Service {
 			// Another process has finished or removed it. If a write has failed since, that is work for the next repair.
 			$this->cancel();
 
-			if ( ! $this->state->is_complete() ) {
+			if ( ! $this->is_surely_complete() ) {
 				$this->resume();
 			}
 		} catch ( Throwable $exception ) { // WordPress throws an Error when it cannot read a term.
-			if ( $this->state->is_complete() ) {
+			$this->log( $exception );
+
+			if ( $this->is_surely_complete() ) {
 				$this->cancel();
 				return;
 			}
 
-			$this->log( $exception );
 			$this->schedule_after_failure( $attempt );
 
 			if ( $attempt >= self::MAX_ATTEMPTS ) {
@@ -197,6 +200,20 @@ final class BackgroundFill implements Service {
 				$this->state->mark_incomplete( IndexState::GAVE_UP . $exception->getMessage() );
 			}
 		}
+	}
+
+	/**
+	 * Checks whether the index is complete. When the options cannot be read, it only looks so.
+	 *
+	 * @return bool
+	 */
+	private function is_surely_complete(): bool {
+		global $wpdb;
+
+		// Removes the error of the failure that is being handled.
+		$wpdb->flush();
+
+		return $this->state->is_complete() && '' === $wpdb->last_error;
 	}
 
 	/**
