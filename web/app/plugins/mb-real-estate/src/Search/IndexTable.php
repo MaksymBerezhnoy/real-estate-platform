@@ -233,6 +233,17 @@ final class IndexTable {
 	}
 
 	/**
+	 * Checks that the live table exists and has no rows. A table that cannot be read is not empty.
+	 *
+	 * @return bool
+	 */
+	public function is_empty(): bool {
+		global $wpdb;
+
+		return $this->exists( $this->name() ) && '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT EXISTS( SELECT 1 FROM %i )', $this->name() ) );
+	}
+
+	/**
 	 * Takes the lock that guards table replacement and forgets options cached before it.
 	 *
 	 * @param int $timeout Seconds to wait for another process.

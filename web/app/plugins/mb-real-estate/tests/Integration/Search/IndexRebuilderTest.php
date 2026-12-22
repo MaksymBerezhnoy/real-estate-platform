@@ -412,6 +412,33 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A table that cannot be read is not empty: the rebuild fills a second one, and outdated rows do not stay.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_table_is_not_filled_directly(): void {
+		global $wpdb;
+
+		$this->table->write( $this->table->name(), array( $this->row( PHP_INT_MAX ) ) );
+		$this->state->mark_not_filled();
+
+		$breaker    = fn ( string $query ): string => str_contains( $query, "FROM `{$this->table->name()}`" ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+		$token = $this->rebuilder->start()->token;
+		remove_filter( 'query', $breaker );
+		$wpdb->suppress_errors( $suppressed );
+
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		while ( ! $this->rebuilder->step( $token )->is_done ) {
+			continue;
+		}
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
 	 * Data that cannot be read is not missing data: the step writes nothing, fails and can be repeated.
 	 *
 	 * @dataProvider provide_failed_reads
