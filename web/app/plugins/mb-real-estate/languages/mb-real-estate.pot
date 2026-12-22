@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T18:38:23+02:00\n"
+"POT-Creation-Date: 2026-12-22T19:03:03+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -312,7 +312,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:70
+#: mb-real-estate.php:71
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -416,46 +416,26 @@ msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Grid/GridFilters.php:61
+#: src/Grid/GridFilters.php:62
 msgid "All districts"
 msgstr ""
 
-#: src/Grid/GridFilters.php:104
+#: src/Grid/GridFilters.php:105
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:114
+#: src/Grid/GridFilters.php:115
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:259
+#: src/Grid/GridFilters.php:260
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:263
+#: src/Grid/GridFilters.php:264
 #, php-format
 msgid "Up to %s"
-msgstr ""
-
-#: src/Grid/GridFilters.php:279
-#: build/property-grid/index.js:1
-msgid "Newest first"
-msgstr ""
-
-#: src/Grid/GridFilters.php:280
-#: build/property-grid/index.js:1
-msgid "Cheapest first"
-msgstr ""
-
-#: src/Grid/GridFilters.php:281
-#: build/property-grid/index.js:1
-msgid "Most expensive first"
-msgstr ""
-
-#: src/Grid/GridFilters.php:282
-#: build/property-grid/index.js:1
-msgid "Largest first"
 msgstr ""
 
 #: src/Grid/GridPanel.php:52
@@ -683,6 +663,22 @@ msgstr ""
 
 #: src/Rest/PropertiesController.php:303
 msgid "Properties per page."
+msgstr ""
+
+#: src/Search/SearchSort.php:39
+msgid "Newest first"
+msgstr ""
+
+#: src/Search/SearchSort.php:40
+msgid "Cheapest first"
+msgstr ""
+
+#: src/Search/SearchSort.php:41
+msgid "Most expensive first"
+msgstr ""
+
+#: src/Search/SearchSort.php:42
+msgid "Largest first"
 msgstr ""
 
 #: src/Taxonomies/Agency.php:42

@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:70
+#: mb-real-estate.php:71
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -267,45 +267,41 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:104
+#: src/Grid/GridFilters.php:105
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:61
+#: src/Grid/GridFilters.php:62
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:114
+#: src/Grid/GridFilters.php:115
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:259
+#: src/Grid/GridFilters.php:260
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:263
+#: src/Grid/GridFilters.php:264
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
 
-#: src/Grid/GridFilters.php:279
-#: build/property-grid/index.js:1
+#: src/Search/SearchSort.php:39
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: src/Grid/GridFilters.php:280
-#: build/property-grid/index.js:1
+#: src/Search/SearchSort.php:40
 msgid "Cheapest first"
 msgstr "Спочатку дешевші"
 
-#: src/Grid/GridFilters.php:281
-#: build/property-grid/index.js:1
+#: src/Search/SearchSort.php:41
 msgid "Most expensive first"
 msgstr "Спочатку дорожчі"
 
-#: src/Grid/GridFilters.php:282
-#: build/property-grid/index.js:1
+#: src/Search/SearchSort.php:42
 msgid "Largest first"
 msgstr "Спочатку більші за площею"
 

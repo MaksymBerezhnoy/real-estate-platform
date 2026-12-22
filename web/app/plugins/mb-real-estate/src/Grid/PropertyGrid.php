@@ -12,6 +12,7 @@ namespace MB\RealEstate\Grid;
 use MB\RealEstate\Card\CardCache;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchSort;
 use WP_Block;
 
 /**
@@ -75,7 +76,7 @@ final class PropertyGrid {
 	 */
 	public function view( array $attributes, WP_Block $block, array $query ): ?GridView {
 		$count = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
-		$sort  = GridSort::from_attribute( $attributes['sort'] ?? null );
+		$sort  = SearchSort::from_value( $attributes['sort'] ?? null );
 		$level = $attributes['headingLevel'] ?? null;
 		$sizes = GridImageSizes::for_align( (string) ( $attributes['align'] ?? '' ) );
 
