@@ -1,0 +1,130 @@
+<?php
+/**
+ * Tests for the index status.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Integration\Search;
+
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
+use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexStatus;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+use WP_UnitTestCase;
+
+/**
+ * Status tests: what the status command does not print. IndexCommandTest covers the rest.
+ */
+final class IndexStatusTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
+	use DetachSync;
+
+	/**
+	 * Rebuild service.
+	 *
+	 * @var IndexRebuilder
+	 */
+	private IndexRebuilder $rebuilder;
+
+	/**
+	 * Index status.
+	 *
+	 * @var IndexStatus
+	 */
+	private IndexStatus $status;
+
+	/**
+	 * Starts from a complete index without properties.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+		$this->detach_sync();
+
+		$table = new IndexTable();
+		$state = new IndexState();
+		$state->mark_complete( microtime( true ) );
+		delete_option( IndexRebuilder::REBUILT_OPTION );
+
+		$this->rebuilder = new IndexRebuilder( $table, $state, new RowBuilder() );
+		$this->status    = new IndexStatus( $table, $state, new IndexSchema( $table, $state ), $this->rebuilder );
+	}
+
+	/**
+	 * The number of rows is compared with that of the properties.
+	 *
+	 * @return void
+	 */
+	public function test_rows_are_compared_with_the_properties(): void {
+		$status = $this->status->collect();
+		$this->assertSame( array( true, array() ), array( $status['is_matching'], $status['problems'] ) );
+
+		self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$status = $this->status->collect();
+		$this->assertFalse( $status['is_matching'] );
+		$this->assertStringContainsString( 'does not match', $status['problems'][0] );
+	}
+
+	/**
+	 * Without a number there is nothing to compare: that is not a difference.
+	 *
+	 * @testWith ["COUNT(*) FROM wptests_posts"]
+	 *           ["mbre_property_index`"]
+	 *
+	 * @param string $part Part of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_count_is_no_difference( string $part ): void {
+		$status = array();
+		$count  = $this->with_broken_queries(
+			str_replace( 'wptests_', $GLOBALS['wpdb']->prefix, $part ),
+			function () use ( &$status ): void {
+				$status = $this->status->collect();
+			}
+		);
+
+		$this->assertGreaterThan( 0, $count );
+		$this->assertNull( $status['is_matching'] );
+		$this->assertCount( 1, $status['problems'] );
+	}
+
+	/**
+	 * A missing table does not match, whatever the number of properties is.
+	 *
+	 * @return void
+	 */
+	public function test_missing_table_does_not_match(): void {
+		$missing = static fn ( string $query ): string => str_starts_with( $query, 'SHOW TABLES' ) ? "SHOW TABLES LIKE 'mbre_missing'" : $query;
+
+		add_filter( 'query', $missing );
+		$status = $this->status->collect();
+		remove_filter( 'query', $missing );
+
+		$this->assertSame( array( false, null, false ), array( $status['has_table'], $status['rows'], $status['is_matching'] ) );
+	}
+
+	/**
+	 * The times are numbers too, and a rebuild tells whether it runs in the background.
+	 *
+	 * @return void
+	 */
+	public function test_times_and_the_running_rebuild(): void {
+		$status = $this->status->collect();
+		$this->assertSame( array( 0, null, null, null ), array( $status['rebuilt_timestamp'], $status['last_rebuild'], $status['problem_timestamp'], $status['running'] ) );
+
+		update_option( IndexRebuilder::REBUILT_OPTION, 1700000000 );
+		$this->rebuilder->start( false, true );
+		$status = $this->status->collect();
+
+		$this->assertSame( array( 1700000000, '2023-11-14 22:13:20 UTC' ), array( $status['rebuilt_timestamp'], $status['last_rebuild'] ) );
+		$this->assertSame( array( true, false ), array( $status['running']['is_background'], $status['running']['is_abandoned'] ) );
+	}
+}

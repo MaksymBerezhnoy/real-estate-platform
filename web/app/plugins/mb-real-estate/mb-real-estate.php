@@ -50,6 +50,7 @@ use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -141,7 +142,7 @@ function boot(): void {
 	$plugin->boot();
 
 	if ( $is_cli ) {
-		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, $index_state ) );
+		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, new IndexStatus( $index_table, $index_state, $schema, $rebuilder ) ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );

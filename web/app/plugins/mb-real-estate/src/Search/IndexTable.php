@@ -235,7 +235,7 @@ final class IndexTable {
 	/**
 	 * Returns the number of properties that belong in the index: published, without a password.
 	 *
-	 * It reads every published property: for WP-CLI and the start of a rebuild, not for a web request.
+	 * It reads every published property: for WP-CLI, the start of a rebuild and the administrator, not for a page of the site.
 	 *
 	 * @return int|null Null when they cannot be counted.
 	 */
