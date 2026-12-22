@@ -74,6 +74,8 @@ $mbre_context = array(
 	'rate'         => Mortgage::DEFAULT_RATE,
 	'yearLabels'   => $mbre_year_labels,
 	'decimalPoint' => $mbre_decimal_point,
+	// The script makes it true: until then the controls would change nothing.
+	'isLive'       => false,
 	/* translators: %s: monthly payment, such as $1 156. Read by screen readers. */
 	'announcement' => __( 'Monthly payment: %s', 'mb-real-estate' ),
 	// The same texts as getLabels() returns in the browser.
@@ -96,12 +98,12 @@ $mbre_wrapper = array(
 
 // WordPress fills in the bound texts and values below from the context, so the page needs no script to show them.
 ?>
-<section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> data-wp-interactive="mbre/mortgage-calculator" <?php echo wp_interactivity_data_wp_context( $mbre_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encodes quotes, tags and ampersands itself. ?>>
+<section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> data-wp-interactive="mbre/mortgage-calculator" data-wp-init="callbacks.enable" <?php echo wp_interactivity_data_wp_context( $mbre_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encodes quotes, tags and ampersands itself. ?>>
 	<<?php echo tag_escape( $mbre_heading ); ?> class="mbre-mortgage-calculator__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Mortgage calculator', 'mb-real-estate' ); ?></<?php echo tag_escape( $mbre_heading ); ?>>
 	<?php if ( ! $mbre_is_property ) { ?>
 		<div>
 			<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-price" ); ?>"><?php esc_html_e( 'Property price, $', 'mb-real-estate' ); ?></label>
-			<input class="mbre-mortgage-calculator__price" id="<?php echo esc_attr( "$mbre_id-price" ); ?>" type="number" min="0" max="<?php echo esc_attr( (string) MetaKey::Price->range()[1] ); ?>" step="1" inputmode="numeric" autocomplete="off" data-wp-bind--value="context.priceText" data-wp-on--input="actions.typePrice" data-wp-on--change="actions.correctPrice">
+			<input class="mbre-mortgage-calculator__price" id="<?php echo esc_attr( "$mbre_id-price" ); ?>" type="number" min="0" max="<?php echo esc_attr( (string) MetaKey::Price->range()[1] ); ?>" step="1" inputmode="numeric" autocomplete="off" data-wp-bind--disabled="!context.isLive" data-wp-bind--value="context.priceText" data-wp-on--input="actions.typePrice" data-wp-on--change="actions.correctPrice">
 		</div>
 	<?php } ?>
 	<?php foreach ( $mbre_sliders as $mbre_key => $mbre_slider ) { ?>
@@ -110,7 +112,7 @@ $mbre_wrapper = array(
 				<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>"><?php echo esc_html( $mbre_slider['label'] ); ?></label>
 				<span data-wp-text="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>"></span>
 			</div>
-			<input class="mbre-mortgage-calculator__slider" id="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>" type="range" min="<?php echo esc_attr( (string) $mbre_slider['min'] ); ?>" max="<?php echo esc_attr( (string) $mbre_slider['max'] ); ?>" step="<?php echo esc_attr( (string) $mbre_slider['step'] ); ?>" autocomplete="off" data-mbre-context="<?php echo esc_attr( $mbre_key ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.$mbre_key" ); ?>" data-wp-bind--aria-valuetext="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>" data-wp-on--input="actions.moveSlider">
+			<input class="mbre-mortgage-calculator__slider" id="<?php echo esc_attr( "$mbre_id-$mbre_key" ); ?>" type="range" min="<?php echo esc_attr( (string) $mbre_slider['min'] ); ?>" max="<?php echo esc_attr( (string) $mbre_slider['max'] ); ?>" step="<?php echo esc_attr( (string) $mbre_slider['step'] ); ?>" autocomplete="off" data-wp-bind--disabled="!context.isLive" data-mbre-context="<?php echo esc_attr( $mbre_key ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.$mbre_key" ); ?>" data-wp-bind--aria-valuetext="<?php echo esc_attr( "context.labels.$mbre_key" ); ?>" data-wp-on--input="actions.moveSlider">
 		</div>
 	<?php } ?>
 	<div class="mbre-mortgage-calculator__result">

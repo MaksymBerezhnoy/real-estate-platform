@@ -15,6 +15,8 @@ use MB\RealEstate\PostTypes\Property;
 use PLL_Frontend_Links;
 use PLL_Language;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds the catalog in another language without counting its properties.
  *

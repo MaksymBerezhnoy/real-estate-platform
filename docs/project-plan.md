@@ -50,7 +50,7 @@
 
 **Дизайн-система в `theme.json`.** Все блоки берут значения только из неё, через CSS-переменные WordPress.
 
-- Цвета: фирменный зелёный `#087A4D`, тёмно-синий для текста и футера `#0F1B2D`, вторичный текст `#4B5868`, линии `#E3E8EE`, светлый фон `#F5F7FA`, жёлтая метка `#FFD768`.
+- Цвета: фирменный зелёный `#087A4D`, тёмно-синий для текста и футера `#0F1B2D`, вторичный текст `#4B5868`, линии `#E3E8EE`, светлый фон `#F5F7FA`, жёлтая метка `#FFD768`, красный для ошибок в полях форм `#B3261E` (добавлен к палитре прототипа).
 - Шрифты: Manrope для заголовков и цен, Inter для текста. Подключаются локально через `fontFace` в `theme.json`, без запросов к Google Fonts.
 - Шкала отступов и скруглений задаётся там же.
 
@@ -133,9 +133,9 @@ real-estate-platform/            # Bedrock
     │   │   ├── Rest/            # search, index rebuild, AI parse (stage 2)
     │   │   ├── Admin/           # Tools page: index status and rebuild
     │   │   ├── Blocks/          # block registration
-    │   │   ├── Editor/          # property fields panel, settings of the grid for its editor script
+    │   │   ├── Editor/          # property fields panel, settings of the blocks for their editor scripts
     │   │   ├── Card/            # property card data: badge, listing age, figures
-    │   │   ├── Grid/            # property grid: data of the block, query, filters
+    │   │   ├── Grid/            # property grid: data of the block, query, filters; list of agencies
     │   │   ├── Mortgage/        # mortgage calculation for the calculator block and the property page
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
@@ -235,7 +235,7 @@ real-estate-platform/            # Bedrock
 
 ### Объём
 
-Замеры идут на трёх объёмах: 10, 50 и 100 тысяч объектов. В README попадает график времени ответа от объёма для `meta_query` и для индексной таблицы: он показывает не одну удачную цифру, а то, как решения масштабируются.
+Замеры идут на трёх объёмах: 10, 50 и 100 тысяч объектов, каждый в отдельной базе с `bench` в имени: `bin/benchmark-scaling.sh`, метод и результаты - `docs/benchmarks/scaling.md`. Английских версий объектов в генераторе пока нет, поэтому второй язык в индексе - копия строк с нейтральным текстом. Когда версии появятся, копия перестанет добавляться; стороне `WP_Query` тогда понадобится условие языка. В README попадает график времени ответа от объёма для `meta_query` и для индексной таблицы: он показывает не одну удачную цифру, а то, как решения масштабируются.
 
 ### Нагрузка
 

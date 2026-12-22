@@ -17,6 +17,8 @@ use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tells Polylang what to translate and which values the translations of a property share.
  */

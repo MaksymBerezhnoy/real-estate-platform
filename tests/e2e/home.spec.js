@@ -83,13 +83,9 @@ test( 'the calculator of the home page always shows an amount', async ( {
 	const firstPayment = await payment.innerText();
 
 	await test.step( 'another price gives another payment', async () => {
-		// Nothing on the page says that the script is ready, so the visitor types until it answers.
-		await expect( async () => {
-			await price.fill( '250000' );
-			await expect( payment ).not.toHaveText( firstPayment, {
-				timeout: 500,
-			} );
-		} ).toPass();
+		// The script turns the field on, and Playwright waits for that.
+		await price.fill( '250000' );
+		await expect( payment ).not.toHaveText( firstPayment );
 		await expect( payment ).toHaveText( amount );
 	} );
 

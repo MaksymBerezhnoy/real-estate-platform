@@ -23,7 +23,7 @@ use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Cli\LanguagesCommand;
-use MB\RealEstate\Editor\GridSettings;
+use MB\RealEstate\Editor\BlockSettings;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\Grid\CatalogMenuLink;
@@ -60,6 +60,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use MB\RealEstate\Taxonomies\PropertyType;
 
 defined( 'ABSPATH' ) || exit;
@@ -118,6 +119,7 @@ function boot(): void {
 		new Location(),
 		new Agency(),
 		new Feature(),
+		new PropertyTerms(),
 		new Property(),
 		new CatalogArchive(),
 		new CatalogMenuLink(),
@@ -136,7 +138,7 @@ function boot(): void {
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
-		new GridSettings(),
+		new BlockSettings(),
 		new PropertiesController( $search ),
 	);
 

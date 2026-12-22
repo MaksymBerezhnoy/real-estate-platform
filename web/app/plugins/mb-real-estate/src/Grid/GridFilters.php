@@ -153,6 +153,25 @@ final class GridFilters {
 	}
 
 	/**
+	 * Returns the floors that were given but refused.
+	 *
+	 * @return array<string, string> By field. Empty when it is not a number of up to nine digits.
+	 */
+	public function wrong_floors(): array {
+		$wrong = array();
+
+		foreach ( self::FLOORS as $field ) {
+			$value = $this->query[ self::name( $field ) ] ?? '';
+
+			if ( '' !== $value && '' === $this->values[ $field ] ) {
+				$wrong[ $field ] = is_string( $value ) && 1 === preg_match( '/^[0-9]{1,9}\z/', $value ) ? $value : '';
+			}
+		}
+
+		return $wrong;
+	}
+
+	/**
 	 * Checks whether something is filtered out. The sort order is not a filter.
 	 *
 	 * @return bool

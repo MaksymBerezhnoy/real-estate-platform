@@ -13,6 +13,8 @@ use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Lets a person translate and link only the properties that they can edit, whatever the status is.
  *
