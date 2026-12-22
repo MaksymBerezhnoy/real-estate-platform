@@ -56,6 +56,7 @@ test( 'the catalog follows the typed text, and Back does not go through its lett
 	page,
 } ) => {
 	await HomePage.open( page );
+	const homeAddress = page.url();
 	const catalog = await CatalogPage.open( page );
 	const total = await catalog.readTotal();
 	const { title, address } = await catalog.read( catalog.cards.first() );
@@ -93,7 +94,7 @@ test( 'the catalog follows the typed text, and Back does not go through its lett
 
 	await test.step( 'Back leaves the catalog', async () => {
 		await page.goBack();
-		await expect( page ).toHaveURL( ( url ) => url.pathname === '/' );
+		await expect( page ).toHaveURL( homeAddress );
 	} );
 } );
 
