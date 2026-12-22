@@ -7,8 +7,9 @@ import {
 	TextControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import ServerSideRender from '@wordpress/server-side-render';
+import { ServerSideRender } from '@wordpress/server-side-render';
 
+import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
 
 const SummaryPlaceholder = ( { attributes: { part }, instructions } ) => {
@@ -39,8 +40,11 @@ const EmptySummary = ( { attributes } ) => (
 export default function Edit( {
 	attributes: { part, calculatorAnchor },
 	setAttributes,
-	context: { postId, postType },
+	context,
 } ) {
+	const { postId, postType } = context;
+	const urlQueryArgs = usePreviewQueryArgs( context );
+
 	return (
 		<div { ...useBlockProps() }>
 			{ /* The editor itself shows the choice of the part: every variation has the "transform" scope. */ }
@@ -71,7 +75,7 @@ export default function Edit( {
 					<ServerSideRender
 						block={ metadata.name }
 						attributes={ { part, calculatorAnchor } }
-						urlQueryArgs={ { post_id: postId } }
+						urlQueryArgs={ urlQueryArgs }
 						EmptyResponsePlaceholder={ EmptySummary }
 					/>
 				</Disabled>
