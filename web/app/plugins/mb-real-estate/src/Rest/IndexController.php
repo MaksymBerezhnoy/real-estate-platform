@@ -10,8 +10,10 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Rest;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
+use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\RebuildProgress;
 use RuntimeException;
 use Throwable;
@@ -24,7 +26,7 @@ use WP_REST_Server;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Rebuilds the search index for an administrator: one request starts it, the next ones continue it.
+ * Shows the search index to an administrator and rebuilds it: one request starts it, the next ones continue it.
  */
 final class IndexController extends WP_REST_Controller implements Service {
 
@@ -44,11 +46,15 @@ final class IndexController extends WP_REST_Controller implements Service {
 	 *
 	 * @param IndexRebuilder $rebuilder    Rebuild service.
 	 * @param IndexSchema    $index_schema Index schema.
+	 * @param IndexStatus    $index_status Numbers of the index.
+	 * @param IndexHealth    $index_health Texts about the index.
 	 * @param float          $limit        Seconds of batches in one request, 0 for one batch.
 	 */
 	public function __construct(
 		private readonly IndexRebuilder $rebuilder,
 		private readonly IndexSchema $index_schema,
+		private readonly IndexStatus $index_status,
+		private readonly IndexHealth $index_health,
 		private readonly float $limit = self::STEP_SECONDS,
 	) {
 		$this->namespace = 'mbre/v1';
@@ -70,6 +76,19 @@ final class IndexController extends WP_REST_Controller implements Service {
 	 * @return void
 	 */
 	public function register_routes(): void {
+		register_rest_route(
+			$this->namespace,
+			"/{$this->rest_base}",
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'show' ),
+					'permission_callback' => array( $this, 'check_permission' ),
+				),
+				'schema' => array( $this, 'get_index_schema' ),
+			)
+		);
+
 		register_rest_route(
 			$this->namespace,
 			"/{$this->rest_base}/rebuild",
@@ -119,6 +138,27 @@ final class IndexController extends WP_REST_Controller implements Service {
 	 */
 	public function check_permission(): bool {
 		return current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Returns the state of the index. It counts all properties, so a page asks for it once, not after every step.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function show(): WP_REST_Response {
+		$status = $this->index_status->collect();
+
+		return new WP_REST_Response(
+			array(
+				'summary'      => $this->index_health->summary(),
+				'published'    => $status['published'],
+				'rows'         => $status['rows'],
+				'is_matching'  => $status['is_matching'],
+				'last_rebuild' => null === $status['rebuilt_timestamp'] ? null : gmdate( DATE_RFC3339, $status['rebuilt_timestamp'] ),
+				'running'      => $status['running'],
+				'problems'     => $status['problems'],
+			)
+		);
 	}
 
 	/**
@@ -179,6 +219,68 @@ final class IndexController extends WP_REST_Controller implements Service {
 		}
 
 		return $this->respond( $progress );
+	}
+
+	/**
+	 * Returns the schema of the state of the index.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function get_index_schema(): array {
+		return array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'mbre-index',
+			'type'       => 'object',
+			'properties' => array(
+				'summary'      => array(
+					'description' => __( 'State of the index in the words of Site Health, as plain text.', 'mb-real-estate' ),
+					'type'        => 'object',
+					'properties'  => array(
+						'status'     => array(
+							'type' => 'string',
+							'enum' => array( 'good', 'recommended', 'critical' ),
+						),
+						'label'      => array( 'type' => 'string' ),
+						'paragraphs' => array(
+							'type'  => 'array',
+							'items' => array( 'type' => 'string' ),
+						),
+					),
+				),
+				'published'    => array(
+					'description' => __( 'Number of published properties without a password, null when they cannot be counted.', 'mb-real-estate' ),
+					'type'        => array( 'integer', 'null' ),
+				),
+				'rows'         => array(
+					'description' => __( 'Number of properties in the index, null when they cannot be counted.', 'mb-real-estate' ),
+					'type'        => array( 'integer', 'null' ),
+				),
+				'is_matching'  => array(
+					'description' => __( 'Whether both numbers are the same, null when one of them is unknown.', 'mb-real-estate' ),
+					'type'        => array( 'boolean', 'null' ),
+				),
+				'last_rebuild' => array(
+					'description' => __( 'Time of the last rebuild in UTC, null when there was none or it is unknown.', 'mb-real-estate' ),
+					'type'        => array( 'string', 'null' ),
+					'format'      => 'date-time',
+				),
+				'running'      => array(
+					'description' => __( 'Rebuild that has not finished, null when there is none.', 'mb-real-estate' ),
+					'type'        => array( 'object', 'null' ),
+					'properties'  => array(
+						'processed'     => array( 'type' => 'integer' ),
+						'total'         => array( 'type' => 'integer' ),
+						'is_background' => array( 'type' => 'boolean' ),
+						'is_abandoned'  => array( 'type' => 'boolean' ),
+					),
+				),
+				'problems'     => array(
+					'description' => __( 'Technical messages in English.', 'mb-real-estate' ),
+					'type'        => 'array',
+					'items'       => array( 'type' => 'string' ),
+				),
+			),
+		);
 	}
 
 	/**
