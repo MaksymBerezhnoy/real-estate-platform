@@ -16,6 +16,7 @@ use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Location;
@@ -560,7 +561,9 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function assert_schema( WP_REST_Response $response ): void {
-		$schema = rest_do_request( new WP_REST_Request( 'OPTIONS', self::INDEX ) )->get_data()['schema'];
+		$options = rest_get_server()->get_route_options( self::INDEX );
+		$this->assertNotNull( $options );
+		$schema = call_user_func( $options['schema'] );
 
 		$this->assertSame( array_keys( $schema['properties'] ), array_keys( $response->get_data() ) );
 		$this->assertTrue( rest_validate_value_from_schema( $response->get_data(), $schema, 'index' ) );
@@ -577,8 +580,11 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$request = new WP_REST_Request( 'POST', self::STEP );
 		$request->set_param( 'token', $token );
 
-		$schema   = new IndexSchema( $this->table, new IndexState() );
-		$response = ( new IndexController( $this->rebuilder, $schema, $limit ) )->step( $request );
+		$state      = new IndexState();
+		$schema     = new IndexSchema( $this->table, $state );
+		$status     = new IndexStatus( $this->table, $state, $schema, $this->rebuilder );
+		$controller = new IndexController( $this->rebuilder, $schema, $status, new IndexHealth( $this->table, $state ), $limit );
+		$response   = $controller->step( $request );
 		$this->assertInstanceOf( WP_REST_Response::class, $response );
 
 		return $response;
