@@ -23,12 +23,16 @@ runs:
         REGISTRIES: mirror.gcr.io public.ecr.aws/docker docker.io
       run: |
         image=
-        for registry in $REGISTRIES; do
-          if timeout 60 docker pull "$registry/$IMAGE"; then
-            image="$registry/$IMAGE"
-            break
-          fi
-          echo "::warning::$registry did not give the image $IMAGE."
+        # Three rounds: when the network of the runner is down for a moment, every registry fails at once.
+        for round in 1 2 3; do
+          for registry in $REGISTRIES; do
+            if timeout 60 docker pull "$registry/$IMAGE"; then
+              image="$registry/$IMAGE"
+              break 2
+            fi
+            echo "::warning::$registry did not give the image $IMAGE."
+          done
+          [ "$round" = 3 ] || sleep 10
         done
         [ -n "$image" ] || { echo "::error::No registry gave the image $IMAGE."; exit 1; }
         echo "The database runs from $image"
@@ -37,11 +41,12 @@ runs:
           --env MARIADB_ROOT_PASSWORD=root --env MARIADB_DATABASE="$DATABASE" \
           --env MARIADB_USER=db --env MARIADB_PASSWORD=db "$image"
         for _ in {1..60}; do
+          [ "$(docker inspect --format '{{.State.Running}}' mariadb)" = true ] || break
           if docker exec mariadb healthcheck.sh --connect --innodb_initialized 2> /dev/null; then
             exit 0
           fi
           sleep 1
         done
         docker logs mariadb
-        echo '::error::MariaDB did not start in a minute.'
+        echo '::error::MariaDB did not start.'
         exit 1
