@@ -861,7 +861,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 */
 	public function test_property_shares_nothing_with_another_type(): void {
 		$district = $this->synchronize_districts();
-		$options = new Options();
+		$options  = new Options();
 		$options->set( 'sync', array( 'post_meta' ) );
 		$options->save_all();
 		$this->start_polylang();
