@@ -105,8 +105,97 @@ test( 'the catalog follows the typed text, and Back does not go through its lett
 	} );
 } );
 
+test( 'a wrong floor is explained and stops every filter until it is corrected', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	await catalog.waitForScript();
+	const searches = catalog.recordSearches();
+	const bubbles = await catalog.recordBrowserMessages();
+
+	await test.step( 'the message comes when the visitor leaves the field', async () => {
+		await catalog.floorFrom.fill( '500' );
+		await page.keyboard.press( 'Tab' );
+		await catalog.expectWrongFloor();
+		await expect( catalog.floorTo ).toBeFocused();
+		await expect( catalog.announcement ).toHaveCount( 1 );
+	} );
+
+	await test.step( 'the message comes after a pause in typing too', async () => {
+		await catalog.floorFrom.fill( '' );
+		await catalog.expectNoWrongFloor();
+		await catalog.floorFrom.fill( '501' );
+		await catalog.expectWrongFloor();
+		await expect( catalog.floorFrom ).toBeFocused();
+		await expect( catalog.floorFrom ).toHaveValue( '501' );
+	} );
+
+	await test.step( 'an unfinished number stays as typed', async () => {
+		await catalog.floorFrom.fill( '' );
+		await catalog.expectNoWrongFloor();
+		await catalog.floorFrom.pressSequentially( '0e' );
+		await catalog.expectWrongFloor();
+		// The browser gives no value for "0e". "0" would mean that the page has rewritten the field.
+		await expect( catalog.floorFrom ).toHaveValue( '' );
+	} );
+
+	await test.step( 'Enter leads to the wrong floor', async () => {
+		await catalog.floorFrom.fill( '500' );
+		await catalog.expectWrongFloor();
+		await catalog.text.press( 'Enter' );
+		await expect( catalog.floorFrom ).toBeFocused();
+	} );
+
+	await test.step( 'another filter leads to the wrong floor, also to one that the browser accepts', async () => {
+		await catalog.floorFrom.fill( '1e2' );
+		await catalog.twoRooms.check();
+		await expect( catalog.floorFrom ).toBeFocused();
+		await catalog.expectWrongFloor();
+		await expect( catalog.announcement ).toHaveCount( 1 );
+	} );
+
+	await test.step( 'a right floor removes the message and applies every filter', async () => {
+		await catalog.floorFrom.fill( '3' );
+		await catalog.expectNoWrongFloor();
+		await catalog.expectTwoRooms( total );
+	} );
+
+	// Not one search before the correction, and no message of the browser next to the one of the page.
+	expect( searches ).toEqual( [ { mbre_rooms: '2', mbre_floor_min: '3' } ] );
+	expect( await bubbles() ).toBe( 0 );
+} );
+
+test( 'a wrong floor in the address is explained once and can be corrected', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page, '?mbre_floor_min=500' );
+	await catalog.waitForScript();
+
+	await catalog.expectWrongFloor();
+	await expect( catalog.wrongFloor ).toHaveCount( 1 );
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+
+	await catalog.floorFrom.fill( '3' );
+	await catalog.expectNoWrongFloor();
+	await expect( page ).toHaveURL(
+		( url ) => url.search === '?mbre_floor_min=3'
+	);
+} );
+
 test.describe( 'without JavaScript', () => {
 	test.use( { javaScriptEnabled: false } );
+
+	test( 'a wrong floor in the address is explained and does not filter', async ( {
+		page,
+	} ) => {
+		const total = await ( await CatalogPage.open( page ) ).readTotal();
+		const catalog = await CatalogPage.open( page, '?mbre_floor_min=500' );
+
+		await catalog.expectWrongFloor();
+		await expect( catalog.floorFrom ).toHaveValue( '500' );
+		expect( await catalog.readTotal() ).toBe( total );
+	} );
 
 	test( 'the filter works through the button and the pages through links', async ( {
 		page,

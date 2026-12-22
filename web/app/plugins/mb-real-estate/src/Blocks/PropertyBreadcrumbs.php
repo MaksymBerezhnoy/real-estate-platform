@@ -12,6 +12,7 @@ namespace MB\RealEstate\Blocks;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use WP_Term;
 
 /**
@@ -43,8 +44,7 @@ final class PropertyBreadcrumbs implements Service {
 		}
 
 		$settings['taxonomy'] = Location::TAXONOMY;
-		$locations            = get_the_terms( $post_id, Location::TAXONOMY );
-		$districts            = array_filter( is_array( $locations ) ? $locations : array(), static fn ( WP_Term $term ): bool => $term->parent > 0 );
+		$districts            = array_filter( PropertyTerms::find( $post_id, Location::TAXONOMY ), static fn ( WP_Term $term ): bool => $term->parent > 0 );
 
 		// Otherwise a property with both gets the first by name, which may be the city.
 		if ( array() !== $districts ) {

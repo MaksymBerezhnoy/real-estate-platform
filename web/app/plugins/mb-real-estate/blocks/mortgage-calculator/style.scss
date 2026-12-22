@@ -55,6 +55,16 @@
 		cursor: pointer;
 	}
 
+	&__price:disabled,
+	&__slider:disabled {
+		cursor: default;
+	}
+
+	&__price:disabled {
+		background: var(--wp--preset--color--surface);
+		color: var(--wp--preset--color--muted);
+	}
+
 	&__price:focus-visible,
 	&__slider:focus-visible {
 		outline: 2px solid var(--wp--preset--color--primary);

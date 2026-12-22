@@ -82,6 +82,11 @@
 					"slug": "on-accent",
 					"name": "Text on yellow",
 					"color": "#2E2200"
+				},
+				{
+					"slug": "error",
+					"name": "Red: form errors",
+					"color": "#B3261E"
 				}
 			]
 		},

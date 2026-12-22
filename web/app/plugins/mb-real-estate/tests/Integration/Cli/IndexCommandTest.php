@@ -16,6 +16,7 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use MB\RealEstate\Tests\Integration\Search\RealTables;
 use WP_UnitTestCase;
@@ -25,6 +26,7 @@ use WP_UnitTestCase;
  */
 final class IndexCommandTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use DetachSync;
 	use RealTables;
 
@@ -215,6 +217,32 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$status = json_decode( FakeCli::take()[0], true );
 
 		$this->assertSame( array( 3, 0, false, 2 ), array( $status['published'], $status['rows'], $status['is_complete'], $status['running']['processed'] ) );
+	}
+
+	/**
+	 * Rows that cannot be counted are unknown, not missing: the status does not advise a rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_status_does_not_take_a_failed_count_for_an_empty_index(): void {
+		$this->command->rebuild( array(), array() );
+		FakeCli::take();
+
+		$this->with_broken_queries(
+			"COUNT(*) FROM `{$this->table->name()}`",
+			function (): void {
+				$this->command->status( array(), array() );
+				$this->command->status( array(), array( 'format' => 'json' ) );
+			}
+		);
+
+		$output = FakeCli::take();
+		$status = json_decode( (string) array_pop( $output ), true );
+
+		$this->assertContains( 'Index rows: unknown', $output );
+		$this->assertContains( 'Filled: yes', $output );
+		$this->assertSame( 'Warning: The rows of the index cannot be counted.', end( $output ) );
+		$this->assertSame( array( null, true, true ), array( $status['rows'], $status['is_filled'], $status['is_complete'] ) );
 	}
 
 	/**

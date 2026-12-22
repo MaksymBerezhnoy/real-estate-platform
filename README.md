@@ -76,8 +76,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
-  every 300 properties. Rows that cannot be written are logged, and the index is marked as not
-  complete.
+  every 300 properties. A failed read is repeated once; if it fails again, the old row stays, unless
+  the property is not public any more. Properties whose rows could not be updated are logged, and the
+  index is marked as not complete.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):
   - another parent of a location term, or a deleted district: properties of its child locations keep
@@ -129,6 +130,8 @@ cache groups non-persistent during a rebuild: WordPress cannot switch them back,
 later in the same process would keep its old copy in the shared cache.
 
 [Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: the script is ready,
+the numbers from a development machine and from a server are not measured yet.
 
 Deleting the plugin removes this derived data: the index tables, the plugin's options and its cron
 event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
@@ -326,6 +329,13 @@ finds the floors between them, and a floor bound leaves out houses, which have n
 says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
 that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
 
+A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
+`aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
+visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
+floor stops every filter until it is corrected: a change of another one leads to the field. The rule exists
+twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests read the same
+`tests/fixtures/floors.json`.
+
 The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
 `/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog. The status
 is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
@@ -356,7 +366,8 @@ The mortgage calculator takes the price of the property it is shown for and prin
 is sold, unpublished, behind a password or without a price. Anywhere else the visitor enters the price.
 The formula exists twice, in `src/Mortgage/Mortgage.php` for the first view and in
 `blocks/mortgage-calculator/calculation.mjs` for the browser. Their tests read the same
-`tests/fixtures/mortgage-examples.json`, so a new case belongs there.
+`tests/fixtures/mortgage-examples.json`, so a new case belongs there. Without JavaScript the payment for the
+default terms is there, and the fields and sliders are disabled: the script turns them on.
 
 The property gallery shows up to five photos of the property as a mosaic, and all of them in a viewer, a
 native `<dialog>`. The photos are the images attached to the property, ordered by `menu_order`, with the
@@ -558,9 +569,9 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   shows an amount for any input.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
-  the browser history.
+  the browser history; a wrong floor is explained and not searched for.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
-  calculator.
+  calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the

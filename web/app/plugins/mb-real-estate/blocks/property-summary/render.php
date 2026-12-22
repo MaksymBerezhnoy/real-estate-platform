@@ -19,6 +19,7 @@ use MB\RealEstate\Mortgage\Mortgage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use MB\RealEstate\Taxonomies\PropertyType;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,14 +35,9 @@ if ( ! $mbre_post instanceof WP_Post || ! Property::is_viewable( $mbre_post ) ) 
 $mbre_part    = $attributes['part'];
 $mbre_wrapper = array( 'class' => "mbre-property-summary mbre-property-summary--$mbre_part" );
 $mbre_number  = static fn ( MetaKey $key ): int => (int) get_post_meta( $mbre_post_id, $key->value, true );
-$mbre_terms   = static function ( string $taxonomy ) use ( $mbre_post_id ): array {
-	$terms = get_the_terms( $mbre_post_id, $taxonomy );
-
-	return is_array( $terms ) ? array_values( $terms ) : array();
-};
 
 if ( 'features' === $mbre_part ) {
-	$mbre_features = $mbre_terms( Feature::TAXONOMY );
+	$mbre_features = PropertyTerms::find( $mbre_post_id, Feature::TAXONOMY );
 
 	if ( array() === $mbre_features ) {
 		return;
@@ -95,7 +91,7 @@ if ( 'facts' === $mbre_part ) {
 		),
 		array(
 			'label' => __( 'Property type', 'mb-real-estate' ),
-			'value' => $mbre_terms( PropertyType::TAXONOMY )[0]->name ?? '',
+			'value' => PropertyTerms::main( $mbre_post_id, PropertyType::TAXONOMY )->name ?? '',
 			'icon'  => 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
 		),
 	);
@@ -130,7 +126,7 @@ if ( 'facts' === $mbre_part ) {
 	return;
 }
 
-$mbre_agency     = $mbre_terms( Agency::TAXONOMY )[0] ?? null;
+$mbre_agency     = PropertyTerms::main( $mbre_post_id, Agency::TAXONOMY );
 $mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : null;
 $mbre_initials   = Initials::of( $mbre_card->agency );
 $mbre_monthly    = '';
