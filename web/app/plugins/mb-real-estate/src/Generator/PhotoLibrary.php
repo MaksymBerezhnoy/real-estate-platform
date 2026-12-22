@@ -27,7 +27,7 @@ final class PhotoLibrary {
 	/**
 	 * Imported photos by category.
 	 *
-	 * @var array<string, array<int, array{file: string, metadata: array<string, mixed>}>>
+	 * @var array<string, array<int, array{file: string, alt: string, metadata: array<string, mixed>}>>
 	 */
 	private array $photos = array();
 
@@ -109,6 +109,7 @@ final class PhotoLibrary {
 
 			$this->photos[ $photo['category'] ][] = array(
 				'file'     => $target,
+				'alt'      => $photo['alt'],
 				'metadata' => $cache[ $file ]['metadata'],
 			);
 		}
@@ -130,7 +131,7 @@ final class PhotoLibrary {
 	 * @param array<int, array{0: string, 1: int}> $plan    Category and photo index, in gallery order.
 	 * @return void
 	 *
-	 * @throws RuntimeException When an attachment cannot be saved.
+	 * @throws RuntimeException When an attachment or its text cannot be saved.
 	 */
 	public function attach( int $post_id, array $plan ): void {
 		$property = get_post( $post_id );
@@ -156,6 +157,12 @@ final class PhotoLibrary {
 				throw new RuntimeException( $attachment_id->get_error_message() );
 			}
 
+			// The attachment is new: update_post_meta() would first look for an old value with two more queries.
+			if ( false === add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'] ) ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'The alternative text of photo "%s" cannot be saved.', basename( $photo['file'] ) ) );
+			}
+
 			wp_update_attachment_metadata( $attachment_id, $photo['metadata'] );
 
 			if ( 0 === $order ) {
@@ -165,15 +172,17 @@ final class PhotoLibrary {
 	}
 
 	/**
-	 * Reads the photos of the manifest.
+	 * Reads the photos of the manifest, each with the alternative text of its category.
 	 *
 	 * @return array<int, array<string, string>>
 	 *
 	 * @throws RuntimeException When the manifest is wrong, or a file name could lead out of the photo directory.
 	 */
 	private function listed_photos(): array {
-		$photos = JsonFile::read( $this->manifest )['photos'] ?? null;
-		$names  = array();
+		$manifest = JsonFile::read( $this->manifest );
+		$photos   = $manifest['photos'] ?? null;
+		$names    = array();
+		$listed   = array();
 
 		// A wrong or empty list gives one wrong photo, so all of them get the same error.
 		foreach ( is_array( $photos ) && array() !== $photos ? $photos : array( null ) as $photo ) {
@@ -208,9 +217,20 @@ final class PhotoLibrary {
 			}
 
 			$names[ $name ] = true;
+
+			// The titles of the generated properties are Ukrainian too.
+			$alt = $manifest['categories'][ $photo['category'] ]['alt_uk'] ?? null;
+			$alt = is_string( $alt ) ? sanitize_text_field( $alt ) : '';
+
+			if ( '' === $alt ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Photo category %s has no "alt_uk", the text that says what its photos show, in the "categories" of the photo list.', wp_json_encode( $photo['category'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+			}
+
+			$listed[] = array( 'alt' => $alt ) + $photo;
 		}
 
-		return $photos;
+		return $listed;
 	}
 
 	/**
