@@ -40,6 +40,11 @@ final class IndexRebuilder {
 	private const LOCK_TIMEOUT = 30;
 
 	/**
+	 * Seconds that the removal of a failed rebuild waits for the lock.
+	 */
+	private const DISCARD_TIMEOUT = 5;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IndexTable   $table   Index table.
@@ -88,19 +93,29 @@ final class IndexRebuilder {
 	 * Removes a failed rebuild, so that the next one can start at once.
 	 *
 	 * @param string $token Token of the rebuild. Another one is left alone.
-	 * @return void
+	 * @return bool False when it may still be there: the tables are locked, or the database has failed.
 	 */
-	public function discard( string $token ): void {
-		if ( ! $this->table->lock( 0 ) ) {
-			return;
+	public function discard( string $token ): bool {
+		if ( ! $this->table->lock( self::DISCARD_TIMEOUT ) ) {
+			return false;
 		}
 
-		if ( $token === $this->progress()?->token ) {
+		try {
+			$run = $this->load();
+
+			if ( null === $run || $token !== $run['token'] ) {
+				return true;
+			}
+
+			$is_deleted = delete_option( self::RUN_OPTION );
 			$this->table->drop( $this->table->build_name() );
-			delete_option( self::RUN_OPTION );
-		}
 
-		$this->table->unlock();
+			return $is_deleted;
+		} catch ( RuntimeException ) {
+			return false;
+		} finally {
+			$this->table->unlock();
+		}
 	}
 
 	/**
@@ -110,17 +125,21 @@ final class IndexRebuilder {
 	 * @param bool $is_background Whether the rebuild runs in the background.
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When another rebuild is running or the table cannot be created.
+	 * @throws RebuildRunningException When another rebuild is running.
+	 * @throws RuntimeException When the table cannot be created, or the state of the rebuild cannot be read or saved.
 	 */
 	public function start( bool $force = false, bool $is_background = false ): RebuildProgress {
 		return $this->with_lock(
 			function () use ( $force, $is_background ): RebuildProgress {
-				$running = $this->progress();
+				$run     = $this->load();
+				$running = null === $run ? null : $this->describe( $run );
 
 				if ( ! $force && null !== $running && ! $running->is_background && ! $running->is_abandoned ) {
-					throw new RuntimeException( 'Another index rebuild is running.' );
+					throw new RebuildRunningException( 'Another index rebuild is running.' );
 				}
 
+				// Before its table: if this start fails, the old rebuild has to look replaced, not running.
+				delete_option( self::RUN_OPTION );
 				$this->table->drop( $this->table->build_name() );
 
 				// The search does not answer from a table that was never filled: no second table is needed.
@@ -130,18 +149,24 @@ final class IndexRebuilder {
 					throw new RuntimeException( 'The table for the new index cannot be created.' );
 				}
 
-				return $this->save(
-					array(
-						'token'         => wp_generate_uuid4(),
-						'started'       => microtime( true ),
-						'updated'       => time(),
-						'is_background' => $is_background,
-						'is_direct'     => $is_direct,
-						'last_id'       => 0,
-						'processed'     => 0,
-						'total'         => (int) $this->table->expected_count(),
-					)
-				);
+				try {
+					return $this->save(
+						array(
+							'token'         => wp_generate_uuid4(),
+							'started'       => microtime( true ),
+							'updated'       => time(),
+							'is_background' => $is_background,
+							'is_direct'     => $is_direct,
+							'last_id'       => 0,
+							'processed'     => 0,
+							'total'         => (int) $this->table->expected_count(),
+						)
+					);
+				} catch ( RuntimeException $exception ) {
+					// Nobody gets the token, so nobody else would remove the table.
+					$this->table->drop( $this->table->build_name() );
+					throw $exception;
+				}
 			}
 		);
 	}
@@ -152,7 +177,8 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild from start().
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the rebuild was replaced by another one, or a batch cannot be read or written.
+	 * @throws RebuildReplacedException When another process has finished, removed or replaced the rebuild.
+	 * @throws RuntimeException When a batch cannot be read or written, or the state of the rebuild cannot be read or saved.
 	 */
 	public function step( string $token ): RebuildProgress {
 		$progress = $this->with_lock(
@@ -160,7 +186,7 @@ final class IndexRebuilder {
 				$run = $this->load();
 
 				if ( null === $run || $token !== $run['token'] ) {
-					throw new RuntimeException( 'This index rebuild is no longer running: it was finished or replaced.' );
+					throw new RebuildReplacedException( 'This index rebuild is no longer running: it was finished or replaced.' );
 				}
 
 				// Every batch would fail until the rebuild is given up.
@@ -211,10 +237,14 @@ final class IndexRebuilder {
 	/**
 	 * Returns the progress of the running rebuild without continuing it.
 	 *
-	 * @return RebuildProgress|null Null when no rebuild is running.
+	 * @return RebuildProgress|null Null when no rebuild is running or its state cannot be read.
 	 */
 	public function progress(): ?RebuildProgress {
-		$run = $this->load();
+		try {
+			$run = $this->load();
+		} catch ( RuntimeException ) {
+			return null;
+		}
 
 		return null === $run ? null : $this->describe( $run );
 	}
@@ -295,10 +325,21 @@ final class IndexRebuilder {
 	 * Returns the running rebuild as other processes left it.
 	 *
 	 * @return Run|null
+	 *
+	 * @throws RuntimeException When it cannot be read.
 	 */
 	private function load(): ?array {
+		global $wpdb;
+
 		wp_cache_delete_multiple( array( self::RUN_OPTION, 'notoptions' ), 'options' );
+
+		// Removes the error of an earlier query: get_option() hides its own, and the rebuild would look finished.
+		$wpdb->flush();
 		$run = get_option( self::RUN_OPTION );
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new RuntimeException( 'The state of the index rebuild cannot be read.' );
+		}
 
 		return is_array( $run ) ? $run : null;
 	}
@@ -309,9 +350,14 @@ final class IndexRebuilder {
 	 * @param array<string, mixed> $run Rebuild.
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
+	 *
+	 * @throws RuntimeException When it cannot be saved.
 	 */
 	private function save( array $run ): RebuildProgress {
-		update_option( self::RUN_OPTION, $run, false );
+		// The value always differs from the stored one: a new token or a higher ID. So false is a failure.
+		if ( ! update_option( self::RUN_OPTION, $run, false ) ) {
+			throw new RuntimeException( 'The position of the index rebuild cannot be saved.' );
+		}
 
 		return $this->describe( $run );
 	}

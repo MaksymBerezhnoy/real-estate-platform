@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Contracts\Service;
-use RuntimeException;
+use Throwable;
 use WP_CLI;
 
 defined( 'ABSPATH' ) || exit;
@@ -120,7 +120,7 @@ final class BackgroundFill implements Service {
 
 		try {
 			$this->rebuilder->run();
-		} catch ( RuntimeException $exception ) {
+		} catch ( Throwable $exception ) {
 			// The cron runs are still planned.
 			$this->log( $exception );
 			WP_CLI::warning( 'The property index is not filled: ' . $exception->getMessage() . ' Run "wp mbre index rebuild".' );
@@ -138,10 +138,8 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
-		$started  = time();
 		$deadline = microtime( true ) + $this->limit;
 		$progress = $this->rebuilder->progress();
-		$rebuilt  = $this->rebuilder->rebuilt_timestamp();
 
 		// Somebody is rebuilding the index right now: look again later.
 		if ( null !== $progress && ! $progress->is_background && ! $progress->is_abandoned ) {
@@ -166,21 +164,24 @@ final class BackgroundFill implements Service {
 			while ( ! $progress->is_done && microtime( true ) < $deadline ) {
 				$progress = $this->rebuilder->step( $progress->token );
 			}
-		} catch ( RuntimeException $exception ) {
-			$last_rebuilt = $this->rebuilder->rebuilt_timestamp();
-
-			// A time that cannot be read is 0: that must not look like a new rebuild.
-			if ( $this->state->is_complete() || ( $last_rebuilt >= $started && $last_rebuilt !== $rebuilt ) ) {
-				// Another process has rebuilt the index meanwhile. If a write has failed since, that is work for the next repair.
-				$this->cancel();
+		} catch ( RebuildRunningException ) {
+			$this->schedule( $attempt );
+		} catch ( RebuildReplacedException ) {
+			if ( null !== $this->rebuilder->progress() ) {
+				// Another rebuild has replaced this one: look again later.
+				$this->schedule( $attempt );
 				return;
 			}
 
-			$running = $this->rebuilder->progress();
+			// Another process has finished or removed it. If a write has failed since, that is work for the next repair.
+			$this->cancel();
 
-			if ( null !== $running && $running->token !== $progress?->token ) {
-				// Another rebuild has replaced this one: look again later.
-				$this->schedule( $attempt );
+			if ( ! $this->state->is_complete() ) {
+				$this->resume();
+			}
+		} catch ( Throwable $exception ) { // WordPress throws an Error when it cannot read a term.
+			if ( $this->state->is_complete() ) {
+				$this->cancel();
 				return;
 			}
 
@@ -227,10 +228,10 @@ final class BackgroundFill implements Service {
 	/**
 	 * Logs a failure: nobody sees the output of cron.
 	 *
-	 * @param RuntimeException $exception Failure.
+	 * @param Throwable $exception Failure.
 	 * @return void
 	 */
-	private function log( RuntimeException $exception ): void {
-		error_log( 'MB Real Estate index, not rebuilt: ' . $exception->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
+	private function log( Throwable $exception ): void {
+		error_log( sprintf( 'MB Real Estate index, not rebuilt: %s (%s in %s:%d)', $exception->getMessage(), $exception::class, $exception->getFile(), $exception->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
 	}
 }

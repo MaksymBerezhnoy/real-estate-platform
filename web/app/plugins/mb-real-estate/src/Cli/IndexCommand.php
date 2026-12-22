@@ -14,7 +14,9 @@ use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RebuildRunningException;
 use RuntimeException;
+use Throwable;
 use WP_CLI;
 
 use function WP_CLI\Utils\make_progress_bar;
@@ -69,9 +71,18 @@ final class IndexCommand {
 
 		try {
 			$progress = $this->rebuilder->run( array( $progress_bar, 'tick' ), isset( $assoc_args['force'] ) );
-		} catch ( RuntimeException $exception ) {
+		} catch ( Throwable $exception ) {
 			$progress_bar->finish();
-			WP_CLI::error( $exception->getMessage() );
+			$message = $exception->getMessage();
+
+			if ( $exception instanceof RebuildRunningException ) {
+				$message .= ' Use --force to take over.';
+			} elseif ( ! $exception instanceof RuntimeException ) {
+				// An Error in the code, for example of a filter: its message alone does not tell where to look.
+				$message .= sprintf( ' (%s in %s:%d)', $exception::class, $exception->getFile(), $exception->getLine() );
+			}
+
+			WP_CLI::error( $message );
 		}
 
 		$progress_bar->finish();
