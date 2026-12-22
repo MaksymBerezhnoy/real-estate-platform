@@ -13,6 +13,8 @@ use MB\RealEstate\Contracts\Service;
 use WP_Error;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Reads the terms of a property and keeps missing ones out of every list of them.
  */

@@ -15,6 +15,8 @@ use WP_Block;
 use WP_Block_List;
 use WP_Http;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Lets WordPress mark the catalog as the current page: it compares full addresses, and a menu of the site editor may have a relative one.
  */

@@ -15,6 +15,8 @@ use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchSort;
 use WP_Block;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds the properties of a grid and passes them to the block template.
  */

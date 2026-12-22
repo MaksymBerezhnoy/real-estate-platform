@@ -12,6 +12,8 @@ namespace MB\RealEstate\Generator;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Support\BatchMemory;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Deletes every property with its gallery. Reference terms stay.
  */

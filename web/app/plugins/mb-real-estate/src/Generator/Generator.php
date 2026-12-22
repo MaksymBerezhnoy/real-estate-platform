@@ -19,6 +19,8 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Creates reference terms and properties from sampled parameters.
  */

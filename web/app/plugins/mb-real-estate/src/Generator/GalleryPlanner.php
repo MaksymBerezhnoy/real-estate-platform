@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Decides which photos make up the gallery of a property and in what order.
  */

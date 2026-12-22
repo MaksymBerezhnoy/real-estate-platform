@@ -19,6 +19,8 @@ use WP_CLI;
 
 use function WP_CLI\Utils\make_progress_bar;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Rebuilds and inspects the property search index.
  */

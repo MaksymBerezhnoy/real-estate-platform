@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Street address of a property with its coordinates.
  */

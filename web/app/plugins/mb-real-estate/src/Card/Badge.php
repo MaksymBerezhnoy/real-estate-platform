@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Badge over the photo of a property card.
  */

@@ -12,6 +12,8 @@ namespace MB\RealEstate\PostTypes;
 use MB\RealEstate\Contracts\Service;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers the property post type.
  */

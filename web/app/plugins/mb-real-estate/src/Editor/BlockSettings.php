@@ -14,6 +14,8 @@ use MB\RealEstate\Grid\AgencyList;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Search\SearchSort;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Passes the limits and the sort orders of the server to the editor scripts of the blocks.
  */

@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Brings titles, addresses and search phrases to one spelling.
  */

@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Grid;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Everything that the template of the property grid prints.
  */

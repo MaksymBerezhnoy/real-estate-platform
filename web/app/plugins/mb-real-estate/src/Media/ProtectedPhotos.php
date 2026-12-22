@@ -17,6 +17,8 @@ use WP_Post;
 use WP_REST_Attachments_Controller;
 use WP_REST_Request;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Hides the photos of a protected property where WordPress checks only the status of the property.
  */

@@ -16,6 +16,8 @@ use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchSort;
 use WP_Query;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Selects the properties of a grid without the filter panel.
  */

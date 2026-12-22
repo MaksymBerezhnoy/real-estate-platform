@@ -11,6 +11,8 @@ namespace MB\RealEstate\Card;
 
 use DateTimeImmutable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Time since the publication of a listing.
  */
