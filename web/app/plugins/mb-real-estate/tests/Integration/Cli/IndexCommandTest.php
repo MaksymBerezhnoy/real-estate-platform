@@ -144,7 +144,11 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$output = FakeCli::take();
 		$this->assertContains( 'Index rows: the table does not exist', $output );
 		$this->assertContains( 'Filled: no, the search is unavailable', $output );
-		$this->assertStringEndsWith( 'Run "wp mbre index rebuild".', (string) end( $output ) );
+		$advice = 'The index does not match the published properties without a password. Run "wp mbre index rebuild".';
+		$this->assertSame( 'Warning: ' . $advice, end( $output ) );
+
+		$this->command->status( array(), array( 'format' => 'json' ) );
+		$this->assertSame( array( $advice ), json_decode( FakeCli::take()[0], true )['problems'] );
 
 		$this->command->rebuild( array(), array() );
 		$this->assertSame( 3, $this->table->count() );

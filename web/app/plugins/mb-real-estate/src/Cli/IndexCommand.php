@@ -115,6 +115,12 @@ final class IndexCommand {
 	public function status( array $args, array $assoc_args ): void {
 		$status = $this->status->collect();
 
+		// Only here: a page has a button for it.
+		$status['problems'] = array_map(
+			static fn ( string $problem ): string => IndexStatus::NOT_MATCHING === $problem ? $problem . ' Run "wp mbre index rebuild".' : $problem,
+			$status['problems']
+		);
+
 		if ( 'json' === ( $assoc_args['format'] ?? '' ) ) {
 			// Fields for the administration, not a part of the output of this command.
 			unset( $status['is_matching'], $status['rebuilt_timestamp'], $status['problem_timestamp'], $status['running']['is_background'] );

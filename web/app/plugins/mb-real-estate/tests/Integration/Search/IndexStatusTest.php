@@ -70,7 +70,7 @@ final class IndexStatusTest extends WP_UnitTestCase {
 		self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
 		$status = $this->status->collect();
 		$this->assertFalse( $status['is_matching'] );
-		$this->assertStringContainsString( 'does not match', $status['problems'][0] );
+		$this->assertSame( array( 'The index does not match the published properties without a password.' ), $status['problems'] );
 	}
 
 	/**
@@ -118,7 +118,7 @@ final class IndexStatusTest extends WP_UnitTestCase {
 	 */
 	public function test_times_and_the_running_rebuild(): void {
 		$status = $this->status->collect();
-		$this->assertSame( array( 0, null, null, null ), array( $status['rebuilt_timestamp'], $status['last_rebuild'], $status['problem_timestamp'], $status['running'] ) );
+		$this->assertSame( array( null, null, null, null ), array( $status['rebuilt_timestamp'], $status['last_rebuild'], $status['problem_timestamp'], $status['running'] ) );
 
 		update_option( IndexRebuilder::REBUILT_OPTION, 1700000000 );
 
@@ -129,5 +129,36 @@ final class IndexStatusTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 1700000000, '2023-11-14 22:13:20 UTC' ), array( $status['rebuilt_timestamp'], $status['last_rebuild'] ) );
 		$this->assertSame( array( true, false ), array( $status['running']['is_background'], $status['running']['is_abandoned'] ) );
+
+		$this->with_broken_queries(
+			"option_name = '" . IndexRebuilder::REBUILT_OPTION . "'",
+			function () use ( &$status ): void {
+				$status = $this->status->collect();
+			}
+		);
+		$this->assertSame( array( null, null ), array( $status['rebuilt_timestamp'], $status['last_rebuild'] ), 'The time cannot be read.' );
+	}
+
+	/**
+	 * A rebuild that nobody continues is abandoned, and the difference is not explained by it.
+	 *
+	 * @return void
+	 */
+	public function test_abandoned_rebuild(): void {
+		self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		( new IndexState() )->mark_not_filled();
+		$this->rebuilder->start();
+
+		$status = $this->status->collect();
+		$this->assertFalse( $status['running']['is_abandoned'] );
+		$this->assertSame( IndexStatus::NOT_MATCHING . ' A rebuild is running.', end( $status['problems'] ) );
+
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - IndexRebuilder::ABANDONED_AFTER - 1;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$status = $this->status->collect();
+		$this->assertTrue( $status['running']['is_abandoned'] );
+		$this->assertSame( IndexStatus::NOT_MATCHING, end( $status['problems'] ) );
 	}
 }
