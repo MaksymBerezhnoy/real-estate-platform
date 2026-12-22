@@ -1,0 +1,53 @@
+# Security updates do not wait for the schedule. Major updates come one by one, the rest in groups.
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directories:
+      - /
+      - /web/app/plugins/mb-real-estate
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: CHORE
+    groups:
+      composer:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # The WordPress test library does not run on PHPUnit 10 and later.
+      - dependency-name: phpunit/phpunit
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: npm
+    directories:
+      - /web/app/plugins/mb-real-estate
+      - /tests/e2e
+      - /tests/lighthouse
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: CHORE
+    groups:
+      npm:
+        update-types:
+          - minor
+          - patch
+
+  # "/" covers only .github/workflows, so the composite actions are listed.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/site
+      - /.github/actions/wp-cli
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: CHORE
+    groups:
+      github-actions:
+        update-types:
+          - minor
+          - patch

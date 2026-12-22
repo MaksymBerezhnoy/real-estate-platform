@@ -377,6 +377,11 @@ ddev composer check     # all three
 WordPress Coding Standards apply to the project's own plugin and theme in `web/app/`. The
 Bedrock skeleton keeps its upstream PSR-12 style and is not checked.
 
+The PHPStan job also runs `composer audit` on both lock files, so a known vulnerability in a Composer
+dependency fails the pull request until the package is updated. Dependabot proposes updates of the Composer
+and npm packages and of the GitHub Actions every week. The actions are pinned to a commit, because a tag can
+be moved to other code.
+
 ## Tests
 
 PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in two suites:
