@@ -13,16 +13,20 @@ use MB\RealEstate\Cli\LanguagesCommand;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedContent;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use PLL_Admin;
 use PLL_Model;
+use PLL_Sync_Post_Metas;
 use Polylang;
+use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -54,11 +58,13 @@ final class LanguagesTest extends WP_UnitTestCase {
 		parent::set_up();
 
 		if ( ! class_exists( Polylang::class ) ) {
-			$this->markTestSkipped( 'Polylang is not installed or the suite does not run alone: use "composer test:polylang".' );
+			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:polylang".' );
 		}
 
 		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
 
+		// WordPress unregisters the meta keys after each test.
+		( new PropertyMeta() )->register_meta();
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->start_polylang();
 		$this->existing = array(
@@ -217,12 +223,149 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving an empty translation, linked to a filled one later, does not erase the values of the other.
+	 *
+	 * @dataProvider data_empty_translations
+	 *
+	 * @param bool $has_defaults Whether the editor has stored the default of every field.
+	 * @return void
+	 */
+	public function test_empty_translation_erases_nothing( bool $has_defaults ): void {
+		$ukrainian = $this->existing['property'];
+		$english   = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		pll_set_post_language( $english, 'en' );
+		$this->fill( $ukrainian );
+		$values = get_post_meta( $ukrainian );
+
+		if ( $has_defaults ) {
+			$this->store_defaults( $english );
+		}
+
+		$this->link( $english );
+		wp_update_post( array( 'ID' => $english ) );
+		$this->assertSame( $values, get_post_meta( $ukrainian ), 'After saving the translation.' );
+
+		// The panel of the open editor still has the defaults and sends all of them.
+		$this->store_defaults( $english );
+		wp_update_post( array( 'ID' => $english ) );
+		$this->assertSame( $values, get_post_meta( $ukrainian ), 'After saving the fields of the translation.' );
+
+		wp_update_post( array( 'ID' => $ukrainian ) );
+		$this->assertEquals( $values[ MetaKey::Price->value ], get_post_meta( $english, MetaKey::Price->value, false ) );
+		$this->assertEquals( $values[ MetaKey::Sold->value ], get_post_meta( $english, MetaKey::Sold->value, false ) );
+	}
+
+	/**
+	 * Data for test_empty_translation_erases_nothing().
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public static function data_empty_translations(): array {
+		return array(
+			'nothing stored'  => array( false ),
+			'defaults stored' => array( true ),
+		);
+	}
+
+	/**
+	 * A value that is deleted or set to its default in one language changes in the other too.
+	 *
+	 * @return void
+	 */
+	public function test_deliberate_removal_is_shared(): void {
+		$ukrainian = $this->existing['property'];
+		$english   = $this->create_translation();
+		$this->fill( $ukrainian );
+
+		delete_post_meta( $english, MetaKey::Price->value );
+		update_post_meta( $english, MetaKey::PreviousPrice->value, 0 );
+		update_post_meta( $english, MetaKey::Sold->value, false );
+		wp_update_post( array( 'ID' => $english ) );
+
+		$this->assertFalse( metadata_exists( 'post', $ukrainian, MetaKey::Price->value ) );
+		$this->assertEquals( 0, get_post_meta( $ukrainian, MetaKey::PreviousPrice->value, true ) );
+		$this->assertFalse( (bool) get_post_meta( $ukrainian, MetaKey::Sold->value, true ) );
+		$this->assertNotEmpty( get_post_meta( $ukrainian, MetaKey::Area->value, true ) );
+	}
+
+	/**
+	 * The address stays per language also when Polylang synchronizes all custom fields.
+	 *
+	 * @return void
+	 */
+	public function test_address_with_synchronized_custom_fields(): void {
+		$ukrainian = $this->existing['property'];
+		$english   = $this->create_translation();
+		$options   = new Options();
+		$options->set( 'sync', array( 'post_meta' ) );
+		$options->save_all();
+		$this->start_polylang();
+
+		update_post_meta( $ukrainian, MetaKey::Address->value, 'Ukrainian address' );
+		update_post_meta( $english, MetaKey::Address->value, 'English address' );
+		update_post_meta( $ukrainian, 'other_field', 'Shared' );
+		wp_update_post( array( 'ID' => $english ) );
+
+		$this->assertSame( 'Ukrainian address', get_post_meta( $ukrainian, MetaKey::Address->value, true ) );
+		$this->assertSame( 'English address', get_post_meta( $english, MetaKey::Address->value, true ) );
+		$this->assertSame( 'Shared', get_post_meta( $english, 'other_field', true ), 'The setting is on.' );
+	}
+
+	/**
+	 * A new translation starts with every value of the original, the address included.
+	 *
+	 * @return void
+	 */
+	public function test_new_translation_is_filled(): void {
+		$english = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$this->fill( $this->existing['property'] );
+
+		( new PLL_Sync_Post_Metas( $GLOBALS['polylang'] ) )->copy( $this->existing['property'], $english, 'en' );
+
+		foreach ( MetaKey::cases() as $key ) {
+			$this->assertSame( get_post_meta( $this->existing['property'], $key->value, false ), get_post_meta( $english, $key->value, false ), $key->value );
+		}
+	}
+
+	/**
+	 * A language with another code stops the command before it changes anything.
+	 *
+	 * @return void
+	 */
+	public function test_language_with_another_code(): void {
+		$language = PLL()->model->get_language( 'uk' );
+		PLL()->model->update_language(
+			array(
+				'lang_id'    => $language->term_id,
+				'name'       => $language->name,
+				'slug'       => 'ua',
+				'locale'     => 'uk',
+				'rtl'        => 0,
+				'term_group' => 0,
+			)
+		);
+		PLL()->model->delete_language( PLL()->model->get_language( 'en' )->term_id );
+		$this->start_polylang();
+		$options = get_option( 'polylang' );
+
+		try {
+			$this->command->setup();
+			$this->fail( 'The command has to stop.' );
+		} catch ( CommandStopped $exception ) {
+			$this->assertStringContainsString( 'uk has the code "ua" in Polylang, and the site needs "uk"', html_entity_decode( $exception->getMessage(), ENT_QUOTES ) );
+		}
+
+		$this->assertSame( array( 'ua' ), pll_languages_list() );
+		$this->assertSame( $options, get_option( 'polylang' ) );
+	}
+
+	/**
 	 * Values of a post that is not a property stay per language.
 	 *
 	 * @return void
 	 */
 	public function test_other_posts_share_nothing(): void {
-		$this->assertSame( array( 'mbre_test' ), ( new TranslatedContent() )->share_meta( array( 'mbre_test' ), true, self::factory()->post->create() ) );
+		$this->assertSame( array( 'mbre_test' ), ( new TranslatedContent() )->share_meta( array( 'mbre_test' ), true, self::factory()->post->create(), 0 ) );
 	}
 
 	/**
@@ -234,14 +377,65 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$english = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
 
 		pll_set_post_language( $english, 'en' );
+		$this->link( $english );
+
+		return $english;
+	}
+
+	/**
+	 * Links a post to the existing property as its English translation.
+	 *
+	 * @param int $english Post ID.
+	 * @return void
+	 */
+	private function link( int $english ): void {
 		pll_save_post_translations(
 			array(
 				'uk' => $this->existing['property'],
 				'en' => $english,
 			)
 		);
+	}
 
-		return $english;
+	/**
+	 * Gives a property a value for every meta key.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	private function fill( int $post_id ): void {
+		foreach ( MetaKey::cases() as $index => $key ) {
+			update_post_meta(
+				$post_id,
+				$key->value,
+				match ( $key->type() ) {
+					'string'  => 'Khreshchatyk Street, 1',
+					'boolean' => true,
+					default   => $index + 10,
+				}
+			);
+		}
+	}
+
+	/**
+	 * Sends the default of every meta key, as the editor does after a change of any field in the property panel.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	private function store_defaults( int $post_id ): void {
+		$meta = array();
+
+		foreach ( MetaKey::cases() as $key ) {
+			$meta[ $key->value ] = $key->default();
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $post_id ) );
+		$request->set_param( 'meta', $meta );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertTrue( metadata_exists( 'post', $post_id, MetaKey::Price->value ) );
 	}
 
 	/**

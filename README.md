@@ -345,16 +345,19 @@ ddev wp mbre languages status   # languages, their properties, content without o
 
 The command can be repeated: it changes only what is missing, but it always sets the default language and
 the options of the addresses. Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
-of the posts do not run. On a site whose language was not Ukrainian, run `wp mbre index rebuild` afterwards:
-the index rows still have the old language.
+of the posts do not run. On a site whose language was not Ukrainian the index rows still have the old language,
+and the catalog stays empty until `wp mbre index rebuild`. The same happens when Polylang is turned off on a site
+without a language in its settings: the search then looks for English rows.
 
 - **Translated:** properties, property types, locations and features, besides the posts, pages, categories
   and tags that Polylang always translates.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
   files of the media library.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
-  coordinates and the sold flag. A change in one language is copied to the other. The address is text and
-  belongs to one language.
+  coordinates and the sold flag. A change in one language is copied to the other. An empty translation linked to
+  a filled property does not erase its values; save the filled one to copy them. A new translation starts with
+  the address of the original, and after that each language keeps its own address, also with the setting
+  "Custom fields" of Polylang on.
 
 ## Translations
 

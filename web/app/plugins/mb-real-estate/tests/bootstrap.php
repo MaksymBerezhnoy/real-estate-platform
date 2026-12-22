@@ -48,17 +48,13 @@ function load_plugin(): void {
 }
 
 /**
- * Loads Polylang, if it is installed, the way WP-CLI and the admin see it.
+ * Loads Polylang the way WP-CLI and the admin see it.
  *
  * @return void
  */
 function load_polylang(): void {
-	$file = dirname( __DIR__, 2 ) . '/polylang/polylang.php';
-
-	if ( is_file( $file ) ) {
-		define( 'PLL_ADMIN', true );
-		require $file;
-	}
+	define( 'PLL_ADMIN', true );
+	require dirname( __DIR__, 2 ) . '/polylang/polylang.php';
 }
 
 $mbre_tests_library = getenv( 'WP_PHPUNIT__DIR' );
@@ -76,6 +72,12 @@ tests_add_filter( 'muplugins_loaded', __NAMESPACE__ . '\\load_plugin' );
 
 // Only for its own suite: the integration suite tests the plugin without Polylang.
 if ( is_only_suite( 'polylang', $GLOBALS['argv'] ?? array() ) ) {
+	// Skipped tests would look like a success.
+	if ( ! is_file( dirname( __DIR__, 2 ) . '/polylang/polylang.php' ) ) {
+		echo 'Polylang is missing in the plugins directory: run "composer install".' . PHP_EOL;
+		exit( 1 );
+	}
+
 	tests_add_filter( 'muplugins_loaded', __NAMESPACE__ . '\\load_polylang' );
 }
 

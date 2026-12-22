@@ -49,7 +49,7 @@ final class LanguagesCommand {
 
 		// The rows of these posts, if there are any, were written with the language of the site.
 		if ( $result['posts'] > 0 && ! str_starts_with( (string) get_option( 'WPLANG' ), LanguageSetup::DEFAULT_LANGUAGE ) ) {
-			WP_CLI::warning( 'The site language is not Ukrainian. If the search index already has properties, run "wp mbre index rebuild".' );
+			WP_CLI::warning( 'The site language is not Ukrainian. If the search index already has properties, the catalog stays empty until "wp mbre index rebuild".' );
 		}
 
 		WP_CLI::success(

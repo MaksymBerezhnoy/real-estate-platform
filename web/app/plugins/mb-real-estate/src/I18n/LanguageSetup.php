@@ -13,6 +13,7 @@ use MB\RealEstate\PostTypes\Property;
 use PLL_Language;
 use RuntimeException;
 use WP_Error;
+use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
 
 /**
@@ -57,37 +58,27 @@ final class LanguageSetup {
 	 *
 	 * @return array{languages: list<string>, posts: int, terms: int} Created languages, and content that got the default one.
 	 *
-	 * @throws RuntimeException When Polylang refuses a language or an option.
+	 * @throws RuntimeException When Polylang refuses a language or an option, or has a language with another code.
 	 */
 	public function run(): array {
 		$model   = PLL()->model;
 		$options = $this->options();
-		$created = array();
+		$created = $this->find_missing();
 
 		$this->check( $options->merge( self::OPTIONS ) );
 
-		foreach ( array_keys( self::LOCALES ) as $order => $code ) {
-			if ( $model->get_language( $code ) instanceof PLL_Language ) {
-				continue;
-			}
-
+		foreach ( $created as $code ) {
 			$this->check(
 				$model->add_language(
 					array(
 						'locale'     => self::LOCALES[ $code ],
-						'term_group' => $order,
+						'term_group' => array_search( $code, array_keys( self::LOCALES ), true ),
 					)
 				)
 			);
-			$created[] = $code;
 		}
 
-		$model->update_default_lang( self::DEFAULT_LANGUAGE );
-
-		if ( pll_default_language() !== self::DEFAULT_LANGUAGE ) {
-			throw new RuntimeException( 'Polylang did not change the default language.' );
-		}
-
+		$this->check( $this->model()->update_default( self::DEFAULT_LANGUAGE ) );
 		$missing = $this->find_without_language();
 
 		if ( array() !== array_filter( $missing ) ) {
@@ -136,6 +127,28 @@ final class LanguageSetup {
 	}
 
 	/**
+	 * Finds the languages that Polylang does not have.
+	 *
+	 * @return list<string> Codes.
+	 *
+	 * @throws RuntimeException When a language has another code: the addresses and the search index need this one.
+	 */
+	private function find_missing(): array {
+		$codes   = array_column( PLL()->model->get_languages_list(), 'slug', 'locale' );
+		$missing = array_values( array_diff( array_keys( self::LOCALES ), $codes ) );
+
+		foreach ( $missing as $code ) {
+			$locale = self::LOCALES[ $code ];
+
+			if ( isset( $codes[ $locale ] ) ) {
+				throw new RuntimeException( esc_html( sprintf( 'The language %1$s has the code "%2$s" in Polylang, and the site needs "%3$s". Change the code in Languages and run the command again.', $locale, $codes[ $locale ], $code ) ) );
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
 	 * Finds the translated content that has no language.
 	 *
 	 * @return array{posts: array<int, int>, terms: array<int, int>} IDs.
@@ -147,6 +160,18 @@ final class LanguageSetup {
 			'posts' => $objects['posts'] ?? array(),
 			'terms' => $objects['terms'] ?? array(),
 		);
+	}
+
+	/**
+	 * Returns the languages of Polylang. The stubs lose the namespace of the class.
+	 *
+	 * @return Languages
+	 */
+	private function model(): Languages {
+		/** @var Languages $languages */ // phpcs:ignore Generic.Commenting.DocComment.MissingShort -- Type for PHPStan.
+		$languages = PLL()->model->languages;
+
+		return $languages;
 	}
 
 	/**
