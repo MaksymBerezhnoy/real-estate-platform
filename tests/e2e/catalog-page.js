@@ -26,6 +26,7 @@ const STRINGS = {
 		agency: ( name ) => `Agency: ${ name }`,
 		removeAgency: 'Remove the agency filter',
 		show: 'Show',
+		reset: 'Reset',
 		results: 'Found properties',
 		total: /^Properties found: /,
 		pages: 'Pages',
@@ -50,6 +51,7 @@ const STRINGS = {
 		agency: ( name ) => `Агентство: ${ name }`,
 		removeAgency: 'Прибрати фільтр за агентством',
 		show: 'Показати',
+		reset: 'Скинути',
 		results: "Знайдені об'єкти",
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
 		total: /^Знайдено об['’]єктів: /,
@@ -110,6 +112,10 @@ export class CatalogPage {
 			name: strings.removeAgency,
 		} );
 		this.showButton = form.getByRole( 'button', { name: strings.show } );
+		this.reset = form.getByRole( 'link', {
+			name: strings.reset,
+			exact: true,
+		} );
 		this.total = form.getByText( strings.total );
 		this.cards = results.getByRole( 'article' );
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
@@ -198,6 +204,21 @@ export class CatalogPage {
 	// The script has compared the panel with the answer when the results are not busy any more.
 	async waitForAnswer() {
 		await expect( this.results ).toHaveAttribute( 'aria-busy', 'false' );
+	}
+
+	/*
+	 * Clicks as slowly as a person who holds the button longer than the pause in typing.
+	 * Returns how far the element has moved under the pointer before the button was released.
+	 */
+	async clickSlowly( element ) {
+		const { x, y, width, height } = await element.boundingBox();
+		await this.page.mouse.move( x + width / 2, y + height / 2 );
+		await this.page.mouse.down();
+		await this.page.waitForTimeout( 500 );
+		const pressed = await element.boundingBox();
+		await this.page.mouse.up();
+
+		return { x: pressed.x - x, y: pressed.y - y };
 	}
 
 	// Holds the answers of the catalog back until the returned function is called.

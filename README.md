@@ -374,7 +374,9 @@ path leads to the page, there are none.
 
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
-visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
+visitor leaves the field; the server prints the same one for such a floor in the address. While a mouse button is
+held, the message waits for its release, one second at most: it moves the filters below it, and the click that
+has left the field would miss them. In the panel a wrong
 floor stops every filter until it is corrected: a change of another one leads to the field. The next page of
 the results or Back takes the stopped changes back, so the panel shows what the results are filtered by. Changes
 made while a page is loading stay: they are newer than its answer. The rule exists
