@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Blocks;
 
+use MB\RealEstate\Grid\AgencyList;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -61,12 +62,12 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The number of agencies stays between 1 and 12.
+	 * The number of agencies stays between 1 and the limit.
 	 *
 	 * @return void
 	 */
 	public function test_count_limits(): void {
-		foreach ( range( 1, 13 ) as $number ) {
+		foreach ( range( 1, AgencyList::MAX_COUNT + 1 ) as $number ) {
 			$this->create_agency( "Agency $number", 1 );
 		}
 
@@ -74,7 +75,7 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 			'{"count":-5}'    => 1,
 			'{"count":0}'     => 1,
 			'{"count":2}'     => 2,
-			'{"count":99}'    => 12,
+			'{"count":99}'    => AgencyList::MAX_COUNT,
 			'{"count":"bad"}' => 3,
 			'{}'              => 3,
 		) as $attributes => $expected ) {
