@@ -157,9 +157,40 @@ jobs:
         with:
           count: 200
 
+      # The system packages of the browsers are 137 MB, and the Ubuntu mirror of the runners sometimes sends them
+      # at 0.1-0.5 MB/s. Which of them are missing depends on the image of the runner.
+      - name: Prepare the cache of system packages
+        id: packages
+        run: |
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+          sudo chown "$USER" /var/cache/apt/archives
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /var/cache/apt/archives/*.deb
+          key: playwright-packages-${{ steps.packages.outputs.image }}-${{ hashFiles('tests/e2e/package-lock.json') }}
+
+      # apt changes the mirror only when it gets nothing at all, not when it gets little. So the packages are
+      # first only downloaded, with a time limit: it is not safe to stop apt while it installs. What the first
+      # try has downloaded is kept.
       - name: Install Playwright
+        timeout-minutes: 6
         working-directory: tests/e2e
-        run: npm ci && npx playwright install --with-deps --only-shell chromium webkit
+        env:
+          APT_CONFIG_FILE: ${{ runner.temp }}/download-only.conf
+        run: |
+          npm ci
+          download() {
+            sudo env "PATH=$PATH" "APT_CONFIG=$APT_CONFIG_FILE" timeout "$1" npx playwright install-deps chromium webkit
+          }
+          echo 'APT::Get::Download-Only "true";' > "$APT_CONFIG_FILE"
+          if ! download 60; then
+            echo '::warning::The first mirror did not give the packages in a minute. Trying archive.ubuntu.com.'
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            download 180
+          fi
+          npx playwright install-deps chromium webkit
+          npx playwright install --only-shell chromium webkit
 
       - name: Run the browser tests
         working-directory: tests/e2e
