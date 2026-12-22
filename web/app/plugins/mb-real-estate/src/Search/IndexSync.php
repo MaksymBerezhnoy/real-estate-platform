@@ -14,6 +14,7 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
 use WP_Post;
 
 /**
@@ -184,9 +185,7 @@ final class IndexSync implements Service {
 		$post_ids      = array_keys( $this->changed );
 		$this->changed = array();
 
-		$rows    = $this->builder->build_many( $post_ids );
-		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
-		$failed  = array( ...$this->update_running_rebuild( $rows, $removed ), ...$this->store( $this->table->name(), $rows, $removed ) );
+		$failed = $this->rewrite( $post_ids );
 
 		if ( array() !== $failed ) {
 			$message = 'Some changed properties could not be written. Their IDs are in the PHP error log.';
@@ -194,6 +193,28 @@ final class IndexSync implements Service {
 			$this->state->mark_incomplete( $message );
 			error_log( 'MB Real Estate index, not written: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
 		}
+	}
+
+	/**
+	 * Builds and stores the rows. A failed read is repeated once; after a second failure the old rows stay.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function rewrite( array $post_ids ): array {
+		try {
+			$rows = $this->builder->build_many( $post_ids );
+		} catch ( RuntimeException ) {
+			try {
+				$rows = $this->builder->build_many( $post_ids );
+			} catch ( RuntimeException ) {
+				return $post_ids;
+			}
+		}
+
+		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
+
+		return array( ...$this->update_running_rebuild( $rows, $removed ), ...$this->store( $this->table->name(), $rows, $removed ) );
 	}
 
 	/**

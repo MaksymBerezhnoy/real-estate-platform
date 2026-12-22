@@ -212,6 +212,80 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed read is repeated once. If it fails again, the old row stays and the index is not complete.
+	 *
+	 * @dataProvider provide_failed_reads
+	 *
+	 * @param int    $failures Number of reads that fail.
+	 * @param string $price    Expected price in the row.
+	 * @return void
+	 */
+	public function test_failed_read_does_not_spoil_the_row( int $failures, string $price ): void {
+		global $wpdb;
+
+		( new IndexState() )->mark_complete( microtime( true ) );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		update_post_meta( $post_id, MetaKey::Price->value, 90000 );
+		$this->sync->flush();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$reads      = 0;
+		$breaker    = static function ( string $query ) use ( &$reads, $failures ): string {
+			return str_contains( $query, "FROM {$GLOBALS['wpdb']->postmeta}" ) && ++$reads <= $failures ? 'SELECT ID FROM mbre_missing' : $query;
+		};
+		$suppressed = $wpdb->suppress_errors( true );
+		$log        = wp_tempnam();
+		$old_log    = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+
+		add_filter( 'query', $breaker );
+		$this->sync->flush();
+		remove_filter( 'query', $breaker );
+		ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		$wpdb->suppress_errors( $suppressed );
+
+		$this->assertSame( 2, $reads );
+		$this->assertSame( $price, $this->row( $post_id )->price );
+		$this->assertSame( 1 === $failures, ( new IndexState() )->is_complete() );
+		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
+		$this->assertSame( 1 === $failures ? 0 : 1, substr_count( implode( '', (array) file( $log ) ), "not written: $post_id\n" ) );
+
+		wp_delete_file( $log );
+	}
+
+	/**
+	 * Provides a failure that passes and one that stays.
+	 *
+	 * @return array<string, array{int, string}>
+	 */
+	public static function provide_failed_reads(): array {
+		return array(
+			'one failure'  => array( 1, '80000' ),
+			'two failures' => array( 2, '90000' ),
+		);
+	}
+
+	/**
+	 * A property that leaves the index needs no meta: its row is deleted even when meta cannot be read.
+	 *
+	 * @return void
+	 */
+	public function test_unpublished_property_is_removed_without_its_meta(): void {
+		global $wpdb;
+
+		$post_id = $this->create_indexed();
+		wp_trash_post( $post_id );
+
+		$breaker    = static fn ( string $query ): string => str_contains( $query, "FROM {$GLOBALS['wpdb']->postmeta}" ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+		$this->sync->flush();
+		remove_filter( 'query', $breaker );
+		$wpdb->suppress_errors( $suppressed );
+
+		$this->assertNull( $this->row( $post_id ) );
+	}
+
+	/**
 	 * A save from the block editor writes meta and terms after save_post: the row has the new ones.
 	 *
 	 * @return void

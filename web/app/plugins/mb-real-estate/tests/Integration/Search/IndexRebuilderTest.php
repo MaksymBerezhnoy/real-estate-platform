@@ -412,16 +412,22 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Properties that cannot be read are not the end of the catalog: the step fails and can be repeated.
+	 * Data that cannot be read is not missing data: the step writes nothing, fails and can be repeated.
 	 *
 	 * @dataProvider provide_failed_reads
 	 *
 	 * @param bool   $is_direct Whether the live table is filled directly.
-	 * @param string $broken    Query sent instead of the one for the next batch.
+	 * @param string $part      Part of the query that fails.
+	 * @param string $message   Expected message.
+	 * @param string $broken    Query sent instead.
 	 * @return void
 	 */
-	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $broken ): void {
+	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $part, string $message, string $broken = 'SELECT ID FROM mbre_missing' ): void {
 		global $wpdb;
+
+		foreach ( $this->post_ids as $post_id ) {
+			update_post_meta( $post_id, MetaKey::Price->value, 90000 );
+		}
 
 		if ( $is_direct ) {
 			$this->state->mark_not_filled();
@@ -437,7 +443,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$before  = $this->indexed();
 		$rebuilt = did_action( 'mbre_index_rebuilt' );
 
-		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? $broken : $query;
+		$breaker    = static fn ( string $query ): string => str_contains( $query, $part ) ? $broken : $query;
 		$suppressed = $wpdb->suppress_errors( true );
 		add_filter( 'query', $breaker );
 
@@ -445,7 +451,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 			$this->rebuilder->step( $token );
 			$this->fail( 'The failure is hidden.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertSame( 'The next properties cannot be read.', $exception->getMessage() );
+			$this->assertSame( $message, $exception->getMessage() );
 		} finally {
 			remove_filter( 'query', $breaker );
 			$wpdb->suppress_errors( $suppressed );
@@ -459,19 +465,27 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->rebuilder->step( $token );
 		$this->assertTrue( $this->rebuilder->step( $token )->is_done );
 		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertSame( array( '90000' ), $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT price FROM %i', $this->table->name() ) ) );
 		$this->assertTrue( $this->state->is_complete() );
 	}
 
 	/**
 	 * Provides the failures. After a lost connection WordPress may leave no error message.
 	 *
-	 * @return array<string, array{bool, string}>
+	 * @return array<string, array{0: bool, 1: string, 2: string, 3?: string}>
 	 */
 	public static function provide_failed_reads(): array {
+		$next = array( 'ORDER BY ID LIMIT', 'The next properties cannot be read.' );
+		$rows = 'The meta or the terms of the properties cannot be read.';
+
 		return array(
-			'second table'     => array( false, 'SELECT ID FROM mbre_missing' ),
-			'live table'       => array( true, 'SELECT ID FROM mbre_missing' ),
-			'no error message' => array( false, '' ),
+			'properties, second table'     => array( false, ...$next ),
+			'properties, live table'       => array( true, ...$next ),
+			'properties, no error message' => array( false, ...$next, '' ),
+			'meta, second table'           => array( false, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
+			'meta, live table'             => array( true, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
+			'terms, second table'          => array( false, 'tr.object_id', $rows ),
+			'terms, live table'            => array( true, 'tr.object_id', $rows ),
 		);
 	}
 

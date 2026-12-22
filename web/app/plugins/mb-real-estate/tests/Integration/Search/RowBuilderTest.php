@@ -16,6 +16,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
 use WP_UnitTestCase;
 
 /**
@@ -208,6 +209,62 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $reports );
 
 		$this->assertSame( array( 'uk', 'pl', 'pt' ), array( $without_language, $with_language, $long ) );
+	}
+
+	/**
+	 * Data that cannot be read gives no rows. WordPress has cached it as missing: the next call reads it again.
+	 *
+	 * @dataProvider provide_reads
+	 *
+	 * @param string $part Part of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_read_gives_no_rows( string $part ): void {
+		global $wpdb;
+
+		$agency  = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Price->value => 85000 ),
+			)
+		);
+		wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
+
+		$breaker    = static fn ( string $query ): string => str_contains( $query, $part ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		$suspended  = wp_suspend_cache_invalidation( true );
+		add_filter( 'query', $breaker );
+
+		try {
+			( new RowBuilder() )->build_many( array( $post_id ) );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The meta or the terms of the properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $breaker );
+			wp_suspend_cache_invalidation( $suspended );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		// Everything is cached after the first call: the error of another query must not count.
+		foreach ( array( '', 'Error of another query.' ) as $error ) {
+			$wpdb->last_error = $error;
+			$rows             = ( new RowBuilder() )->build_many( array( $post_id ) );
+			$this->assertSame( array( array( 85000, $agency ) ), array_map( static fn ( array $row ): array => array( $row['price'], $row['agency_id'] ), $rows ) );
+		}
+	}
+
+	/**
+	 * Provides the queries that WordPress sends for a whole batch.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function provide_reads(): array {
+		return array(
+			'meta'  => array( 'FROM ' . $GLOBALS['wpdb']->postmeta ),
+			'terms' => array( 'tr.object_id' ),
+		);
 	}
 
 	/**
