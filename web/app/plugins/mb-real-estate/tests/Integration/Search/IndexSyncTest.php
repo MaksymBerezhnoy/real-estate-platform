@@ -301,6 +301,80 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A mistake in one property does not keep back the others of its batch, and only that one is reported.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_error_in_one_property_does_not_stop_the_others(): void {
+		$bad  = $this->create_indexed();
+		$good = $this->create_indexed();
+		$old  = $this->row( $bad );
+		( new IndexState() )->mark_complete( microtime( true ) );
+		update_post_meta( $bad, MetaKey::Price->value, 80000 );
+		update_post_meta( $good, MetaKey::Price->value, 80000 );
+
+		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+		$log   = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'get_post_metadata', $break );
+
+		$this->assertSame( 80000, (int) $this->row( $good )?->price );
+		$this->assertEquals( $old, $this->row( $bad ) );
+		$this->assertStringEndsWith( 'Cause: Wrong type.', (string) ( new IndexState() )->problem() );
+		$this->assertSame( 1, substr_count( $log, 'TypeError: Wrong type.' ) );
+		$this->assertStringEndsWith( "not updated: $bad\n", $log );
+	}
+
+	/**
+	 * An error while the rows are written does not stop the save either: nobody else would report these properties.
+	 *
+	 * @return void
+	 */
+	public function test_error_while_writing_is_reported(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break = $this->break_writes();
+		$log   = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+
+		$this->assertStringEndsWith( 'Cause: Wrong type.', (string) ( new IndexState() )->problem() );
+		$this->assertStringContainsString( 'TypeError: Wrong type. in ' . __FILE__, $log );
+		$this->assertStringEndsWith( "not updated: $post_id\n", $log );
+	}
+
+	/**
+	 * While a rebuild runs, the errors of its table are not shown. An error in code does not leave it that way.
+	 *
+	 * @return void
+	 */
+	public function test_error_while_writing_leaves_database_errors_visible(): void {
+		global $wpdb;
+
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$running    = static fn ( string $query ): string => str_starts_with( $query, 'SHOW TABLES' ) ? 'SELECT 1' : $query;
+		$break      = $this->break_writes();
+		$suppressed = $wpdb->suppress_errors( false );
+		$old_log    = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+		add_filter( 'query', $running );
+
+		try {
+			$this->sync->flush();
+			$this->assertFalse( $wpdb->suppress_errors );
+		} finally {
+			remove_filter( 'query', $running );
+			remove_filter( 'query', $break );
+			$wpdb->suppress_errors( $suppressed );
+			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		}
+	}
+
+	/**
 	 * Polylang stores the language as a term, so a change of it needs no save of the property.
 	 *
 	 * @return void
@@ -316,6 +390,23 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		unregister_taxonomy( 'language' );
 
 		$this->assertSame( array( 1, 1 ), array( $set, $removed ) );
+	}
+
+	/**
+	 * Pages have a language too, but no row.
+	 *
+	 * @return void
+	 */
+	public function test_language_of_a_page_is_ignored(): void {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		register_taxonomy( 'language', array( Property::POST_TYPE, 'page' ) );
+
+		wp_set_object_terms( $page_id, 'en', 'language' );
+		wp_remove_object_terms( $page_id, 'en', 'language' );
+		$writes = $this->count_writes( array( $this->sync, 'flush' ) );
+		unregister_taxonomy( 'language' );
+
+		$this->assertSame( 0, $writes );
 	}
 
 	/**
@@ -380,7 +471,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A deletion that fails after the failed reads leaves every row, and every property is reported.
+	 * A deletion that fails besides the failed reads leaves every row, and every property is reported.
 	 *
 	 * @return void
 	 */
@@ -397,7 +488,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		update_post_meta( $edited, MetaKey::Price->value, 80000 );
 		$log = '';
 		$this->with_broken_queries(
-			'DELETE i FROM',
+			'DELETE ',
 			function () use ( &$log ): void {
 				$log = $this->flush_with_broken( "FROM {$GLOBALS['wpdb']->postmeta}" )[1];
 			}
@@ -557,6 +648,20 @@ final class IndexSyncTest extends WP_UnitTestCase {
 			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
 			wp_delete_file( $file );
 		}
+	}
+
+	/**
+	 * Throws an error, as a filter of another plugin may, while rows are written.
+	 *
+	 * @return callable The filter to remove.
+	 *
+	 * @throws TypeError Never: only the filter throws it.
+	 */
+	private function break_writes(): callable {
+		$break = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE INTO' ) ? throw new TypeError( 'Wrong type.' ) : $query;
+		add_filter( 'query', $break );
+
+		return $break;
 	}
 
 	/**
