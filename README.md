@@ -259,8 +259,10 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
   from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
   a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
-  address. When Polylang cannot read its languages, the answer is 503. Without Polylang there is no such argument:
-  it is ignored, like any unknown one, and the answer is in the site language.
+  address. When Polylang cannot read its languages, the answer is 503. Known limit: when only the translation of a
+  type or a district cannot be read, the given ID stays, and the answer may be an empty page that a cache keeps for
+  a minute. Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
+  the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header

@@ -36,6 +36,7 @@ use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
 use WP_REST_Response;
+use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -97,7 +98,6 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			unregister_block_type( self::SWITCHER );
 		}
 
-		unset( $_COOKIE['pll_language'] );
 		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
@@ -218,7 +218,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 						'mbre_type'     => (string) $this->terms['apartment'][ $chosen ],
 						'mbre_district' => (string) $this->terms['podilskyi'][ $chosen ],
 					),
-					SearchSort::Newest
+					SearchSort::Newest,
+					$language
 				);
 
 				$this->assertSame( (string) $this->terms['apartment'][ $language ], $filters->values['type'] );
@@ -230,7 +231,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		// Without a translation the filter stays: ignoring it would show every property.
 		$this->visit( 'en', '/en/' );
 		$district = (string) $this->terms['pecherskyi']['uk'];
-		$filters  = new GridFilters( array( 'mbre_district' => $district ), SearchSort::Newest );
+		$filters  = new GridFilters( array( 'mbre_district' => $district ), SearchSort::Newest, 'en' );
 
 		$this->assertSame( $district, $filters->values['district'] );
 	}
@@ -294,9 +295,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_search_does_not_follow_the_language_of_polylang( string $chosen, string $lang, string $term ): void {
-		$properties              = $this->fill_index();
-		$_COOKIE['pll_language'] = 'en';
-		$arguments               = array_filter(
+		$properties = $this->fill_index();
+		$arguments  = array_filter(
 			array(
 				'lang'     => $lang,
 				'district' => $this->terms['podilskyi'][ $term ] ?? 0,
@@ -368,6 +368,49 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * While the index is not complete, the grid keeps to one language too: that of the page, in the editor the default one.
+	 *
+	 * @return void
+	 */
+	public function test_grid_without_the_index(): void {
+		$query     = $this->grid_without_the_index();
+		$languages = static fn (): array => array_values( array_unique( array_map( 'pll_get_post_language', $query->ids( 5, SearchSort::Newest ) ) ) );
+
+		// First: Polylang filters every query after a page was opened.
+		$this->start_polylang( PLL_REST_Request::class );
+		$this->assertFalse( pll_current_language() );
+		$this->assertSame( array( 'uk' ), $languages() );
+
+		foreach ( array( 'en', 'uk' ) as $language ) {
+			$this->visit( $language, '/' );
+			$this->assertSame( array( $language ), $languages() );
+		}
+	}
+
+	/**
+	 * Before Polylang has languages, the grid shows every property.
+	 *
+	 * @return void
+	 */
+	public function test_grid_without_the_index_and_languages(): void {
+		$query = $this->grid_without_the_index();
+
+		/**
+		 * The stubs of Polylang lose the namespace of the class.
+		 *
+		 * @var Languages $languages
+		 */
+		$languages = PLL()->model->languages;
+
+		foreach ( $languages->get_list() as $item ) {
+			$languages->delete( $item->term_id );
+		}
+
+		$this->assertSame( array(), pll_languages_list() );
+		$this->assertCount( 3, $query->ids( 5, SearchSort::Newest ) );
+	}
+
+	/**
 	 * Similar properties are in the language of the property.
 	 *
 	 * @return void
@@ -396,6 +439,18 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->start_polylang( PLL_Frontend::class );
 
 		$this->assertNull( $similar->find( $english, 3 ) );
+	}
+
+	/**
+	 * Creates properties in both languages and a grid that cannot use the index.
+	 *
+	 * @return PropertyGridQuery
+	 */
+	private function grid_without_the_index(): PropertyGridQuery {
+		$this->fill_index();
+		( new IndexState() )->mark_incomplete( 'Test.' );
+
+		return new PropertyGridQuery( new PropertySearch( new IndexTable(), new IndexState() ) );
 	}
 
 	/**

@@ -64,9 +64,9 @@ final class GridFilters {
 	 *
 	 * @param array<array-key, mixed> $query        Untrusted, unslashed query string parameters.
 	 * @param SearchSort              $default_sort Sort order when none is chosen.
-	 * @param string                  $language     Language of the page, empty for the one that Polylang knows.
+	 * @param string                  $language     Language of the page.
 	 */
-	public function __construct( array $query, private readonly SearchSort $default_sort, string $language = '' ) {
+	public function __construct( array $query, private readonly SearchSort $default_sort, string $language ) {
 		$this->query   = self::translate( $query, $language );
 		$this->options = array(
 			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),

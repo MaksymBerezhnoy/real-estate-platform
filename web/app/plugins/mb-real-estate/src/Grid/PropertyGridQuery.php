@@ -98,6 +98,13 @@ final class PropertyGridQuery {
 			);
 		}
 
+		// Polylang filters the queries of a page, not those of the editor. A language that it does not have finds nothing.
+		$language = $this->language->current();
+
+		if ( function_exists( 'pll_languages_list' ) && in_array( $language, pll_languages_list(), true ) ) {
+			$args['lang'] = $language;
+		}
+
 		$query  = new WP_Query();
 		$unsold = fn ( string $where, WP_Query $current ): string => $current === $query ? $where . $this->unsold_clause() : $where;
 

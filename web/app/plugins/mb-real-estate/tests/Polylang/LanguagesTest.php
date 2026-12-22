@@ -1281,6 +1281,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$builder = new RowBuilder();
 		$rows    = $builder->build_many( array( $english ) );
 		$this->assertSame( 'en', $rows[0]['lang'] );
+		// The language of a row that is built without Polylang: it must differ from that of the property.
+		add_filter( 'pre_option_WPLANG', static fn (): string => 'uk' );
 
 		foreach ( array( 'one query fails', 'all the next ones fail too' ) as $mode ) {
 			$number = 0;
@@ -1343,6 +1345,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( 'en', $this->indexed_language( $english ) );
 		$this->assertTrue( $state->is_complete() );
 
+		// The language of a row that is built without Polylang: it must differ from that of the property.
+		add_filter( 'pre_option_WPLANG', static fn (): string => 'uk' );
 		update_post_meta( $english, MetaKey::Price->value, 77 );
 		$this->forget_languages();
 		$log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The expected error is not for the console.
