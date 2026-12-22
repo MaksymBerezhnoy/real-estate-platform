@@ -1,5 +1,6 @@
 import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
+import { HomePage } from './home-page.js';
 import { PropertyPage } from './property-page.js';
 
 test( 'a visitor filters the catalog, turns a page and opens a property', async ( {
@@ -48,6 +49,51 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 
 	await test.step( 'a card opens the page of its property', async () => {
 		await PropertyPage.open( catalog, catalog.cards.first() );
+	} );
+} );
+
+test( 'the catalog follows the typed text, and Back does not go through its letters', async ( {
+	page,
+} ) => {
+	await HomePage.open( page );
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	const { title, address } = await catalog.read( catalog.cards.first() );
+	const found = catalog.cards.filter( {
+		has: page.locator( `a[href="${ address }"]` ),
+	} );
+
+	const searches = [];
+	page.on( 'request', ( request ) => {
+		if ( new URL( request.url() ).searchParams.has( 'mbre_text' ) ) {
+			searches.push( request.url() );
+		}
+	} );
+
+	await test.step( 'the search waits for a pause in typing', async () => {
+		await catalog.waitForScript();
+		await catalog.text.pressSequentially( title, { delay: 30 } );
+		await expect( page ).toHaveURL(
+			( url ) => url.searchParams.get( 'mbre_text' ) === title
+		);
+		await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+
+		await expect( found ).toBeVisible();
+		await expect( catalog.text ).toBeFocused();
+		await expect( catalog.text ).toHaveValue( title );
+		// Usually one. A slow machine may take a delay between two keys for a pause.
+		expect( searches.length ).toBeLessThan( title.length / 2 );
+	} );
+
+	await test.step( 'an empty field shows the whole catalog again', async () => {
+		await catalog.text.clear();
+		await expect.poll( () => catalog.readTotal() ).toBe( total );
+		await expect( page ).toHaveURL( ( url ) => url.search === '' );
+	} );
+
+	await test.step( 'Back leaves the catalog', async () => {
+		await page.goBack();
+		await expect( page ).toHaveURL( ( url ) => url.pathname === '/' );
 	} );
 } );
 

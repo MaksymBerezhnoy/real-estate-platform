@@ -9,6 +9,7 @@ const PRICE = /^\$[\d\s.,]+$/;
 const STRINGS = {
 	en: {
 		filters: 'Property filters',
+		text: 'Search by street or title',
 		type: 'Property type',
 		price: 'Price',
 		rooms: 'Number of rooms',
@@ -26,6 +27,7 @@ const STRINGS = {
 	},
 	uk: {
 		filters: "Фільтри об'єктів",
+		text: 'Пошук за вулицею або назвою',
 		type: 'Тип нерухомості',
 		price: 'Ціна',
 		rooms: 'Кількість кімнат',
@@ -74,6 +76,7 @@ export class CatalogPage {
 		this.heading = page.getByRole( 'heading', { level: 1 } );
 		this.form = form;
 		this.twoRooms = this.rooms( '2' );
+		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
 		this.price = form.getByRole( 'combobox', { name: strings.price } );
 		this.removeAgency = form.getByRole( 'link', {
