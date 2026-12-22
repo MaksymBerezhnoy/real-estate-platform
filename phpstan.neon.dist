@@ -1,7 +1,7 @@
 # WordPress function signatures and hook types come from szepeviktor/phpstan-wordpress,
 # which phpstan/extension-installer registers automatically.
 parameters:
-    level: 5
+    level: 6
     paths:
         - bin
         - tests/load

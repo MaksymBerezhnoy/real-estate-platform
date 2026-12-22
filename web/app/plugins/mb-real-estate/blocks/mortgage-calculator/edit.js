@@ -2,9 +2,10 @@ import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { getBlockType } from '@wordpress/blocks';
 import { Disabled, PanelBody, Placeholder } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import ServerSideRender from '@wordpress/server-side-render';
+import { ServerSideRender } from '@wordpress/server-side-render';
 
 import Field from '../../editor/property-panel/field';
+import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
 
 // The range of the price meta, MetaKey::Price, which the server enforces.
@@ -24,9 +25,10 @@ const EmptyCalculator = () => (
 export default function Edit( {
 	attributes: { price },
 	setAttributes,
-	context: { postId, postType },
+	context,
 } ) {
-	const isProperty = postType === 'mbre_property';
+	const isProperty = context.postType === 'mbre_property';
+	const urlQueryArgs = usePreviewQueryArgs( context );
 
 	return (
 		<div { ...useBlockProps() }>
@@ -55,9 +57,7 @@ export default function Edit( {
 					block={ metadata.name }
 					attributes={ { price } }
 					// A template being edited has no property: the preview then shows the price field.
-					urlQueryArgs={
-						isProperty && postId ? { post_id: postId } : {}
-					}
+					urlQueryArgs={ urlQueryArgs }
 					EmptyResponsePlaceholder={ EmptyCalculator }
 				/>
 			</Disabled>
