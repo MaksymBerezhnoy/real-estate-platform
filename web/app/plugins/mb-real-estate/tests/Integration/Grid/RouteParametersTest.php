@@ -98,7 +98,7 @@ final class RouteParametersTest extends WP_UnitTestCase {
 
 		$this->go_to( home_url( '/?post_type=mbre_property' ) );
 
-		foreach ( array( 'paged', 'page', 'cpage', 'rest_route', 'preview', 'preview_id', 'preview_nonce', 'feed', 'embed', 'tb', 'replytocom', 'error', 's' ) as $name ) {
+		foreach ( array( 'paged', 'page', 'cpage', 'preview', 'preview_id', 'preview_nonce', 'feed', 'embed', 'tb', 'replytocom', 'error', 's' ) as $name ) {
 			$_GET[ $name ]           = '1';
 			$wp->query_vars[ $name ] = '1';
 			$wp->add_query_var( $name );
@@ -127,6 +127,34 @@ final class RouteParametersTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress adds slashes to a real request, which go_to() does not do.
+	 *
+	 * @return void
+	 */
+	public function test_slashes_are_removed(): void {
+		$this->go_to( home_url( '/?mbre_feature=balcony' ) );
+		$_GET['mbre_feature']                      = 'a\\"b';
+		$GLOBALS['wp']->query_vars['mbre_feature'] = 'a\\"b';
+
+		$this->assertSame( array( 'mbre_feature' => 'a"b' ), RouteParameters::all() );
+	}
+
+	/**
+	 * In a REST response the address is that of the endpoint: its parameters do not lead to a page.
+	 *
+	 * @return void
+	 */
+	public function test_no_parameters_in_a_rest_response(): void {
+		$this->go_to( home_url( '/?orderby=title&order=asc' ) );
+		$this->assertSame( array( 'order', 'orderby' ), array_keys( RouteParameters::all() ) );
+
+		$_GET['rest_route']                      = '/wp/v2/pages';
+		$GLOBALS['wp']->query_vars['rest_route'] = '/wp/v2/pages';
+
+		$this->assertSame( array(), RouteParameters::all() );
+	}
+
+	/**
 	 * With pretty permalinks the path is the route.
 	 *
 	 * @return void
@@ -140,6 +168,12 @@ final class RouteParametersTest extends WP_UnitTestCase {
 
 		$this->assertTrue( is_post_type_archive( Property::POST_TYPE ) );
 		$this->assertSame( array(), RouteParameters::all() );
+
+		$html = do_blocks( self::GRID );
+
+		$this->assertStringContainsString( 'href="?"', $html );
+		$this->assertStringNotContainsString( 'type="hidden"', $html );
+		$this->assertStringNotContainsString( 'post_type=', $html );
 	}
 
 	/**
@@ -208,12 +242,13 @@ final class RouteParametersTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A value from the address cannot break out of the markup.
+	 * A value from the address cannot break out of the markup and is the same in the form and in the links.
 	 *
 	 * @return void
 	 */
 	public function test_value_is_escaped(): void {
-		$value = '"><script>&';
+		// The entities are text here: a browser must not turn them into characters.
+		$value = '"><script>&amp;&lt;';
 		$html  = $this->open( 'mbre_rooms=2&mbre_feature=' . rawurlencode( $value ) );
 
 		$this->assertStringNotContainsString( '<script', $html );

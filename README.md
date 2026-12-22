@@ -327,8 +327,8 @@ that removes it. Its parameter is not `mbre_agency`, the query var of the taxono
 
 With plain permalinks the page itself is in the query string, such as `?post_type=mbre_property`, so the links of
 the grid repeat this part and the form sends it in hidden fields. `RouteParameters` takes only the query vars
-that WordPress has read from the address to find the page: not `paged`, `preview` or an unknown parameter. With pretty
-permalinks there are none.
+that WordPress has read from the address to find the page: not `paged`, `preview` or an unknown parameter. When the
+path leads to the page, there are none.
 
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the

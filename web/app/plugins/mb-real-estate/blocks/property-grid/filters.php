@@ -39,9 +39,10 @@ $mbre_hint_id = '' === $mbre_filters->values['floor_min'] . $mbre_filters->value
 		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::name( 'text' ) ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>" data-mbre-context="text" data-wp-bind--value="context.text" data-wp-on--input="actions.type">
 		<?php
 		// A GET form replaces the query string of its address, and with plain permalinks the page itself is there.
+		// esc_textarea(), because esc_attr() leaves an entity in the value as it is, and the browser would send another value.
 		foreach ( RouteParameters::all() as $mbre_name => $mbre_value ) {
 			?>
-			<input type="hidden" name="<?php echo esc_attr( $mbre_name ); ?>" value="<?php echo esc_attr( $mbre_value ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( $mbre_name ); ?>" value="<?php echo esc_textarea( $mbre_value ); ?>">
 			<?php
 		}
 

@@ -21,7 +21,7 @@ final class RouteParameters {
 	/**
 	 * Query vars that say how to show a page, not which one: a link of the grid must not repeat them.
 	 */
-	private const NOT_ROUTE = array( 'paged', 'page', 'cpage', 'rest_route', 'preview', 'preview_id', 'preview_nonce', 'feed', 'embed', 'tb', 'replytocom', 'error', 's' );
+	private const NOT_ROUTE = array( 'paged', 'page', 'cpage', 'preview', 'preview_id', 'preview_nonce', 'feed', 'embed', 'tb', 'replytocom', 'error', 's' );
 
 	/**
 	 * Returns the parameters that WordPress has taken from the address to find the page.
@@ -31,14 +31,15 @@ final class RouteParameters {
 	public static function all(): array {
 		global $wp;
 
-		if ( ! $wp instanceof WP || '' !== (string) $wp->matched_rule ) {
+		// The address of a REST request is that of the endpoint, not of the page in its response.
+		if ( ! $wp instanceof WP || '' !== (string) $wp->matched_rule || ! empty( $wp->query_vars['rest_route'] ) ) {
 			return array();
 		}
 
 		$route = array();
 
 		foreach ( array_diff( $wp->public_query_vars, self::NOT_ROUTE ) as $name ) {
-			$value = wp_unslash( $_GET[ $name ] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Goes back into a link as it came, escaped by the template.
+			$value = wp_unslash( $_GET[ $name ] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A public read-only address, no nonce applies. The value goes back into a link as it came, escaped by the template.
 			$used  = wp_unslash( $wp->query_vars[ $name ] ?? '' );
 
 			// WordPress turns the spaces of a term back into "+", which PHP has read as spaces.
