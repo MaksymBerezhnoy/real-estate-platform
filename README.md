@@ -439,6 +439,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium:
   same filter works through the button.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
+- `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
