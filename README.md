@@ -76,8 +76,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
-  every 300 properties. Rows that cannot be written are logged, and the index is marked as not
-  complete.
+  every 300 properties. A failed read is repeated once; if it fails again, the old row stays, unless
+  the property is not public any more. Properties whose rows could not be updated are logged, and the
+  index is marked as not complete.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):
   - another parent of a location term, or a deleted district: properties of its child locations keep
