@@ -11,6 +11,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
+import { HEADING_OPTIONS } from '../../editor/heading-options';
 import metadata from './block.json';
 import { Preview, SimilarPreview } from './preview';
 
@@ -29,11 +30,6 @@ const SORT_OPTIONS = [
 	},
 	{ value: 'area-desc', label: __( 'Largest first', 'mb-real-estate' ) },
 ];
-
-const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
-	value: String( level ),
-	label: `H${ level }`,
-} ) );
 
 export default function Edit( {
 	attributes: { count, sort, headingLevel, showFilters, similar },

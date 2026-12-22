@@ -12,6 +12,10 @@
 		"price": {
 			"type": "integer",
 			"default": 100000
+		},
+		"headingLevel": {
+			"type": "integer",
+			"default": 2
 		}
 	},
 	"usesContext": [ "postId", "postType" ],
@@ -20,6 +24,7 @@
 		"html": false,
 		"interactivity": true
 	},
+	"example": {},
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
 	"style": "file:./style-index.css",
