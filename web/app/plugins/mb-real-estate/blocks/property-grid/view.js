@@ -6,7 +6,8 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
-import { afterTyping, getFormUrl, isPlainClick } from './navigation.mjs';
+import { isFloor } from './floor.mjs';
+import { getFormUrl, isPlainClick } from './navigation.mjs';
 
 const TYPING_DELAY = 400;
 
@@ -41,6 +42,47 @@ const getGrid = () => {
 
 const getUrl = ( form ) =>
 	getFormUrl( window.location.href, new FormData( form ) );
+
+const announce = ( text ) => {
+	// Not a static import: it would delay the store until after the hydration.
+	import( '@wordpress/a11y' ).then(
+		( { speak } ) => speak( text ),
+		() => {}
+	);
+};
+
+// Only the floors can be wrong. Such a field has the text of its error in an attribute.
+const isFloorField = ( field ) => 'mbreError' in field.dataset;
+
+// Shows the error of a floor field or removes it. A screen reader hears it once, not after every pause.
+const checkFloor = ( field ) => {
+	const { errors, invalid } = getContext();
+	const { mbreContext: key, mbreError: text } = field.dataset;
+	const isWrong = ! isFloor( field );
+
+	if ( isWrong && ! invalid[ key ] ) {
+		announce( text );
+	}
+
+	errors[ key ] = isWrong ? text : '';
+	// Without a value there is no attribute.
+	invalid[ key ] = isWrong || null;
+};
+
+// While a floor is wrong, no filter is applied: the results would not match what the panel shows.
+const getWrongFloors = ( form ) =>
+	[ ...form.elements ].filter(
+		( field ) => isFloorField( field ) && ! isFloor( field )
+	);
+
+// Leads the visitor to the first wrong floor. Returns whether there is one.
+const stopAtWrongFloor = ( form ) => {
+	const fields = getWrongFloors( form );
+	fields.forEach( checkFloor );
+	fields[ 0 ]?.focus();
+
+	return fields.length > 0;
+};
 
 // Follows a link of the grid, then moves the focus: the link may be gone.
 const followLink = ( focusOn ) =>
@@ -109,7 +151,11 @@ const { actions } = store( 'mbre/property-grid', {
 			}
 
 			event.preventDefault();
-			yield actions.navigate( getUrl( getElement().ref ) );
+			const { ref } = getElement();
+
+			if ( ! stopAtWrongFloor( ref ) ) {
+				yield actions.navigate( getUrl( ref ) );
+			}
 		} ),
 		*change( event ) {
 			const { name, dataset } = event.target;
@@ -119,6 +165,11 @@ const { actions } = store( 'mbre/property-grid', {
 				timestamp - lastChange.timestamp < STEP_DELAY;
 			lastChange = { name, timestamp };
 
+			// The visitor leaves the field: the error does not wait for the end of the pause in type().
+			if ( isFloorField( event.target ) ) {
+				checkFloor( event.target );
+			}
+
 			// Typed fields, marked with their context key, have their own handler.
 			if ( isRouterMissing || dataset.mbreContext ) {
 				return;
@@ -126,12 +177,9 @@ const { actions } = store( 'mbre/property-grid', {
 
 			const { ref } = getElement();
 
-			// As a plain form, it is not sent with a wrong value: the server would drop it.
-			if ( ! ref.reportValidity() ) {
-				return;
+			if ( ! stopAtWrongFloor( ref ) ) {
+				yield actions.navigate( getUrl( ref ), { replace: isStep } );
 			}
-
-			yield actions.navigate( getUrl( ref ), { replace: isStep } );
 		},
 		*type() {
 			const { ref } = getElement();
@@ -139,13 +187,13 @@ const { actions } = store( 'mbre/property-grid', {
 			const keystroke = ++grid.lastKeystroke;
 			grid.isTyping = true;
 
-			// A number field reads as empty while it holds something like "12e": the binding would erase it.
-			if ( ! ref.validity.badInput ) {
-				getContext()[ ref.dataset.mbreContext ] = ref.value;
-			}
+			// A number field reads as empty while it holds something like "12e". The context must say the same:
+			// a value that differs from the field would be written into it when its error appears.
+			getContext()[ ref.dataset.mbreContext ] = ref.value;
 
-			if ( isRouterMissing ) {
-				return;
+			// An error goes away at once, but comes only after a pause: "0" may be the beginning of "05".
+			if ( isFloorField( ref ) && isFloor( ref ) ) {
+				checkFloor( ref );
 			}
 
 			yield new Promise( ( resolve ) => {
@@ -157,15 +205,12 @@ const { actions } = store( 'mbre/property-grid', {
 				return;
 			}
 
-			const next = afterTyping( {
-				isFormValid: ref.form.checkValidity(),
-				isFieldValid: ref.checkValidity(),
-				isFocused: ref.ownerDocument.activeElement === ref,
-			} );
+			if ( isFloorField( ref ) ) {
+				checkFloor( ref );
+			}
 
-			if ( next === 'report' ) {
-				ref.reportValidity();
-			} else if ( next === 'send' ) {
+			// The focus stays: the visitor may be still typing.
+			if ( ! isRouterMissing && ! getWrongFloors( ref.form ).length ) {
 				// Replaces the history entry: the back button does not walk through parts of a word or a number.
 				yield actions.navigate( getUrl( ref.form ), {
 					replace: true,
@@ -191,19 +236,25 @@ const { actions } = store( 'mbre/property-grid', {
 				) ) {
 					const key = field.dataset.mbreContext;
 					context[ key ] = server[ key ];
+
+					if ( isFloorField( field ) ) {
+						context.errors[ key ] = server.errors[ key ];
+						context.invalid[ key ] = server.invalid[ key ];
+					}
+
+					// The text in the context may be the same as before, and then the binding changes nothing.
+					if ( field.validity.badInput ) {
+						field.value = server[ key ];
+					}
 				}
 			}
 
 			if ( grid.isFollowing ) {
-				// Not a static import: it would delay the store until after the hydration.
-				import( '@wordpress/a11y' ).then(
-					( { speak } ) => speak( server.found ),
-					() => {}
-				);
+				announce( server.found );
 			}
 
 			grid.isFollowing = true;
-			// The controls work by themselves now: hides the submit button.
+			// The controls work by themselves now: hides the submit button and turns the messages of the browser off.
 			context.isLive = true;
 		},
 		focusResults() {

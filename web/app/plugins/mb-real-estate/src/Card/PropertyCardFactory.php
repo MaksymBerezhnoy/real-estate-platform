@@ -14,6 +14,7 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use WP_Post;
 use WP_Term;
 
@@ -80,7 +81,7 @@ final class PropertyCardFactory {
 			area: $this->area_label( $area ),
 			floor: $this->floor_label( (int) $this->meta( $post_id, MetaKey::Floor ), (int) $this->meta( $post_id, MetaKey::FloorsTotal ) ),
 			address: implode( ', ', array_filter( $address, static fn ( string $part ): bool => '' !== $part ) ),
-			agency: $this->plain_text( $this->terms( $post_id, Agency::TAXONOMY )[0]->name ?? '' ),
+			agency: $this->plain_text( PropertyTerms::main( $post_id, Agency::TAXONOMY )->name ?? '' ),
 			age: $this->age_label( $age ),
 			is_sold: (bool) $this->meta( $post_id, MetaKey::Sold ),
 		);
@@ -98,26 +99,13 @@ final class PropertyCardFactory {
 	}
 
 	/**
-	 * Returns the terms of a property sorted by name: the card shows the first one that fits.
-	 *
-	 * @param int    $post_id  Property ID.
-	 * @param string $taxonomy Taxonomy name.
-	 * @return array<int, WP_Term>
-	 */
-	private function terms( int $post_id, string $taxonomy ): array {
-		$terms = get_the_terms( $post_id, $taxonomy );
-
-		return is_array( $terms ) ? array_values( $terms ) : array();
-	}
-
-	/**
 	 * Returns the district name, or the city name if no district is set.
 	 *
 	 * @param int $post_id Property ID.
 	 * @return string
 	 */
 	private function district( int $post_id ): string {
-		$locations = $this->terms( $post_id, Location::TAXONOMY );
+		$locations = PropertyTerms::find( $post_id, Location::TAXONOMY );
 		$districts = array_values( array_filter( $locations, static fn ( WP_Term $term ): bool => $term->parent > 0 ) );
 
 		return $this->plain_text( ( $districts[0] ?? $locations[0] ?? null )->name ?? '' );

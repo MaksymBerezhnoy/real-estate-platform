@@ -122,7 +122,7 @@ final class IndexCommand {
 
 		WP_CLI::log( sprintf( 'Schema version: %d, expected %d', $status['schema_version'], $status['expected_schema_version'] ) );
 		WP_CLI::log( sprintf( 'Published properties without a password: %d', $status['published'] ) );
-		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? 'the table does not exist' ) );
+		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? ( $status['has_table'] ? 'unknown' : 'the table does not exist' ) ) );
 		WP_CLI::log( sprintf( 'Filled: %s', $status['is_filled'] ? 'yes' : 'no, the search is unavailable' ) );
 		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
 
@@ -138,17 +138,20 @@ final class IndexCommand {
 	/**
 	 * Collects the status.
 	 *
-	 * @return array{schema_version: int, expected_schema_version: int, published: int, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
+	 * @return array{schema_version: int, expected_schema_version: int, published: int, has_table: bool, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
 	 */
 	private function collect(): array {
 		$rebuilt_timestamp = (int) get_option( IndexRebuilder::REBUILT_OPTION );
 		$progress          = $this->rebuilder->progress();
 		$published         = $this->published();
-		$rows              = $this->table->exists( $this->table->name() ) ? $this->table->count() : null;
-		$is_filled         = null !== $rows && $this->state->is_filled();
+		$has_table         = $this->table->exists( $this->table->name() );
+		$rows              = $has_table ? $this->table->count() : null;
+		$is_filled         = $has_table && $this->state->is_filled();
 		$problems          = array( $this->schema->error(), $this->state->problem() );
 
-		if ( $rows !== $published ) {
+		if ( $has_table && null === $rows ) {
+			$problems[] = 'The rows of the index cannot be counted.';
+		} elseif ( $rows !== $published ) {
 			$is_running = null !== $progress && ! $progress->is_abandoned;
 			$problems[] = 'The index does not match the published properties without a password.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
 		}
@@ -157,6 +160,7 @@ final class IndexCommand {
 			'schema_version'          => (int) get_option( IndexSchema::VERSION_OPTION ),
 			'expected_schema_version' => IndexSchema::VERSION,
 			'published'               => $published,
+			'has_table'               => $has_table,
 			'rows'                    => $rows,
 			'is_filled'               => $is_filled,
 			'is_complete'             => $is_filled && $this->state->is_complete(),

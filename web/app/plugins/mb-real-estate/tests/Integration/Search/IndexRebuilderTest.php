@@ -28,6 +28,7 @@ use WP_UnitTestCase;
  */
 final class IndexRebuilderTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use DetachSync;
 	use RealTables;
 
@@ -67,6 +68,13 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	private array $extra_ids = array();
 
 	/**
+	 * Agency to delete after the test.
+	 *
+	 * @var int
+	 */
+	private int $agency_id = 0;
+
+	/**
 	 * Draft property.
 	 *
 	 * @var int
@@ -103,6 +111,10 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		foreach ( array( ...$this->post_ids, ...$this->extra_ids, $this->draft_id ) as $post_id ) {
 			wp_delete_post( $post_id, true );
+		}
+
+		if ( $this->agency_id > 0 ) {
+			wp_delete_term( $this->agency_id, Agency::TAXONOMY );
 		}
 
 		delete_option( IndexSchema::VERSION_OPTION );
@@ -412,16 +424,82 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Properties that cannot be read are not the end of the catalog: the step fails and can be repeated.
+	 * A property protected during a rebuild leaves the second table too, even when the meta of another one cannot be read.
+	 *
+	 * @return void
+	 */
+	public function test_protected_property_leaves_a_running_rebuild_without_meta(): void {
+		global $wpdb;
+
+		$this->rebuilder->run();
+		$token = $this->rebuilder->start()->token;
+		$this->rebuilder->step( $token );
+
+		$sync = $this->new_sync();
+		wp_update_post(
+			array(
+				'ID'            => $this->post_ids[0],
+				'post_password' => 'secret',
+			)
+		);
+		update_post_meta( $this->post_ids[1], MetaKey::Price->value, 5 );
+
+		$old_log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+
+		try {
+			$this->assertSame( 2, $this->with_broken_queries( "FROM $wpdb->postmeta", array( $sync, 'flush' ) ) );
+		} finally {
+			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		}
+
+		$this->assertSame( array_slice( $this->post_ids, 1 ), $this->indexed() );
+
+		$this->rebuilder->step( $token );
+		$this->rebuilder->step( $token );
+		$this->assertSame( array_slice( $this->post_ids, 1 ), $this->indexed() );
+	}
+
+	/**
+	 * A table that cannot be read is not empty: the rebuild fills a second one, and outdated rows do not stay.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_table_is_not_filled_directly(): void {
+		$this->table->write( $this->table->name(), array( $this->row( PHP_INT_MAX ) ) );
+		$this->state->mark_not_filled();
+
+		$this->with_broken_queries( "FROM `{$this->table->name()}`", array( $this->rebuilder, 'start' ) );
+		$token = get_option( IndexRebuilder::RUN_OPTION )['token'];
+
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		while ( ! $this->rebuilder->step( $token )->is_done ) {
+			continue;
+		}
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * Data that cannot be read is not missing data: the step writes nothing, fails and can be repeated.
 	 *
 	 * @dataProvider provide_failed_reads
 	 *
 	 * @param bool   $is_direct Whether the live table is filled directly.
-	 * @param string $broken    Query sent instead of the one for the next batch.
+	 * @param string $part      Part of the query that fails.
+	 * @param string $message   Expected message.
+	 * @param string $broken    Query sent instead.
 	 * @return void
 	 */
-	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $broken ): void {
+	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $part, string $message, string $broken = 'SELECT ID FROM mbre_missing' ): void {
 		global $wpdb;
+
+		$this->agency_id = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+
+		foreach ( $this->post_ids as $post_id ) {
+			update_post_meta( $post_id, MetaKey::Price->value, 90000 );
+			wp_set_object_terms( $post_id, $this->agency_id, Agency::TAXONOMY );
+		}
 
 		if ( $is_direct ) {
 			$this->state->mark_not_filled();
@@ -437,7 +515,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$before  = $this->indexed();
 		$rebuilt = did_action( 'mbre_index_rebuilt' );
 
-		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? $broken : $query;
+		$breaker    = static fn ( string $query ): string => str_contains( $query, $part ) ? $broken : $query;
 		$suppressed = $wpdb->suppress_errors( true );
 		add_filter( 'query', $breaker );
 
@@ -445,7 +523,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 			$this->rebuilder->step( $token );
 			$this->fail( 'The failure is hidden.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertSame( 'The next properties cannot be read.', $exception->getMessage() );
+			$this->assertSame( $message, $exception->getMessage() );
 		} finally {
 			remove_filter( 'query', $breaker );
 			$wpdb->suppress_errors( $suppressed );
@@ -459,19 +537,32 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->rebuilder->step( $token );
 		$this->assertTrue( $this->rebuilder->step( $token )->is_done );
 		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertSame(
+			array( array( '90000', (string) $this->agency_id ) ),
+			$wpdb->get_results( $wpdb->prepare( 'SELECT DISTINCT price, agency_id FROM %i', $this->table->name() ), ARRAY_N )
+		);
 		$this->assertTrue( $this->state->is_complete() );
 	}
 
 	/**
 	 * Provides the failures. After a lost connection WordPress may leave no error message.
 	 *
-	 * @return array<string, array{bool, string}>
+	 * @return array<string, array{0: bool, 1: string, 2: string, 3?: string}>
 	 */
 	public static function provide_failed_reads(): array {
+		$next = array( 'ORDER BY ID LIMIT', 'The next properties cannot be read.' );
+		$rows = 'The posts, the meta or the terms of the properties cannot be read.';
+
 		return array(
-			'second table'     => array( false, 'SELECT ID FROM mbre_missing' ),
-			'live table'       => array( true, 'SELECT ID FROM mbre_missing' ),
-			'no error message' => array( false, '' ),
+			'properties, second table'     => array( false, ...$next ),
+			'properties, live table'       => array( true, ...$next ),
+			'properties, no error message' => array( false, ...$next, '' ),
+			'posts, second table'          => array( false, "FROM {$GLOBALS['wpdb']->posts} WHERE ID", $rows ),
+			'posts, live table'            => array( true, "FROM {$GLOBALS['wpdb']->posts} WHERE ID", $rows ),
+			'meta, second table'           => array( false, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
+			'meta, live table'             => array( true, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
+			'terms, second table'          => array( false, 'tr.object_id', $rows ),
+			'terms, live table'            => array( true, 'tr.object_id', $rows ),
 		);
 	}
 
@@ -552,6 +643,8 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 	/**
 	 * Returns the indexed property IDs.
+	 *
+	 * @phpstan-impure
 	 *
 	 * @return array<int, int>
 	 */

@@ -63,12 +63,14 @@ final class PropertyCardFactoryTest extends WP_UnitTestCase {
 		$photos = self::factory()->attachment->create_many(
 			3,
 			array(
+				'file'           => 'photo.jpg',
 				'post_parent'    => $post_id,
 				'post_mime_type' => 'image/jpeg',
 			)
 		);
 		self::factory()->attachment->create(
 			array(
+				'file'           => 'plan.pdf',
 				'post_parent'    => $post_id,
 				'post_mime_type' => 'application/pdf',
 			)

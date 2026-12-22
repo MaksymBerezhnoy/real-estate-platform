@@ -9,6 +9,8 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\Meta\MetaKey;
+
 defined( 'ABSPATH' ) || exit;
 
 $mbre_items   = $mbre_grid->items;
@@ -24,21 +26,46 @@ if ( null !== $mbre_panel ) {
 	$mbre_found           = $mbre_panel->found();
 	$mbre_is_out_of_range = $mbre_panel->is_out_of_range();
 
+	$mbre_max_floor     = MetaKey::Floor->range()[1];
+	$mbre_wrong_floors  = $mbre_filters->wrong_floors();
+	$mbre_floors        = array(
+		'floor_min' => array(
+			'key'   => 'floorMin',
+			'label' => _x( 'from', 'floor range', 'mb-real-estate' ),
+			/* translators: %d: highest floor. "from" is the label of the field. */
+			'error' => sprintf( __( 'Floor “from”: enter a whole number from 1 to %d.', 'mb-real-estate' ), $mbre_max_floor ),
+		),
+		'floor_max' => array(
+			'key'   => 'floorMax',
+			'label' => _x( 'to', 'floor range', 'mb-real-estate' ),
+			/* translators: %d: highest floor. "to" is the label of the field. */
+			'error' => sprintf( __( 'Floor “to”: enter a whole number from 1 to %d.', 'mb-real-estate' ), $mbre_max_floor ),
+		),
+	);
+	$mbre_floor_context = array();
+
+	foreach ( $mbre_floors as $mbre_field => $mbre_floor ) {
+		$mbre_is_wrong = isset( $mbre_wrong_floors[ $mbre_field ] );
+
+		// The panel shows a refused floor next to its error; the search and the links do not get it.
+		$mbre_floor_context[ $mbre_floor['key'] ]            = $mbre_wrong_floors[ $mbre_field ] ?? $mbre_filters->values[ $mbre_field ];
+		$mbre_floor_context['errors'][ $mbre_floor['key'] ]  = $mbre_is_wrong ? $mbre_floor['error'] : '';
+		$mbre_floor_context['invalid'][ $mbre_floor['key'] ] = $mbre_is_wrong ? true : null;
+	}
+
 	// The router replaces the whole block with the one from the new page: the ID must be the same there.
 	$mbre_wrapper += array(
 		'data-wp-interactive'         => 'mbre/property-grid',
 		'data-wp-router-region'       => $mbre_id,
 		'data-wp-context'             => (string) wp_json_encode(
 			array(
-				'id'       => $mbre_id,
-				'text'     => $mbre_filters->values['text'],
-				'floorMin' => $mbre_filters->values['floor_min'],
-				'floorMax' => $mbre_filters->values['floor_max'],
-				'found'    => $mbre_found,
-				'isBusy'   => false,
-				'isLive'   => false,
-				'focusOn'  => '',
-			),
+				'id'      => $mbre_id,
+				'text'    => $mbre_filters->values['text'],
+				'found'   => $mbre_found,
+				'isBusy'  => false,
+				'isLive'  => false,
+				'focusOn' => '',
+			) + $mbre_floor_context,
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 		),
 		'data-wp-watch'               => 'callbacks.followServer',

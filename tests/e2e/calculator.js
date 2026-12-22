@@ -6,11 +6,13 @@ const STRINGS = {
 		title: 'Mortgage calculator',
 		price: 'Property price, $',
 		payment: 'Monthly payment',
+		years: 'Loan term',
 	},
 	uk: {
 		title: 'Іпотечний калькулятор',
 		price: "Ціна об'єкта, $",
 		payment: 'Щомісячний платіж',
+		years: 'Строк',
 	},
 };
 
@@ -29,6 +31,8 @@ export class Calculator {
 		this.price = this.region.getByRole( 'spinbutton', {
 			name: strings.price,
 		} );
+		this.sliders = this.region.getByRole( 'slider' );
+		this.years = this.region.getByRole( 'slider', { name: strings.years } );
 		// The amount is the next element after its name.
 		this.payment = this.region
 			.getByText( strings.payment, { exact: true } )
