@@ -19,6 +19,16 @@ final class ControlBorderTest extends TestCase {
 	private const MIN_CONTRAST = 3.0;
 
 	/**
+	 * Fields, selects, chips, filter buttons and page links: "__page", but not "__pages".
+	 */
+	private const CONTROLS = '/__(control|button|page|room|radio|price|slider)\b/';
+
+	/**
+	 * The color of a control, or the dark one of a chosen chip and the current page.
+	 */
+	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast)\)$/';
+
+	/**
 	 * The border stands out from every background that a field or its panel has in the theme.
 	 *
 	 * @dataProvider data_backgrounds
@@ -54,32 +64,106 @@ final class ControlBorderTest extends TestCase {
 	}
 
 	/**
-	 * The fields of every block with a form use that color.
+	 * The controls of a block have a border of that color, and no rule gives them a paler one.
 	 *
-	 * @dataProvider data_blocks
+	 * @dataProvider data_controls
 	 *
-	 * @param string $block Block directory.
+	 * @param string   $block    Block directory.
+	 * @param string[] $controls Selectors of the controls with a border, without the block class.
 	 * @return void
 	 */
-	public function test_blocks_use_the_color( string $block ): void {
-		$styles = (string) file_get_contents( dirname( __DIR__, 3 ) . "/blocks/{$block}/style.scss" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+	public function test_controls_use_the_color( string $block, array $controls ): void {
+		$bordered = array();
 
-		preg_match_all( '/border: 1px solid ([^;]+);/', $styles, $matches );
+		foreach ( self::border_colors( $block ) as list( $selector, $property, $value ) ) {
+			if ( 1 !== preg_match( self::CONTROLS, $selector ) ) {
+				continue;
+			}
 
-		$this->assertSame( array( 'var(--wp--preset--color--control-border)' ), $matches[1] );
+			$this->assertMatchesRegularExpression( self::ALLOWED, $value, "{$selector} { {$property} }" );
+
+			if ( 'border' === $property && str_ends_with( $value, '--control-border)' ) ) {
+				$bordered[] = $selector;
+			}
+		}
+
+		$expected = array_map( static fn ( string $control ): string => ".mbre-{$block}{$control}", $controls );
+
+		$this->assertSame( array(), array_diff( $expected, $bordered ), 'Controls without the border.' );
 	}
 
 	/**
 	 * Data provider for the blocks with a form.
 	 *
-	 * @return array<string, array{string}>
+	 * @return array<string, array{string, string[]}>
 	 */
-	public static function data_blocks(): array {
+	public static function data_controls(): array {
 		return array(
-			'catalog filter' => array( 'property-grid' ),
-			'home search'    => array( 'property-search' ),
-			'calculator'     => array( 'mortgage-calculator' ),
+			'catalog filter' => array( 'property-grid', array( '__control', '__button', '__page', '__room span' ) ),
+			'home search'    => array( 'property-search', array( '__control' ) ),
+			'calculator'     => array( 'mortgage-calculator', array( '__price' ) ),
 		);
+	}
+
+	/**
+	 * Returns the declarations of a block that set a border color, one for every selector.
+	 *
+	 * @param string $block Block directory.
+	 * @return array<int, array{string, string, string}> Selector, property and value.
+	 */
+	private static function border_colors( string $block ): array {
+		$styles = (string) file_get_contents( dirname( __DIR__, 3 ) . "/blocks/{$block}/style.scss" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$styles = (string) preg_replace( '~/\*.*?\*/|(?<!:)//[^\n]*~s', '', $styles );
+		$parts  = (array) preg_split( '/([{};])/', $styles, -1, PREG_SPLIT_DELIM_CAPTURE );
+		$levels = array( array( '' ) );
+		$found  = array();
+
+		// Every text is followed by the character that ends it.
+		foreach ( array_chunk( $parts, 2 ) as $part ) {
+			$text = trim( (string) $part[0] );
+			$end  = $part[1] ?? '';
+
+			if ( '{' === $end ) {
+				$levels[] = self::nested( (array) end( $levels ), $text );
+				continue;
+			}
+
+			if ( 1 === preg_match( '/^(border(?:-(?!radius|width|style|collapse|spacing)[a-z-]+)?):\s*(.+)$/s', $text, $match ) ) {
+				foreach ( (array) end( $levels ) as $selector ) {
+					$found[] = array( $selector, $match[1], $match[2] );
+				}
+			}
+
+			if ( '}' === $end ) {
+				array_pop( $levels );
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Returns the full selectors of a nested rule. A media query keeps those of its parent.
+	 *
+	 * @param string[] $parents Selectors of the parent rule.
+	 * @param string   $rule    Selector list as written.
+	 * @return string[]
+	 */
+	private static function nested( array $parents, string $rule ): array {
+		if ( str_starts_with( $rule, '@' ) ) {
+			return $parents;
+		}
+
+		$selectors = array();
+
+		foreach ( $parents as $parent ) {
+			foreach ( explode( ',', $rule ) as $selector ) {
+				$selector    = trim( $selector );
+				$selectors[] = str_contains( $selector, '&' ) ? str_replace( '&', $parent, $selector ) : trim( "{$parent} {$selector}" );
+			}
+		}
+
+		return $selectors;
 	}
 
 	/**
