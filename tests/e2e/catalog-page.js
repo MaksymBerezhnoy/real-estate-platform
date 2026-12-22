@@ -89,6 +89,7 @@ export class CatalogPage {
 		this.strings = strings;
 		this.heading = page.getByRole( 'heading', { level: 1 } );
 		this.form = form;
+		this.results = results;
 		this.twoRooms = this.rooms( '2' );
 		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
@@ -194,6 +195,28 @@ export class CatalogPage {
 		};
 	}
 
+	// The script has compared the panel with the answer when the results are not busy any more.
+	async waitForAnswer() {
+		await expect( this.results ).toHaveAttribute( 'aria-busy', 'false' );
+	}
+
+	// Holds the answers of the catalog back until the returned function is called.
+	async holdAnswers() {
+		let release;
+		const isReleased = new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		await this.page.route(
+			( url ) => url.pathname === '/properties/',
+			async ( route ) => {
+				await isReleased;
+				await route.continue();
+			}
+		);
+
+		return release;
+	}
+
 	// Returns a function that counts the fields the browser has refused: it shows a bubble next to them.
 	async recordBrowserMessages() {
 		const counter = await this.form.evaluateHandle( ( form ) => {
@@ -288,16 +311,22 @@ export class CatalogPage {
 		return texts.map( toNumber );
 	}
 
+	pageLink( number ) {
+		return this.pages.getByRole( 'link', {
+			name: `${ number }`,
+			exact: true,
+		} );
+	}
+
 	async openPage( number ) {
-		await this.pages
-			.getByRole( 'link', { name: `${ number }`, exact: true } )
-			.click();
+		await this.pageLink( number ).click();
 		await this.expectPage( number );
 	}
 
 	async expectPage( number ) {
-		await expect(
-			this.pages.getByRole( 'link', { name: `${ number }`, exact: true } )
-		).toHaveAttribute( 'aria-current', 'page' );
+		await expect( this.pageLink( number ) ).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
 	}
 }

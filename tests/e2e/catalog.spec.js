@@ -231,37 +231,53 @@ test( 'a late answer does not take back what the visitor has chosen since', asyn
 	const catalog = await CatalogPage.open( page );
 	const total = await catalog.readTotal();
 	await catalog.waitForScript();
-
-	let sendAnswer;
-	const isAnswerSent = new Promise( ( resolve ) => {
-		sendAnswer = resolve;
-	} );
-	await page.route(
-		( url ) => url.pathname === '/properties/',
-		async ( route ) => {
-			await isAnswerSent;
-			await route.continue();
-		}
-	);
+	const sendAnswer = await catalog.holdAnswers();
 
 	await catalog.district.selectOption( { index: 1 } );
 	await catalog.floorFrom.fill( '500' );
 	await catalog.price.selectOption( { index: 1 } );
+	await catalog.twoRooms.check();
 	await catalog.expectWrongFloor();
 	const lists = await catalog.readLists();
 
 	sendAnswer();
 	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+	await catalog.waitForAnswer();
 	await catalog.expectWrongFloor();
 	await expect( catalog.floorFrom ).toHaveValue( '500' );
 	expect( await catalog.readLists() ).toEqual( lists );
+	await expect( catalog.twoRooms ).toBeChecked();
 
 	await catalog.floorFrom.fill( '3' );
 	await expect( page ).toHaveURL(
 		( { search } ) =>
 			search ===
-			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_floor_min=3`
+			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_floor_min=3&mbre_rooms=2`
 	);
+} );
+
+test( 'a late page does not take back a choice that a wrong floor has stopped', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+
+	// The link gives up the wrong floor, but the visitor goes on with the form before the page is there.
+	await catalog.floorFrom.fill( '500' );
+	await catalog.expectWrongFloor();
+	await catalog.pageLink( 2 ).click();
+	await catalog.district.selectOption( { index: 1 } );
+	const lists = await catalog.readLists();
+	await expect( catalog.floorFrom ).toBeFocused();
+
+	sendAnswer();
+	await catalog.expectPage( 2 );
+	await catalog.waitForAnswer();
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+	expect( await catalog.readLists() ).toEqual( lists );
+	await expect( catalog.floorFrom ).toBeFocused();
 } );
 
 test( 'a wrong floor in the address is explained once and can be corrected', async ( {
