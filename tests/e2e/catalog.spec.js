@@ -168,6 +168,55 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	expect( await announcements() ).toBe( 3 );
 } );
 
+test( 'the error of a floor does not move the rooms away from a click', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const announcements = await catalog.recordWrongFloorAnnouncements();
+
+	await catalog.floorFrom.fill( '500' );
+	const moved = await catalog.clickSlowly( catalog.twoRooms );
+
+	expect.soft( moved ).toEqual( { x: 0, y: 0 } );
+	await expect( catalog.twoRooms ).toBeChecked();
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).toBeFocused();
+	await expect.poll( announcements ).toBe( 1 );
+} );
+
+test( 'the error of a floor does not move the reset link away from a click', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page, '?mbre_rooms=2' );
+	await catalog.waitForScript();
+	const announcements = await catalog.recordWrongFloorAnnouncements();
+
+	await catalog.floorFrom.fill( '500' );
+	const moved = await catalog.clickSlowly( catalog.reset );
+
+	expect.soft( moved ).toEqual( { x: 0, y: 0 } );
+	await expect( page ).toHaveURL( ( { search } ) => search === '' );
+	await catalog.waitForAnswer();
+	await catalog.expectNoWrongFloor();
+	await expect( catalog.floorFrom ).toHaveValue( '' );
+	// The visitor has given the floor up: there is nothing to say about it.
+	expect( await announcements() ).toBe( 0 );
+} );
+
+test( 'the error of a floor comes when the visitor clicks beside the filters', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+
+	await catalog.floorFrom.fill( '500' );
+	await catalog.clickSlowly( catalog.heading );
+
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).not.toBeFocused();
+} );
+
 test( 'the panel shows the filters of the results after a wrong floor has stopped a change', async ( {
 	page,
 } ) => {
