@@ -145,6 +145,56 @@ final class PropertyGridTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Text printed while the cards are rendered, such as a database error, stays inside the block.
+	 *
+	 * @return void
+	 */
+	public function test_printed_text_stays_in_the_block(): void {
+		add_filter(
+			'render_block_mbre/property-card',
+			static function ( string $html ): string {
+				echo 'Printed by a filter';
+
+				return $html;
+			}
+		);
+
+		ob_start();
+		$html    = do_blocks( '<!-- wp:mbre/property-grid /-->' );
+		$printed = ob_get_clean();
+
+		$this->assertSame( '', $printed );
+		$this->assertSame( 3, substr_count( $html, 'Printed by a filter' ) );
+		$this->assertSame( 3, substr_count( $html, '<article' ) );
+	}
+
+	/**
+	 * A grid without anything to show returns what was printed too.
+	 *
+	 * @return void
+	 */
+	public function test_printed_text_without_a_grid(): void {
+		$block = new WP_Block( array( 'blockName' => 'mbre/property-grid' ), array( 'postId' => (int) get_posts( array( 'post_type' => Property::POST_TYPE ) )[0]->ID ) );
+		$level = ob_get_level();
+		$print = static function ( mixed $value ): mixed {
+			echo 'Printed by a filter';
+
+			return $value;
+		};
+		add_filter( 'get_post_metadata', $print );
+
+		ob_start();
+		$html    = $this->create_grid( '' )->render( array( 'similar' => true ), '', $block );
+		$printed = ob_get_clean();
+		remove_filter( 'get_post_metadata', $print );
+
+		$this->assertSame( '', $printed );
+		$this->assertStringStartsWith( 'Printed by a filter', $html );
+		$this->assertStringNotContainsString( '<', $html );
+		$this->assertSame( $level, ob_get_level() );
+	}
+
+	/**
 	 * Returns the data of a grid.
 	 *
 	 * @param array<string, mixed>  $attributes Block attributes.

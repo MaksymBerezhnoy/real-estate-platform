@@ -46,18 +46,20 @@ final class PropertyGrid {
 	 * @return string
 	 */
 	public function render( array $attributes, string $content, WP_Block $block ): string {
+		// Before the search: a text printed on the way, such as a database error, must not get ahead of the page or its headers.
+		ob_start();
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only filters in a shareable link: nothing to protect with a nonce.
 		$mbre_grid = $this->view( $attributes, $block, wp_unslash( $_GET ) );
 
 		if ( null === $mbre_grid ) {
-			return '';
+			return (string) ob_get_clean();
 		}
 
 		$print = static function ( string $template ) use ( $mbre_grid ): void {
 			require $template;
 		};
 
-		ob_start();
 		$print( $this->template );
 
 		return (string) ob_get_clean();
