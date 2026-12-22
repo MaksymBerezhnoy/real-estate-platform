@@ -48,6 +48,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
+`data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
+generated again, or from an editor in the media library.
+
 After a run that writes or deletes properties, failed runs included, the command runs
 `ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
 that join them are fast right away. A failure there is only a warning.
@@ -136,11 +140,14 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
-The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
-and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
-checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
+user 403, and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`.
+WordPress checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
 
-- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `GET /wp-json/mbre/v1/index` returns the text of Site Health, the numbers of properties and rows, the time of
+  the last rebuild, the one that is running and the technical messages. It counts all properties: do not call
+  it after every step.
+- `POST /wp-json/mbre/v1/index/rebuild` starts a rebuild and returns a `token`. `force` works like `--force`.
 - `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
   repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
 - A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
