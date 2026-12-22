@@ -109,10 +109,13 @@ final class TranslationsTest extends WP_UnitTestCase {
 	/**
 	 * Every string of the .po file has a translation, in each plural form.
 	 *
+	 * @dataProvider data_languages
+	 *
+	 * @param string $file Path to the translation without the extension.
 	 * @return void
 	 */
-	public function test_every_string_is_translated(): void {
-		$entries = $this->po_entries();
+	public function test_every_string_is_translated( string $file ): void {
+		$entries = $this->po_entries( $file );
 
 		$this->assertNotEmpty( $entries );
 
@@ -124,11 +127,14 @@ final class TranslationsTest extends WP_UnitTestCase {
 	/**
 	 * The PHP translation file holds exactly the strings of the .po file.
 	 *
+	 * @dataProvider data_languages
+	 *
+	 * @param string $file Path to the translation without the extension.
 	 * @return void
 	 */
-	public function test_php_file_matches_po(): void {
-		$data     = require self::languages_dir() . '/mb-real-estate-uk.l10n.php';
-		$expected = $this->po_entries();
+	public function test_php_file_matches_po( string $file ): void {
+		$data     = require "$file.l10n.php";
+		$expected = $this->po_entries( $file );
 		$messages = $data['messages'];
 
 		ksort( $expected );
@@ -138,12 +144,24 @@ final class TranslationsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Translations of the plugin and of the theme. WordPress names the files of a theme after the locale only.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_languages(): array {
+		return array(
+			'plugin' => array( self::languages_dir() . '/mb-real-estate-uk' ),
+			'theme'  => array( WP_CONTENT_DIR . '/themes/mb-real-estate-theme/languages/uk' ),
+		);
+	}
+
+	/**
 	 * Each script file is named after its built script and copies the .po translations of its strings.
 	 *
 	 * @return void
 	 */
 	public function test_script_files_match_po(): void {
-		$entries = $this->po_entries();
+		$entries = $this->po_entries( self::languages_dir() . '/mb-real-estate-uk' );
 		$sources = array();
 
 		foreach ( (array) glob( self::languages_dir() . '/*.json' ) as $file ) {
@@ -168,13 +186,14 @@ final class TranslationsTest extends WP_UnitTestCase {
 	/**
 	 * Returns the .po translations keyed as in the generated files: context, EOT, original.
 	 *
+	 * @param string $file Path to the translation without the extension.
 	 * @return array<string, string> Plural forms are joined with NUL.
 	 */
-	private function po_entries(): array {
+	private function po_entries( string $file ): array {
 		require_once ABSPATH . 'wp-includes/pomo/po.php';
 
 		$po = new PO();
-		$this->assertTrue( $po->import_from_file( self::languages_dir() . '/mb-real-estate-uk.po' ) );
+		$this->assertTrue( $po->import_from_file( "$file.po" ) );
 
 		$entries = array();
 		foreach ( $po->entries as $entry ) {

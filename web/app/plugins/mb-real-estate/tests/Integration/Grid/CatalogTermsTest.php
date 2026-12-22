@@ -15,6 +15,7 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use RuntimeException;
 use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
@@ -72,8 +73,12 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
+		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
+
+		// The theme is switched back with the database, so WordPress does not clear its theme.json cache.
+		wp_clean_theme_json_cache();
 	}
 
 	/**
@@ -201,11 +206,12 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_footer_links(): void {
-		$tags  = new WP_HTML_Tag_Processor( do_blocks( (string) file_get_contents( get_theme_root() . '/mb-real-estate-theme/parts/footer.html' ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
+		ProjectTheme::activate();
+		$tags  = new WP_HTML_Tag_Processor( ProjectTheme::render_part( 'footer' ) );
 		$links = array();
 
 		while ( $tags->next_tag( array( 'class_name' => 'wp-block-navigation-item__content' ) ) ) {
-			$url = (string) $tags->get_attribute( 'href' );
+			$url = str_replace( home_url(), '', (string) $tags->get_attribute( 'href' ) );
 
 			while ( $tags->next_token() && '#text' !== $tags->get_token_name() ) {
 				continue;
@@ -218,14 +224,14 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array(
-				'Квартири'      => self::CATALOG . "?mbre_type={$this->terms['apartment']}",
-				'Будинки'       => self::CATALOG . "?mbre_type={$this->terms['house']}",
-				"Усі об'єкти"   => '/properties/',
-				'Подільський'   => self::CATALOG . "?mbre_district={$this->terms['podilskyi']}",
-				'Печерський'    => self::CATALOG . "?mbre_district={$this->terms['pecherskyi']}",
-				'Оболонський'   => self::CATALOG . "?mbre_district={$this->terms['obolonskyi']}",
-				'Голосіївський' => self::CATALOG . "?mbre_district={$this->terms['holosiivskyi']}",
-				'Агентствам'    => '/#agencies',
+				'Apartments'     => self::CATALOG . "?mbre_type={$this->terms['apartment']}",
+				'Houses'         => self::CATALOG . "?mbre_type={$this->terms['house']}",
+				'All properties' => '/properties/',
+				'Podilskyi'      => self::CATALOG . "?mbre_district={$this->terms['podilskyi']}",
+				'Pecherskyi'     => self::CATALOG . "?mbre_district={$this->terms['pecherskyi']}",
+				'Obolonskyi'     => self::CATALOG . "?mbre_district={$this->terms['obolonskyi']}",
+				'Holosiivskyi'   => self::CATALOG . "?mbre_district={$this->terms['holosiivskyi']}",
+				'For agencies'   => '/#agencies',
 			),
 			$links
 		);
