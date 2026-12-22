@@ -100,6 +100,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		mbre_add_property_styles();
 		$this->assertTrue( wp_style_is( 'mbre-property' ) );
 		$this->assertFileExists( (string) wp_styles()->get_data( 'mbre-property', 'path' ) );
+		wp_dequeue_style( 'mbre-property' );
 		wp_deregister_style( 'mbre-property' );
 
 		// The site editor shows the template without opening a property.
@@ -107,6 +108,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		set_current_screen( 'site-editor' );
 		mbre_add_property_styles();
 		$this->assertTrue( wp_style_is( 'mbre-property' ), 'In the site editor.' );
+		wp_dequeue_style( 'mbre-property' );
 		wp_deregister_style( 'mbre-property' );
 	}
 
