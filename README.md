@@ -370,7 +370,7 @@ tests and build in GitHub Actions. The PHP checks run locally with the same comm
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
-ddev composer analyse   # PHPStan level 5 with the WordPress extension
+ddev composer analyse   # PHPStan level 6 with the WordPress extension
 ddev composer test      # PHPUnit, see Tests below
 ddev composer check     # all three
 ```

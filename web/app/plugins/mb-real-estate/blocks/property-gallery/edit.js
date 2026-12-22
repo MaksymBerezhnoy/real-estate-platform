@@ -2,8 +2,9 @@ import { useBlockProps } from '@wordpress/block-editor';
 import { getBlockType } from '@wordpress/blocks';
 import { Disabled, Placeholder } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import ServerSideRender from '@wordpress/server-side-render';
+import { ServerSideRender } from '@wordpress/server-side-render';
 
+import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
 
 const GalleryPlaceholder = ( { instructions } ) => (
@@ -23,14 +24,17 @@ const EmptyGallery = () => (
 	/>
 );
 
-export default function Edit( { context: { postId, postType } } ) {
+export default function Edit( { context } ) {
+	const { postId, postType } = context;
+	const urlQueryArgs = usePreviewQueryArgs( context );
+
 	return (
 		<div { ...useBlockProps() }>
 			{ postId && postType === 'mbre_property' ? (
 				<Disabled>
 					<ServerSideRender
 						block={ metadata.name }
-						urlQueryArgs={ { post_id: postId } }
+						urlQueryArgs={ urlQueryArgs }
 						EmptyResponsePlaceholder={ EmptyGallery }
 					/>
 				</Disabled>
