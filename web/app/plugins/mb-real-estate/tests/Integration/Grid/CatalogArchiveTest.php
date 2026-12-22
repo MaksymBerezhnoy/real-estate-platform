@@ -132,7 +132,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 
 		$this->assertSame( 404, $this->open( '/properties/?mbre_page=2' )[0] );
 
-		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		( new IndexState() )->mark_not_filled();
 		$this->assertSame( 503, $this->open( '/properties/' )[0] );
 	}
 
