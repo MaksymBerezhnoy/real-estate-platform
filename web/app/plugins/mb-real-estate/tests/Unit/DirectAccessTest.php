@@ -21,9 +21,9 @@ use SplFileInfo;
 final class DirectAccessTest extends TestCase {
 
 	/**
-	 * What comes before the check: comments and lines that run nothing.
+	 * What comes before the check: comments and lines that run nothing. Possessive, or a comment could go on over code.
 	 */
-	private const HEADER = '~^<\?php(?:\s+|/\*.*?\*/|//[^\n]*\n|declare\( strict_types=1 \);|namespace [\w\\\\]+;|use [^;(]+;)*';
+	private const HEADER = '~^<\?php(?:\s+|/\*.*?\*/|//[^\n]*\n|declare\( strict_types=1 \);|namespace [\w\\\\]+;|use [^;(]+;)*+';
 
 	/**
 	 * Directories without the check.
@@ -49,7 +49,49 @@ final class DirectAccessTest extends TestCase {
 		$constant = 'uninstall.php' === basename( $path ) ? 'WP_UNINSTALL_PLUGIN' : 'ABSPATH';
 		$code     = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 
-		$this->assertMatchesRegularExpression( self::HEADER . "defined\( '{$constant}' \) \|\| exit;~s", $code );
+		$this->assertTrue( $this->stops_first( $code, $constant ) );
+	}
+
+	/**
+	 * The check counts only when nothing runs before it.
+	 *
+	 * @dataProvider data_code
+	 *
+	 * @param bool   $expected Whether the file is protected.
+	 * @param string $code     Code after the opening tag.
+	 * @return void
+	 */
+	public function test_check_has_to_come_first( bool $expected, string $code ): void {
+		$this->assertSame( $expected, $this->stops_first( "<?php\n{$code}", 'ABSPATH' ) );
+	}
+
+	/**
+	 * Data provider for the code.
+	 *
+	 * @return array<string, array{bool, string}>
+	 */
+	public static function data_code(): array {
+		$check = "defined( 'ABSPATH' ) || exit;";
+
+		return array(
+			'after a header'              => array( true, "/** File. */\n\ndeclare( strict_types=1 );\n\nnamespace A\\B;\n\nuse C\\D;\n\n// Note.\n{$check}" ),
+			'no check'                    => array( false, '/** File. */ echo 1;' ),
+			'code before it'              => array( false, "echo 1; {$check}" ),
+			'code between two comments'   => array( false, "/** File. */ echo 1; /** Note. */ {$check}" ),
+			'only in a comment'           => array( false, "/* {$check} */ echo 1;" ),
+			'only in a comment of a line' => array( false, "// {$check}\necho 1;" ),
+		);
+	}
+
+	/**
+	 * Checks whether the first thing that the code does is to stop without the constant.
+	 *
+	 * @param string $code     Code of a file.
+	 * @param string $constant Constant that WordPress defines.
+	 * @return bool
+	 */
+	private function stops_first( string $code, string $constant ): bool {
+		return 1 === preg_match( self::HEADER . "defined\( '{$constant}' \) \|\| exit;~s", $code );
 	}
 
 	/**
