@@ -177,6 +177,7 @@ jobs:
         working-directory: tests/e2e
         env:
           E2E_BASE_URL: ${{ steps.site.outputs.url }}
+          E2E_ADMIN_PASSWORD: ${{ steps.site.outputs.admin-password }}
         run: npm test
 
       # The report contains the traces.

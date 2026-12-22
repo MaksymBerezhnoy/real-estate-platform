@@ -411,6 +411,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium:
   same filter works through the button.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
+- `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
+  without a page load.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
@@ -421,7 +423,7 @@ npx playwright install --only-shell chromium
 npm test
 ```
 
-By default the tests open the DDEV site. They only read and expect no exact numbers, but the site needs
+By default the tests open the DDEV site. They expect no exact numbers, but the site needs
 built blocks and this data:
 
 - more than 20 unsold two-room properties;
@@ -435,6 +437,10 @@ built blocks and this data:
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
+
+The test of the editor changes the oldest property and adds blocks to its text, so it is skipped unless
+`E2E_ADMIN_PASSWORD` has the password of the user `admin`. Set it only for a site made for the tests, with
+the admin in English. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
 properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job
