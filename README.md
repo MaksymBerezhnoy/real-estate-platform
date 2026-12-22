@@ -130,6 +130,8 @@ cache groups non-persistent during a rebuild: WordPress cannot switch them back,
 later in the same process would keep its old copy in the shared cache.
 
 [Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
+[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: the script is ready,
+the numbers from a development machine and from a server are not measured yet.
 
 Deleting the plugin removes this derived data: the index tables, the plugin's options and its cron
 event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
