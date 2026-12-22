@@ -197,6 +197,9 @@ final class TranslationsTest extends WP_UnitTestCase {
 
 		$entries = array();
 		foreach ( $po->entries as $entry ) {
+			// Such a translation is a guess of the tool, and WordPress does not get it.
+			$this->assertNotContains( 'fuzzy', $entry->flags, (string) $entry->key() );
+
 			$count = $entry->is_plural ? 3 : 1;
 			$forms = array_pad( array_slice( $entry->translations, 0, $count ), $count, '' );
 

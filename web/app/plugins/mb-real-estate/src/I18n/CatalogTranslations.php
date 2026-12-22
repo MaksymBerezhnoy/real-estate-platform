@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\I18n;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\PostTypes\Property;
 use PLL_Frontend_Links;
 use PLL_Language;
@@ -44,7 +45,8 @@ final class CatalogTranslations implements Service {
 		$links = PLL()->links;
 
 		return '' === $url && is_post_type_archive( Property::POST_TYPE ) && $links instanceof PLL_Frontend_Links
-			? $links->get_archive_url( $language )
+			// The other language may have fewer pages. Polylang drops only its own kind of a page number.
+			? remove_query_arg( GridFilters::name( 'page' ), $links->get_archive_url( $language ) )
 			: $url;
 	}
 
