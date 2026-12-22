@@ -31,18 +31,7 @@ $runs = (int) getenv( 'MBRE_BENCH_RUNS' );
 // The grid of the home page: four newest properties. The queries are the ones that PropertySearch sends.
 $search   = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
 $criteria = SearchCriteria::from_input( array( 'per_page' => 4 ) );
-$queries  = array();
-$record   = static function ( string $sql ) use ( &$queries ): string {
-	$queries[] = $sql;
-
-	return $sql;
-};
-
-add_filter( 'query', $record );
-$search->search( $criteria );
-remove_filter( 'query', $record );
-
-$queries = array_values( array_filter( $queries, static fn ( string $sql ): bool => str_contains( $sql, ( new IndexTable() )->name() ) && str_starts_with( $sql, 'SELECT' ) ) );
+$queries  = mbre_bench_queries( static fn () => $search->search( $criteria ), ( new IndexTable() )->name() );
 
 if ( 2 !== count( $queries ) || ! str_contains( $queries[0], 'COUNT(*)' ) ) {
 	WP_CLI::error( 'The search is expected to send a count and a page query.' );
@@ -81,16 +70,7 @@ $explain  = array();
 $measure  = static function ( string $state ) use ( $parts, $runs, $wpdb, &$listings, &$explain ): void {
 	foreach ( $parts as $name => $callback ) {
 		$listings[ $name ][ $state ] = mbre_bench_measure( $callback, $runs );
-		$sql                         = '';
-		$capture                     = static function ( string $query ) use ( &$sql ): string {
-			$sql = '' === $sql && str_contains( $query, 'mbre_property' ) ? $query : $sql;
-
-			return $query;
-		};
-
-		add_filter( 'query', $capture );
-		$callback();
-		remove_filter( 'query', $capture );
+		$sql                         = mbre_bench_queries( $callback, 'mbre_property' )[0] ?? '';
 
 		if ( str_contains( $sql, 'post_password' ) !== ( 'with' === $state ) ) {
 			WP_CLI::error( "$name: the password condition is not where it is expected." );

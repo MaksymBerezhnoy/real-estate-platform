@@ -22,6 +22,28 @@ function mbre_bench_percentiles( array $times ): array {
 }
 
 /**
+ * Returns the SELECT queries that a callback sends to a table.
+ *
+ * @param callable(): mixed $callback Code.
+ * @param string            $table    Table name.
+ * @return list<string>
+ */
+function mbre_bench_queries( callable $callback, string $table ): array {
+	$queries = array();
+	$record  = static function ( string $sql ) use ( &$queries ): string {
+		$queries[] = $sql;
+
+		return $sql;
+	};
+
+	add_filter( 'query', $record );
+	$callback();
+	remove_filter( 'query', $record );
+
+	return array_values( array_filter( $queries, static fn ( string $sql ): bool => str_starts_with( $sql, 'SELECT' ) && str_contains( $sql, $table ) ) );
+}
+
+/**
  * Times a callback in milliseconds after one run that does not count.
  *
  * @param callable(): mixed      $callback Measured code.

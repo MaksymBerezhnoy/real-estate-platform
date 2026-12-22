@@ -14,14 +14,18 @@
  * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.
  * MBRE_BENCH_JSON      Write the results to this file too. A difference between the two sides is an error then.
  *
- * The output is Markdown. Times are in milliseconds, measured in PHP around the wpdb calls.
+ * The output is Markdown. Times are in milliseconds, measured in PHP. The catalog scenarios run PropertySearch, so
+ * the queries are those of the site; the map has no code yet, its query is written here.
  */
 
 // No strict_types: "wp eval-file" evaluates the file after code of its own.
 
 use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchCriteria;
 
 if ( ! str_contains( DB_NAME, 'bench' ) ) {
 	WP_CLI::error( 'The database name must contain "bench".' );
@@ -94,19 +98,21 @@ $holosiivskyi = $term( 'mbre_location', 'holosiivskyi' );
 $house        = $term( 'mbre_property_type', 'house' );
 $agency       = (int) $wpdb->get_var( "SELECT agency_id FROM $table GROUP BY agency_id ORDER BY COUNT(*) DESC LIMIT 1" );
 
-$in      = static fn ( string $taxonomy, int $id ): array => array(
+$in       = static fn ( string $taxonomy, int $id ): array => array(
 	'taxonomy'         => $taxonomy,
 	'terms'            => $id,
 	'include_children' => false,
 );
-$meta    = static fn ( string $key, mixed $value, string $compare = '=', string $type = 'NUMERIC' ): array => compact( 'key', 'value', 'compare', 'type' );
-$by_date = array(
+$meta     = static fn ( string $key, mixed $value, string $compare = '=', string $type = 'NUMERIC' ): array => compact( 'key', 'value', 'compare', 'type' );
+$search   = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+$criteria = static fn ( mixed ...$input ): SearchCriteria => SearchCriteria::from_input( $input );
+$by_date  = array(
 	'orderby' => array(
 		'date' => 'DESC',
 		'ID'   => 'DESC',
 	),
 );
-$by_meta = static fn ( string $key, string $order ): array => array(
+$by_meta  = static fn ( string $key, string $order ): array => array(
 	'meta_key' => $key,
 	'orderby'  => array(
 		'meta_value_num' => $order,
@@ -114,38 +120,32 @@ $by_meta = static fn ( string $key, string $order ): array => array(
 	),
 );
 
-$newest  = 'published_at DESC, post_id DESC';
-$largest = 'area DESC, post_id DESC';
-
-// Name => condition on the index, its order (null for the map), WP_Query order, meta and taxonomy conditions, other arguments.
+// Name => search criteria (for the map a condition on the index), WP_Query order, meta and taxonomy conditions, other arguments.
 $scenarios = array(
-	'No filters, newest'                                => array( '1 = 1', $newest, $by_date, array(), array() ),
-	'No filters, cheapest'                              => array( '1 = 1', 'price, post_id', $by_meta( 'mbre_price', 'ASC' ), array(), array() ),
-	'No filters, most expensive'                        => array( '1 = 1', 'price DESC, post_id DESC', $by_meta( 'mbre_price', 'DESC' ), array(), array() ),
-	'No filters, largest'                               => array( '1 = 1', $largest, $by_meta( 'mbre_area', 'DESC' ), array(), array() ),
-	'Price to 150,000, largest'                         => array( 'price <= 150000', $largest, $by_meta( 'mbre_area', 'DESC' ), array( $meta( 'mbre_price', 150000, '<=' ) ), array() ),
-	'Price to 50,000, newest'                           => array( 'price <= 50000', $newest, $by_date, array( $meta( 'mbre_price', 50000, '<=' ) ), array() ),
-	'District, newest'                                  => array( "district_id = $pecherskyi", $newest, $by_date, array(), array( $in( 'mbre_location', $pecherskyi ) ) ),
-	'Apartments, 3 rooms, newest'                       => array( "type_id = $apartment AND rooms = 3", $newest, $by_date, array( $meta( 'mbre_rooms', 3 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
-	'Apartments, 2 rooms, cheapest'                     => array( "type_id = $apartment AND rooms = 2", 'price, post_id', $by_meta( 'mbre_price', 'ASC' ), array( $meta( 'mbre_rooms', 2 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
+	'No filters, newest'                                => array( $criteria(), $by_date, array(), array() ),
+	'No filters, cheapest'                              => array( $criteria( sort: 'price-asc' ), $by_meta( 'mbre_price', 'ASC' ), array(), array() ),
+	'No filters, most expensive'                        => array( $criteria( sort: 'price-desc' ), $by_meta( 'mbre_price', 'DESC' ), array(), array() ),
+	'No filters, largest'                               => array( $criteria( sort: 'area-desc' ), $by_meta( 'mbre_area', 'DESC' ), array(), array() ),
+	'Price to 150,000, largest'                         => array( $criteria( price_max: 150000, sort: 'area-desc' ), $by_meta( 'mbre_area', 'DESC' ), array( $meta( 'mbre_price', 150000, '<=' ) ), array() ),
+	'Price to 50,000, newest'                           => array( $criteria( price_max: 50000 ), $by_date, array( $meta( 'mbre_price', 50000, '<=' ) ), array() ),
+	'District, newest'                                  => array( $criteria( district: $pecherskyi ), $by_date, array(), array( $in( 'mbre_location', $pecherskyi ) ) ),
+	'Apartments, 3 rooms, newest'                       => array( $criteria( type: $apartment, rooms: 3 ), $by_date, array( $meta( 'mbre_rooms', 3 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
+	'Apartments, 2 rooms, cheapest'                     => array( $criteria( type: $apartment, rooms: 2, sort: 'price-asc' ), $by_meta( 'mbre_price', 'ASC' ), array( $meta( 'mbre_rooms', 2 ) ), array( $in( 'mbre_property_type', $apartment ) ) ),
 	'Apartments, district, 2 rooms, to 100,000, newest' => array(
-		"type_id = $apartment AND district_id = $holosiivskyi AND rooms = 2 AND price <= 100000",
-		$newest,
+		$criteria( type: $apartment, district: $holosiivskyi, rooms: 2, price_max: 100000 ),
 		$by_date,
 		array( $meta( 'mbre_rooms', 2 ), $meta( 'mbre_price', 100000, '<=' ) ),
 		array( $in( 'mbre_property_type', $apartment ), $in( 'mbre_location', $holosiivskyi ) ),
 	),
-	'Rare: house, district, 3 rooms, to 100,000, newest' => array(
-		"type_id = $house AND district_id = $holosiivskyi AND rooms = 3 AND price <= 100000",
-		$newest,
+	'Rare: house, district, 3 rooms, to 100,000'        => array(
+		$criteria( type: $house, district: $holosiivskyi, rooms: 3, price_max: 100000 ),
 		$by_date,
 		array( $meta( 'mbre_rooms', 3 ), $meta( 'mbre_price', 100000, '<=' ) ),
 		array( $in( 'mbre_property_type', $house ), $in( 'mbre_location', $holosiivskyi ) ),
 	),
-	'Agency, newest'                                    => array( "agency_id = $agency", $newest, $by_date, array(), array( $in( 'mbre_agency', $agency ) ) ),
+	'Agency, newest'                                    => array( $criteria( agency: $agency ), $by_date, array(), array( $in( 'mbre_agency', $agency ) ) ),
 	'Text: one street'                                  => array(
-		"MATCH (search_text) AGAINST ('+васильк*' IN BOOLEAN MODE)",
-		$newest,
+		$criteria( text: 'Васильк' ),
 		$by_date,
 		array(),
 		array(),
@@ -155,8 +155,7 @@ $scenarios = array(
 		),
 	),
 	'Text: a word in most addresses'                    => array(
-		"MATCH (search_text) AGAINST ('+вулиця*' IN BOOLEAN MODE)",
-		$newest,
+		$criteria( text: 'вулиця' ),
 		$by_date,
 		array(),
 		array(),
@@ -176,7 +175,6 @@ foreach ( array(
 
 	$scenarios[ $name ] = array(
 		"lat BETWEEN $lat[0] AND $lat[1] AND lng BETWEEN $lng[0] AND $lng[1]",
-		null,
 		array( 'orderby' => 'none' ),
 		array( $meta( 'mbre_latitude', $lat, 'BETWEEN', 'DECIMAL(9,6)' ), $meta( 'mbre_longitude', $lng, 'BETWEEN', 'DECIMAL(9,6)' ) ),
 		array(),
@@ -197,32 +195,36 @@ $used  = array();
 $data  = array();
 
 foreach ( $scenarios as $name => $scenario ) {
-	[$condition, $order, $query_order, $meta_query, $tax_query] = $scenario;
+	[$wanted, $query_order, $meta_query, $tax_query] = $scenario;
 
-	$where   = "lang = '$language' AND is_sold = 0 AND $condition";
-	$queries = null === $order
-		? array( 'points' => "SELECT post_id, lat, lng, price FROM $table WHERE $where LIMIT 500" )
-		: array(
-			'count' => "SELECT COUNT(*) FROM $table WHERE $where",
-			'page'  => "SELECT post_id FROM $table WHERE $where ORDER BY $order LIMIT 12",
-		);
-	$results = array();
+	$is_map = is_string( $wanted );
+	$result = null;
 
-	$index = mbre_bench_measure(
-		static function () use ( $wpdb, $queries, &$results ): void {
-			$results = array_map( array( $wpdb, 'get_col' ), $queries );
-		},
-		$runs
-	);
+	if ( $is_map ) {
+		$callback = static function () use ( $wpdb, $table, $language, $wanted, &$result ): void {
+			$result = $wpdb->get_col( "SELECT post_id, lat, lng, price FROM $table WHERE lang = '$language' AND is_sold = 0 AND $wanted LIMIT 500" );
+		};
+	} else {
+		$callback = static function () use ( $search, $wanted, &$result ): void {
+			$result = $search->search( $wanted );
+		};
+	}
 
-	$ids   = array_map( 'intval', end( $results ) );
-	$found = (int) ( $results['count'][0] ?? count( $ids ) );
+	$index   = mbre_bench_measure( $callback, $runs );
+	$queries = mbre_bench_queries( $callback, $table );
+
+	if ( null === $result ) {
+		WP_CLI::error( 'The index cannot answer. Run "wp mbre index rebuild".' );
+	}
+
+	$ids   = array_map( 'intval', $is_map ? $result : $result->ids );
+	$found = $is_map ? count( $ids ) : $result->total;
 	$line  = array( '-', '-', '-' );
 	$row   = array(
 		'found' => $found,
 		'index' => $index,
 	);
-	$args  = $query_order + ( $scenario[5] ?? array() ) + array(
+	$args  = $query_order + ( $scenario[4] ?? array() ) + array(
 		'post_type'      => 'mbre_property',
 		'post_status'    => 'publish',
 		'posts_per_page' => 12,
@@ -243,7 +245,7 @@ foreach ( $scenarios as $name => $scenario ) {
 	if ( getenv( 'MBRE_BENCH_WP_QUERY' ) ) {
 		$query = new WP_Query();
 		$times = mbre_bench_measure( static fn (): array => $query->query( $args ), $runs );
-		$same  = null === $order ? 'no order' : ( $query->posts === $ids && $query->found_posts === $found ? 'yes' : 'NO' );
+		$same  = $is_map ? 'no order' : ( $query->posts === $ids && $query->found_posts === $found ? 'yes' : 'NO' );
 		$line  = array( sprintf( '%.0f', $times['median'] ), sprintf( '%.0f', $times['p95'] ), $same );
 		$row  += array(
 			'wp_query' => $times,
@@ -251,9 +253,11 @@ foreach ( $scenarios as $name => $scenario ) {
 		);
 	}
 
-	printf( "| %s | %s | %.1f | %.1f | %s | %s |\n", $name, null === $order ? "first $found" : number_format( $found ), $index['median'], $index['p95'], $index['median'] <= 20 ? 'pass' : '**miss**', implode( ' | ', $line ) );
+	printf( "| %s | %s | %.1f | %.1f | %s | %s |\n", $name, $is_map ? "first $found" : number_format( $found ), $index['median'], $index['p95'], $index['median'] <= 20 ? 'pass' : '**miss**', implode( ' | ', $line ) );
 
-	foreach ( $queries as $part => $sql ) {
+	foreach ( $queries as $sql ) {
+		$part   = str_contains( $sql, 'COUNT(*)' ) ? 'count' : ( $is_map ? 'points' : 'page' );
+		$part  .= str_contains( $sql, 'price = 0' ) ? ' of unknown prices' : '';
 		$plan   = $wpdb->get_row( "EXPLAIN $sql" );
 		$used[] = (string) $plan->key;
 		$plans .= sprintf( "| %s, %s | %s | %s | %s | %s |\n", $name, $part, $plan->type, $plan->key ?? '-', number_format( (int) $plan->rows ), $plan->Extra );
@@ -316,6 +320,11 @@ vprintf( "Index row: median %.2f, p95 %.2f. Saves: %d.\n", array( ...array_value
 if ( getenv( 'MBRE_BENCH_JSON' ) ) {
 	if ( in_array( 'NO', array_column( $data, 'same_ids' ), true ) ) {
 		WP_CLI::error( 'The index and WP_Query found different properties.' );
+	}
+
+	// Two empty results are equal too. A small trial cannot fill every scenario.
+	if ( $wpdb->get_var( "SELECT COUNT(*) FROM $table WHERE lang = '$language'" ) > 9000 && in_array( 0, array_column( $data, 'found' ), true ) ) {
+		WP_CLI::error( 'A scenario found nothing: ' . implode( ', ', array_keys( array_filter( $data, static fn ( array $row ): bool => 0 === $row['found'] ) ) ) );
 	}
 
 	$json = array(

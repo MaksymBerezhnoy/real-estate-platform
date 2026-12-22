@@ -14,23 +14,31 @@ Not measured yet. `bin/benchmark-scaling.sh` replaces this text.
 - **A separate database** for every volume, `mbre_bench_<count>`, filled by
   `wp mbre generate --count=<count> --seed=42 --today=2026-12-01 --reset`. The script stops before any change when
   the name of the database does not contain "bench". It also uses its own Redis database.
+- **The bench databases are made for this and start empty. Never use a copy of a real site:** the script deletes every
+  property with its gallery, and the photos are files in the uploads directory that all databases share.
+- **Nothing else may use the database server meanwhile:** another load test, an import or a test suite would change the
+  numbers. The query cache of the server must be off, otherwise the script stops.
 - **The production environment** of Bedrock, without `SAVEQUERIES`, `WP_DEBUG` and Query Monitor.
 - **Search.** `bin/benchmark-index.php`: 21 runs of every scenario after one warm-up run, median and 95th percentile,
-  timed in PHP around the calls. A catalog scenario is two queries, the number of matches and the first 12 IDs. Both
-  sides must return the same number and the same IDs, otherwise the script stops. The map scenarios have no order, so
-  their results are not compared. `WP_Query` returns IDs only and does not use the object cache.
+  timed in PHP. The catalog scenarios call `PropertySearch`, as the site does: the number of matches and the first 12
+  IDs, and for "cheapest" without a price limit also the number of unknown prices. Both sides must return the same number
+  and the same IDs, otherwise the script stops, and with 10 thousand properties or more every scenario must find
+  something. The map has no code yet: its query is written in the script and has no order, so its results are not
+  compared. `WP_Query` returns IDs only and does not use the object cache.
 - **Pages.** One visitor, one request at a time, 21 after one warm-up request, from the same computer: HTML or JSON
   only, no images, scripts or styles. The number of queries and their time come from 11 separate requests with
   `SAVEQUERIES`, which does not touch the timed ones. The four filters are the type, the district, two rooms and a price
   up to 100,000.
 - **"Empty object cache"** means that Redis is emptied before every request. The rest is warm: OPcache has the
   compiled PHP files, and the buffer pool of the database has the pages that the earlier runs have read. A server right
-  after a restart is slower, and this is not measured. **"Filled"**: the same page was requested just before.
+  after a restart is slower, and this is not measured. **"Filled"**: the same page was requested just before. The script
+  first checks that the server reads the Redis database that is emptied.
 - **The buffer pool** is in the first table. When it is smaller than the tables, `WP_Query` also waits for the disk.
 - **The second language.** English versions are not generated yet. The index gets a copy of every row with another
   language and a neutral text, as in [the report about the index](property-index.md), so it has twice the rows.
   `WP_Query` works without a second language, which is in its favor. Once the generator creates English versions, the
-  script stops adding copies, and the same command measures them.
+  script stops adding copies, but `WP_Query` will need a condition on the language first: without it it would return both
+  languages, and the comparison of the IDs would stop the script.
 - **The grid of the home page** shows four properties and no pages, but `PropertySearch` counts all matches first. The
   two queries are timed together and apart.
 - **The password condition** `LENGTH(post_password) = 0` of `PublicListings` is timed in the queries of the feed and of
@@ -47,12 +55,13 @@ Not measured yet. `bin/benchmark-scaling.sh` replaces this text.
 
 ## The same on a server
 
-Not done yet. The same script runs on a server with nginx, PHP-FPM, MariaDB and Redis.
+Not done yet. The same script runs on a server with nginx, PHP-FPM, MariaDB and Redis:
+[the instructions](vps.md).
 
 ## Repeating it
 
-The three volumes should take 45 to 70 minutes on this kind of machine, most of it for the generator. That is an
-estimate from runs with up to 4,000 properties and from the earlier measurements.
+The three volumes should take 45 to 80 minutes on this kind of machine, most of it for the generator. That is an
+estimate from runs with up to 10,000 properties and from the earlier measurements.
 
 With DDEV the databases have to be created once, and the buffer pool should hold the largest one (about 3 GB with 100
 thousand properties). The pool goes back to its old size when the database container restarts, or with the second

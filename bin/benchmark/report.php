@@ -54,30 +54,31 @@ $compare = static function ( string $title, array $names, array $columns, callab
 
 $out  = "![Time of one search by the number of properties](scaling.svg)\n\n### Runs\n\n";
 $out .= $table(
-	array( 'Properties', 'Published', 'Photos', 'Meta rows', 'Generated, s', 'Index rebuilt, s', 'Posts and meta, MB', 'Index table, MB', 'Buffer pool, MB' ),
+	array( 'Properties', 'Published', 'Photos', 'Meta rows', 'Old ones deleted, s', 'Generated, s', 'Index rebuilt, s', 'Posts and meta, MB', 'Index table, MB', 'Buffer pool, MB' ),
 	array_map(
 		static function ( array $volume ): array {
 			$size = static fn ( string $pattern ): string => sprintf( '%.0f', array_sum( array_map( static fn ( array $row ): float => preg_match( $pattern, $row['name'] ) ? $row['data_mb'] + $row['keys_mb'] : 0.0, $volume['tables'] ) ) );
 
-			return array( ...array_map( 'number_format', array( $volume['count'], $volume['published'], $volume['attachments'], $volume['meta_rows'], $volume['generate_seconds'] ) ), number_format( $volume['rebuild_seconds'], 1 ), $size( '/(posts|postmeta)$/' ), $size( '/property_index$/' ), (string) $volume['buffer_pool_mb'] );
+			return array( ...array_map( 'number_format', array( $volume['count'], $volume['published'], $volume['attachments'], $volume['meta_rows'], $volume['purge_seconds'], $volume['generate_seconds'] ) ), number_format( $volume['rebuild_seconds'], 1 ), $size( '/(posts|postmeta)$/' ), $size( '/property_index$/' ), (string) $volume['buffer_pool_mb'] );
 		},
 		array_values( $volumes )
 	)
 );
 
 foreach ( $volumes as $count => $volume ) {
-	$out .= sprintf( "- %s: %s, commit `%s`, %s; MariaDB or MySQL %s, PHP %s, object cache: %s, pages from %s.%s\n", number_format( $count ), $volume['date'], $volume['commit'], $volume['machine'], $volume['database'], $volume['php'], $volume['object_cache'], $volume['pages']['server'], '' === $volume['generate_flags'] ? '' : " Generated with `{$volume['generate_flags']}`." );
+	$out .= sprintf( "- %s: %s, commit `%s`, %s; MariaDB or MySQL %s, PHP %s, object cache: %s, pages from %s.%s\n", number_format( $count ), $volume['date'], $volume['commit'], $volume['machine'], $volume['database'], $volume['php'], $volume['object_cache'], $volume['pages']['server'], $volume['without_photos'] ? ' Without photos: the pages are lighter than they should be.' : '' );
 }
 
 $out .= "\n### Search, ms: median (p95)\n\n";
 $out .= $compare(
 	'Scenario',
-	array_keys( $last['search']['scenarios'] ),
+	// A file of an older version may have other scenarios.
+	array_keys( array_merge( ...array_map( static fn ( array $volume ): array => $volume['search']['scenarios'], array_values( $volumes ) ) ) ),
 	array( 'found', '`WP_Query`', 'index' ),
 	static function ( array $volume, string $name ) use ( $ms ): array {
-		$row = $volume['search']['scenarios'][ $name ];
+		$row = $volume['search']['scenarios'][ $name ] ?? null;
 
-		return array( number_format( $row['found'] ), $ms( $row['wp_query'] ), $ms( $row['index'] ) );
+		return null === $row ? array( '-', '-', '-' ) : array( number_format( $row['found'] ), $ms( $row['wp_query'] ), $ms( $row['index'] ) );
 	}
 );
 
@@ -124,7 +125,8 @@ $document = preg_replace_callback( '/<!-- results -->.*<!-- \/results -->/s', st
 file_put_contents( "$directory/scaling.md", (string) $document );
 
 // The chart: 660 x 410, the plot from (70, 70) to (610, 340).
-$times = static fn ( string $side ): array => array_map( static fn ( array $volume ): float => (float) $volume['search']['scenarios'][ MBRE_BENCH_CHART ][ $side ]['median'], $volumes );
+$drawn = array_filter( $volumes, static fn ( array $volume ): bool => isset( $volume['search']['scenarios'][ MBRE_BENCH_CHART ] ) );
+$times = static fn ( string $side ): array => array_map( static fn ( array $volume ): float => (float) $volume['search']['scenarios'][ MBRE_BENCH_CHART ][ $side ]['median'], $drawn );
 $lines = array(
 	'meta'  => array( 'WP_Query, meta_query', $times( 'wp_query' ) ),
 	'index' => array( 'Index table', $times( 'index' ) ),

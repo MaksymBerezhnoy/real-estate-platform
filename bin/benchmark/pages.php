@@ -79,7 +79,18 @@ for ( $attempt = 0; $attempt < 50 && false === @fsockopen( '127.0.0.1', (int) wp
 	usleep( 100000 );
 }
 
+// Only in the object cache: a server that shows this name reads the cache that is emptied below.
+$mark = wp_generate_uuid4();
+
+if ( wp_using_ext_object_cache() ) {
+	wp_cache_set( 'alloptions', array( 'blogname' => $mark ) + wp_load_alloptions(), 'options' );
+}
+
 foreach ( array( $counter, $timed ) as $server ) {
+	if ( wp_using_ext_object_cache() && ( json_decode( $get( $server . '/wp-json/' ), true )['name'] ?? '' ) !== $mark ) {
+		WP_CLI::error( "$server uses another object cache than this process: its cache would never be empty." );
+	}
+
 	$get( $server . $pages['Endpoint'] );
 
 	if ( (int) $total_header !== $total ) {
