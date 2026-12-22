@@ -624,6 +624,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 				'post_password' => 'secret',
 			)
 		);
+		wp_set_object_terms( $original, $this->existing['district'], Location::TAXONOMY );
 
 		$this->assertSame( 'secret', get_post( $original )->post_password );
 		$this->assertSame( '', get_post( $english )->post_password );
