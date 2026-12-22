@@ -21,11 +21,11 @@ function mbre_catalog_url(): string {
 }
 
 /**
- * Returns menu links to terms, without the terms that do not exist.
+ * Returns links to terms, without the terms that do not exist.
  *
  * @param string                $taxonomy Taxonomy.
  * @param array<string, string> $texts    Texts by term slug.
- * @return list<array{string, string}> Texts and addresses.
+ * @return array<string, array{string, string}> Texts and addresses by term slug.
  */
 function mbre_term_links( string $taxonomy, array $texts ): array {
 	// All at once: a search by slug is a query for every term.
@@ -44,7 +44,7 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 		$url = get_term_link( $terms[ $slug ] );
 
 		if ( is_string( $url ) ) {
-			$links[] = array( $text, $url );
+			$links[ $slug ] = array( $text, $url );
 		}
 	}
 
@@ -54,9 +54,9 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 /**
  * Returns the markup of a menu for a pattern.
  *
- * @param string                      $label      Name of the menu for screen readers.
- * @param list<array{string, string}> $links      Texts and addresses.
- * @param array<string, mixed>        $attributes Attributes of the navigation block.
+ * @param string                       $label      Name of the menu for screen readers.
+ * @param array<array{string, string}> $links      Texts and addresses.
+ * @param array<string, mixed>         $attributes Attributes of the navigation block.
  * @return string
  */
 function mbre_menu( string $label, array $links, array $attributes ): string {

@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Unit\Grid;
 
-use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use PHPUnit\Framework\TestCase;
 
@@ -17,19 +16,6 @@ use PHPUnit\Framework\TestCase;
  * Grid limits tests.
  */
 final class GridLimitsTest extends TestCase {
-
-	/**
-	 * A known sort order is kept, anything else means newest first.
-	 *
-	 * @return void
-	 */
-	public function test_sort_from_attribute(): void {
-		$this->assertSame( GridSort::PriceAscending, GridSort::from_attribute( 'price-asc' ) );
-
-		foreach ( array( 'rand', '', null, 5, array( 'price-asc' ) ) as $value ) {
-			$this->assertSame( GridSort::Newest, GridSort::from_attribute( $value ) );
-		}
-	}
 
 	/**
 	 * The count stays between one and the maximum.

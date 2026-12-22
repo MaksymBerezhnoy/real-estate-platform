@@ -194,13 +194,20 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   opens the rest; on `/wp/v2/properties` an editor has to ask for `context=edit`, as for the content.
 
   A password hides a property from casual visitors, nothing more. What stays public:
-  - the title and the URL of the page;
+  - the title and the URL of the page. WordPress completes the beginning of an address (`/property/<first letters>`
+    redirects to the whole one). `/property/<slug>/embed/` and the oEmbed data both give the title, oEmbed also
+    the author. Properties take no comments, so the comment feeds do not name them;
   - every file under `uploads/`, for whoever knows or guesses its URL (`/?attachment_id=<id>` redirects to it);
-  - the attachment page of a photo and its embed version (`&embed=1`), with the title and the picture: WordPress
-    redirects only GET and HEAD requests to the file, so a POST request opens the page itself;
+  - the attachment page of a photo, its embed version (`&embed=1`) and its feed (`&feed=rss2&withoutcomments=1`),
+    with the title and the picture, the feed also with the author, the date and the slug of the property: WordPress
+    redirects only GET and HEAD requests to the file, so a POST request opens them;
   - the `count` of a term, which in WordPress includes protected properties. Compared with the number of
     properties that the filter by the term finds, it gives the number of protected ones; with a single
-    protected property on the site, that names its terms.
+    protected property on the site, that names its terms. A feature that only protected properties have is
+    in the sitemap of features;
+  - for a logged-in user, a subscriber too, whether the text has a word: `/property/<slug>/?s=<word>` opens
+    the page or answers 404. For a visitor too, when the password is only spaces: WordPress looks for an empty
+    password then, and for most collations of MySQL the two are equal.
 
   Make a property that must really be closed `private`: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
@@ -322,6 +329,12 @@ The archives of a property type, a location and an agency redirect to the catalo
 is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
 out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
 
+What does not redirect - the archive of a feature, every feed, a search inside a term, `?post_type=` in the
+address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
+would name the district or the agency of a property that its own page hides. `PublicListings` adds this condition
+to the main query and to the sitemap for every visitor, so editors and those who know the password find such a property in the
+admin or by its address.
+
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.
@@ -386,16 +399,19 @@ itself. An HTML template cannot call a translation function, so a template or a 
 from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
 changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
 a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
-which WordPress does not make typographic.
+which WordPress does not make typographic. Tests fail on Ukrainian text and on links from the root of
+the domain in the files of the theme, and on a text without a Ukrainian translation.
 The names of colors and sizes in `theme.json` stay English, only the editor shows them.
 
-Change the texts of the header and the footer in their patterns, not in the site editor. The editor replaces
-a pattern with its content in the language of the administrator, so a part saved there goes to the database
-and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
-Template Parts and choose Reset in the menu of the part, or delete its copy, here of the header:
+Change the texts of the header, the footer and the templates in their patterns, not in the site editor. The
+editor replaces a pattern with its content in the language of the administrator, so a part or a template saved
+there goes to the database and is no longer translated. To return to the file of the theme, open Appearance →
+Editor, then Patterns → Template Parts for a part or Templates for a template, and choose Reset in its menu.
+Or delete the copy, here of the header and of the home page:
 
 ```bash
 ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
+ddev wp post list --post_type=wp_template --name=front-page --fields=ID,post_name,post_modified
 ddev wp post delete <ID> --force
 ```
 

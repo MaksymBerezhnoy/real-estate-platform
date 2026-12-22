@@ -89,24 +89,41 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	public function test_styles(): void {
 		$this->assertSame( 10, has_action( 'enqueue_block_assets', 'mbre_add_property_styles' ) );
 
-		$this->go_to( home_url( '/' ) );
-		mbre_add_property_styles();
-		$this->assertFalse( wp_style_is( 'mbre-property' ) );
+		foreach ( array( '/', '/properties/' ) as $url ) {
+			$this->go_to( home_url( $url ) );
+			$this->assertFalse( is_404(), $url );
+			mbre_add_property_styles();
+			$this->assertFalse( wp_style_is( 'mbre-property' ), $url );
+		}
 
 		$this->go_to( (string) get_permalink( $this->create_property() ) );
 		mbre_add_property_styles();
 		$this->assertTrue( wp_style_is( 'mbre-property' ) );
 		$this->assertFileExists( (string) wp_styles()->get_data( 'mbre-property', 'path' ) );
+		wp_dequeue_style( 'mbre-property' );
+		wp_deregister_style( 'mbre-property' );
 
+		// The site editor shows the template without opening a property.
+		$this->go_to( home_url( '/' ) );
+		set_current_screen( 'site-editor' );
+		mbre_add_property_styles();
+		$this->assertTrue( wp_style_is( 'mbre-property' ), 'In the site editor.' );
+		wp_dequeue_style( 'mbre-property' );
 		wp_deregister_style( 'mbre-property' );
 	}
 
 	/**
 	 * The page goes from the main things to the details, and the price comes before the description.
 	 *
+	 * @dataProvider data_order
+	 *
+	 * @param string $locale Locale of the theme.
+	 * @param string $title  Title of the description.
 	 * @return void
 	 */
-	public function test_order(): void {
+	public function test_order( string $locale, string $title ): void {
+		ProjectTheme::deactivate();
+		ProjectTheme::activate( $locale );
 		$html     = $this->open( $this->create_property() );
 		$position = 0;
 
@@ -120,8 +137,22 @@ final class PropertyPageTest extends WP_UnitTestCase {
 
 		preg_match_all( '/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $html, $headings );
 		$this->assertSame( array( '1', '2', '2', '2' ), $headings[1] );
-		// WordPress prints a typographic apostrophe.
-		$this->assertSame( array( 'Flat', 'Mortgage calculator', 'Про об’єкт', 'Features' ), array_map( static fn ( string $text ): string => html_entity_decode( wp_strip_all_tags( $text ) ), $headings[2] ) );
+		$this->assertSame( array( 'Flat', 'Mortgage calculator', $title, 'Features' ), array_map( static fn ( string $heading ): string => html_entity_decode( wp_strip_all_tags( $heading ), ENT_QUOTES ), $headings[2] ) );
+
+		// The browser tests find the description by this class.
+		$this->assertMatchesRegularExpression( '/<div class="[^"]*property_description__js[^"]*">\s*<p[^>]*>About text/', $html );
+	}
+
+	/**
+	 * Data for test_order().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_order(): array {
+		return array(
+			'English'   => array( 'en_US', 'About the property' ),
+			'Ukrainian' => array( 'uk', 'Про об’єкт' ),
+		);
 	}
 
 	/**

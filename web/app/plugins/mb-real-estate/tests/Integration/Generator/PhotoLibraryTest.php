@@ -197,7 +197,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 				$library->$method();
 				$this->fail( "The name passed {$method}()." );
 			} catch ( RuntimeException $exception ) {
-				$this->assertSame( sprintf( 'Wrong photo file name "%s" in the photo list: a name without a directory is expected.', $name ), $exception->getMessage() );
+				$this->assertSame( sprintf( 'Wrong photo file name "%s" in the photo list: letters, digits, "_" and "-" with ".jpg" at the end are expected.', $name ), $exception->getMessage() );
 			}
 		}
 
@@ -241,6 +241,81 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 		} finally {
 			restore_error_handler();
 		}
+	}
+
+	/**
+	 * A file that is too short for any image is refused without a notice of PHP about reading it.
+	 *
+	 * @return void
+	 */
+	public function test_short_file_gives_no_notice(): void {
+		$source = $this->uploads . '/source';
+		mkdir( $source ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- A temporary directory.
+		$notices = array();
+
+		foreach ( array( 'zz', 'short', "\xFF\xD8\xFF" ) as $content ) {
+			$photo = array(
+				'file'     => 'kitchen.jpg',
+				'category' => 'kitchen',
+				'sha256'   => hash( 'sha256', $content ),
+			);
+			file_put_contents( $source . '/kitchen.jpg', $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+			file_put_contents( $source . '/photos.json', wp_json_encode( array( 'photos' => array( $photo ) ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- PHPUnit would turn the notice into an exception, which WordPress catches.
+			set_error_handler(
+				static function ( int $code, string $message ) use ( &$notices ): bool {
+					$notices[] = $message;
+
+					return true;
+				}
+			);
+
+			try {
+				( new PhotoLibrary( $source . '/photos.json', $source ) )->check();
+				$this->fail( 'The file passed.' );
+			} catch ( RuntimeException $exception ) {
+				$this->assertSame( 'Photo "kitchen.jpg" is not a JPEG image.', $exception->getMessage() );
+			} finally {
+				restore_error_handler();
+			}
+		}
+
+		$this->assertSame( array(), $notices );
+	}
+
+	/**
+	 * After an import that stopped halfway, the previous list brings its own files back.
+	 *
+	 * @return void
+	 */
+	public function test_stopped_import_does_not_leave_a_wrong_cache(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$source   = $this->uploads . '/source';
+		$list     = wp_json_file_decode( $fixtures . '/photos.json', array( 'associative' => true ) );
+		$first    = $list['photos'][0]['file'];
+		$previous = $list['photos'][0]['sha256'];
+
+		// In the new list the first photo is another picture.
+		mkdir( $source ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- A temporary directory.
+		copy( $fixtures . '/photos/kitchen.jpg', $source . '/' . $first );
+		$list['photos']              = array( $list['photos'][0] );
+		$list['photos'][0]['sha256'] = hash_file( 'sha256', $source . '/' . $first );
+		file_put_contents( $source . '/photos.json', wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		add_filter( 'wp_image_editors', '__return_empty_array' );
+
+		try {
+			( new PhotoLibrary( $source . '/photos.json', $source ) )->import();
+			$this->fail( 'The import must stop.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( $list['photos'][0]['sha256'], hash_file( 'sha256', $this->shared_directory() . '/' . $first ) );
+		}
+
+		remove_filter( 'wp_image_editors', '__return_empty_array' );
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+
+		$this->assertSame( $previous, hash_file( 'sha256', $this->shared_directory() . '/' . $first ) );
 	}
 
 	/**
@@ -297,7 +372,7 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 			delete_option( PhotoLibrary::OPTION );
 
 			$this->expectException( RuntimeException::class );
-			$this->expectExceptionMessage( 'is not writable' );
+			$this->expectExceptionMessage( 'is not a writable directory' );
 			$library->check();
 		} finally {
 			chmod( $directory, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.

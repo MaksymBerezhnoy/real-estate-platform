@@ -22,12 +22,14 @@ use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
+use MB\RealEstate\Editor\GridSettings;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\Grid\CatalogMenuLink;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
+use MB\RealEstate\Grid\PublicListings;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
@@ -110,6 +112,7 @@ function boot(): void {
 		new CatalogArchive(),
 		new CatalogMenuLink(),
 		new CatalogTerms(),
+		new PublicListings(),
 		new PropertyMeta(),
 		$access,
 		new ProtectedTerms( $access ),
@@ -123,6 +126,7 @@ function boot(): void {
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
+		new GridSettings(),
 		new PropertiesController( $search ),
 	);
 

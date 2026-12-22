@@ -13,6 +13,7 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchSort;
 use WP_Query;
 
 /**
@@ -40,11 +41,11 @@ final class PropertyGridQuery {
 	 *
 	 * A property without a price or an area is left out when the grid is sorted by it.
 	 *
-	 * @param int      $count Number of properties, limited to MAX_COUNT.
-	 * @param GridSort $sort  Sort order.
+	 * @param int        $count Number of properties, limited to MAX_COUNT.
+	 * @param SearchSort $sort  Sort order.
 	 * @return list<int>
 	 */
-	public function ids( int $count, GridSort $sort ): array {
+	public function ids( int $count, SearchSort $sort ): array {
 		$count    = self::clamp_count( $count );
 		$meta_key = $this->meta_key( $sort );
 		$result   = $this->search->search(
@@ -64,11 +65,11 @@ final class PropertyGridQuery {
 	/**
 	 * Returns the same IDs from the posts and their meta, the source of truth.
 	 *
-	 * @param int      $count Number of properties.
-	 * @param GridSort $sort  Sort order.
+	 * @param int        $count Number of properties.
+	 * @param SearchSort $sort  Sort order.
 	 * @return list<int>
 	 */
-	private function ids_without_the_index( int $count, GridSort $sort ): array {
+	private function ids_without_the_index( int $count, SearchSort $sort ): array {
 		$meta_key = $this->meta_key( $sort );
 		$args     = array(
 			'post_type'      => Property::POST_TYPE,
@@ -78,7 +79,7 @@ final class PropertyGridQuery {
 			'no_found_rows'  => true,
 			'fields'         => 'ids',
 			// Equal properties in the order of SearchSort::order_by().
-			'orderby'        => array_fill_keys( array( null === $meta_key ? 'date' : 'sort_value', 'ID' ), $sort->direction() ),
+			'orderby'        => array_fill_keys( array( null === $meta_key ? 'date' : 'sort_value', 'ID' ), $this->direction( $sort ) ),
 		);
 
 		if ( null !== $meta_key ) {
@@ -124,14 +125,27 @@ final class PropertyGridQuery {
 	/**
 	 * Returns the meta key to sort by, null to sort by date.
 	 *
-	 * @param GridSort $sort Sort order.
+	 * @param SearchSort $sort Sort order.
 	 * @return MetaKey|null
 	 */
-	private function meta_key( GridSort $sort ): ?MetaKey {
+	private function meta_key( SearchSort $sort ): ?MetaKey {
 		return match ( $sort ) {
-			GridSort::Newest                                    => null,
-			GridSort::PriceAscending, GridSort::PriceDescending => MetaKey::Price,
-			GridSort::AreaDescending                            => MetaKey::Area,
+			SearchSort::Newest                                      => null,
+			SearchSort::PriceAscending, SearchSort::PriceDescending => MetaKey::Price,
+			SearchSort::AreaDescending                              => MetaKey::Area,
+		};
+	}
+
+	/**
+	 * Returns the SQL direction of a sort order, the same as in SearchSort::order_by().
+	 *
+	 * @param SearchSort $sort Sort order.
+	 * @return 'ASC'|'DESC'
+	 */
+	private function direction( SearchSort $sort ): string {
+		return match ( $sort ) {
+			SearchSort::PriceAscending                                                  => 'ASC',
+			SearchSort::Newest, SearchSort::PriceDescending, SearchSort::AreaDescending => 'DESC',
 		};
 	}
 
