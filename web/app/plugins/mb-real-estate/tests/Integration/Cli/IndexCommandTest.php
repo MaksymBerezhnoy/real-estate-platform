@@ -280,12 +280,13 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_status_shows_the_age_of_the_problem(): void {
+		$timestamp = time() - 2 * HOUR_IN_SECONDS;
 		$this->command->rebuild( array(), array() );
 		update_option(
 			IndexState::OPTION,
 			array(
 				'reason' => 'Test.',
-				'since'  => (float) ( time() - 2 * HOUR_IN_SECONDS ),
+				'since'  => (float) $timestamp,
 			)
 		);
 		FakeCli::take();
@@ -294,7 +295,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'UTC, 2 hours ago', implode( "\n", preg_grep( '/^Last problem: /', FakeCli::take() ) ) );
 
 		$this->command->status( array(), array( 'format' => 'json' ) );
-		$this->assertSame( gmdate( 'Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS ), substr( json_decode( FakeCli::take()[0], true )['last_problem'], 0, 19 ) );
+		$this->assertSame( gmdate( 'Y-m-d H:i:s', $timestamp ) . ' UTC', json_decode( FakeCli::take()[0], true )['last_problem'] );
 	}
 
 	/**

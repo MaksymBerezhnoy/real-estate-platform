@@ -197,15 +197,57 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A problem damaged in the database, for example by a search and replace, is removed by the next rebuild too.
+	 * A persistent cache may still hold the old problem under its own key. The new one is stored all the same.
 	 *
 	 * @return void
 	 */
-	public function test_unreadable_problem_is_removed(): void {
+	public function test_problem_is_stored_when_the_cache_holds_the_old_one(): void {
+		global $wpdb;
+
+		( new IndexState() )->mark_incomplete( 'An old problem.' );
+
+		$this->run_before_query(
+			'UPDATE',
+			static function () use ( $wpdb ): void {
+				$wpdb->delete( $wpdb->options, array( 'option_name' => IndexState::OPTION ) );
+				wp_cache_set( IndexState::OPTION, maybe_serialize( array( 'reason' => 'An old problem.' ) ), 'options' );
+			},
+			fn () => ( new IndexState() )->mark_incomplete( 'A new problem.' )
+		);
+
+		$this->assertStringContainsString( 'A new problem.', (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", IndexState::OPTION ) ) );
+	}
+
+	/**
+	 * A removed problem that is left in a persistent cache does not outlive the next rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_cached_problem_is_forgotten(): void {
+		delete_option( IndexState::OPTION );
+		wp_cache_delete( 'notoptions', 'options' );
+		wp_cache_set( IndexState::OPTION, maybe_serialize( array( 'reason' => 'An old problem.' ) ), 'options' );
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$this->assertTrue( ( new IndexState() )->is_complete() );
+	}
+
+	/**
+	 * A problem damaged in the database is removed by the next rebuild too.
+	 *
+	 * @testWith ["a:1:{s:6:\"reason\";s:9:\"Test.\";}"]
+	 *           [""]
+	 *
+	 * @param string $value Stored value: after a search and replace, or emptied by hand.
+	 * @return void
+	 */
+	public function test_unreadable_problem_is_removed( string $value ): void {
 		global $wpdb;
 
 		( new IndexState() )->mark_incomplete( 'Test.' );
-		$this->assertSame( 1, $wpdb->update( $wpdb->options, array( 'option_value' => 'a:1:{s:6:"reason";s:9:"Test.";}' ), array( 'option_name' => IndexState::OPTION ) ) );
+		$this->assertSame( 1, $wpdb->update( $wpdb->options, array( 'option_value' => $value ), array( 'option_name' => IndexState::OPTION ) ) );
 		wp_cache_delete( 'alloptions', 'options' );
 		$this->assertFalse( ( new IndexState() )->is_complete() );
 

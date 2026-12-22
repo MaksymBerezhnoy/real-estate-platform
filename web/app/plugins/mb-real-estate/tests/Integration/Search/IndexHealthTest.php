@@ -79,6 +79,26 @@ final class IndexHealthTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A problem without a usable time is shown without its age.
+	 *
+	 * @return void
+	 */
+	public function test_problem_without_a_time_is_shown(): void {
+		update_option(
+			IndexState::OPTION,
+			array(
+				'reason' => 'A failed write.',
+				'since'  => 'yesterday',
+			)
+		);
+
+		$result = $this->check();
+
+		$this->assertStringContainsString( 'Last problem: A failed write.', $result['description'] );
+		$this->assertStringNotContainsString( ' ago', $result['description'] );
+	}
+
+	/**
 	 * A repair that gave up has another text: somebody has to look at the database.
 	 *
 	 * @return void
