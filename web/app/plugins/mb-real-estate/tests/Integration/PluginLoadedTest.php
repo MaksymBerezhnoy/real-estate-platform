@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration;
 
+use MB\RealEstate\Editor\BlockSettings;
 use MB\RealEstate\Editor\PropertyPanel;
 use WP_UnitTestCase;
 
@@ -70,6 +71,7 @@ final class PluginLoadedTest extends WP_UnitTestCase {
 		}
 
 		$this->assertContains( 'enqueue_block_editor_assets: ' . PropertyPanel::class . '::enqueue', $callbacks );
+		$this->assertContains( 'enqueue_block_editor_assets: ' . BlockSettings::class . '::print_settings', $callbacks );
 		$this->assertSame( array(), array_values( array_diff_key( $callbacks, array_unique( $callbacks ) ) ) );
 	}
 }
