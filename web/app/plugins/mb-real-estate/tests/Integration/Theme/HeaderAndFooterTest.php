@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Theme;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use WP_Block_Patterns_Registry;
 use WP_UnitTestCase;
 
 /**
@@ -67,7 +68,10 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		$this->assertSame( $header, $matches[1] );
 		// WordPress numbers the menus with the same name, and other tests have the same menu.
 		$this->assertStringContainsString( "<nav aria-label=\"$menu", preg_replace( '/<nav [^>]*(?=aria-label)/', '<nav ', $html ) );
-		$this->assertStringNotContainsString( 'wp-block-button', $html, 'There is no language switcher without languages.' );
+		// The pattern, not the page: WordPress prints nothing for a block that is not registered.
+		$pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( 'mb-real-estate-theme/header' );
+		$this->assertStringContainsString( '<!-- wp:site-title', $pattern['content'] );
+		$this->assertStringNotContainsString( 'wp:polylang/', $pattern['content'], 'There is no language switcher without Polylang.' );
 
 		$html = ProjectTheme::render_part( 'footer' );
 		foreach ( $footer as $text ) {

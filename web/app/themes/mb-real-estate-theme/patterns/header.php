@@ -2,7 +2,7 @@
 /**
  * Title: Site header
  * Slug: mb-real-estate-theme/header
- * Description: Site title and the main menu.
+ * Description: Site title, the main menu and the languages.
  * Inserter: no
  *
  * @package MB\RealEstate\Theme
@@ -40,6 +40,10 @@ $mbre_menu = mbre_menu(
 <div class="wp-block-group alignfull has-base-background-color has-background" style="border-bottom-color:var(--wp--preset--color--line);border-bottom-style:solid;border-bottom-width:1px;padding-top:var(--wp--preset--spacing--30);padding-bottom:var(--wp--preset--spacing--30)"><!-- wp:group {"align":"wide","style":{"spacing":{"blockGap":{"top":"var:preset|spacing|30","left":"var:preset|spacing|80"}}},"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"}} -->
 <div class="wp-block-group alignwide"><!-- wp:site-title {"level":0} /-->
 
-<?php echo $mbre_menu; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Block markup, encoded by WordPress. ?></div>
+<?php echo $mbre_menu; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Block markup, encoded by WordPress. ?>
+<?php if ( WP_Block_Type_Registry::get_instance()->is_registered( 'polylang/language-switcher' ) ) { ?>
+
+<!-- wp:polylang/language-switcher {"layout":"horizontal","className":"mbre-languages"} /-->
+<?php } ?></div>
 <!-- /wp:group --></div>
 <!-- /wp:group -->

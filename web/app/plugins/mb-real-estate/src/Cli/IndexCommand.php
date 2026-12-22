@@ -12,7 +12,7 @@ namespace MB\RealEstate\Cli;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
-use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RebuildRunningException;
 use RuntimeException;
@@ -36,13 +36,13 @@ final class IndexCommand {
 	 * @param IndexRebuilder $rebuilder Rebuild service.
 	 * @param IndexTable     $table     Index table.
 	 * @param IndexSchema    $schema    Index schema.
-	 * @param IndexState     $state     Index completeness.
+	 * @param IndexStatus    $status    Index status.
 	 */
 	public function __construct(
 		private readonly IndexRebuilder $rebuilder,
 		private readonly IndexTable $table,
 		private readonly IndexSchema $schema,
-		private readonly IndexState $state,
+		private readonly IndexStatus $status,
 	) {
 	}
 
@@ -124,9 +124,17 @@ final class IndexCommand {
 	 * @return void
 	 */
 	public function status( array $args, array $assoc_args ): void {
-		$status = $this->collect();
+		$status = $this->status->collect();
+
+		// Only here: a page has a button for it.
+		$status['problems'] = array_map(
+			static fn ( string $problem ): string => IndexStatus::NOT_MATCHING === $problem ? $problem . ' Run "wp mbre index rebuild".' : $problem,
+			$status['problems']
+		);
 
 		if ( 'json' === ( $assoc_args['format'] ?? '' ) ) {
+			// Fields for the administration, not a part of the output of this command.
+			unset( $status['is_matching'], $status['rebuilt_timestamp'], $status['problem_timestamp'], $status['running']['is_background'] );
 			WP_CLI::log( (string) wp_json_encode( $status ) );
 			return;
 		}
@@ -138,7 +146,7 @@ final class IndexCommand {
 		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
 
 		if ( null !== $status['last_problem'] ) {
-			WP_CLI::log( sprintf( 'Last problem: %s, %s ago', $status['last_problem'], human_time_diff( (int) $this->state->problem_timestamp() ) ) );
+			WP_CLI::log( sprintf( 'Last problem: %s, %s ago', $status['last_problem'], human_time_diff( (int) $status['problem_timestamp'] ) ) );
 		}
 
 		if ( null !== $status['running'] ) {
@@ -148,48 +156,5 @@ final class IndexCommand {
 		foreach ( $status['problems'] as $problem ) {
 			WP_CLI::warning( $problem );
 		}
-	}
-
-	/**
-	 * Collects the status.
-	 *
-	 * @return array{schema_version: int, expected_schema_version: int, published: int|null, has_table: bool|null, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, last_problem: string|null, problems: list<string>}
-	 */
-	private function collect(): array {
-		$rebuilt_timestamp = $this->rebuilder->rebuilt_timestamp();
-		$problem_timestamp = $this->state->problem_timestamp();
-		$progress          = $this->rebuilder->progress();
-		$published         = $this->table->expected_count();
-		$has_table         = $this->table->exists( $this->table->name() );
-		$rows              = false === $has_table ? null : $this->table->count();
-		$is_filled         = false !== $has_table && $this->state->is_filled();
-		$problems          = array( $this->schema->error(), $this->state->problem() );
-
-		if ( false !== $has_table && null === $rows ) {
-			$problems[] = 'The rows of the index cannot be counted.';
-		} elseif ( null === $published ) {
-			$problems[] = 'The published properties cannot be counted.';
-		} elseif ( $rows !== $published ) {
-			$is_running = null !== $progress && ! $progress->is_abandoned;
-			$problems[] = 'The index does not match the published properties without a password.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
-		}
-
-		return array(
-			'schema_version'          => (int) get_option( IndexSchema::VERSION_OPTION ),
-			'expected_schema_version' => IndexSchema::VERSION,
-			'published'               => $published,
-			'has_table'               => $has_table,
-			'rows'                    => $rows,
-			'is_filled'               => $is_filled,
-			'is_complete'             => $is_filled && $this->state->is_complete(),
-			'running'                 => null === $progress ? null : array(
-				'processed'    => $progress->processed,
-				'total'        => $progress->total,
-				'is_abandoned' => $progress->is_abandoned,
-			),
-			'last_rebuild'            => $rebuilt_timestamp > 0 ? gmdate( 'Y-m-d H:i:s', $rebuilt_timestamp ) . ' UTC' : null,
-			'last_problem'            => null === $problem_timestamp ? null : gmdate( 'Y-m-d H:i:s', $problem_timestamp ) . ' UTC',
-			'problems'                => array_values( array_filter( $problems ) ),
-		);
 	}
 }
