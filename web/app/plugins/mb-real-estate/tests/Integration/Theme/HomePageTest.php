@@ -67,9 +67,15 @@ final class HomePageTest extends WP_UnitTestCase {
 	/**
 	 * The page has its sections under one h1, whatever the reading settings are.
 	 *
+	 * @dataProvider data_sections
+	 *
+	 * @param string   $locale Locale of the theme.
+	 * @param string[] $titles Main heading and the titles of the sections.
 	 * @return void
 	 */
-	public function test_sections(): void {
+	public function test_sections( string $locale, array $titles ): void {
+		ProjectTheme::deactivate();
+		ProjectTheme::activate( $locale );
 		$this->create_districts();
 		$this->create_property( 'Old', '2026-01-01 10:00:00' );
 		$this->create_property( 'New', '2026-01-02 10:00:00', agency: 'Agency' );
@@ -80,19 +86,31 @@ final class HomePageTest extends WP_UnitTestCase {
 
 			$this->assertSame(
 				array(
-					array( '1', 'Find your home in Kyiv' ),
-					array( '2', 'New properties' ),
+					array( '1', $titles[0] ),
+					array( '2', $titles[1] ),
 					array( '3', 'New' ),
 					array( '3', 'Old' ),
-					array( '2', 'Districts of Kyiv' ),
-					array( '2', 'Agencies in the catalog' ),
+					array( '2', $titles[2] ),
+					array( '2', $titles[3] ),
 					array( '3', 'Agency' ),
-					array( '2', 'Calculate your monthly payment' ),
-					array( '2', 'Mortgage calculator' ),
+					array( '2', $titles[4] ),
+					array( '3', 'Mortgage calculator' ),
 				),
 				$this->headings( $this->main( $this->open_home() ) )
 			);
 		}
+	}
+
+	/**
+	 * Data for test_sections().
+	 *
+	 * @return array<string, array{string, string[]}>
+	 */
+	public static function data_sections(): array {
+		return array(
+			'English'   => array( 'en_US', array( 'Find your home in Kyiv', 'New properties', 'Districts of Kyiv', 'Agencies in the catalog', 'Calculate your monthly payment' ) ),
+			'Ukrainian' => array( 'uk', array( 'Знайдіть свій дім у Києві', 'Нові об’єкти', 'Райони Києва', 'Агентства в каталозі', 'Порахуйте щомісячний платіж' ) ),
+		);
 	}
 
 	/**

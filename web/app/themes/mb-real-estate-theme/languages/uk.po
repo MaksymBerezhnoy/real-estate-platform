@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MB Real Estate 0.3.0\n"
+"Project-Id-Version: MB Real Estate 0.4.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mb-real-estate-theme\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"

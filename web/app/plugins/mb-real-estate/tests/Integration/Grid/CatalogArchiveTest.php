@@ -66,16 +66,22 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 	/**
 	 * The page has one heading, the filter panel and twenty cards, and no link to a missing page.
 	 *
+	 * @dataProvider data_page
+	 *
+	 * @param string $locale Locale of the theme.
+	 * @param string $title  Main heading.
 	 * @return void
 	 */
-	public function test_page(): void {
+	public function test_page( string $locale, string $title ): void {
+		ProjectTheme::deactivate();
+		ProjectTheme::activate( $locale );
 		$this->create_properties( 21 );
 
 		list( $status, $html ) = $this->open( '/properties/' );
 
 		$this->assertSame( 200, $status );
 		$this->assertSame( 1, preg_match_all( '/<h1[^>]*>([^<]+)<\/h1>/', $html, $headings ) );
-		$this->assertSame( array( 'Real estate for sale in Kyiv' ), $headings[1] );
+		$this->assertSame( array( $title ), $headings[1] );
 		$this->assertStringContainsString( '<form', $html );
 		$this->assertSame( 20, substr_count( $html, '<article' ) );
 		$this->assertStringContainsString( 'Properties found: 21', $html );
@@ -83,6 +89,18 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '/about/', $html );
 		// The region ID is a counter: a single region has the same one on every page of the catalog.
 		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region=' ) );
+	}
+
+	/**
+	 * Data for test_page().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_page(): array {
+		return array(
+			'English'   => array( 'en_US', 'Real estate for sale in Kyiv' ),
+			'Ukrainian' => array( 'uk', 'Нерухомість на продаж у Києві' ),
+		);
 	}
 
 	/**

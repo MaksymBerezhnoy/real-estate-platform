@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:column -->
 
 <!-- wp:column {"verticalAlignment":"center"} -->
-<div class="wp-block-column is-vertically-aligned-center"><!-- wp:mbre/mortgage-calculator /--></div>
+<div class="wp-block-column is-vertically-aligned-center"><!-- wp:mbre/mortgage-calculator {"headingLevel":3} /--></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>
 <!-- /wp:group -->
