@@ -9,7 +9,9 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
+use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
 use WP_UnitTestCase;
 
 /**
@@ -160,6 +162,47 @@ final class IndexHealthTest extends WP_UnitTestCase {
 		$this->assertSame( 'recommended', $result['status'] );
 		$this->assertStringContainsString( 'cannot be checked', $result['label'] );
 		$this->assertStringNotContainsString( 'wp mbre index rebuild', $result['description'] );
+	}
+
+	/**
+	 * The summary says the same in plain texts, without the command.
+	 *
+	 * @dataProvider provide_problems
+	 *
+	 * @param string|null $problem Problem, null for a complete index.
+	 * @return void
+	 */
+	public function test_summary_says_the_same( ?string $problem ): void {
+		if ( null !== $problem ) {
+			$this->state->mark_incomplete( $problem );
+		}
+
+		$result     = $this->check();
+		$summary    = ( new IndexHealth( new IndexTable(), $this->state ) )->summary();
+		$paragraphs = array_map( 'esc_html', $summary['paragraphs'] );
+
+		if ( null !== $problem ) {
+			$this->assertStringEndsWith( $problem, (string) end( $summary['paragraphs'] ) );
+			$paragraphs[] = 'To rebuild the index at once, run &quot;wp mbre index rebuild&quot; in WP-CLI.';
+		}
+
+		$this->assertSame( array( 'status', 'label', 'paragraphs' ), array_keys( $summary ) );
+		$this->assertSame( array( $result['status'], $result['label'] ), array( $summary['status'], $summary['label'] ) );
+		$this->assertSame( $result['description'], '<p>' . implode( '</p><p>', $paragraphs ) . '</p>' );
+	}
+
+	/**
+	 * Provides the states of the index.
+	 *
+	 * @return array<string, array{string|null}>
+	 */
+	public static function provide_problems(): array {
+		return array(
+			'complete'   => array( null ),
+			'outdated'   => array( 'A <b>failed</b> write.' ),
+			'gave up'    => array( IndexState::GAVE_UP . 'Test.' ),
+			'not filled' => array( IndexState::NOT_FILLED ),
+		);
 	}
 
 	/**

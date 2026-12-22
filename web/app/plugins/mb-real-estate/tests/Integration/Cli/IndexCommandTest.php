@@ -14,6 +14,7 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
@@ -77,7 +78,8 @@ final class IndexCommandTest extends WP_UnitTestCase {
 
 		$this->table     = new IndexTable();
 		$this->rebuilder = new IndexRebuilder( $this->table, $state, new RowBuilder(), 2 );
-		$this->command   = new IndexCommand( $this->rebuilder, $this->table, new IndexSchema( $this->table, $state ), $state );
+		$schema          = new IndexSchema( $this->table, $state );
+		$this->command   = new IndexCommand( $this->rebuilder, $this->table, $schema, new IndexStatus( $this->table, $state, $schema, $this->rebuilder ) );
 		$this->post_ids  = self::factory()->post->create_many( 3, array( 'post_type' => Property::POST_TYPE ) );
 	}
 
@@ -142,7 +144,11 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$output = FakeCli::take();
 		$this->assertContains( 'Index rows: the table does not exist', $output );
 		$this->assertContains( 'Filled: no, the search is unavailable', $output );
-		$this->assertStringEndsWith( 'Run "wp mbre index rebuild".', (string) end( $output ) );
+		$advice = 'The index does not match the published properties without a password. Run "wp mbre index rebuild".';
+		$this->assertSame( 'Warning: ' . $advice, end( $output ) );
+
+		$this->command->status( array(), array( 'format' => 'json' ) );
+		$this->assertSame( array( $advice ), json_decode( FakeCli::take()[0], true )['problems'] );
 
 		$this->command->rebuild( array(), array() );
 		$this->assertSame( 3, $this->table->count() );
@@ -217,6 +223,8 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$status = json_decode( FakeCli::take()[0], true );
 
 		$this->assertSame( array( 3, 0, false, 2 ), array( $status['published'], $status['rows'], $status['is_complete'], $status['running']['processed'] ) );
+		$this->assertSame( array( 'schema_version', 'expected_schema_version', 'published', 'has_table', 'rows', 'is_filled', 'is_complete', 'running', 'last_rebuild', 'last_problem', 'problems' ), array_keys( $status ) );
+		$this->assertSame( array( 'processed', 'total', 'is_abandoned' ), array_keys( $status['running'] ) );
 	}
 
 	/**
