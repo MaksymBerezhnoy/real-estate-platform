@@ -325,6 +325,11 @@ finds the floors between them, and a floor bound leaves out houses, which have n
 says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
 that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
 
+With plain permalinks the page itself is in the query string, such as `?post_type=mbre_property`, so the links of
+the grid repeat this part and the form sends it in hidden fields. `RouteParameters` takes only the query vars
+that WordPress has read from the address to find the page: not `paged`, `preview` or an unknown parameter. With pretty
+permalinks there are none.
+
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
 visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong

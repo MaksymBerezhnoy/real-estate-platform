@@ -15,6 +15,7 @@
 declare( strict_types=1 );
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\RouteParameters;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,6 +38,13 @@ $mbre_hint_id = '' === $mbre_filters->values['floor_min'] . $mbre_filters->value
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by street or title', 'mb-real-estate' ); ?></label>
 		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::name( 'text' ) ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>" data-mbre-context="text" data-wp-bind--value="context.text" data-wp-on--input="actions.type">
 		<?php
+		// A GET form replaces the query string of its address, and with plain permalinks the page itself is there.
+		foreach ( RouteParameters::all() as $mbre_name => $mbre_value ) {
+			?>
+			<input type="hidden" name="<?php echo esc_attr( $mbre_name ); ?>" value="<?php echo esc_attr( $mbre_value ); ?>">
+			<?php
+		}
+
 		$mbre_select( 'type', __( 'Property type', 'mb-real-estate' ) );
 		$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
 		$mbre_select( 'price_max', __( 'Price', 'mb-real-estate' ) );
