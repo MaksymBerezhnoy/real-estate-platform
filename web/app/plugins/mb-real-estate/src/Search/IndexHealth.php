@@ -124,11 +124,15 @@ final class IndexHealth implements Service {
 	 */
 	private function details(): array {
 		$details   = array();
+		$problem   = $this->state->problem();
 		$timestamp = $this->state->problem_timestamp();
 
-		if ( null !== $timestamp ) {
+		if ( null !== $problem && null !== $timestamp ) {
 			/* translators: 1: time difference, for example "2 hours". 2: technical message in English. */
-			$details[] = sprintf( __( 'Last problem, %1$s ago: %2$s', 'mb-real-estate' ), human_time_diff( $timestamp ), $this->state->problem() );
+			$details[] = sprintf( __( 'Last problem, %1$s ago: %2$s', 'mb-real-estate' ), human_time_diff( $timestamp ), $problem );
+		} elseif ( null !== $problem ) {
+			/* translators: %s: technical message in English. */
+			$details[] = sprintf( __( 'Last problem: %s', 'mb-real-estate' ), $problem );
 		}
 
 		/* translators: %s: WP-CLI command. */

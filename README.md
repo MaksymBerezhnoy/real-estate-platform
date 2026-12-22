@@ -117,9 +117,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
-  failing. It shows the last problem and its age, like `wp mbre index status`. It does not count
-  rows: that reads every property. When the database does not answer, neither of them advises a
-  rebuild.
+  failing. It shows the last problem and its age, like `wp mbre index status`; its JSON has the
+  time as `last_problem` (`Y-m-d H:i:s` UTC, or null). The test does not count rows: that reads every
+  property. When the database does not answer, neither of them advises a rebuild.
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must

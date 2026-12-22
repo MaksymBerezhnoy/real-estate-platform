@@ -173,22 +173,23 @@ final class IndexState {
 
 		// Not delete_option(): it would also delete a problem that another process reports after this one was read.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- See above. The cached copies are removed below.
-		$stored  = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION ) );
-		$problem = maybe_unserialize( (string) $stored );
+		// Not get_var() either: an empty value looks like a missing row there.
+		$row     = $wpdb->get_row( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION ) );
+		$problem = maybe_unserialize( $row->option_value ?? '' );
 		$since   = is_array( $problem ) ? (float) ( $problem['since'] ?? 0 ) : 0.0;
 
-		if ( null !== $stored && $since <= $rebuild_started ) {
+		if ( null !== $row && $since <= $rebuild_started ) {
 			$wpdb->delete(
 				$wpdb->options,
 				array(
 					'option_name'  => self::OPTION,
-					'option_value' => $stored,
+					'option_value' => $row->option_value,
 				)
 			);
-			wp_cache_delete( self::OPTION, 'options' );
-			$this->forget_cached();
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+
+		$this->forget_cached();
 
 		return $this->is_filled();
 	}
@@ -218,11 +219,13 @@ final class IndexState {
 	}
 
 	/**
-	 * Makes the next read see the autoloaded options as other processes left them.
+	 * Makes the next read see the options as other processes left them.
+	 *
+	 * The problem is autoloaded, but a request with an old list may have cached it under its own key.
 	 *
 	 * @return void
 	 */
 	private function forget_cached(): void {
-		wp_cache_delete_multiple( array( 'alloptions', 'notoptions' ), 'options' );
+		wp_cache_delete_multiple( array( 'alloptions', 'notoptions', self::OPTION ), 'options' );
 	}
 }

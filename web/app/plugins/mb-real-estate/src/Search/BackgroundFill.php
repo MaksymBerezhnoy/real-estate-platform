@@ -138,6 +138,7 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
+		$started  = time();
 		$deadline = microtime( true ) + $this->limit;
 		$progress = $this->rebuilder->progress();
 		$rebuilt  = $this->rebuilder->rebuilt_timestamp();
@@ -166,7 +167,10 @@ final class BackgroundFill implements Service {
 				$progress = $this->rebuilder->step( $progress->token );
 			}
 		} catch ( RuntimeException $exception ) {
-			if ( $this->state->is_complete() || $rebuilt !== $this->rebuilder->rebuilt_timestamp() ) {
+			$last_rebuilt = $this->rebuilder->rebuilt_timestamp();
+
+			// A time that cannot be read is 0: that must not look like a new rebuild.
+			if ( $this->state->is_complete() || ( $last_rebuilt >= $started && $last_rebuilt !== $rebuilt ) ) {
 				// Another process has rebuilt the index meanwhile. If a write has failed since, that is work for the next repair.
 				$this->cancel();
 				return;
