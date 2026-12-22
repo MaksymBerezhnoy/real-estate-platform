@@ -20,6 +20,11 @@ defined( 'ABSPATH' ) || exit;
 final class IndexLanguage {
 
 	/**
+	 * Taxonomy in which Polylang stores the language of a post.
+	 */
+	public const TAXONOMY = 'language';
+
+	/**
 	 * Whether a long language code was reported: once is enough for a whole rebuild.
 	 *
 	 * @var bool

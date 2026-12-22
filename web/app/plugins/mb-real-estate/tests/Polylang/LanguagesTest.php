@@ -864,8 +864,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_property_shares_nothing_with_another_type(): void {
-		$this->synchronize_districts();
-		$options = new Options();
+		$district = $this->synchronize_districts();
+		$options  = new Options();
 		$options->set( 'sync', array( 'post_meta' ) );
 		$options->save_all();
 		$this->start_polylang();
@@ -882,10 +882,17 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( $post, pll_get_post( $property, 'en' ) );
 		$this->assertSame( $before, $this->state( $post ) );
 
+		wp_set_object_terms( $property, array(), Location::TAXONOMY );
 		$before = $this->state( $property );
 		update_post_meta( $post, MetaKey::Price->value, 5 );
+		wp_set_object_terms( $post, $district, Location::TAXONOMY );
 		$this->set_password( $post, 'other' );
 		$this->assertSame( $before, $this->state( $property ) );
+
+		// The second save changes no password: next to a property it would take the one of the translation.
+		$this->set_password( $property, '' );
+		wp_update_post( array( 'ID' => $property ) );
+		$this->assertSame( '', get_post( $property )->post_password );
 	}
 
 	/**

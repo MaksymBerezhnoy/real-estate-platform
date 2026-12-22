@@ -132,6 +132,23 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
+The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
+and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
+checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+
+- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
+  repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
+- A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
+  409, and with `force` the command ends with an error.
+- A client that stops in the middle leaves the live index as it was. Five minutes later the rebuild counts as
+  abandoned.
+- After a failure (500) the next rebuild can start at once, unless another process was changing the tables at
+  that moment: then the failed one counts as running for up to five minutes, and only `force` starts sooner.
+  `data.details` holds the technical message, and the PHP error log gets it too.
+- 409 for a step means that this rebuild is not running any more: finished, replaced, or its table is lost. It
+  also comes when the new index is in place but its state could not be saved: check `wp mbre index status`.
+
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
@@ -456,7 +473,10 @@ without a language in its settings: the search then looks for English rows.
   password set later would reach the linked draft of a stranger. The translation of a property is always a property:
   a link to a post of another type gets 403 from everybody. Known limits:
   - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
-    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there;
+    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there. If code links a property
+    to a post of another type and the synchronization is turned on in the settings of Polylang, it copies the date, the
+    status of comments and pings, the order, the parent and the sticky flag, and may add a new term to the linked post.
+    The password and the fields are never copied;
   - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
   - the rules are made for two languages, the ones that the command creates. Before a third language is added, the
     rules must be checked again: with three, the links of a property can change without the right to edit it.
