@@ -154,7 +154,6 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
 		$table = new IndexTable();
 		$table->delete( $table->name(), array( ...array_keys( self::ROWS ), ...array_keys( self::MORE_ROWS ) ) );
 
@@ -395,18 +394,14 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The language is the current one of Polylang, then its default one.
+	 * Only properties of the given language are found.
 	 *
 	 * @return void
 	 */
 	public function test_language(): void {
-		require_once dirname( __DIR__, 2 ) . '/fixtures/polylang.php';
-
-		$GLOBALS['mbre_test_default_language'] = 'uk';
-		$this->assertSame( array( 8 ), $this->digits( $this->run_search( array() ) ) );
-
-		$GLOBALS['mbre_test_current_language'] = 'en';
+		$this->assertSame( array( 8 ), $this->digits( $this->run_search( array(), 'uk' ) ) );
 		$this->assertCount( 6, $this->run_search( array() )->ids );
+		$this->assertSame( array(), $this->run_search( array(), 'de' )->ids );
 	}
 
 	/**
@@ -471,11 +466,12 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	/**
 	 * Runs a search that must succeed.
 	 *
-	 * @param array<string, mixed> $input Input.
+	 * @param array<string, mixed> $input    Input.
+	 * @param string               $language Language.
 	 * @return SearchResult
 	 */
-	private function run_search( array $input ): SearchResult {
-		$result = $this->search->search( SearchCriteria::from_input( $input ), 'en' );
+	private function run_search( array $input, string $language = 'en' ): SearchResult {
+		$result = $this->search->search( SearchCriteria::from_input( $input ), $language );
 		$this->assertNotNull( $result );
 
 		return $result;

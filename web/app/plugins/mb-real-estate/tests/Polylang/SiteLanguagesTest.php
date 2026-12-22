@@ -10,6 +10,8 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\PropertyGrid;
+use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Meta\MetaKey;
@@ -29,6 +31,7 @@ use PLL_Frontend;
 use PLL_Model;
 use PLL_REST_Request;
 use Polylang;
+use WP_Block;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
@@ -338,6 +341,29 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			$this->assertSame( array(), pll_languages_list() );
 			$this->assertSame( 503, $response->get_status() );
 			$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		}
+	}
+
+	/**
+	 * The grids with and without the filters show the language of the page.
+	 *
+	 * @return void
+	 */
+	public function test_grids(): void {
+		$properties = $this->fill_index();
+		$search     = new PropertySearch( new IndexTable(), new IndexState() );
+		$query      = new PropertyGridQuery( $search );
+		$grid       = new PropertyGrid( $search, $query, new SimilarProperties( $search ), '' );
+		$block      = new WP_Block( array( 'blockName' => 'mbre/property-grid' ) );
+
+		foreach ( $properties as $language => $property ) {
+			$this->visit( $language, '/' );
+			$this->assertSame( array( $property ), $query->ids( 3, SearchSort::Newest ) );
+
+			foreach ( $this->terms['podilskyi'] as $district ) {
+				$view = $grid->view( array( 'showFilters' => true ), $block, array( 'mbre_district' => (string) $district ) );
+				$this->assertSame( array( $property ), $view?->panel?->result?->ids );
+			}
 		}
 	}
 
