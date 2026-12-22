@@ -9,13 +9,37 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Taxonomies;
 
+use MB\RealEstate\Contracts\Service;
 use WP_Error;
 use WP_Term;
 
 /**
- * Reads the terms of a property for the card, the summary and the breadcrumbs.
+ * Reads the terms of a property and keeps missing ones out of every list of them.
  */
-final class PropertyTerms {
+final class PropertyTerms implements Service {
+
+	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY );
+
+	/**
+	 * Registers the service's hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_filter( 'get_the_terms', array( $this, 'remove_missing' ), 10, 3 );
+	}
+
+	/**
+	 * Removes the terms that are still in the cache of a property but not in the database: WordPress has null for them.
+	 *
+	 * @param mixed  $terms    Terms or an error.
+	 * @param int    $post_id  Post ID.
+	 * @param string $taxonomy Taxonomy name.
+	 * @return mixed
+	 */
+	public function remove_missing( mixed $terms, int $post_id, string $taxonomy ): mixed {
+		return is_array( $terms ) && in_array( $taxonomy, self::TAXONOMIES, true ) ? array_values( array_filter( $terms ) ) : $terms;
+	}
 
 	/**
 	 * Returns the terms sorted by name.
@@ -26,7 +50,7 @@ final class PropertyTerms {
 	 */
 	public static function find( int $post_id, string $taxonomy ): array {
 		/**
-		 * The list has null for a term that is still in the cache of the property but not in the database.
+		 * Without the filter of this class the list may have null in place of a term.
 		 *
 		 * @var array<WP_Term|null>|WP_Error|false $terms
 		 */

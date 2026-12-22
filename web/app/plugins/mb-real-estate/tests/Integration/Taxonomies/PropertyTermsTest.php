@@ -17,9 +17,11 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_Block;
+use WP_Error;
 use WP_UnitTestCase;
 
 /**
@@ -87,11 +89,20 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A term that is gone from the database but not from the cache of the property is skipped.
+	 * A term that is gone from the database but not from the cache of the property is skipped,
+	 * also when another plugin has removed the filter.
 	 *
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $has_filter Whether the filter of the plugin is on.
 	 * @return void
 	 */
-	public function test_missing_terms_are_skipped(): void {
+	public function test_missing_terms_are_skipped( bool $has_filter ): void {
+		if ( ! $has_filter ) {
+			remove_all_filters( 'get_the_terms' );
+		}
+
 		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
 		$city_id = $this->add_term( $post_id, Location::TAXONOMY, 'Kyiv' );
 
@@ -120,6 +131,44 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		$this->lose_term( $post_id, $lost_id, Agency::TAXONOMY );
 
 		$this->assert_agency( $agency_id, 'Zoria Estate', $post_id );
+	}
+
+	/**
+	 * The breadcrumbs of WordPress and the index row do without a missing district.
+	 *
+	 * @testWith [""]
+	 *           ["Kyiv"]
+	 *
+	 * @param string $city Name of the city of the property, empty for none.
+	 * @return void
+	 */
+	public function test_missing_district_in_breadcrumbs_and_index( string $city ): void {
+		$post_id     = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$city_id     = '' !== $city ? $this->add_term( $post_id, Location::TAXONOMY, $city ) : 0;
+		$district_id = $this->add_term( $post_id, Location::TAXONOMY, 'Podilskyi district', $city_id );
+
+		// Opening a page empties the cache, so the term is lost after that.
+		$this->go_to( (string) get_permalink( $post_id ) );
+		$this->lose_term( $post_id, $district_id, Location::TAXONOMY );
+
+		$this->assertSame( 0, ( new RowBuilder() )->build( get_post( $post_id ) )['district_id'] );
+
+		$html = do_blocks( '<!-- wp:breadcrumbs /-->' );
+		$this->assertStringContainsString( '<nav', $html );
+		$this->assertStringNotContainsString( 'Podilskyi', $html );
+		$this->assertSame( '' !== $city, str_contains( $html, '>Kyiv</a>' ) );
+	}
+
+	/**
+	 * Only the lists of the plugin's taxonomies are filtered, and an error stays an error.
+	 *
+	 * @return void
+	 */
+	public function test_other_lists_are_not_changed(): void {
+		$error = new WP_Error( 'invalid_taxonomy' );
+
+		$this->assertSame( array( null ), ( new PropertyTerms() )->remove_missing( array( null ), 1, 'category' ) );
+		$this->assertSame( $error, ( new PropertyTerms() )->remove_missing( $error, 1, Agency::TAXONOMY ) );
 	}
 
 	/**
@@ -203,6 +252,6 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->terms, array( 'term_id' => $term_id ) );
 		wp_cache_delete( (string) $term_id, 'terms' );
 
-		$this->assertContains( null, get_the_terms( $post_id, $taxonomy ) );
+		$this->assertContains( null, get_object_term_cache( $post_id, $taxonomy ) );
 	}
 }
