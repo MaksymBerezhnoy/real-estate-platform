@@ -67,6 +67,11 @@
 		gap: var(--wp--preset--spacing--30);
 	}
 
+	// The controls stay in line when an error makes the floors taller.
+	&__filters {
+		align-items: flex-start;
+	}
+
 	&__control,
 	&__button,
 	&__page,
@@ -128,10 +133,10 @@
 		position: relative;
 	}
 
-	// Both bounds stay on one line and wrap together.
+	// Both bounds stay on one line, because they shrink.
+	// Only an error goes below them.
 	&__floors {
 		flex: 1 1 260px;
-		flex-wrap: nowrap;
 		gap: var(--wp--preset--spacing--20);
 		min-width: 0;
 		margin: 0;
@@ -141,6 +146,21 @@
 
 	&__floor {
 		flex: 1 1 0;
+	}
+
+	&__floor[aria-invalid="true"] {
+		border-color: var(--wp--preset--color--error);
+	}
+
+	&__error {
+		flex: 0 0 100%;
+		margin: 0;
+		color: var(--wp--preset--color--error);
+		font-size: var(--wp--preset--font-size--small);
+	}
+
+	&__error:empty {
+		display: none;
 	}
 
 	// A floated legend is laid out as an item of the row, not drawn on the border.

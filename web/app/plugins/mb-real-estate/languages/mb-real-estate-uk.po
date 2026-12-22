@@ -40,47 +40,47 @@ msgstr[0] "%d фото"
 msgstr[1] "%d фото"
 msgstr[2] "%d фото"
 
-#: blocks/property-grid/filters.php:33
+#: blocks/property-grid/filters.php:35
 msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
-#: blocks/property-grid/filters.php:35
+#: blocks/property-grid/filters.php:37
 #: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
-#: blocks/property-grid/filters.php:36
+#: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
-#: blocks/property-grid/filters.php:38
+#: blocks/property-grid/filters.php:40
 #: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:97
 msgid "Property type"
 msgstr "Тип нерухомості"
 
-#: blocks/property-grid/filters.php:39
+#: blocks/property-grid/filters.php:41
 msgid "District"
 msgstr "Район"
 
-#: blocks/property-grid/filters.php:40
+#: blocks/property-grid/filters.php:42
 #: src/Meta/MetaKey.php:54
 msgid "Price"
 msgstr "Ціна"
 
-#: blocks/property-grid/filters.php:43
+#: blocks/property-grid/filters.php:45
 #: blocks/property-summary/render.php:92
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr "Поверх"
 
-#: blocks/property-grid/filters.php:46
+#: blocks/property-grid/render.php:34
 msgctxt "floor range"
 msgid "from"
 msgstr "від"
 
-#: blocks/property-grid/filters.php:47
+#: blocks/property-grid/render.php:40
 msgctxt "floor range"
 msgid "to"
 msgstr "до"
@@ -153,7 +153,7 @@ msgstr "Пошук зараз недоступний"
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:60
+#: blocks/property-grid/render.php:87
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
@@ -279,12 +279,12 @@ msgstr "Усі райони"
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:260
+#: src/Grid/GridFilters.php:279
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:264
+#: src/Grid/GridFilters.php:283
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -686,7 +686,7 @@ msgstr[1] "%d роки"
 msgstr[2] "%d років"
 
 #. translators: %s: monthly payment, such as $1 156. Read by screen readers.
-#: blocks/mortgage-calculator/render.php:78
+#: blocks/mortgage-calculator/render.php:80
 #, php-format
 msgid "Monthly payment: %s"
 msgstr "Щомісячний платіж: %s"
@@ -703,23 +703,23 @@ msgstr "Строк"
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:100
+#: blocks/mortgage-calculator/render.php:102
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:103
+#: blocks/mortgage-calculator/render.php:105
 msgid "Property price, $"
 msgstr "Ціна об'єкта, $"
 
-#: blocks/mortgage-calculator/render.php:117
+#: blocks/mortgage-calculator/render.php:119
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:121
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:123
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 
@@ -1096,3 +1096,15 @@ msgstr "Рівень заголовка"
 #: build/mortgage-calculator/index.js:1
 msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
+
+#. translators: %d: highest floor. "from" is the label of the field.
+#: blocks/property-grid/render.php:36
+#, php-format
+msgid "Floor “from”: enter a whole number from 1 to %d."
+msgstr "Поверх «від»: введіть ціле число від 1 до %d."
+
+#. translators: %d: highest floor. "to" is the label of the field.
+#: blocks/property-grid/render.php:42
+#, php-format
+msgid "Floor “to”: enter a whole number from 1 to %d."
+msgstr "Поверх «до»: введіть ціле число від 1 до %d."

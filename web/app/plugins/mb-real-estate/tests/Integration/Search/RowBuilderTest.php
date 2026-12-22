@@ -16,12 +16,15 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use RuntimeException;
 use WP_UnitTestCase;
 
 /**
  * Index row builder tests.
  */
 final class RowBuilderTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
 
 	/**
 	 * Forgets the languages of the Polylang fixture.
@@ -208,6 +211,97 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $reports );
 
 		$this->assertSame( array( 'uk', 'pl', 'pt' ), array( $without_language, $with_language, $long ) );
+	}
+
+	/**
+	 * Data that cannot be read gives no rows. WordPress has cached it as missing: the next call reads it again.
+	 *
+	 * @dataProvider provide_reads
+	 *
+	 * @param string $part Part of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_read_gives_no_rows( string $part ): void {
+		global $wpdb;
+
+		$agency  = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Price->value => 85000 ),
+			)
+		);
+		wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
+
+		clean_post_cache( $post_id );
+		$suspended = wp_suspend_cache_invalidation( true );
+		wp_suspend_cache_addition( true );
+
+		try {
+			$this->with_broken_queries( $part, static fn () => ( new RowBuilder() )->build_many( array( $post_id ) ) );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $exception->getMessage() );
+			$this->assertTrue( wp_suspend_cache_addition(), 'The setting is restored.' );
+		} finally {
+			wp_suspend_cache_addition( false );
+			wp_suspend_cache_invalidation( $suspended );
+		}
+
+		// Everything is cached after the first call: the error of another query must not count.
+		foreach ( array( '', 'Error of another query.' ) as $error ) {
+			$wpdb->last_error = $error;
+			$rows             = ( new RowBuilder() )->build_many( array( $post_id ) );
+			$this->assertSame( array( array( 85000, $agency ) ), array_map( static fn ( array $row ): array => array( $row['price'], $row['agency_id'] ), $rows ) );
+		}
+	}
+
+	/**
+	 * An import may suspend additions to the cache. The meta is read once all the same: a later read could fail unseen.
+	 *
+	 * @return void
+	 */
+	public function test_meta_is_read_once_when_cache_additions_are_suspended(): void {
+		global $wpdb;
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Price->value => 85000 ),
+			)
+		);
+		$rows    = array();
+		wp_suspend_cache_addition( true );
+
+		try {
+			$reads        = $this->with_broken_queries(
+				"FROM $wpdb->postmeta",
+				static function () use ( &$rows, $post_id ): void {
+					$rows = ( new RowBuilder() )->build_many( array( $post_id ) );
+				},
+				2
+			);
+			$is_suspended = wp_suspend_cache_addition();
+		} finally {
+			wp_suspend_cache_addition( false );
+		}
+
+		$this->assertSame( array( 85000 ), array_column( $rows, 'price' ) );
+		$this->assertSame( 1, $reads );
+		$this->assertTrue( $is_suspended );
+	}
+
+	/**
+	 * Provides the queries that WordPress sends for a whole batch.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function provide_reads(): array {
+		return array(
+			'posts' => array( "FROM {$GLOBALS['wpdb']->posts} WHERE ID" ),
+			'meta'  => array( 'FROM ' . $GLOBALS['wpdb']->postmeta ),
+			'terms' => array( 'tr.object_id' ),
+		);
 	}
 
 	/**

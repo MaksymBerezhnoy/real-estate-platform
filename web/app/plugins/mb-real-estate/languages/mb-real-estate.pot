@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T19:59:45+02:00\n"
+"POT-Creation-Date: 2026-12-22T20:19:48+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -49,28 +49,28 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: monthly payment, such as $1 156. Read by screen readers.
-#: blocks/mortgage-calculator/render.php:78
+#: blocks/mortgage-calculator/render.php:80
 #, php-format
 msgid "Monthly payment: %s"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:100
+#: blocks/mortgage-calculator/render.php:102
 msgid "Mortgage calculator"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:103
+#: blocks/mortgage-calculator/render.php:105
 msgid "Property price, $"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:117
+#: blocks/mortgage-calculator/render.php:119
 msgid "Monthly payment"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:121
 msgid "Loan amount:"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:123
 msgid "This is an estimate. Check the terms with your bank."
 msgstr ""
 
@@ -120,49 +120,39 @@ msgstr ""
 msgid "Next photo"
 msgstr ""
 
-#: blocks/property-grid/filters.php:33
+#: blocks/property-grid/filters.php:35
 msgid "Property filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:35
+#: blocks/property-grid/filters.php:37
 #: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:36
+#: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:38
+#: blocks/property-grid/filters.php:40
 #: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:97
 msgid "Property type"
 msgstr ""
 
-#: blocks/property-grid/filters.php:39
+#: blocks/property-grid/filters.php:41
 msgid "District"
 msgstr ""
 
-#: blocks/property-grid/filters.php:40
+#: blocks/property-grid/filters.php:42
 #: src/Meta/MetaKey.php:54
 msgid "Price"
 msgstr ""
 
-#: blocks/property-grid/filters.php:43
+#: blocks/property-grid/filters.php:45
 #: blocks/property-summary/render.php:92
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
-msgstr ""
-
-#: blocks/property-grid/filters.php:46
-msgctxt "floor range"
-msgid "from"
-msgstr ""
-
-#: blocks/property-grid/filters.php:47
-msgctxt "floor range"
-msgid "to"
 msgstr ""
 
 #: blocks/property-grid/filters.php:55
@@ -261,7 +251,29 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: blocks/property-grid/render.php:60
+#: blocks/property-grid/render.php:34
+msgctxt "floor range"
+msgid "from"
+msgstr ""
+
+#. translators: %d: highest floor. "from" is the label of the field.
+#: blocks/property-grid/render.php:36
+#, php-format
+msgid "Floor “from”: enter a whole number from 1 to %d."
+msgstr ""
+
+#: blocks/property-grid/render.php:40
+msgctxt "floor range"
+msgid "to"
+msgstr ""
+
+#. translators: %d: highest floor. "to" is the label of the field.
+#: blocks/property-grid/render.php:42
+#, php-format
+msgid "Floor “to”: enter a whole number from 1 to %d."
+msgstr ""
+
+#: blocks/property-grid/render.php:87
 msgid "Found properties"
 msgstr ""
 
@@ -428,12 +440,12 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:260
+#: src/Grid/GridFilters.php:279
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:264
+#: src/Grid/GridFilters.php:283
 #, php-format
 msgid "Up to %s"
 msgstr ""

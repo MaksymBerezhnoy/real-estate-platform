@@ -66,7 +66,7 @@ final class IndexStateTest extends WP_UnitTestCase {
 	public static function provide_old_problems(): array {
 		return array(
 			'complete'       => array( null, true ),
-			'failed write'   => array( 'Some changed properties could not be written.', true ),
+			'failed write'   => array( 'Some changed properties could not be updated.', true ),
 			'not filled yet' => array( IndexState::NOT_FILLED, false ),
 			'gave up'        => array( 'The background filling gave up: A batch of the new index cannot be written.', false ),
 		);
