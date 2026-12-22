@@ -1,0 +1,149 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MB Real Estate 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mb-real-estate-theme\n"
+"Last-Translator: \n"
+"Language-Team: Ukrainian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-22T16:05:55+02:00\n"
+"PO-Revision-Date: 2026-12-22 16:10+0200\n"
+"Language: uk\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: mb-real-estate-theme\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#. Theme Name of the theme
+#: style.css
+msgid "MB Real Estate"
+msgstr "MB Real Estate"
+
+#. Theme URI of the theme
+#: style.css
+msgid "https://github.com/MaksymBerezhnoy/real-estate-platform"
+msgstr "https://github.com/MaksymBerezhnoy/real-estate-platform"
+
+#. Description of the theme
+#: style.css
+msgid "Block theme for a Kyiv real estate sales catalog. The design system (colors, fonts, spacing, radii) lives in theme.json; templates and template parts are built from core blocks."
+msgstr "Блокова тема для каталогу продажу нерухомості в Києві. Дизайн-система (кольори, шрифти, відступи, радіуси) міститься в theme.json; шаблони та їхні частини зібрані з базових блоків."
+
+#. Author of the theme
+#: style.css
+msgid "Maksym Berezhnoy"
+msgstr "Maksym Berezhnoy"
+
+#. Author URI of the theme
+#: style.css
+msgid "https://github.com/MaksymBerezhnoy"
+msgstr "https://github.com/MaksymBerezhnoy"
+
+#: patterns/districts.php
+msgctxt "Pattern title"
+msgid "Districts of Kyiv"
+msgstr "Райони Києва"
+
+#: patterns/districts.php
+msgctxt "Pattern description"
+msgid "Photos of districts with links to their properties."
+msgstr "Фото районів із посиланнями на їхні об’єкти."
+
+#: patterns/footer.php
+msgctxt "Pattern title"
+msgid "Site footer"
+msgstr "Футер сайту"
+
+#: patterns/footer.php
+msgctxt "Pattern description"
+msgid "Links to property types, districts and the project."
+msgstr "Посилання на типи нерухомості, райони та проєкт."
+
+#: patterns/footer.php:18
+#: patterns/header.php:18
+msgid "Buy"
+msgstr "Купити"
+
+#: patterns/footer.php:20
+msgid "Apartments"
+msgstr "Квартири"
+
+#: patterns/footer.php:21
+msgid "Houses"
+msgstr "Будинки"
+
+#: patterns/footer.php:22
+msgid "All properties"
+msgstr "Усі об’єкти"
+
+#: patterns/footer.php:26
+msgid "Districts"
+msgstr "Райони"
+
+#: patterns/footer.php:28
+msgid "Podilskyi"
+msgstr "Подільський"
+
+#: patterns/footer.php:29
+msgid "Pecherskyi"
+msgstr "Печерський"
+
+#: patterns/footer.php:30
+msgid "Obolonskyi"
+msgstr "Оболонський"
+
+#: patterns/footer.php:31
+msgid "Holosiivskyi"
+msgstr "Голосіївський"
+
+#: patterns/footer.php:35
+msgid "Project"
+msgstr "Проєкт"
+
+#: patterns/footer.php:37
+msgid "Code on GitHub"
+msgstr "Код на GitHub"
+
+#: patterns/footer.php:38
+msgid "For agencies"
+msgstr "Агентствам"
+
+#: patterns/footer.php:58
+msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
+msgstr "Платформа продажу нерухомості в Києві. Об’єкти агентств міста в одному каталозі."
+
+#: patterns/footer.php:76
+msgid "A demo project on WordPress. The property data is generated."
+msgstr "Демо-проєкт на WordPress. Дані об’єктів згенеровані."
+
+#: patterns/header.php
+msgctxt "Pattern title"
+msgid "Site header"
+msgstr "Шапка сайту"
+
+#: patterns/header.php
+msgctxt "Pattern description"
+msgid "Site title and the main menu."
+msgstr "Назва сайту та головне меню."
+
+#: patterns/header.php:16
+msgid "Main navigation"
+msgstr "Головна навігація"
+
+#: patterns/header.php:19
+msgid "Agencies"
+msgstr "Агентства"
+
+#: patterns/header.php:20
+msgid "Mortgage"
+msgstr "Іпотека"
+
+#: patterns/hero.php
+msgctxt "Pattern title"
+msgid "Home page hero"
+msgstr "Перший екран головної"
+
+#: patterns/hero.php
+msgctxt "Pattern description"
+msgid "Photo of Kyiv with the page title and the property search."
+msgstr "Фото Києва із заголовком сторінки та пошуком нерухомості."
