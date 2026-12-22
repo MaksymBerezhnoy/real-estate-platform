@@ -12,6 +12,7 @@
  * MBRE_BENCH_RUNS      Measured runs per scenario after one warm-up run, 21 by default.
  * MBRE_BENCH_WP_QUERY  Measure WP_Query too.
  * MBRE_BENCH_VERBOSE   Print the SQL and the WP_Query arguments of every scenario.
+ * MBRE_BENCH_JSON      Write the results to this file too. A difference between the two sides is an error then.
  *
  * The output is Markdown. Times are in milliseconds, measured in PHP around the wpdb calls.
  */
@@ -25,6 +26,8 @@ use MB\RealEstate\Search\IndexTable;
 if ( ! str_contains( DB_NAME, 'bench' ) ) {
 	WP_CLI::error( 'The database name must contain "bench".' );
 }
+
+require_once __DIR__ . '/benchmark/functions.php';
 
 global $wpdb;
 
@@ -88,6 +91,7 @@ $term         = static fn ( string $taxonomy, string $slug ): int => get_term_by
 $apartment    = $term( 'mbre_property_type', 'apartment' );
 $pecherskyi   = $term( 'mbre_location', 'pecherskyi' );
 $holosiivskyi = $term( 'mbre_location', 'holosiivskyi' );
+$house        = $term( 'mbre_property_type', 'house' );
 $agency       = (int) $wpdb->get_var( "SELECT agency_id FROM $table GROUP BY agency_id ORDER BY COUNT(*) DESC LIMIT 1" );
 
 $in      = static fn ( string $taxonomy, int $id ): array => array(
@@ -130,6 +134,13 @@ $scenarios = array(
 		$by_date,
 		array( $meta( 'mbre_rooms', 2 ), $meta( 'mbre_price', 100000, '<=' ) ),
 		array( $in( 'mbre_property_type', $apartment ), $in( 'mbre_location', $holosiivskyi ) ),
+	),
+	'Rare: house, district, 3 rooms, to 100,000, newest' => array(
+		"type_id = $house AND district_id = $holosiivskyi AND rooms = 3 AND price <= 100000",
+		$newest,
+		$by_date,
+		array( $meta( 'mbre_rooms', 3 ), $meta( 'mbre_price', 100000, '<=' ) ),
+		array( $in( 'mbre_property_type', $house ), $in( 'mbre_location', $holosiivskyi ) ),
 	),
 	'Agency, newest'                                    => array( "agency_id = $agency", $newest, $by_date, array(), array( $in( 'mbre_agency', $agency ) ) ),
 	'Text: one street'                                  => array(
@@ -176,24 +187,6 @@ foreach ( array(
 	);
 }
 
-$percentiles = static function ( array $times ): array {
-	sort( $times );
-
-	return array( $times[ intdiv( count( $times ), 2 ) ], $times[ (int) ceil( count( $times ) * 0.95 ) - 1 ] );
-};
-$measure     = static function ( callable $callback ) use ( $runs, $percentiles ): array {
-	$callback();
-	$times = array();
-
-	for ( $run = 0; $run < $runs; $run++ ) {
-		$started = hrtime( true );
-		$callback();
-		$times[] = ( hrtime( true ) - $started ) / 1e6;
-	}
-
-	return $percentiles( $times );
-};
-
 $size = $wpdb->get_row( "SELECT TABLE_ROWS AS total, DATA_LENGTH / 1e6 AS data, INDEX_LENGTH / 1e6 AS keys_size FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table'" );
 
 printf( "Keys: %s. Rows: %d. Data: %.0f MB, keys: %.0f MB. Buffer pool: %d MB. %s. Runs: %d.\n\n", $key_set, $wpdb->get_var( "SELECT COUNT(*) FROM $table" ), $size->data, $size->keys_size, $wpdb->get_var( 'SELECT @@innodb_buffer_pool_size' ) / 1048576, $wpdb->db_server_info(), $runs );
@@ -201,6 +194,7 @@ echo "| Scenario | Found | Index median | Index p95 | 20 ms | WP_Query median | 
 
 $plans = '';
 $used  = array();
+$data  = array();
 
 foreach ( $scenarios as $name => $scenario ) {
 	[$condition, $order, $query_order, $meta_query, $tax_query] = $scenario;
@@ -214,15 +208,20 @@ foreach ( $scenarios as $name => $scenario ) {
 		);
 	$results = array();
 
-	[$median, $p95] = $measure(
+	$index = mbre_bench_measure(
 		static function () use ( $wpdb, $queries, &$results ): void {
 			$results = array_map( array( $wpdb, 'get_col' ), $queries );
-		}
+		},
+		$runs
 	);
 
 	$ids   = array_map( 'intval', end( $results ) );
 	$found = (int) ( $results['count'][0] ?? count( $ids ) );
 	$line  = array( '-', '-', '-' );
+	$row   = array(
+		'found' => $found,
+		'index' => $index,
+	);
 	$args  = $query_order + ( $scenario[5] ?? array() ) + array(
 		'post_type'      => 'mbre_property',
 		'post_status'    => 'publish',
@@ -243,18 +242,31 @@ foreach ( $scenarios as $name => $scenario ) {
 
 	if ( getenv( 'MBRE_BENCH_WP_QUERY' ) ) {
 		$query = new WP_Query();
-		$times = $measure( static fn (): array => $query->query( $args ) );
+		$times = mbre_bench_measure( static fn (): array => $query->query( $args ), $runs );
 		$same  = null === $order ? 'no order' : ( $query->posts === $ids && $query->found_posts === $found ? 'yes' : 'NO' );
-		$line  = array( sprintf( '%.0f', $times[0] ), sprintf( '%.0f', $times[1] ), $same );
+		$line  = array( sprintf( '%.0f', $times['median'] ), sprintf( '%.0f', $times['p95'] ), $same );
+		$row  += array(
+			'wp_query' => $times,
+			'same_ids' => $same,
+		);
 	}
 
-	printf( "| %s | %s | %.1f | %.1f | %s | %s |\n", $name, null === $order ? "first $found" : number_format( $found ), $median, $p95, $median <= 20 ? 'pass' : '**miss**', implode( ' | ', $line ) );
+	printf( "| %s | %s | %.1f | %.1f | %s | %s |\n", $name, null === $order ? "first $found" : number_format( $found ), $index['median'], $index['p95'], $index['median'] <= 20 ? 'pass' : '**miss**', implode( ' | ', $line ) );
 
 	foreach ( $queries as $part => $sql ) {
 		$plan   = $wpdb->get_row( "EXPLAIN $sql" );
 		$used[] = (string) $plan->key;
 		$plans .= sprintf( "| %s, %s | %s | %s | %s | %s |\n", $name, $part, $plan->type, $plan->key ?? '-', number_format( (int) $plan->rows ), $plan->Extra );
+
+		$row['plans'][ $part ] = array(
+			'type'  => $plan->type,
+			'key'   => $plan->key,
+			'rows'  => (int) $plan->rows,
+			'extra' => $plan->Extra,
+		);
 	}
+
+	$data[ $name ] = $row;
 
 	if ( getenv( 'MBRE_BENCH_VERBOSE' ) ) {
 		fwrite( STDERR, "$name\n" . implode( "\n", $queries ) . "\n" . wp_json_encode( $args, JSON_UNESCAPED_UNICODE ) . "\n\n" );
@@ -298,5 +310,20 @@ foreach ( $wpdb->get_col( "SELECT post_id FROM $table WHERE lang = '$language' O
 	$writes[] = ( hrtime( true ) - $saved ) / 1e6;
 }
 
-vprintf( 'Save without the index: median %.2f, p95 %.2f. ', $percentiles( $saves ) );
-vprintf( "Index row: median %.2f, p95 %.2f. Saves: 301.\n", $percentiles( $writes ) );
+vprintf( 'Save without the index: median %.2f, p95 %.2f. ', array_values( mbre_bench_percentiles( $saves ) ) );
+vprintf( "Index row: median %.2f, p95 %.2f. Saves: %d.\n", array( ...array_values( mbre_bench_percentiles( $writes ) ), count( $writes ) ) );
+
+if ( getenv( 'MBRE_BENCH_JSON' ) ) {
+	if ( in_array( 'NO', array_column( $data, 'same_ids' ), true ) ) {
+		WP_CLI::error( 'The index and WP_Query found different properties.' );
+	}
+
+	$json = array(
+		'runs'      => $runs,
+		'rows'      => (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ),
+		'scenarios' => $data,
+		'save'      => mbre_bench_percentiles( $saves ),
+		'index_row' => mbre_bench_percentiles( $writes ),
+	);
+	file_put_contents( (string) getenv( 'MBRE_BENCH_JSON' ), (string) wp_json_encode( $json ) );
+}
