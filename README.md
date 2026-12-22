@@ -154,11 +154,12 @@ WordPress checks it for every REST request with a cookie, so the plugin has no `
   409, and with `force` the command ends with an error.
 - A client that stops in the middle leaves the live index as it was. Five minutes later the rebuild counts as
   abandoned.
-- After a failure (500) the next rebuild can start at once, unless another process was changing the tables at
-  that moment: then the failed one counts as running for up to five minutes, and only `force` starts sooner.
-  `data.details` holds the technical message, and the PHP error log gets it too.
-- 409 for a step means that this rebuild is not running any more: finished, replaced, or its table is lost. It
-  also comes when the new index is in place but its state could not be saved: check `wp mbre index status`.
+- After a failure (500) the next rebuild can start at once, unless the failed one could not be removed because
+  another process was changing the tables or the database did not answer: then it counts as running for up to
+  five minutes, and only `force` starts sooner. `data.details` holds the technical message, and the PHP error log
+  gets it too. The last step can fail with the new index already in place, when its state could not be saved:
+  read the state again after an error.
+- 409 for a step means that somebody else has finished or replaced this rebuild.
 
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
