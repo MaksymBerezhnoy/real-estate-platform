@@ -23,6 +23,9 @@
 		"anchor": true,
 		"html": false
 	},
+	"example": {
+		"viewportWidth": 1200
+	},
 	"editorScript": "file:./index.js",
 	"style": "file:./style-index.css",
 	"render": "file:./render.php"

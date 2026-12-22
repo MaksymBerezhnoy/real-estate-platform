@@ -402,7 +402,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		( new IndexState() )->mark_incomplete( 'A failed write.' );
 		$this->assertSame( '1', $this->request( array() )->get_headers()[ PropertiesController::INCOMPLETE_HEADER ] );
 
-		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		( new IndexState() )->mark_not_filled();
 		$this->assert_unavailable( $this->request( array() ) );
 	}
 
