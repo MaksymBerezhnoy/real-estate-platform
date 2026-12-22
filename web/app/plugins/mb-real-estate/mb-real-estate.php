@@ -111,7 +111,10 @@ function boot(): void {
 		__DIR__ . '/build/property-grid/render.php'
 	);
 
-	$schema = new IndexSchema( $index_table, $index_state );
+	$schema       = new IndexSchema( $index_table, $index_state );
+	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
+	$index_health = new IndexHealth( $index_table, $index_state );
+
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new TranslatedContent(),
@@ -141,17 +144,17 @@ function boot(): void {
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
-		new IndexHealth( $index_table, $index_state ),
+		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
-		new IndexController( $rebuilder, $schema ),
+		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
 	);
 
 	$plugin->boot();
 
 	if ( $is_cli ) {
-		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, new IndexStatus( $index_table, $index_state, $schema, $rebuilder ) ) );
+		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, $index_status ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );

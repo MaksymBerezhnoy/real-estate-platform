@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T22:59:00+00:00\n"
+"POT-Creation-Date: 2026-12-22T23:44:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -428,24 +428,24 @@ msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Grid/GridFilters.php:74
+#: src/Grid/GridFilters.php:73
 msgid "All districts"
 msgstr ""
 
-#: src/Grid/GridFilters.php:117
+#: src/Grid/GridFilters.php:115
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:127
+#: src/Grid/GridFilters.php:125
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:311
+#: src/Grid/GridFilters.php:310
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:315
+#: src/Grid/GridFilters.php:314
 #, php-format
 msgid "Up to %s"
 msgstr ""
@@ -605,39 +605,67 @@ msgstr ""
 msgid "All Properties"
 msgstr ""
 
-#: src/Rest/IndexController.php:83
+#: src/Rest/IndexController.php:102
 msgid "Whether to take over from a rebuild that is still running."
 msgstr ""
 
-#: src/Rest/IndexController.php:103
+#: src/Rest/IndexController.php:122
 msgid "Token of the rebuild from its start."
 msgstr ""
 
-#: src/Rest/IndexController.php:143
+#: src/Rest/IndexController.php:183
 msgid "Another rebuild of the index is running."
 msgstr ""
 
-#: src/Rest/IndexController.php:172
+#: src/Rest/IndexController.php:212
 msgid "This rebuild was finished or replaced by another one."
 msgstr ""
 
-#: src/Rest/IndexController.php:196
+#: src/Rest/IndexController.php:236
+msgid "State of the index in the words of Site Health, as plain text."
+msgstr ""
+
+#: src/Rest/IndexController.php:251
+msgid "Number of published properties without a password, null when they cannot be counted."
+msgstr ""
+
+#: src/Rest/IndexController.php:255
+msgid "Number of properties in the index, null when they cannot be counted."
+msgstr ""
+
+#: src/Rest/IndexController.php:259
+msgid "Whether both numbers are the same, null when one of them is unknown."
+msgstr ""
+
+#: src/Rest/IndexController.php:263
+msgid "Time of the last rebuild in UTC, null when there was none or it is unknown."
+msgstr ""
+
+#: src/Rest/IndexController.php:268
+msgid "Rebuild that has not finished, null when there is none."
+msgstr ""
+
+#: src/Rest/IndexController.php:278
+msgid "Technical messages in English."
+msgstr ""
+
+#: src/Rest/IndexController.php:298
 msgid "Token for the next step."
 msgstr ""
 
-#: src/Rest/IndexController.php:201
+#: src/Rest/IndexController.php:303
 msgid "Number of properties processed so far."
 msgstr ""
 
-#: src/Rest/IndexController.php:205
+#: src/Rest/IndexController.php:307
 msgid "Number of properties to process."
 msgstr ""
 
-#: src/Rest/IndexController.php:209
+#: src/Rest/IndexController.php:311
 msgid "Whether the new index is in place."
 msgstr ""
 
-#: src/Rest/IndexController.php:244
+#: src/Rest/IndexController.php:346
 msgid "The index could not be rebuilt."
 msgstr ""
 

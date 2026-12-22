@@ -267,24 +267,24 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:117
+#: src/Grid/GridFilters.php:115
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:74
+#: src/Grid/GridFilters.php:73
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:127
+#: src/Grid/GridFilters.php:125
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:311
+#: src/Grid/GridFilters.php:310
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:315
+#: src/Grid/GridFilters.php:314
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -1109,39 +1109,39 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
 
-#: src/Rest/IndexController.php:83
+#: src/Rest/IndexController.php:102
 msgid "Whether to take over from a rebuild that is still running."
 msgstr "Чи перервати перебудову, яка ще триває, і почати нову."
 
-#: src/Rest/IndexController.php:103
+#: src/Rest/IndexController.php:122
 msgid "Token of the rebuild from its start."
 msgstr "Токен перебудови, отриманий на її початку."
 
-#: src/Rest/IndexController.php:143
+#: src/Rest/IndexController.php:183
 msgid "Another rebuild of the index is running."
 msgstr "Вже триває інша перебудова індексу."
 
-#: src/Rest/IndexController.php:172
+#: src/Rest/IndexController.php:212
 msgid "This rebuild was finished or replaced by another one."
 msgstr "Цю перебудову завершено або замінено іншою."
 
-#: src/Rest/IndexController.php:196
+#: src/Rest/IndexController.php:298
 msgid "Token for the next step."
 msgstr "Токен для наступного кроку."
 
-#: src/Rest/IndexController.php:201
+#: src/Rest/IndexController.php:303
 msgid "Number of properties processed so far."
 msgstr "Скільки об'єктів уже оброблено."
 
-#: src/Rest/IndexController.php:205
+#: src/Rest/IndexController.php:307
 msgid "Number of properties to process."
 msgstr "Скільки об'єктів треба обробити."
 
-#: src/Rest/IndexController.php:209
+#: src/Rest/IndexController.php:311
 msgid "Whether the new index is in place."
 msgstr "Чи новий індекс уже працює."
 
-#: src/Rest/IndexController.php:244
+#: src/Rest/IndexController.php:346
 msgid "The index could not be rebuilt."
 msgstr "Не вдалося перебудувати індекс."
 
@@ -1226,6 +1226,34 @@ msgstr "Перекладом об'єкта може бути лише інший
 #: src/I18n/TranslationAccess.php:137
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
 msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."
+
+#: src/Rest/IndexController.php:236
+msgid "State of the index in the words of Site Health, as plain text."
+msgstr "Стан індексу словами розділу «Здоров'я сайту», звичайним текстом."
+
+#: src/Rest/IndexController.php:251
+msgid "Number of published properties without a password, null when they cannot be counted."
+msgstr "Кількість опублікованих об'єктів без пароля або null, якщо порахувати їх не вдалося."
+
+#: src/Rest/IndexController.php:255
+msgid "Number of properties in the index, null when they cannot be counted."
+msgstr "Кількість об'єктів в індексі або null, якщо порахувати їх не вдалося."
+
+#: src/Rest/IndexController.php:259
+msgid "Whether both numbers are the same, null when one of them is unknown."
+msgstr "Чи збігаються обидва числа, або null, якщо одне з них невідоме."
+
+#: src/Rest/IndexController.php:263
+msgid "Time of the last rebuild in UTC, null when there was none or it is unknown."
+msgstr "Час останньої перебудови за UTC або null, якщо її не було чи час невідомий."
+
+#: src/Rest/IndexController.php:268
+msgid "Rebuild that has not finished, null when there is none."
+msgstr "Незавершена перебудова або null, якщо її немає."
+
+#: src/Rest/IndexController.php:278
+msgid "Technical messages in English."
+msgstr "Технічні повідомлення англійською."
 
 #: src/Rest/PropertiesController.php:310
 msgid "Language of the properties; the default language of the site when it is missing."
