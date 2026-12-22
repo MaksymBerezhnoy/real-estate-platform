@@ -54,7 +54,7 @@ final class RowBuilder {
 	 */
 	public function build( WP_Post $post ): ?array {
 		// A password hides the price and the address, so a search must not find the property by them.
-		if ( Property::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+		if ( ! Property::is_public( $post ) ) {
 			return null;
 		}
 

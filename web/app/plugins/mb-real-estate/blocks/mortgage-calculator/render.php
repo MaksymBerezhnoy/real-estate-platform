@@ -25,10 +25,8 @@ $mbre_is_property = $mbre_post instanceof WP_Post && Property::POST_TYPE === $mb
 if ( $mbre_is_property ) {
 	$mbre_price = (int) get_post_meta( $mbre_post_id, MetaKey::Price->value, true );
 
-	// The calculator would reveal the price that the password hides.
-	$mbre_is_hidden = 'publish' !== $mbre_post->post_status || '' !== $mbre_post->post_password;
-
-	if ( $mbre_is_hidden || $mbre_price <= 0 || get_post_meta( $mbre_post_id, MetaKey::Sold->value, true ) ) {
+	// The calculator would reveal the price that a password hides, so an entered password does not open it.
+	if ( ! Property::is_public( $mbre_post ) || $mbre_price <= 0 || get_post_meta( $mbre_post_id, MetaKey::Sold->value, true ) ) {
 		return;
 	}
 } else {

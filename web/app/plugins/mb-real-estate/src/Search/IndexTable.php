@@ -200,10 +200,11 @@ final class IndexTable {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
-		$sql          = "DELETE i FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND p.post_type = %s AND p.post_status = 'publish' AND LENGTH(p.post_password) = 0 WHERE i.post_id IN ($placeholders) AND p.ID IS NULL";
+		$is_public    = Property::public_sql( 'p' );
+		$sql          = "DELETE i FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND $is_public WHERE i.post_id IN ($placeholders) AND p.ID IS NULL";
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name and placeholders.
-		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, Property::POST_TYPE, ...$post_ids ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name, a prepared condition and placeholders.
+		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, ...$post_ids ) );
 	}
 
 	/**
@@ -216,7 +217,8 @@ final class IndexTable {
 	public function expected_count(): int {
 		global $wpdb;
 
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND LENGTH(post_password) = 0", Property::POST_TYPE ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The condition is prepared.
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE " . Property::public_sql( $wpdb->posts ) );
 	}
 
 	/**
