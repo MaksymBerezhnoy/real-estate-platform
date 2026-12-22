@@ -23,6 +23,7 @@ use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
 use MB\RealEstate\Cli\LanguagesCommand;
+use MB\RealEstate\Editor\GridSettings;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\Grid\CatalogMenuLink;
@@ -135,6 +136,7 @@ function boot(): void {
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
+		new GridSettings(),
 		new PropertiesController( $search ),
 	);
 

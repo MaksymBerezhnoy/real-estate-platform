@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Grid;
 
-use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
@@ -19,6 +18,7 @@ use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchSort;
 use RuntimeException;
 use WP_Query;
 use WP_UnitTestCase;
@@ -61,11 +61,11 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		$middle = $this->create_property( '2024-02-01', 100_000, 110 );
 		$large  = $this->create_property( '2023-01-01', 1_000_000, 110 );
 
-		$this->assertSame( array( $recent, $middle, $old, $large ), $this->ids( $is_indexed, 8, GridSort::Newest ) );
-		$this->assertSame( array( $old, $recent, $middle, $large ), $this->ids( $is_indexed, 8, GridSort::PriceAscending ) );
-		$this->assertSame( array( $large, $middle, $recent, $old ), $this->ids( $is_indexed, 8, GridSort::PriceDescending ) );
-		$this->assertSame( array( $large, $middle, $old, $recent ), $this->ids( $is_indexed, 8, GridSort::AreaDescending ) );
-		$this->assertSame( array( $recent, $middle ), $this->ids( $is_indexed, 2, GridSort::Newest ) );
+		$this->assertSame( array( $recent, $middle, $old, $large ), $this->ids( $is_indexed, 8, SearchSort::Newest ) );
+		$this->assertSame( array( $old, $recent, $middle, $large ), $this->ids( $is_indexed, 8, SearchSort::PriceAscending ) );
+		$this->assertSame( array( $large, $middle, $recent, $old ), $this->ids( $is_indexed, 8, SearchSort::PriceDescending ) );
+		$this->assertSame( array( $large, $middle, $old, $recent ), $this->ids( $is_indexed, 8, SearchSort::AreaDescending ) );
+		$this->assertSame( array( $recent, $middle ), $this->ids( $is_indexed, 2, SearchSort::Newest ) );
 	}
 
 	/**
@@ -79,7 +79,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	public function test_same_date_is_ordered_by_id( bool $is_indexed ): void {
 		$ids = array_map( fn (): int => $this->create_property( '2024-01-01', 90_000, 50 ), range( 1, 3 ) );
 
-		$this->assertSame( array_reverse( $ids ), $this->ids( $is_indexed, 8, GridSort::Newest ) );
+		$this->assertSame( array_reverse( $ids ), $this->ids( $is_indexed, 8, SearchSort::Newest ) );
 	}
 
 	/**
@@ -95,7 +95,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		$this->post_ids[] = $post_id;
 
 		$this->assertSame( array(), get_post_meta( $post_id ) );
-		$this->assertSame( array( $post_id ), $this->ids( $is_indexed, 8, GridSort::Newest ) );
+		$this->assertSame( array( $post_id ), $this->ids( $is_indexed, 8, SearchSort::Newest ) );
 	}
 
 	/**
@@ -113,10 +113,10 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		delete_post_meta( $missing, MetaKey::Price->value );
 		delete_post_meta( $missing, MetaKey::Area->value );
 
-		$this->assertSame( array( $missing, $zero, $full ), $this->ids( $is_indexed, 8, GridSort::Newest ) );
-		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, GridSort::PriceAscending ) );
-		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, GridSort::PriceDescending ) );
-		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, GridSort::AreaDescending ) );
+		$this->assertSame( array( $missing, $zero, $full ), $this->ids( $is_indexed, 8, SearchSort::Newest ) );
+		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, SearchSort::PriceAscending ) );
+		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, SearchSort::PriceDescending ) );
+		$this->assertSame( array( $full ), $this->ids( $is_indexed, 8, SearchSort::AreaDescending ) );
 	}
 
 	/**
@@ -136,7 +136,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		$this->create_property( '2024-02-01', 90_000, 50, array( 'post_password' => 'secret' ) );
 		$this->create_property( '2024-02-01', 90_000, 50, array( 'post_type' => 'post' ) );
 
-		$this->assertSame( array( $public ), $this->ids( $is_indexed, 8, GridSort::Newest ) );
+		$this->assertSame( array( $public ), $this->ids( $is_indexed, 8, SearchSort::Newest ) );
 	}
 
 	/**
@@ -154,8 +154,8 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		update_post_meta( $returned, MetaKey::Sold->value, false );
 		update_post_meta( $sold, MetaKey::Sold->value, true );
 
-		foreach ( GridSort::cases() as $sort ) {
-			$expected = GridSort::PriceDescending === $sort ? array( $never_sold, $returned ) : array( $returned, $never_sold );
+		foreach ( SearchSort::cases() as $sort ) {
+			$expected = SearchSort::PriceDescending === $sort ? array( $never_sold, $returned ) : array( $returned, $never_sold );
 
 			$this->assertSame( $expected, $this->ids( $is_indexed, 8, $sort ), $sort->value );
 		}
@@ -174,9 +174,9 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 			$recent = $this->create_property( sprintf( '2024-01-%02d', $day ), 90_000, 50 );
 		}
 
-		$this->assertSame( array( $recent ), $this->ids( $is_indexed, -1, GridSort::Newest ) );
-		$this->assertSame( array( $recent ), $this->ids( $is_indexed, 0, GridSort::Newest ) );
-		$this->assertCount( PropertyGridQuery::MAX_COUNT, $this->ids( $is_indexed, 100, GridSort::Newest ) );
+		$this->assertSame( array( $recent ), $this->ids( $is_indexed, -1, SearchSort::Newest ) );
+		$this->assertSame( array( $recent ), $this->ids( $is_indexed, 0, SearchSort::Newest ) );
+		$this->assertCount( PropertyGridQuery::MAX_COUNT, $this->ids( $is_indexed, 100, SearchSort::Newest ) );
 	}
 
 	/**
@@ -201,7 +201,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 			}
 		}
 
-		foreach ( GridSort::cases() as $sort ) {
+		foreach ( SearchSort::cases() as $sort ) {
 			$from_index = $this->ids( true, PropertyGridQuery::MAX_COUNT, $sort );
 
 			$this->assertGreaterThan( 15, count( $from_index ) );
@@ -219,10 +219,10 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		$this->index();
 		$lost = $this->create_property( '2024-02-01', 90_000, 50 );
 
-		$this->assertSame( array( $indexed ), $this->query()->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $indexed ), $this->query()->ids( 8, SearchSort::Newest ) );
 
 		( new IndexState() )->mark_incomplete( 'A failed write.' );
-		$this->assertSame( array( $lost, $indexed ), $this->query()->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $lost, $indexed ), $this->query()->ids( 8, SearchSort::Newest ) );
 	}
 
 	/**
@@ -242,7 +242,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 
 		add_filter( 'query', $breaker );
 		ob_start();
-		$ids    = $this->query()->ids( 8, GridSort::Newest );
+		$ids    = $this->query()->ids( 8, SearchSort::Newest );
 		$output = ob_get_clean();
 		remove_filter( 'query', $breaker );
 
@@ -266,11 +266,11 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		$second = $this->create_property( '2024-02-01', 80_000, 50 );
 		$sync->flush();
 		( new IndexState() )->mark_complete( microtime( true ) );
-		$this->assertSame( array( $second, $first ), $this->query()->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $second, $first ), $this->query()->ids( 8, SearchSort::Newest ) );
 
 		update_post_meta( $second, MetaKey::Sold->value, true );
 		$sync->flush();
-		$this->assertSame( array( $first ), $this->query()->ids( 8, GridSort::Newest ) );
+		$this->assertSame( array( $first ), $this->query()->ids( 8, SearchSort::Newest ) );
 	}
 
 	/**
@@ -293,7 +293,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		add_action( 'posts_selection', $other );
 
 		try {
-			$this->query()->ids( 8, GridSort::Newest );
+			$this->query()->ids( 8, SearchSort::Newest );
 			$this->fail( 'The query must be stopped.' );
 		} catch ( RuntimeException $exception ) {
 			$this->assertSame( 'Stop.', $exception->getMessage() );
@@ -307,12 +307,12 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	/**
 	 * Returns the IDs of a grid and checks where they come from.
 	 *
-	 * @param bool     $is_indexed Whether the index can answer.
-	 * @param int      $count      Number of properties.
-	 * @param GridSort $sort       Sort order.
+	 * @param bool       $is_indexed Whether the index can answer.
+	 * @param int        $count      Number of properties.
+	 * @param SearchSort $sort       Sort order.
 	 * @return list<int>
 	 */
-	private function ids( bool $is_indexed, int $count, GridSort $sort ): array {
+	private function ids( bool $is_indexed, int $count, SearchSort $sort ): array {
 		if ( $is_indexed ) {
 			$this->index();
 		} else {
