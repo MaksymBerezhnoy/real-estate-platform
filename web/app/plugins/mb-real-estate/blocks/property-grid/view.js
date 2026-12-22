@@ -229,6 +229,11 @@ const { actions } = store( 'mbre/property-grid', {
 			const grid = getGrid();
 			context.isBusy = false;
 
+			// A choice that a wrong floor has stopped is not in the results. The router leaves it in the list.
+			for ( const list of getElement().ref.querySelectorAll( 'select' ) ) {
+				list.value = server.lists[ list.name ];
+			}
+
 			// Text typed while the page was loading is newer than the answer.
 			if ( ! grid.isTyping ) {
 				for ( const field of getElement().ref.querySelectorAll(
