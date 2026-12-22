@@ -37,7 +37,7 @@ const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 
 export default function Edit( {
 	attributes: { count, sort, headingLevel, showFilters, similar },
-	context: { postId, postType },
+	context,
 	setAttributes,
 } ) {
 	// Mounted but hidden: the editor saves the card template, the author sees the server preview.
@@ -141,7 +141,7 @@ export default function Edit( {
 				<SimilarPreview
 					count={ count }
 					headingLevel={ headingLevel }
-					postId={ postType === 'mbre_property' ? postId : 0 }
+					context={ context }
 				/>
 			) : (
 				<Preview attributes={ { count, sort, showFilters } } />

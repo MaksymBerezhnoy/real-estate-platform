@@ -7,8 +7,9 @@ import { getBlockType } from '@wordpress/blocks';
 import { Disabled, Placeholder } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import ServerSideRender from '@wordpress/server-side-render';
+import { ServerSideRender } from '@wordpress/server-side-render';
 
+import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
 
 const CardPlaceholder = ( { instructions } ) => (
@@ -28,8 +29,10 @@ const EmptyCard = () => (
 	/>
 );
 
-export default function Edit( { clientId, context: { postId, postType } } ) {
+export default function Edit( { clientId, context } ) {
+	const { postId, postType } = context;
 	const blockProps = useBlockProps();
+	const urlQueryArgs = usePreviewQueryArgs( context );
 
 	// The grid previews all its cards itself and keeps this block only as a hidden template.
 	const isGridTemplate = useSelect(
@@ -66,7 +69,7 @@ export default function Edit( { clientId, context: { postId, postType } } ) {
 			<Disabled>
 				<ServerSideRender
 					block={ metadata.name }
-					urlQueryArgs={ { post_id: postId } }
+					urlQueryArgs={ urlQueryArgs }
 					EmptyResponsePlaceholder={ EmptyCard }
 				/>
 			</Disabled>
