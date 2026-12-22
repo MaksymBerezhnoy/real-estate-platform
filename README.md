@@ -11,8 +11,8 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
-The plugin needs WordPress 6.9 or later and PHP 8.3; the block theme requires WordPress 7.1, and the
-project pins 7.1.4.
+The plugin and the theme need WordPress 7.0 or later, the first version with the core breadcrumbs block, and
+PHP 8.3. The project pins WordPress 7.1.4.
 
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
