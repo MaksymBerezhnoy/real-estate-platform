@@ -669,6 +669,10 @@ msgstr ""
 msgid "Highest floor; houses have none."
 msgstr ""
 
+#: src/Rest/PropertiesController.php:289
+msgid "Language of the properties; the default language of the site when it is missing."
+msgstr ""
+
 #: src/Rest/PropertiesController.php:286
 msgid "Words from the title or the address."
 msgstr ""

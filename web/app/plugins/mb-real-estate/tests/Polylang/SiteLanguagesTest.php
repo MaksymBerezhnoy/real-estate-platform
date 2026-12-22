@@ -12,6 +12,9 @@ namespace MB\RealEstate\Tests\Polylang;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
@@ -20,9 +23,11 @@ use PLL_Admin;
 use PLL_Base;
 use PLL_Frontend;
 use PLL_Model;
+use PLL_REST_Request;
 use Polylang;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
+use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -213,6 +218,78 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The endpoint answers in the language of the address and understands the terms of both languages.
+	 *
+	 * @return void
+	 */
+	public function test_search_endpoint(): void {
+		$properties = array();
+
+		foreach ( array( 'uk', 'en' ) as $language ) {
+			$properties[ $language ] = $this->create_property( $language );
+			wp_set_object_terms( $properties[ $language ], $this->terms['apartment'][ $language ], PropertyType::TAXONOMY );
+			wp_set_object_terms( $properties[ $language ], $this->terms['podilskyi'][ $language ], Location::TAXONOMY );
+		}
+
+		$table = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( array_values( $properties ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$this->assertSame( array( $properties['uk'] ), $this->search( array() ) );
+
+		foreach ( $properties as $language => $property ) {
+			$this->assertSame( array( $property ), $this->search( array( 'lang' => $language ) ) );
+
+			foreach ( array( 'uk', 'en' ) as $chosen ) {
+				foreach ( array(
+					'type'     => 'apartment',
+					'district' => 'podilskyi',
+				) as $field => $slug ) {
+					$found = $this->search(
+						array(
+							'lang' => $language,
+							$field => $this->terms[ $slug ][ $chosen ],
+						)
+					);
+					$this->assertSame( array( $property ), $found, "$field of $chosen in $language" );
+				}
+			}
+		}
+
+		// A term without a translation finds nothing instead of everything.
+		$this->assertSame(
+			array(),
+			$this->search(
+				array(
+					'lang'     => 'en',
+					'district' => $this->terms['pecherskyi']['uk'],
+				)
+			)
+		);
+
+		foreach ( array( 'xx', '', 'EN' ) as $unknown ) {
+			$this->assertSame( 400, $this->search( array( 'lang' => $unknown ) ), "Language \"$unknown\"" );
+		}
+	}
+
+	/**
+	 * Sends a request to the search endpoint, as a new process of the site would answer it.
+	 *
+	 * @param array<string, int|string> $arguments Arguments.
+	 * @return int[]|int Property IDs, or the status of an error.
+	 */
+	private function search( array $arguments ): array|int {
+		$this->start_polylang( PLL_REST_Request::class );
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The routes are registered for the languages of this test.
+
+		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
+		$request->set_query_params( $arguments );
+		$response = rest_do_request( $request );
+
+		return 200 === $response->get_status() ? array_column( $response->get_data(), 'id' ) : $response->get_status();
+	}
+
+	/**
 	 * Starts Polylang as the site does, opens a page and turns the theme on.
 	 *
 	 * @param string $language Language of the page.
@@ -289,12 +366,15 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * Creates a published property.
 	 *
 	 * @param string $language Language.
-	 * @return void
+	 * @return int Property ID.
 	 */
-	private function create_property( string $language ): void {
-		pll_set_post_language( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $language );
+	private function create_property( string $language ): int {
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		pll_set_post_language( $post_id, $language );
 		// The switcher reads the number of posts from the cached list of languages.
 		PLL()->model->clean_languages_cache();
+
+		return $post_id;
 	}
 
 	/**

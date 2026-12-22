@@ -118,7 +118,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
   site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
   changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
-  language codes must have two letters: the column holds no more.
+  language codes must have two letters: the column holds no more. When Polylang cannot read its languages, no
+  row is written: every property would otherwise get the default one.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -224,8 +225,10 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   Make a property that must really be closed `private`, each language on its own: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
-- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
-  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- **Language.** With Polylang the argument `lang` (`uk` or `en`) chooses the language of the properties, and an
+  unknown one gets 400. With it, the IDs of a type and a district may come from either language: they are replaced
+  with their translations, as in the catalog. Without it the answer is in the default language. Without Polylang
+  there is no such argument, and the answer is in the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
@@ -237,7 +240,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
   on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
-  needed. A language argument, when the search gets one, must come from the URL too.
+  needed.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
@@ -422,7 +425,7 @@ without a language in its settings: the search then looks for English rows.
 - **Translated:** properties, property types, locations and features, besides the posts, pages, categories
   and tags that Polylang always translates.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
-  files of the media library.
+  files of the media library. The number of properties of an agency therefore counts both languages.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
   coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
   below. A new translation starts with the address of the original, and after that each language keeps its own
@@ -437,7 +440,12 @@ without a language in its settings: the search then looks for English rows.
   status is; otherwise the answer is 403, and a bulk edit changes nothing. A property without translations changes
   its language freely. So authors and contributors translate only their own properties, and a contributor cannot
   start the translation of an own property after it is published: an editor does it. Polylang checks less, and a
-  password set later would reach the linked draft of a stranger.
+  password set later would reach the linked draft of a stranger. Known limits:
+  - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
+    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there;
+  - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
+  - all this is made for two languages. Before adding a third one, check how a replaced translation leaves its
+    group: Polylang may keep it there.
 - **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
   person saves the translation as usual and knows the shared password. Their changes do not reach the other language
   while it has a password or is private. A password that they set closes only their own language; the other one stays

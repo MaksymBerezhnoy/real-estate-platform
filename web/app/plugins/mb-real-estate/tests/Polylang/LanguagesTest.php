@@ -26,6 +26,7 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use PLL_Admin;
 use PLL_Admin_Classic_Editor;
@@ -35,6 +36,8 @@ use PLL_Frontend_Links;
 use PLL_Model;
 use PLL_Sync_Post_Metas;
 use Polylang;
+use RuntimeException;
+use Throwable;
 use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
@@ -45,6 +48,7 @@ use WPDieException;
  */
 final class LanguagesTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use DetachSync;
 
 	/**
@@ -1113,6 +1117,76 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 */
 	public function test_other_posts_share_nothing(): void {
 		$this->assertSame( array( 'mbre_test' ), ( new TranslatedContent() )->share_meta( array( 'mbre_test' ), true, self::factory()->post->create(), 0 ) );
+	}
+
+	/**
+	 * A row is never written with another language because something could not be read.
+	 *
+	 * @return void
+	 */
+	public function test_failed_read_does_not_change_the_language_of_a_row(): void {
+		// Polylang adds its taxonomies to a post type that is registered after it, as on the site.
+		( new Property() )->register_post_type();
+		$english = $this->create_translation();
+		$builder = new RowBuilder();
+		$rows    = $builder->build_many( array( $english ) );
+		$this->assertSame( 'en', $rows[0]['lang'] );
+
+		foreach ( array( 'one query fails', 'all the next ones fail too' ) as $mode ) {
+			$number = 0;
+
+			do {
+				++$number;
+				$count = PHP_INT_MAX;
+				$built = null;
+				$this->forget_languages();
+
+				try {
+					$count = $this->with_broken_queries(
+						'SELECT',
+						static function () use ( $builder, $english, &$built ): void {
+							$built = $builder->build_many( array( $english ) );
+						},
+						$number,
+						'one query fails' === $mode ? $number : PHP_INT_MAX
+					);
+					$this->assertSame( $rows, $built, "Query $number, $mode" );
+				} catch ( Throwable $exception ) {
+					if ( null !== $built ) {
+						throw $exception;
+					}
+				}
+			} while ( $count >= $number );
+
+			$this->assertGreaterThan( 5, $number );
+		}
+	}
+
+	/**
+	 * A list of languages that cannot be read stops the rows, also after the database works again.
+	 *
+	 * @return void
+	 */
+	public function test_lost_languages_stop_the_rows(): void {
+		$english  = $this->create_translation();
+		$language = new IndexLanguage();
+		$this->forget_languages();
+		$this->with_broken_queries( "'term_language'", static fn (): array => PLL()->model->get_languages_list() );
+		$this->assertSame( array(), pll_languages_list() );
+
+		$this->expectException( RuntimeException::class );
+		$language->of_property( $english );
+	}
+
+	/**
+	 * Empties the caches, the stored list of languages included.
+	 *
+	 * @return void
+	 */
+	private function forget_languages(): void {
+		PLL()->model->clean_languages_cache();
+		wp_cache_flush();
+		wp_load_alloptions();
 	}
 
 	/**

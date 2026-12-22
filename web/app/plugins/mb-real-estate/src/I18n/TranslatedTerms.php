@@ -1,6 +1,6 @@
 <?php
 /**
- * Terms in the language of the page.
+ * Terms in the language of the request.
  *
  * @package MB\RealEstate
  */

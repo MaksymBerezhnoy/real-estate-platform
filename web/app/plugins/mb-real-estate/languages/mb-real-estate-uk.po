@@ -480,6 +480,10 @@ msgstr "Найнижчий поверх; у будинків поверху не
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
+#: src/Rest/PropertiesController.php:289
+msgid "Language of the properties; the default language of the site when it is missing."
+msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
+
 #: src/Rest/PropertiesController.php:286
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."

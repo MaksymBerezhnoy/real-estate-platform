@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Rest;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\PropertySearch;
@@ -112,7 +113,14 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
 		}
 
-		$criteria = SearchCriteria::from_input( $request->get_params() );
+		$input = $request->get_params();
+
+		// As in the catalog: the ID may come from a page in another language.
+		foreach ( array( 'type', 'district' ) as $field ) {
+			$input[ $field ] = TranslatedTerms::find( (int) ( $input[ $field ] ?? 0 ) );
+		}
+
+		$criteria = SearchCriteria::from_input( $input );
 		$result   = $this->search->search( $criteria );
 
 		if ( null === $result ) {
@@ -274,6 +282,16 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			'floor_max' => array( 'description' => __( 'Highest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
 		);
 
+		$languages = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
+		// Polylang reads the argument itself and would answer an unknown language with the default one.
+		$language = array() === $languages ? array() : array(
+			'lang' => array(
+				'description' => __( 'Language of the properties; the default language of the site when it is missing.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'enum'        => $languages,
+			),
+		);
+
 		// 0 means "any" in every filter.
 		$filter = array(
 			'type'    => 'integer',
@@ -308,6 +326,6 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 				'maximum'     => SearchCriteria::MAX_PER_PAGE,
 				'default'     => SearchCriteria::PER_PAGE,
 			),
-		);
+		) + $language;
 	}
 }
