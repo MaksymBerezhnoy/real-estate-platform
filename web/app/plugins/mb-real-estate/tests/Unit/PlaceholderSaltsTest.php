@@ -89,6 +89,20 @@ final class PlaceholderSaltsTest extends TestCase {
 	}
 
 	/**
+	 * A visitor learns nothing about the server, even where PHP shows errors; the log gets the message.
+	 *
+	 * @return void
+	 */
+	public function test_the_web_response_does_not_show_the_reason(): void {
+		$message  = 'Replace the placeholder in NONCE_SALT.';
+		$response = $this->request_home_page( 'production', array( 'NONCE_SALT' => 'generateme' ) );
+
+		$this->assertStringContainsString( ' 500 ', $response['status'] );
+		$this->assertSame( '', $response['body'] );
+		$this->assertStringContainsString( $message, $response['log'] );
+	}
+
+	/**
 	 * Loads the configuration of the site without WordPress.
 	 *
 	 * @param string                $environment Value of WP_ENV.
@@ -96,6 +110,67 @@ final class PlaceholderSaltsTest extends TestCase {
 	 * @return string Everything the process has printed.
 	 */
 	private function load_config( string $environment, array $salts ): string {
+		$code = "require 'vendor/autoload.php'; require 'config/application.php'; echo 'The site has started.';";
+
+		list( $process, $pipes ) = $this->start_php( array( '-d', 'log_errors=0', '-r', $code ), $environment, $salts );
+		$output                  = (string) stream_get_contents( $pipes[1] );
+		proc_close( $process );
+
+		return $output;
+	}
+
+	/**
+	 * Opens the home page on the web server of PHP.
+	 *
+	 * @param string                $environment Value of WP_ENV.
+	 * @param array<string, string> $salts       Keys and salts that differ from the real ones.
+	 * @return array{status: string, body: string, log: string}
+	 */
+	private function request_home_page( string $environment, array $salts ): array {
+		// The system picks a free port.
+		$socket = stream_socket_server( 'tcp://127.0.0.1:0' );
+		$this->assertIsResource( $socket );
+		$address = (string) stream_socket_get_name( $socket, false );
+		fclose( $socket ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- A socket.
+
+		$options = array( '-d', 'log_errors=1', '-d', 'error_log=/dev/stderr', '-S', $address, '-t', 'web' );
+
+		list( $process, $pipes ) = $this->start_php( $options, $environment, $salts );
+
+		for ( $attempt = 0; $attempt < 50; $attempt++ ) {
+			$connection = @stream_socket_client( "tcp://$address" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Fails until the server is up.
+
+			if ( is_resource( $connection ) ) {
+				break;
+			}
+
+			usleep( 100000 );
+		}
+
+		$context = stream_context_create( array( 'http' => array( 'ignore_errors' => true ) ) );
+		$body    = file_get_contents( "http://$address/index.php", false, $context ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- WordPress is not loaded.
+		$status  = $http_response_header[0] ?? '';
+
+		proc_terminate( $process );
+		$log = (string) stream_get_contents( $pipes[2] );
+		proc_close( $process );
+
+		return array(
+			'status' => $status,
+			'body'   => (string) $body,
+			'log'    => $log,
+		);
+	}
+
+	/**
+	 * Starts PHP with display_errors on and the settings of the site in its environment.
+	 *
+	 * @param array<int, string>    $arguments   Arguments of PHP.
+	 * @param string                $environment Value of WP_ENV.
+	 * @param array<string, string> $salts       Keys and salts that differ from the real ones.
+	 * @return array{resource, array<int, resource>} The process with its output (1) and its errors (2).
+	 */
+	private function start_php( array $arguments, string $environment, array $salts ): array {
 		$variables = array(
 			'WP_ENV'      => $environment,
 			'WP_HOME'     => 'https://example.org',
@@ -103,28 +178,27 @@ final class PlaceholderSaltsTest extends TestCase {
 			'DB_NAME'     => 'db',
 			'DB_USER'     => 'db',
 			'DB_PASSWORD' => 'db',
+			// Nothing listens there: a site that starts by mistake touches no database.
+			'DB_HOST'     => '127.0.0.1:1',
 		);
 
 		foreach ( self::SALTS as $name ) {
 			$variables[ $name ] = $salts[ $name ] ?? "real value of $name";
 		}
 
-		$root = dirname( __DIR__, 6 );
-		$code = "require 'vendor/autoload.php'; require 'config/application.php'; echo 'The site has started.';";
-
 		// Variables of the process win over a .env file of the checkout.
 		$process = proc_open( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- A fixed command.
-			array( PHP_BINARY, '-d', 'display_errors=1', '-d', 'log_errors=0', '-r', $code ),
-			array( 1 => array( 'pipe', 'w' ) ),
+			array_merge( array( PHP_BINARY, '-d', 'display_errors=1' ), $arguments ),
+			array(
+				1 => array( 'pipe', 'w' ),
+				2 => array( 'pipe', 'w' ),
+			),
 			$pipes,
-			$root,
+			dirname( __DIR__, 6 ),
 			$variables
 		);
 		$this->assertIsResource( $process );
 
-		$output = (string) stream_get_contents( $pipes[1] );
-		proc_close( $process );
-
-		return $output;
+		return array( $process, $pipes );
 	}
 }

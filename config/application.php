@@ -155,8 +155,10 @@ if (WP_ENV !== 'development') {
     );
 
     if ($placeholder_salts) {
-        // With display_errors on, PHP would answer an uncaught exception with 200
-        http_response_code(500);
+        // A visitor gets an empty 500 response, the message goes to the log
+        if (PHP_SAPI !== 'cli') {
+            ini_set('display_errors', '0');
+        }
 
         throw new RuntimeException(sprintf(
             'Replace the placeholder in %s. Generate values at https://roots.io/salts.html',
