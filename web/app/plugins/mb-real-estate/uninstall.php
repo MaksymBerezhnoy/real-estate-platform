@@ -20,16 +20,21 @@ use MB\RealEstate\Search\IndexTable;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// The plugin does not run without its dependencies either, and the names below come from its classes.
-if ( ! is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
-	return;
-}
+// Not the autoloader of Composer: without vendor/ the plugin is broken, and that is when it gets deleted.
+spl_autoload_register(
+	static function ( string $class_name ): void {
+		$file = __DIR__ . '/src/' . str_replace( array( __NAMESPACE__ . '\\', '\\' ), array( '', '/' ), $class_name ) . '.php';
 
-require_once __DIR__ . '/vendor/autoload.php';
-
-wp_unschedule_hook( BackgroundFill::HOOK );
+		if ( str_starts_with( $class_name, __NAMESPACE__ . '\\' ) && is_readable( $file ) ) {
+			require_once $file;
+		}
+	}
+);
 
 $mbre_table = new IndexTable();
+
+// Lets a running step of a rebuild end: it would store its options again. After the timeout the data goes anyway.
+$mbre_is_locked = $mbre_table->lock( 30 );
 
 // The last one is left when a process is killed while the tables are swapped.
 foreach ( array( $mbre_table->name(), $mbre_table->build_name(), $mbre_table->name() . '_old' ) as $mbre_name ) {
@@ -50,3 +55,10 @@ foreach ( $mbre_options as $mbre_option ) {
 }
 
 delete_transient( IndexSchema::ERROR_TRANSIENT );
+
+if ( $mbre_is_locked ) {
+	$mbre_table->unlock();
+}
+
+// Last: a step of the background filling plans the next one.
+wp_unschedule_hook( BackgroundFill::HOOK );

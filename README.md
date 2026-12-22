@@ -125,7 +125,8 @@ Deleting the plugin removes this derived data: the index tables, the plugin's op
 event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
 media stay. Bedrock forbids file changes from the admin (`DISALLOW_FILE_MODS`) everywhere except in the
 `development` environment, so on a server only `wp plugin uninstall mb-real-estate --deactivate`
-runs it; `--skip-delete` keeps the plugin files.
+runs it; `--skip-delete` keeps the plugin files. It works without the plugin's `vendor/` directory
+too. On Multisite only the current site is cleaned.
 
 ### Searching from PHP
 

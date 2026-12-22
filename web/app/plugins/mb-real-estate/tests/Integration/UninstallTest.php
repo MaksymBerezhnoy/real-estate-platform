@@ -115,6 +115,11 @@ final class UninstallTest extends WP_UnitTestCase {
 		wp_delete_attachment( $this->photo_id, true );
 		wp_delete_term( $this->agency_id, Agency::TAXONOMY );
 
+		// After a failure all of this is still there and would break other tests.
+		$this->table->drop( $this->table->name() . '_old' );
+		delete_option( PhotoLibrary::OPTION );
+		delete_option( IndexRebuilder::REBUILT_OPTION );
+
 		delete_option( IndexSchema::VERSION_OPTION );
 		( new IndexSchema( $this->table, $this->state ) )->ensure();
 		$this->state->mark_complete( microtime( true ) );
@@ -136,11 +141,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->assertSame( array(), array_diff( self::OPTIONS, $this->options() ), 'Options that the test did not create.' );
 		$this->assertNotFalse( wp_next_scheduled( BackgroundFill::HOOK, array( 1 ) ) );
 
-		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-			define( 'WP_UNINSTALL_PLUGIN', 'mb-real-estate/mb-real-estate.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The constant of WordPress.
-		}
-
-		require dirname( __DIR__, 2 ) . '/uninstall.php';
+		$this->uninstall();
 
 		$this->assertSame( array(), $this->tables() );
 		$this->assertSame( array(), $this->options() );
@@ -151,6 +152,53 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->assertSame( '90000', (string) get_post_meta( $this->post_id, MetaKey::Price->value, true ) );
 		$this->assertSame( array( $this->agency_id ), wp_get_object_terms( $this->post_id, Agency::TAXONOMY, array( 'fields' => 'ids' ) ) );
 		$this->assertSame( 'attachment', get_post_type( $this->photo_id ) );
+	}
+
+	/**
+	 * A step of a rebuild in another process ends before the removal starts, and the cron event that it
+	 * may have planned is removed after it.
+	 *
+	 * @return void
+	 */
+	public function test_removal_waits_for_a_running_step(): void {
+		$this->create_derived_data();
+
+		$order    = array();
+		$patterns = array(
+			'lock'    => '/GET_LOCK/',
+			'tables'  => '/^DROP TABLE/',
+			'options' => '/^DELETE FROM .*mbre_/',
+			'unlock'  => '/RELEASE_LOCK/',
+			'cron'    => "/^UPDATE .*'cron'/s",
+		);
+		$recorder = static function ( string $query ) use ( &$order, $patterns ): string {
+			foreach ( $patterns as $name => $pattern ) {
+				if ( preg_match( $pattern, $query ) && end( $order ) !== $name ) {
+					$order[] = $name;
+				}
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $recorder );
+		$this->uninstall();
+		remove_filter( 'query', $recorder );
+
+		$this->assertSame( array_keys( $patterns ), $order );
+	}
+
+	/**
+	 * Runs the file the way WordPress does.
+	 *
+	 * @return void
+	 */
+	private function uninstall(): void {
+		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+			define( 'WP_UNINSTALL_PLUGIN', 'mb-real-estate/mb-real-estate.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The constant of WordPress.
+		}
+
+		require dirname( __DIR__, 2 ) . '/uninstall.php';
 	}
 
 	/**
