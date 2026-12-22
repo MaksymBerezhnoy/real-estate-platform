@@ -19,18 +19,19 @@ require_once dirname( __DIR__, 5 ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
 
 /**
- * Checks whether the command line limits the run to the unit suite.
+ * Checks whether the command line limits the run to one suite.
  *
+ * @param string             $suite     Suite name.
  * @param array<int, string> $arguments Command line arguments.
  * @return bool
  */
-function is_unit_suite_only( array $arguments ): bool {
+function is_only_suite( string $suite, array $arguments ): bool {
 	foreach ( $arguments as $index => $argument ) {
-		if ( '--testsuite=unit' === $argument ) {
+		if ( '--testsuite=' . $suite === $argument ) {
 			return true;
 		}
 
-		if ( '--testsuite' === $argument && 'unit' === ( $arguments[ $index + 1 ] ?? '' ) ) {
+		if ( '--testsuite' === $argument && ( $arguments[ $index + 1 ] ?? '' ) === $suite ) {
 			return true;
 		}
 	}
@@ -38,7 +39,7 @@ function is_unit_suite_only( array $arguments ): bool {
 	return false;
 }
 
-if ( is_unit_suite_only( $GLOBALS['argv'] ?? array() ) ) {
+if ( is_only_suite( 'unit', $GLOBALS['argv'] ?? array() ) ) {
 	// The files of the services end the run without it, as they do when somebody opens them by their address.
 	define( 'ABSPATH', dirname( __DIR__, 4 ) . '/wp/' );
 
@@ -54,6 +55,16 @@ function load_plugin(): void {
 	require dirname( __DIR__ ) . '/mb-real-estate.php';
 }
 
+/**
+ * Loads Polylang the way WP-CLI and the admin see it.
+ *
+ * @return void
+ */
+function load_polylang(): void {
+	define( 'PLL_ADMIN', true );
+	require dirname( __DIR__, 2 ) . '/polylang/polylang.php';
+}
+
 $mbre_tests_library = getenv( 'WP_PHPUNIT__DIR' );
 
 if ( false === $mbre_tests_library ) {
@@ -66,5 +77,16 @@ define( 'WP_TESTS_CONFIG_FILE_PATH', __DIR__ . '/wp-tests-config.php' );
 require_once $mbre_tests_library . '/includes/functions.php';
 
 tests_add_filter( 'muplugins_loaded', __NAMESPACE__ . '\\load_plugin' );
+
+// Only for its own suite: the integration suite tests the plugin without Polylang.
+if ( is_only_suite( 'polylang', $GLOBALS['argv'] ?? array() ) ) {
+	// Skipped tests would look like a success.
+	if ( ! is_file( dirname( __DIR__, 2 ) . '/polylang/polylang.php' ) ) {
+		echo 'Polylang is missing in the plugins directory: run "composer install".' . PHP_EOL;
+		exit( 1 );
+	}
+
+	tests_add_filter( 'muplugins_loaded', __NAMESPACE__ . '\\load_polylang' );
+}
 
 require $mbre_tests_library . '/includes/bootstrap.php';
