@@ -16,19 +16,8 @@ import { Preview, SimilarPreview } from './preview';
 
 const TEMPLATE = [ [ 'mbre/property-card' ] ];
 
-// The same limit as PropertyGridQuery::MAX_COUNT, which the server enforces.
-const MAX_COUNT = 24;
-
-// The values are the cases of the GridSort enum.
-const SORT_OPTIONS = [
-	{ value: 'newest', label: __( 'Newest first', 'mb-real-estate' ) },
-	{ value: 'price-asc', label: __( 'Cheapest first', 'mb-real-estate' ) },
-	{
-		value: 'price-desc',
-		label: __( 'Most expensive first', 'mb-real-estate' ),
-	},
-	{ value: 'area-desc', label: __( 'Largest first', 'mb-real-estate' ) },
-];
+// Printed by MB\RealEstate\Editor\GridSettings before this script.
+const { maxCount, sortOptions } = window.mbreGridSettings ?? {};
 
 const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 	value: String( level ),
@@ -88,7 +77,7 @@ export default function Edit( {
 								: __( 'Number of properties', 'mb-real-estate' )
 						}
 						min={ 1 }
-						max={ MAX_COUNT }
+						max={ maxCount }
 						value={ count }
 						onChange={ (
 							// RangeControl passes undefined on reset.
@@ -100,7 +89,7 @@ export default function Edit( {
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
 							label={ __( 'Sort order', 'mb-real-estate' ) }
-							options={ SORT_OPTIONS }
+							options={ sortOptions }
 							value={ sort }
 							onChange={ ( value ) =>
 								setAttributes( { sort: value } )

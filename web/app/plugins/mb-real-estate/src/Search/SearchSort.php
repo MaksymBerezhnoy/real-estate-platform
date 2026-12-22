@@ -20,6 +20,30 @@ enum SearchSort: string {
 	case AreaDescending  = 'area-desc';
 
 	/**
+	 * Returns the sort order for a value from outside, newest first for an unknown one.
+	 *
+	 * @param mixed $value Value, such as a block attribute.
+	 * @return self
+	 */
+	public static function from_value( mixed $value ): self {
+		return is_string( $value ) ? self::tryFrom( $value ) ?? self::Newest : self::Newest;
+	}
+
+	/**
+	 * Returns the name for visitors and editors.
+	 *
+	 * @return string
+	 */
+	public function label(): string {
+		return match ( $this ) {
+			self::Newest          => __( 'Newest first', 'mb-real-estate' ),
+			self::PriceAscending  => __( 'Cheapest first', 'mb-real-estate' ),
+			self::PriceDescending => __( 'Most expensive first', 'mb-real-estate' ),
+			self::AreaDescending  => __( 'Largest first', 'mb-real-estate' ),
+		};
+	}
+
+	/**
 	 * Returns the ORDER BY clause. The post ID keeps equal properties in one order on every page.
 	 *
 	 * @return string

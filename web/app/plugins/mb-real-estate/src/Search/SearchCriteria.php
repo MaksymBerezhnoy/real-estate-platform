@@ -82,7 +82,6 @@ final class SearchCriteria {
 		$max_area  = (float) MetaKey::Area->range()[1];
 		$max_floor = (int) MetaKey::Floor->range()[1];
 		$text      = $input['text'] ?? '';
-		$sort      = $input['sort'] ?? '';
 
 		return new self(
 			type: self::integer( $input['type'] ?? null, PHP_INT_MAX ),
@@ -96,7 +95,7 @@ final class SearchCriteria {
 			floor_min: self::integer( $input['floor_min'] ?? null, $max_floor ),
 			floor_max: self::integer( $input['floor_max'] ?? null, $max_floor ),
 			text: is_string( $text ) ? mb_substr( SearchText::normalize( $text ), 0, self::MAX_TEXT_LENGTH, 'UTF-8' ) : '',
-			sort: is_string( $sort ) ? SearchSort::tryFrom( $sort ) ?? SearchSort::Newest : SearchSort::Newest,
+			sort: SearchSort::from_value( $input['sort'] ?? null ),
 			page: max( 1, self::integer( $input['page'] ?? null, self::MAX_PAGE ) ),
 			per_page: self::integer( $input['per_page'] ?? null, self::MAX_PER_PAGE ) ?: self::PER_PAGE, // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- 0 means that there is no value.
 		);

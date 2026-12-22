@@ -12,6 +12,7 @@ namespace MB\RealEstate\Grid;
 use MB\RealEstate\Card\Figures;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
@@ -53,9 +54,9 @@ final class GridFilters {
 	 * Constructor.
 	 *
 	 * @param array<array-key, mixed> $query        Untrusted, unslashed query string parameters.
-	 * @param GridSort                $default_sort Sort order when none is chosen.
+	 * @param SearchSort              $default_sort Sort order when none is chosen.
 	 */
-	public function __construct( private readonly array $query, private readonly GridSort $default_sort ) {
+	public function __construct( private readonly array $query, private readonly SearchSort $default_sort ) {
 		$this->options = array(
 			'type'      => array( '' => __( 'All types', 'mb-real-estate' ) ) + $this->terms( PropertyType::TAXONOMY ) + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
 			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + $this->terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
@@ -256,13 +257,8 @@ final class GridFilters {
 	private function sorts(): array {
 		$options = array();
 
-		foreach ( GridSort::cases() as $sort ) {
-			$options[ $sort === $this->default_sort ? '' : $sort->value ] = match ( $sort ) {
-				GridSort::Newest          => __( 'Newest first', 'mb-real-estate' ),
-				GridSort::PriceAscending  => __( 'Cheapest first', 'mb-real-estate' ),
-				GridSort::PriceDescending => __( 'Most expensive first', 'mb-real-estate' ),
-				GridSort::AreaDescending  => __( 'Largest first', 'mb-real-estate' ),
-			};
+		foreach ( SearchSort::cases() as $sort ) {
+			$options[ $sort === $this->default_sort ? '' : $sort->value ] = $sort->label();
 		}
 
 		return $options;

@@ -13,7 +13,6 @@ declare( strict_types=1 );
 use MB\RealEstate\Card\CardCache;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridImageSizes;
-use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\GridStatus;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\SimilarProperties;
@@ -22,11 +21,12 @@ use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\SearchSort;
 
 defined( 'ABSPATH' ) || exit;
 
 $mbre_count        = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
-$mbre_sort         = GridSort::from_attribute( $attributes['sort'] ?? null );
+$mbre_sort         = SearchSort::from_value( $attributes['sort'] ?? null );
 $mbre_is_similar   = ! empty( $attributes['similar'] );
 $mbre_show_filters = ! $mbre_is_similar && ! empty( $attributes['showFilters'] );
 $mbre_level        = $attributes['headingLevel'] ?? null;
