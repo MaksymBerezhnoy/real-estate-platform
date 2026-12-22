@@ -134,21 +134,24 @@ final class LanguageSetup {
 	 * @throws RuntimeException When a language has another code, or its code belongs to another language.
 	 */
 	private function find_missing(): array {
-		$codes   = array_column( PLL()->model->get_languages_list(), 'slug', 'locale' );
-		$missing = array_values( array_diff( array_keys( self::LOCALES ), $codes ) );
+		$languages = PLL()->model->get_languages_list();
+		$missing   = array_values( array_diff( array_keys( self::LOCALES ), array_column( $languages, 'slug' ) ) );
 
-		foreach ( $codes as $locale => $code ) {
+		foreach ( $languages as $language ) {
+			$code   = $language->slug;
+			$locale = $language->locale;
+
 			// Another country is fine: en_GB is English too. Both codes are also the first part of their locales.
 			if ( isset( self::LOCALES[ $code ] ) && strtok( $locale, '_' ) !== $code ) {
-				throw new RuntimeException( esc_html( sprintf( 'The code "%1$s" belongs to the language %2$s in Polylang, and the site needs it for %3$s. Change the code in Languages and run the command again.', $code, $locale, self::LOCALES[ $code ] ) ) );
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'The code "%1$s" belongs to the language %2$s in Polylang, and the site needs it for %3$s. Change the code in Languages and run the command again.', $code, $locale, self::LOCALES[ $code ] ) );
 			}
-		}
 
-		foreach ( $missing as $code ) {
-			$locale = self::LOCALES[ $code ];
+			$needed = array_search( $locale, self::LOCALES, true );
 
-			if ( isset( $codes[ $locale ] ) ) {
-				throw new RuntimeException( esc_html( sprintf( 'The language %1$s has the code "%2$s" in Polylang, and the site needs "%3$s". Change the code in Languages and run the command again.', $locale, $codes[ $locale ], $code ) ) );
+			if ( in_array( $needed, $missing, true ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'The language %1$s has the code "%2$s" in Polylang, and the site needs "%3$s". Change the code in Languages and run the command again.', $locale, $code, $needed ) );
 			}
 		}
 
@@ -203,7 +206,8 @@ final class LanguageSetup {
 	 */
 	private function check( mixed $result ): void {
 		if ( $result instanceof WP_Error && $result->has_errors() ) {
-			throw new RuntimeException( esc_html( implode( ' ', $result->get_error_messages() ) ) );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( implode( ' ', $result->get_error_messages() ) );
 		}
 	}
 }

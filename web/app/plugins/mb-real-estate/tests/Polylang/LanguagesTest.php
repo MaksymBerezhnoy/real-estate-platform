@@ -16,12 +16,17 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use PLL_Admin;
 use PLL_Admin_Filters_Post;
 use PLL_Admin_Links;
@@ -37,6 +42,8 @@ use WP_UnitTestCase;
  * Languages tests with the real Polylang.
  */
 final class LanguagesTest extends WP_UnitTestCase {
+
+	use DetachSync;
 
 	/**
 	 * Command under test.
@@ -368,6 +375,165 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The translation of a protected property has its password before anything can publish it.
+	 *
+	 * @return void
+	 */
+	public function test_new_translation_of_a_protected_property_is_never_open(): void {
+		$original = $this->existing['property'];
+		$sync     = $this->start_index();
+		$this->fill( $original );
+		// WordPress removes a backslash from data without additional slashes.
+		$this->set_password( $original, 'one\two' );
+		$this->log_in();
+
+		$english = $this->open_new_translation( $original );
+		$this->assertSame( 'one\two', get_post( $english )->post_password );
+
+		// The first request of the editor publishes the translation, and it is not linked yet.
+		$this->save_in_editor( $english, array( 'status' => 'publish' ) );
+		$this->assertSame( array( 'en' => $english ), pll_get_post_translations( $english ) );
+		$this->assert_protected( $english );
+
+		$this->submit_languages( $english, $original );
+		wp_update_post( array( 'ID' => $english ) );
+		$sync->flush();
+
+		$this->assert_protected( $original );
+		$this->assert_protected( $english );
+		$this->assertSame( array(), $this->indexed() );
+	}
+
+	/**
+	 * A password set or removed in one language is set or removed in the other by the same save.
+	 *
+	 * @dataProvider data_languages
+	 *
+	 * @param string $code Language that the editor saves.
+	 * @return void
+	 */
+	public function test_password_is_shared( string $code ): void {
+		$posts = array(
+			'uk' => $this->existing['property'],
+			'en' => $this->create_translation(),
+		);
+		$sync  = $this->start_index();
+		$this->fill( $posts['uk'] );
+		update_post_meta( $posts['uk'], MetaKey::Sold->value, false );
+		$sync->flush();
+		$this->assertSame( array_values( $posts ), $this->indexed() );
+		$this->log_in();
+
+		foreach ( array( 'first', 'second' ) as $password ) {
+			$this->save_in_editor( $posts[ $code ], array( 'password' => $password ) );
+			$sync->flush();
+
+			$this->assertSame( array( $password, $password ), array( get_post( $posts['uk'] )->post_password, get_post( $posts['en'] )->post_password ) );
+			$this->assert_protected( $posts['uk'] );
+			$this->assert_protected( $posts['en'] );
+			$this->assertSame( array(), $this->indexed() );
+		}
+
+		$this->save_in_editor( $posts[ $code ], array( 'password' => '' ) );
+		$sync->flush();
+
+		$this->assertTrue( Property::is_public( get_post( $posts['uk'] ) ) );
+		$this->assertTrue( Property::is_public( get_post( $posts['en'] ) ) );
+		$this->assertSame( array_values( $posts ), $this->indexed() );
+	}
+
+	/**
+	 * Linking an open property to a protected one protects both, and the values of the saved one still win.
+	 *
+	 * @dataProvider data_languages
+	 *
+	 * @param string $code Language that is saved after the linking.
+	 * @return void
+	 */
+	public function test_linking_shares_the_password( string $code ): void {
+		$posts = array(
+			'uk' => $this->existing['property'],
+			'en' => self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ),
+		);
+		pll_set_post_language( $posts['en'], 'en' );
+		$this->set_password( $posts['uk'], 'secret' );
+		update_post_meta( $posts['uk'], MetaKey::Price->value, 10 );
+		update_post_meta( $posts['en'], MetaKey::Price->value, 20 );
+
+		$this->link( $posts['en'] );
+		wp_update_post( array( 'ID' => $posts[ $code ] ) );
+
+		$price = 'uk' === $code ? 10 : 20;
+
+		foreach ( $posts as $post_id ) {
+			$this->assert_protected( $post_id );
+			$this->assertEquals( $price, get_post_meta( $post_id, MetaKey::Price->value, true ) );
+		}
+	}
+
+	/**
+	 * Data for the tests that save one of the languages.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_languages(): array {
+		return array(
+			'original'    => array( 'uk' ),
+			'translation' => array( 'en' ),
+		);
+	}
+
+	/**
+	 * WordPress removes the password of a private property. That does not open its translation.
+	 *
+	 * @return void
+	 */
+	public function test_private_property_does_not_open_its_translation(): void {
+		$original = $this->existing['property'];
+		$english  = $this->create_translation();
+		$this->set_password( $original, 'secret' );
+		$this->log_in();
+
+		$this->save_in_editor(
+			$original,
+			array(
+				'status'   => 'private',
+				'password' => '',
+			)
+		);
+		$this->assertSame( '', get_post( $original )->post_password );
+		$this->assert_protected( $english );
+
+		$this->save_in_editor( $original, array( 'status' => 'publish' ) );
+		$this->assert_protected( $original );
+	}
+
+	/**
+	 * A person who cannot edit the original cannot remove its password through a translation.
+	 *
+	 * @return void
+	 */
+	public function test_password_needs_the_right_to_edit_every_translation(): void {
+		$original = $this->existing['property'];
+		$english  = $this->create_translation();
+		$this->set_password( $original, 'secret' );
+		$author = $this->log_in( 'author' );
+		wp_update_post(
+			array(
+				'ID'          => $english,
+				'post_author' => $author,
+			)
+		);
+
+		foreach ( array( '', 'other' ) as $password ) {
+			$this->save_in_editor( $english, array( 'password' => $password ) );
+
+			$this->assertSame( 'secret', get_post( $original )->post_password );
+			$this->assertSame( 'secret', get_post( $english )->post_password );
+		}
+	}
+
+	/**
 	 * The catalog links to its other language only when that one has properties, and never counts them all.
 	 *
 	 * @return void
@@ -409,17 +575,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_mismatched_language( string $code, string $slug, string $locale, string $message ): void {
-		$language = PLL()->model->get_language( $code );
-		PLL()->model->update_language(
-			array(
-				'lang_id'    => $language->term_id,
-				'name'       => $language->name,
-				'slug'       => $slug,
-				'locale'     => $locale,
-				'rtl'        => 0,
-				'term_group' => 0,
-			)
-		);
+		$this->change_language( $code, $slug, $locale );
 		$other = 'uk' === $code ? 'en' : 'uk';
 		PLL()->model->delete_language( PLL()->model->get_language( $other )->term_id );
 		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
@@ -431,7 +587,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 			$this->command->setup();
 			$this->fail( 'The command has to stop.' );
 		} catch ( CommandStopped $exception ) {
-			$this->assertStringContainsString( $message, html_entity_decode( $exception->getMessage(), ENT_QUOTES ) );
+			$this->assertStringContainsString( $message, $exception->getMessage() );
 		}
 
 		$this->assertSame( array( $slug ), pll_languages_list() );
@@ -453,22 +609,27 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Two languages may have one locale: the command notices the wrong one.
+	 *
+	 * @return void
+	 */
+	public function test_two_languages_with_one_locale(): void {
+		$this->change_language( 'uk', 'uk', 'en_GB' );
+		$this->change_language( 'en', 'en', 'en_GB' );
+		$this->start_polylang();
+
+		$this->expectException( CommandStopped::class );
+		$this->expectExceptionMessage( 'The code "uk" belongs to the language en_GB in Polylang' );
+		$this->command->setup();
+	}
+
+	/**
 	 * English of another country is English: the command keeps it.
 	 *
 	 * @return void
 	 */
 	public function test_other_english(): void {
-		$language = PLL()->model->get_language( 'en' );
-		PLL()->model->update_language(
-			array(
-				'lang_id'    => $language->term_id,
-				'name'       => $language->name,
-				'slug'       => 'en',
-				'locale'     => 'en_GB',
-				'rtl'        => 0,
-				'term_group' => 1,
-			)
-		);
+		$this->change_language( 'en', 'en', 'en_GB' );
 		$this->start_polylang();
 		$this->command->setup();
 
@@ -496,6 +657,116 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->link( $english );
 
 		return $english;
+	}
+
+	/**
+	 * Changes the code and the locale of a language, as the settings page of Polylang does.
+	 *
+	 * @param string $code   Current code.
+	 * @param string $slug   New code.
+	 * @param string $locale New locale.
+	 * @return void
+	 */
+	private function change_language( string $code, string $slug, string $locale ): void {
+		$language = PLL()->model->get_language( $code );
+		$result   = PLL()->model->update_language(
+			array(
+				'lang_id'    => $language->term_id,
+				'name'       => $language->name,
+				'slug'       => $slug,
+				'locale'     => $locale,
+				'rtl'        => 0,
+				'term_group' => $language->term_group,
+			)
+		);
+
+		$this->assertNotWPError( $result );
+	}
+
+	/**
+	 * Logs a new person in.
+	 *
+	 * @param string $role Role.
+	 * @return int User ID.
+	 */
+	private function log_in( string $role = 'administrator' ): int {
+		$user_id = self::factory()->user->create( array( 'role' => $role ) );
+		wp_set_current_user( $user_id );
+
+		return $user_id;
+	}
+
+	/**
+	 * Saves a property with the request of the block editor.
+	 *
+	 * @param int                  $post_id Property ID.
+	 * @param array<string, mixed> $changes Changed fields.
+	 * @return void
+	 */
+	private function save_in_editor( int $post_id, array $changes ): void {
+		$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $post_id ) );
+		$request->set_body_params( $changes );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+	}
+
+	/**
+	 * Sets the password of a property.
+	 *
+	 * @param int    $post_id  Property ID.
+	 * @param string $password Password.
+	 * @return void
+	 */
+	private function set_password( int $post_id, string $password ): void {
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_password' => wp_slash( $password ),
+			)
+		);
+	}
+
+	/**
+	 * Asserts that a published property needs a password, and that a visitor gets no fields of it from the REST API.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	private function assert_protected( int $post_id ): void {
+		$this->assertSame( 'publish', get_post_status( $post_id ) );
+		$this->assertFalse( Property::is_public( get_post( $post_id ) ) );
+
+		$user_id = get_current_user_id();
+		wp_set_current_user( 0 );
+		$data = rest_do_request( new WP_REST_Request( 'GET', rest_get_route_for_post( $post_id ) ) )->get_data();
+		wp_set_current_user( $user_id );
+
+		$this->assertTrue( $data['content']['protected'] );
+		$this->assertSame( array(), (array) ( $data['meta'] ?? array() ) );
+	}
+
+	/**
+	 * Starts to write the changes to an empty index. Calling flush() stands for the end of a request.
+	 *
+	 * @return IndexSync
+	 */
+	private function start_index(): IndexSync {
+		$sync = new IndexSync( new IndexTable(), new IndexState(), new RowBuilder() );
+		$this->detach_sync();
+		$sync->register();
+
+		return $sync;
+	}
+
+	/**
+	 * Returns the properties that have a row in the index.
+	 *
+	 * @return int[]
+	 */
+	private function indexed(): array {
+		global $wpdb;
+
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT post_id FROM %i ORDER BY post_id', ( new IndexTable() )->name() ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
 	}
 
 	/**

@@ -202,7 +202,9 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
     properties that the filter by the term finds, it gives the number of protected ones; with a single
     protected property on the site, that names its terms.
 
-  Make a property that must really be closed `private`: that hides the page, the fields and the photos in the
+  A password covers every language of the property, see [Languages](#languages).
+
+  Make a property that must really be closed `private`, each language on its own: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
@@ -394,19 +396,26 @@ without a language in its settings: the search then looks for English rows.
   coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
   below. A new translation starts with the address of the original, and after that each language keeps its own
   address, also with the setting "Custom fields" of Polylang on.
+- **One password for all languages of a property.** Polylang does not copy it, so a translation of a protected
+  property would show its price and address. A new translation gets the password at once. Setting, changing or
+  removing it in one language does the same in the other, and linking an open property to a protected one
+  protects both. Only a person who can edit every language can change it. Translations linked by code get it
+  with the next save. The status is not shared: after making one language `private`, do the same with the other.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
-An empty value (0, or the sold flag turned off) never replaces a filled one when a property is saved.
-Otherwise an empty translation, linked to a filled property, would erase its price and coordinates. This rule
-and the way the editor saves leave some cases where the languages differ or an old value comes back:
+A value that was already empty (0, or the sold flag turned off) never replaces a filled one. Otherwise an empty
+translation, linked to a filled property, would erase its price and coordinates. Clearing a filled value is a
+change and is copied to the other language. This rule and the way the editor saves leave some cases where the
+languages differ or an old value comes back:
 
 - **A new translation, before its first save.** It starts with the values of the original. A value cleared
   before the first save stays in the original, because the editor stores the fields before Polylang links the
   two. The next save of the original brings the value back. Clear it in the original, or after the first save
   of the translation.
 - **Two filled properties linked later.** The values of the one saved first win, except its empty ones. Where it
-  has an empty value and the other does not, the two differ until the other one is saved. The same save copies
+  has an empty value and the other does not, the two differ until the other one is saved; if only one of them had
+  a password, both are saved at once, and the filled value wins. The same save copies
   the values of a filled property to an empty translation: reload the tab of that translation before you
   edit it.
 - **Two languages open in two tabs.** The editor sends all fields together, so a tab opened before the other
