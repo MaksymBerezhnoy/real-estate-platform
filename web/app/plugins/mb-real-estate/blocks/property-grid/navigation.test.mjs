@@ -21,6 +21,19 @@ test( 'the form address has only the filled fields', () => {
 	);
 } );
 
+test( 'the form address has the route of plain permalinks once', () => {
+	assert.equal(
+		getFormUrl(
+			'https://example.com/?post_type=mbre_property&mbre_rooms=1&mbre_page=3',
+			[
+				[ 'post_type', 'mbre_property' ],
+				[ 'mbre_rooms', '2' ],
+			]
+		),
+		'https://example.com/?post_type=mbre_property&mbre_rooms=2'
+	);
+} );
+
 test( 'only a plain left click is handled', () => {
 	assert.equal( isPlainClick( { button: 0 } ), true );
 	assert.equal( isPlainClick( { button: 1 } ), false );
