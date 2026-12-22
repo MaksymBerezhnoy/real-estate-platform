@@ -12,6 +12,8 @@ namespace MB\RealEstate\Media;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Closes the comments of property photos: WordPress opens them for every attachment, also when its post takes none.
  */
