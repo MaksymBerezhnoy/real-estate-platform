@@ -40,6 +40,10 @@ export class EditorPage {
 		this.saveButton = page
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: 'Save', exact: true } );
+		// The amount is the next element after its name.
+		this.monthlyPayment = this.block( 'mbre/mortgage-calculator' )
+			.getByText( 'Monthly payment', { exact: true } )
+			.locator( 'xpath=following-sibling::*[1]' );
 	}
 
 	// Also closes the guide that a new user sees over the editor.
@@ -63,6 +67,20 @@ export class EditorPage {
 			await this.panelToggle.click();
 		}
 		await expect( this.price ).toBeVisible();
+	}
+
+	// Returns the answer of the server: a refused save would otherwise look like an old preview.
+	async save( id ) {
+		const response = this.page.waitForResponse(
+			( candidate ) =>
+				candidate.request().method() !== 'GET' &&
+				new URL( candidate.url() ).pathname.endsWith(
+					`/wp/v2/properties/${ id }`
+				)
+		);
+		await this.saveButton.click();
+
+		return response;
 	}
 
 	// Not through the inserter: the test is about the previews. Nothing is selected, so the sidebar stays

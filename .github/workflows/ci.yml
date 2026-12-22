@@ -180,7 +180,8 @@ jobs:
           E2E_ADMIN_PASSWORD: ${{ steps.site.outputs.admin-password }}
         run: npm test
 
-      # The report contains the traces.
+      # The report contains the traces and the steps, with the password of the admin in them. That is safe:
+      # the password is new in every run, and its site listens on 127.0.0.1 and is gone with the job.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

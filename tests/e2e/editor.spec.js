@@ -9,10 +9,21 @@ const toPrice = ( number ) =>
 		`\\$${ number.toLocaleString( 'en-US' ).replaceAll( ',', '\\s' ) }`
 	);
 
+// Saving and drawing the previews again takes a few requests to the server.
+const PREVIEW = { timeout: 15_000 };
+
+test.setTimeout( 60_000 );
+
 // In GitHub Actions a missing password is an error, not a reason to skip.
 test.skip(
 	! password && ! process.env.CI,
-	'Changes a property, so it needs a site made for the tests.'
+	'Changes a property, so it needs a site made for the tests and E2E_ADMIN_PASSWORD.'
+);
+// The password may be left in the shell from an earlier run.
+test.skip(
+	( { baseURL } ) =>
+		! [ '127.0.0.1', 'localhost' ].includes( new URL( baseURL ).hostname ),
+	'Changes a property, so it runs only on a site at 127.0.0.1 or localhost.'
 );
 test.skip(
 	( { browserName } ) => browserName !== 'chromium',
@@ -22,11 +33,17 @@ test.skip(
 test( 'an editor changes the price, and the previews of the blocks follow without a page load', async ( {
 	page,
 } ) => {
-	// The oldest property is on the last page of the catalog, where no other test looks.
+	expect( password, 'E2E_ADMIN_PASSWORD has to be set' ).toBeTruthy();
+
+	// The oldest property is on the last page of the catalog, where no other test looks. Not a sold one:
+	// it has no calculator.
 	const response = await page.request.get(
-		'/wp-json/wp/v2/properties?order=asc&per_page=1&_fields=id,meta'
+		'/wp-json/wp/v2/properties?order=asc&per_page=20&_fields=id,meta'
 	);
-	const [ { id, meta } ] = await response.json();
+	const properties = await response.json();
+	const { id, meta } = properties.find(
+		( property ) => ! property.meta.mbre_sold
+	);
 	const oldPrice = meta.mbre_price;
 	const newPrice = oldPrice + 1000;
 
@@ -34,14 +51,19 @@ test( 'an editor changes the price, and the previews of the blocks follow withou
 	const editor = await EditorPage.open( page, id );
 	const card = editor.block( 'mbre/property-card' );
 	const summary = editor.block( 'mbre/property-summary' );
+	const payment = editor.monthlyPayment;
+	let oldPayment;
 
 	await test.step( 'the previews show the saved price', async () => {
 		await editor.addBlocks(
 			[ 'mbre/property-card' ],
-			[ 'mbre/property-summary', { part: 'price' } ]
+			[ 'mbre/property-summary', { part: 'price' } ],
+			[ 'mbre/mortgage-calculator' ]
 		);
 		await expect( card ).toContainText( toPrice( oldPrice ) );
 		await expect( summary ).toContainText( toPrice( oldPrice ) );
+		await expect( payment ).toHaveText( /^\$\d/ );
+		oldPayment = await payment.innerText();
 	} );
 
 	await test.step( 'after saving they show the new one', async () => {
@@ -50,10 +72,12 @@ test( 'an editor changes the price, and the previews of the blocks follow withou
 		await editor.openDetails();
 		await expect( editor.price ).toHaveValue( `${ oldPrice }` );
 		await editor.price.fill( `${ newPrice }` );
-		await editor.saveButton.click();
+		const saved = await editor.save( id );
+		expect( saved.status(), 'Answer to the save request' ).toBe( 200 );
 
-		await expect( card ).toContainText( toPrice( newPrice ) );
-		await expect( summary ).toContainText( toPrice( newPrice ) );
+		await expect( card ).toContainText( toPrice( newPrice ), PREVIEW );
+		await expect( summary ).toContainText( toPrice( newPrice ), PREVIEW );
+		await expect( payment ).not.toHaveText( oldPayment, PREVIEW );
 		expect( await page.evaluate( () => window.isMarked ) ).toBe( true );
 	} );
 
