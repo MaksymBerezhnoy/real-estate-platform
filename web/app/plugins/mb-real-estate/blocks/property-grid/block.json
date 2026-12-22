@@ -53,6 +53,9 @@
 				"similar": true,
 				"count": 4
 			},
+			"example": {
+				"viewportWidth": 500
+			},
 			"isActive": [ "similar" ]
 		}
 	],

@@ -75,8 +75,7 @@ export default function Edit( {
 			<Disabled>
 				<ServerSideRender
 					block={ metadata.name }
-					// Every heading level looks the same: sending it would reload the preview for nothing.
-					attributes={ { price } }
+					attributes={ { price, headingLevel } }
 					// A template being edited has no property: the preview then shows the price field.
 					urlQueryArgs={ urlQueryArgs }
 					EmptyResponsePlaceholder={ EmptyCalculator }

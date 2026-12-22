@@ -104,10 +104,12 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	 */
 	public function test_heading_level(): void {
 		foreach ( array(
-			''                   => 'h2',
-			'{"headingLevel":3}' => 'h3',
-			'{"headingLevel":1}' => 'h2',
-			'{"headingLevel":7}' => 'h2',
+			''                               => 'h2',
+			'{"headingLevel":3}'             => 'h3',
+			'{"headingLevel":1}'             => 'h2',
+			'{"headingLevel":7}'             => 'h2',
+			'{"headingLevel":"3"}'           => 'h2',
+			'{"headingLevel":"h2 onload=x"}' => 'h2',
 		) as $attributes => $tag ) {
 			$this->assertMatchesRegularExpression( "/<$tag [^>]+>Mortgage calculator<\/$tag>/", $this->render( $attributes ) );
 		}

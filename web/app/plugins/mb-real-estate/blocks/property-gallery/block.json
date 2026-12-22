@@ -21,9 +21,7 @@
 		"html": false,
 		"interactivity": true
 	},
-	"example": {
-		"viewportWidth": 1200
-	},
+	"example": {},
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
 	"style": "file:./style-index.css",
