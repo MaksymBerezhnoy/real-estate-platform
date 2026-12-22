@@ -174,8 +174,29 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
 - **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
-  them. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only the
-  content and the excerpt.
+  them. The core routes follow, although WordPress itself hides only the content and the excerpt:
+  - `/wp/v2/properties` returns such a property without its meta, terms, term classes and featured photo,
+    and a filter by a term does not find it;
+  - `/wp/v2/locations?post=<id>` and the other term routes find nothing for it;
+  - `/wp/v2/media` neither returns nor counts its photos, and one photo by ID gives 401 or 403 with the same
+    body as a photo of a draft. The response headers still tell the two apart;
+  - oEmbed gives no featured photo for the property, and 404 for its photo; only the cookie opens it.
+
+  The password (`?password=`, or the cookie after the form on the site) or the right to edit the property
+  opens the rest; on `/wp/v2/properties` an editor has to ask for `context=edit`, as for the content.
+
+  A password hides a property from casual visitors, nothing more. What stays public:
+  - the title and the URL of the page;
+  - every file under `uploads/`, for whoever knows or guesses its URL (`/?attachment_id=<id>` redirects to it);
+  - the attachment page of a photo and its embed version (`&embed=1`), with the title and the picture: WordPress
+    redirects only GET and HEAD requests to the file, so a POST request opens the page itself;
+  - the `count` of a term, which in WordPress includes protected properties. Compared with the number of
+    properties that the filter by the term finds, it gives the number of protected ones; with a single
+    protected property on the site, that names its terms.
+
+  Make a property that must really be closed `private`: that hides the page, the fields and the photos in the
+  REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
+  and with `search` that helps to guess their titles. The web server still serves the files.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
   it, the language is the one that Polylang reports for the request, otherwise its default one.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or

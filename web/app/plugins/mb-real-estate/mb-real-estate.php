@@ -31,10 +31,13 @@ use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\GalleryWriter;
 use MB\RealEstate\Media\PhotosField;
+use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\PasswordAccess;
 use MB\RealEstate\Rest\PropertiesController;
+use MB\RealEstate\Rest\ProtectedTerms;
 use MB\RealEstate\Search\BackgroundFill;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
@@ -84,6 +87,7 @@ function boot(): void {
 	$row_builder = new RowBuilder();
 	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
 	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
+	$access      = new PasswordAccess();
 
 	$schema = new IndexSchema( $index_table, $index_state );
 	$plugin = new Plugin(
@@ -98,6 +102,9 @@ function boot(): void {
 		new CatalogTerms(),
 		new PublicListings(),
 		new PropertyMeta(),
+		$access,
+		new ProtectedTerms( $access ),
+		new ProtectedPhotos( $access ),
 		new SharedPhotos(),
 		new GalleryCleanup(),
 		new PhotosField( new GalleryWriter() ),
