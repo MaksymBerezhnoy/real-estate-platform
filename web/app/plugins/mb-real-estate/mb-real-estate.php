@@ -27,6 +27,7 @@ use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
 use MB\RealEstate\Grid\CatalogMenuLink;
 use MB\RealEstate\Grid\CatalogTerms;
+use MB\RealEstate\I18n\CatalogTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\I18n\TranslatedContent;
@@ -91,6 +92,7 @@ function boot(): void {
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new TranslatedContent(),
+		new CatalogTranslations(),
 		new PropertyType(),
 		new Location(),
 		new Agency(),

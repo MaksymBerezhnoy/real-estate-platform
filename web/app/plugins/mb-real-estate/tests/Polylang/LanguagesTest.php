@@ -23,6 +23,7 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use PLL_Admin;
+use PLL_Frontend_Links;
 use PLL_Model;
 use PLL_Sync_Post_Metas;
 use Polylang;
@@ -328,6 +329,36 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The catalog links to its other language only when that one has properties, and never counts them all.
+	 *
+	 * @return void
+	 */
+	public function test_catalog_translations(): void {
+		$queries = array();
+		add_filter(
+			'query',
+			static function ( string $query ) use ( &$queries ): string {
+				$queries[] = $query;
+
+				return $query;
+			}
+		);
+
+		$english = $this->create_translation();
+		wp_update_post(
+			array(
+				'ID'          => $english,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( array( home_url( '/properties/' ), '' ), $this->catalog_urls() );
+
+		wp_publish_post( $english );
+		$this->assertSame( array( home_url( '/properties/' ), home_url( '/en/properties/' ) ), $this->catalog_urls() );
+		$this->assertSame( array(), preg_grep( '/COUNT\( \* \) AS num_posts.*pll_tr/s', $queries ) );
+	}
+
+	/**
 	 * A language with another code stops the command before it changes anything.
 	 *
 	 * @return void
@@ -380,6 +411,28 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->link( $english );
 
 		return $english;
+	}
+
+	/**
+	 * Returns the addresses that Polylang prints in the head of the catalog.
+	 *
+	 * @return string[] Ukrainian and English, empty when there is none.
+	 */
+	private function catalog_urls(): array {
+		// The archive rule is only added while pretty permalinks are on.
+		( new Property() )->register_post_type();
+		flush_rewrite_rules( false );
+		$this->go_to( home_url( '/properties/' ) );
+		$this->assertTrue( is_post_type_archive( Property::POST_TYPE ) );
+
+		// The site has these links, the admin has others.
+		$polylang        = $GLOBALS['polylang'];
+		$links           = $polylang->links;
+		$polylang->links = new PLL_Frontend_Links( $polylang );
+		$urls            = array_map( array( $polylang->links, 'get_translation_url' ), PLL()->model->get_languages_list() );
+		$polylang->links = $links;
+
+		return $urls;
 	}
 
 	/**

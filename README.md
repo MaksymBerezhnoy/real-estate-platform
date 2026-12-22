@@ -358,6 +358,8 @@ without a language in its settings: the search then looks for English rows.
   a filled property does not erase its values; save the filled one to copy them. A new translation starts with
   the address of the original, and after that each language keeps its own address, also with the setting
   "Custom fields" of Polylang on.
+- **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
+  link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
 ## Translations
 
