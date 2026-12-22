@@ -174,7 +174,8 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
 - Only unsold properties of the current language are found. A price or area of 0 is unknown and a
   floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone
-  keeps it, so the total does not change: it comes last in every order by that value. For
+  keeps it, so the total does not change: it comes last in every order by that value. A grid without the
+  filter panel leaves it out when it is sorted by that value. For
   "cheapest" with a district, an agency or a text one query sorts the matches; otherwise they are
   read in the order of the price key, the known prices from the nearer end, then the unknown ones.
   The rule is a heuristic tuned on one data volume (`docs/benchmarks/property-index.md`). Deep
@@ -364,9 +365,10 @@ twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests
 `tests/fixtures/floors.json`.
 
 The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
-`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog. The status
-is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
-out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
+`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog and a part of
+a district to its district, as in the index. The status is 302, because term IDs change when the data is
+generated again, and the core sitemap leaves these archives out. `CatalogTerms::url()` returns the address
+for a term. A term without properties gives an empty result.
 
 What does not redirect - the archive of a feature, every feed, a search inside a term, `?post_type=` in the
 address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
