@@ -4,6 +4,7 @@ import { RawHTML, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useServerSideRender } from '@wordpress/server-side-render';
 
+import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
 
 const GridPlaceholder = ( props ) => (
@@ -64,8 +65,10 @@ export function Preview( {
 	);
 }
 
-export function SimilarPreview( { count, headingLevel, postId } ) {
-	if ( ! postId ) {
+export function SimilarPreview( { count, headingLevel, context } ) {
+	const urlQueryArgs = usePreviewQueryArgs( context );
+
+	if ( ! urlQueryArgs.post_id ) {
 		return (
 			<GridPlaceholder
 				instructions={ __(
@@ -79,7 +82,7 @@ export function SimilarPreview( { count, headingLevel, postId } ) {
 	return (
 		<Preview
 			attributes={ { similar: true, count, headingLevel } }
-			urlQueryArgs={ { post_id: postId } }
+			urlQueryArgs={ urlQueryArgs }
 			emptyText={ __(
 				'There are no similar properties. This one must be published without a password and have a type, a district and a price, and the search index must be built.',
 				'mb-real-estate'

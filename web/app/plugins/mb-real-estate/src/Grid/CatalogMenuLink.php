@@ -49,8 +49,8 @@ final class CatalogMenuLink implements Service {
 	/**
 	 * Replaces the addresses that lead to the catalog, submenus included.
 	 *
-	 * @param WP_Block_List|WP_Block[] $blocks  Blocks, an empty array in a block without inner ones.
-	 * @param string                   $catalog Full address of the catalog.
+	 * @param WP_Block_List|array<int, WP_Block> $blocks  Blocks, an empty array in a block without inner ones.
+	 * @param string                             $catalog Full address of the catalog.
 	 * @return void
 	 */
 	private function replace_addresses( WP_Block_List|array $blocks, string $catalog ): void {

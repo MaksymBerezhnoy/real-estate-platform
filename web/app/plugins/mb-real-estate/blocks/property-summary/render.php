@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 $mbre_post_id = (int) ( $block->context['postId'] ?? 0 );
 $mbre_post    = $mbre_post_id > 0 ? get_post( $mbre_post_id ) : null;
 
-if ( ! $mbre_post instanceof WP_Post || Property::POST_TYPE !== $mbre_post->post_type || 'publish' !== $mbre_post->post_status || post_password_required( $mbre_post ) ) {
+if ( ! $mbre_post instanceof WP_Post || ! Property::is_viewable( $mbre_post ) ) {
 	return;
 }
 
@@ -146,7 +146,7 @@ if ( ! $mbre_card->is_sold ) {
 	$mbre_monthly = sprintf( __( 'from %s per month', 'mb-real-estate' ), Figures::money( $mbre_mortgage->monthly_payment ) );
 
 	// The calculator is not shown for a property with a password, even an entered one.
-	if ( '' === $mbre_post->post_password ) {
+	if ( Property::is_public( $mbre_post ) ) {
 		$mbre_anchor = sanitize_url( '#' . trim( $attributes['calculatorAnchor'], "# \t\n\r" ) );
 	}
 }
