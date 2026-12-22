@@ -24,9 +24,13 @@ final class BlockRegistrar implements Service {
 	/**
 	 * Constructor.
 	 *
-	 * @param BlockFinder $finder Built block finder.
+	 * @param BlockFinder             $finder           Built block finder.
+	 * @param array<string, callable> $render_callbacks Render callbacks by block directory, for blocks that need services.
 	 */
-	public function __construct( private readonly BlockFinder $finder ) {
+	public function __construct(
+		private readonly BlockFinder $finder,
+		private readonly array $render_callbacks = array(),
+	) {
 	}
 
 	/**
@@ -45,7 +49,14 @@ final class BlockRegistrar implements Service {
 	 */
 	public function register_blocks(): void {
 		foreach ( $this->finder->find() as $block_path ) {
-			register_block_type( $block_path, array( 'skip_inner_blocks' => in_array( basename( $block_path ), self::SKIP_INNER_BLOCKS, true ) ) );
+			$directory = basename( $block_path );
+			$settings  = array( 'skip_inner_blocks' => in_array( $directory, self::SKIP_INNER_BLOCKS, true ) );
+
+			if ( isset( $this->render_callbacks[ $directory ] ) ) {
+				$settings['render_callback'] = $this->render_callbacks[ $directory ];
+			}
+
+			register_block_type( $block_path, $settings );
 		}
 	}
 }

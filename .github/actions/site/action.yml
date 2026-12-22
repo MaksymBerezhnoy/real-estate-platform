@@ -1,7 +1,7 @@
 name: Site
 description: >-
   Builds the site, fills it with generated properties, the newest with drawn photos, and serves it.
-  Needs a MariaDB service on port 3306 with the database, user and password "db".
+  Needs the database of .github/actions/database.
 
 inputs:
   count:

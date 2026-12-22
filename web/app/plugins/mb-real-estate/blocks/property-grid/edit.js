@@ -11,6 +11,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
+import { HEADING_OPTIONS } from '../../editor/heading-options';
 import metadata from './block.json';
 import { Preview, SimilarPreview } from './preview';
 
@@ -29,11 +30,6 @@ const SORT_OPTIONS = [
 	},
 	{ value: 'area-desc', label: __( 'Largest first', 'mb-real-estate' ) },
 ];
-
-const HEADING_OPTIONS = [ 2, 3, 4, 5, 6 ].map( ( level ) => ( {
-	value: String( level ),
-	label: `H${ level }`,
-} ) );
 
 export default function Edit( {
 	attributes: { count, sort, headingLevel, showFilters, similar },
@@ -128,7 +124,7 @@ export default function Edit( {
 								: HEADING_OPTIONS
 						}
 						value={ String(
-							// As in render.php: the block prints the heading above the cards itself.
+							// As in PropertyGrid::view(): the block prints the heading above the cards itself.
 							similar ? Math.max( 3, headingLevel ) : headingLevel
 						) }
 						onChange={ ( value ) =>

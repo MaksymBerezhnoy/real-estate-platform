@@ -11,6 +11,13 @@ namespace MB\RealEstate\Tests\Integration\Blocks;
 
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
+use MB\RealEstate\Grid\PropertyGrid;
+use MB\RealEstate\Grid\PropertyGridQuery;
+use MB\RealEstate\Grid\SimilarProperties;
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
 use WP_Block_Type;
 use WP_Block_Type_Registry;
 
@@ -34,7 +41,21 @@ trait SourceBlocks {
 	private function register_source_blocks(): void {
 		$this->built_blocks = $this->unregister_plugin_blocks();
 
-		( new BlockRegistrar( new BlockFinder( __DIR__ . '/../../../blocks' ) ) )->register_blocks();
+		$blocks = __DIR__ . '/../../../blocks';
+
+		( new BlockRegistrar( new BlockFinder( $blocks ), array( 'property-grid' => array( $this->create_grid( "$blocks/property-grid/render.php" ), 'render' ) ) ) )->register_blocks();
+	}
+
+	/**
+	 * Builds the property grid as the plugin does.
+	 *
+	 * @param string $template Path to the block template.
+	 * @return PropertyGrid
+	 */
+	private function create_grid( string $template ): PropertyGrid {
+		$search = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+
+		return new PropertyGrid( $search, new PropertyGridQuery( $search ), new SimilarProperties( $search ), $template );
 	}
 
 	/**

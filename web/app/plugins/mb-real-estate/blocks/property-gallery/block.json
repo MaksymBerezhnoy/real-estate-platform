@@ -21,6 +21,7 @@
 		"html": false,
 		"interactivity": true
 	},
+	"example": {},
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
 	"style": "file:./style-index.css",

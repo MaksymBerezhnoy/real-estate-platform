@@ -118,14 +118,21 @@ final class GenerateCommand {
 		}
 
 		$progress = make_progress_bar( 'Generating properties', $count );
+		$created  = 0;
+		$tick     = static function () use ( $progress, &$created ): void {
+			++$created;
+			$progress->tick();
+		};
 
 		try {
-			$generator->run( $count, $seed, $today, array( $progress, 'tick' ) );
+			$generator->run( $count, $seed, $today, $tick );
 		} catch ( RuntimeException $exception ) {
 			// WP_CLI::error() exits, so a finally block would not run.
 			$this->refresh_statistics();
 
-			WP_CLI::error( $exception->getMessage() );
+			$warning = sprintf( ' The reset has already deleted the old properties; complete new ones: %d of %d.', $created, $count );
+
+			WP_CLI::error( $exception->getMessage() . ( $purged ? $warning : '' ) );
 		}
 
 		$progress->finish();

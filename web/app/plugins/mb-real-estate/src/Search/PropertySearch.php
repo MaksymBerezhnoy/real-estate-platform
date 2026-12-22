@@ -39,10 +39,8 @@ final class PropertySearch {
 	public function search( SearchCriteria $criteria ): ?SearchResult {
 		global $wpdb;
 
-		$problem = $this->state->problem();
-
 		// The rows that are already there would look like the whole catalog.
-		if ( IndexState::NOT_FILLED === $problem ) {
+		if ( ! $this->state->is_filled() ) {
 			return null;
 		}
 
@@ -73,7 +71,7 @@ final class PropertySearch {
 			$wpdb->show_errors( $is_shown );
 		}
 
-		return new SearchResult( array_map( 'intval', $ids ), (int) $total, (int) ceil( (int) $total / $criteria->per_page ), null === $problem );
+		return new SearchResult( array_map( 'intval', $ids ), (int) $total, (int) ceil( (int) $total / $criteria->per_page ), $this->state->is_complete() );
 	}
 
 	/**

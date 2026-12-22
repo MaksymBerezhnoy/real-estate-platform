@@ -266,12 +266,12 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An empty table that is known to be incomplete is filled directly and becomes complete.
+	 * A table that was never filled is filled directly and becomes complete.
 	 *
 	 * @return void
 	 */
 	public function test_empty_table_is_filled_directly(): void {
-		$this->state->mark_incomplete( 'Test.' );
+		$this->state->mark_not_filled();
 
 		$token = $this->rebuilder->start()->token;
 		$this->rebuilder->step( $token );
@@ -285,6 +285,21 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
 		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * An index that was filled while there were no properties answers during the next rebuild: its table
+	 * must not show a part of them.
+	 *
+	 * @return void
+	 */
+	public function test_filled_empty_table_is_replaced(): void {
+		$this->state->mark_complete( microtime( true ) );
+		$this->state->mark_incomplete( 'Test.' );
+
+		$this->rebuilder->step( $this->rebuilder->start()->token );
+
+		$this->assertSame( array(), $this->indexed() );
 	}
 
 	/**
@@ -394,6 +409,70 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->assertNull( $this->rebuilder->progress() );
 		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
 		$this->assertTrue( $this->rebuilder->run()->is_done );
+	}
+
+	/**
+	 * Properties that cannot be read are not the end of the catalog: the step fails and can be repeated.
+	 *
+	 * @dataProvider provide_failed_reads
+	 *
+	 * @param bool   $is_direct Whether the live table is filled directly.
+	 * @param string $broken    Query sent instead of the one for the next batch.
+	 * @return void
+	 */
+	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $broken ): void {
+		global $wpdb;
+
+		if ( $is_direct ) {
+			$this->state->mark_not_filled();
+		} else {
+			$this->rebuilder->run();
+			$this->state->mark_incomplete( 'Test.' );
+		}
+
+		$token = $this->rebuilder->start( false, true )->token;
+		$this->assertSame( ! $is_direct, $this->table->exists( $this->table->build_name() ) );
+
+		$this->rebuilder->step( $token );
+		$before  = $this->indexed();
+		$rebuilt = did_action( 'mbre_index_rebuilt' );
+
+		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? $broken : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+
+		try {
+			$this->rebuilder->step( $token );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The next properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $breaker );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( $rebuilt, did_action( 'mbre_index_rebuilt' ) );
+		$this->assertSame( $before, $this->indexed() );
+		$this->assertSame( $is_direct ? IndexState::NOT_FILLED : 'Test.', $this->state->problem() );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
+
+		$this->rebuilder->step( $token );
+		$this->assertTrue( $this->rebuilder->step( $token )->is_done );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * Provides the failures. After a lost connection WordPress may leave no error message.
+	 *
+	 * @return array<string, array{bool, string}>
+	 */
+	public static function provide_failed_reads(): array {
+		return array(
+			'second table'     => array( false, 'SELECT ID FROM mbre_missing' ),
+			'live table'       => array( true, 'SELECT ID FROM mbre_missing' ),
+			'no error message' => array( false, '' ),
+		);
 	}
 
 	/**
