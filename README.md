@@ -118,7 +118,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must
-  have two letters: the column holds no more.
+  have two letters: the column holds no more. Polylang keeps the language as a term, so a change of
+  it updates the row of the property, also without a save.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end

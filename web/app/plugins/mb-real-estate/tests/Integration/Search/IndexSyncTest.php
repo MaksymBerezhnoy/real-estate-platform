@@ -282,6 +282,8 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 * A mistake in code is not hidden: its message is in the problem of the index, its place in the log.
 	 *
 	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
 	 */
 	public function test_error_in_code_is_reported_with_its_place(): void {
 		( new IndexState() )->mark_complete( microtime( true ) );
