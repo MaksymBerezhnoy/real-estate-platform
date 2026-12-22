@@ -14,7 +14,7 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
-use RuntimeException;
+use Throwable;
 use WP_Post;
 
 defined( 'ABSPATH' ) || exit;
@@ -28,7 +28,7 @@ final class IndexSync implements Service {
 
 	private const META_PREFIX = 'mbre_';
 
-	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY );
+	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, IndexLanguage::TAXONOMY );
 
 	/**
 	 * Changed properties, with the IDs as keys.
@@ -115,7 +115,7 @@ final class IndexSync implements Service {
 	}
 
 	/**
-	 * Marks a property after a change of its type, location or agency.
+	 * Marks a property after a change of its type, location, agency or language.
 	 *
 	 * @param int               $post_id  Object ID.
 	 * @param array<int, mixed> $terms    Terms. Unused.
@@ -187,10 +187,16 @@ final class IndexSync implements Service {
 		$post_ids      = array_keys( $this->changed );
 		$this->changed = array();
 
-		$failed = $this->rewrite( $post_ids );
+		$rows   = $this->build( $post_ids );
+		$failed = $rows instanceof Throwable ? $this->remove( $post_ids ) : $this->rewrite( $post_ids, $rows );
 
 		if ( array() !== $failed ) {
 			$message = 'Some changed properties could not be updated. Their IDs are in the PHP error log.';
+
+			if ( $rows instanceof Throwable ) {
+				$message .= ' Cause: ' . $rows->getMessage();
+				error_log( sprintf( 'MB Real Estate index, %s: %s in %s:%d', $rows::class, $rows->getMessage(), $rows->getFile(), $rows->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
+			}
 
 			$this->state->mark_incomplete( $message );
 			error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
@@ -198,24 +204,45 @@ final class IndexSync implements Service {
 	}
 
 	/**
-	 * Builds and stores the rows. A failed read is repeated once; after a second failure rows are only deleted.
+	 * Builds the rows. A failed read is repeated once.
+	 *
+	 * WordPress itself throws an Error when it cannot read a term, and no error may stop the save.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return array<int, array<string, int|float|string>>|Throwable Rows, or the second failure.
+	 */
+	private function build( array $post_ids ): array|Throwable {
+		try {
+			return $this->builder->build_many( $post_ids );
+		} catch ( Throwable ) {
+			try {
+				return $this->builder->build_many( $post_ids );
+			} catch ( Throwable $failure ) {
+				return $failure;
+			}
+		}
+	}
+
+	/**
+	 * Only deletes the rows of hidden properties: the new rows could not be built.
 	 *
 	 * @param array<int, int> $post_ids Property IDs.
 	 * @return array<int, int> IDs of the properties that could not be updated.
 	 */
-	private function rewrite( array $post_ids ): array {
-		try {
-			$rows = $this->builder->build_many( $post_ids );
-		} catch ( RuntimeException ) {
-			try {
-				$rows = $this->builder->build_many( $post_ids );
-			} catch ( RuntimeException ) {
-				$update = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
+	private function remove( array $post_ids ): array {
+		$update = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
 
-				return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
-			}
-		}
+		return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
+	}
 
+	/**
+	 * Stores the rows and deletes those of the properties without one.
+	 *
+	 * @param array<int, int>                             $post_ids Property IDs.
+	 * @param array<int, array<string, int|float|string>> $rows     Their rows.
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function rewrite( array $post_ids, array $rows ): array {
 		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
 		$update  = fn ( string $name ): array => $this->store( $name, $rows, $removed );
 

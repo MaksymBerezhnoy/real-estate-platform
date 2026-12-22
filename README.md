@@ -131,6 +131,23 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
+The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
+and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
+checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+
+- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
+  repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
+- A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
+  409, and with `force` the command ends with an error.
+- A client that stops in the middle leaves the live index as it was. Five minutes later the rebuild counts as
+  abandoned.
+- After a failure (500) the next rebuild can start at once, unless another process was changing the tables at
+  that moment: then the failed one counts as running for up to five minutes, and only `force` starts sooner.
+  `data.details` holds the technical message, and the PHP error log gets it too.
+- 409 for a step means that this rebuild is not running any more: finished, replaced, or its table is lost. It
+  also comes when the new index is in place but its state could not be saved: check `wp mbre index status`.
+
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved
@@ -157,7 +174,8 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
 - Only unsold properties of the current language are found. A price or area of 0 is unknown and a
   floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone
-  keeps it, so the total does not change: it comes last in every order by that value. For
+  keeps it, so the total does not change: it comes last in every order by that value. A grid without the
+  filter panel leaves it out when it is sorted by that value. For
   "cheapest" with a district, an agency or a text one query sorts the matches; otherwise they are
   read in the order of the price key, the known prices from the nearer end, then the unknown ones.
   The rule is a heuristic tuned on one data volume (`docs/benchmarks/property-index.md`). Deep
@@ -348,9 +366,10 @@ twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests
 `tests/fixtures/floors.json`.
 
 The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
-`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog. The status
-is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
-out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
+`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog and a part of
+a district to its district, as in the index. The status is 302, because term IDs change when the data is
+generated again, and the core sitemap leaves these archives out. `CatalogTerms::url()` returns the address
+for a term. A term without properties gives an empty result.
 
 What does not redirect - the archive of a feature, every feed, a search inside a term, `?post_type=` in the
 address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
