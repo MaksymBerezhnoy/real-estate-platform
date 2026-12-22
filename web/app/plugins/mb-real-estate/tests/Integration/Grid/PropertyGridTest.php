@@ -11,13 +11,13 @@ namespace MB\RealEstate\Tests\Integration\Grid;
 
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridPanel;
-use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\Grid\GridView;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_Block;
 use WP_UnitTestCase;
@@ -127,7 +127,7 @@ final class PropertyGridTest extends WP_UnitTestCase {
 	 */
 	public function test_panel_without_an_answer(): void {
 		foreach ( array( false, true ) as $index => $is_out_of_range ) {
-			$filters = new GridFilters( array( 'mbre_page' => (string) ( $index + 1 ) ), GridSort::Newest );
+			$filters = new GridFilters( array( 'mbre_page' => (string) ( $index + 1 ) ), SearchSort::Newest );
 			$panel   = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), null );
 
 			$this->assertSame( 'The search is not available right now', $panel->found() );
