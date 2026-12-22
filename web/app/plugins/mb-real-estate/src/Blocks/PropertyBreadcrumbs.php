@@ -46,11 +46,16 @@ final class PropertyBreadcrumbs implements Service {
 		}
 
 		$settings['taxonomy'] = Location::TAXONOMY;
-		$districts            = array_filter( PropertyTerms::find( $post_id, Location::TAXONOMY ), static fn ( WP_Term $term ): bool => $term->parent > 0 );
+		$district             = PropertyTerms::district( $post_id );
 
-		// Otherwise a property with both gets the first by name, which may be the city.
-		if ( array() !== $districts ) {
-			$settings['term'] = reset( $districts )->slug;
+		// WordPress takes only a term of the property, and otherwise the first by name, which may be the city.
+		if ( null !== $district ) {
+			$locations = array_filter( PropertyTerms::find( $post_id, Location::TAXONOMY ), static fn ( WP_Term $term ): bool => PropertyTerms::district_id( $term ) === $district->term_id );
+			$locations = array_column( $locations, 'slug', 'term_id' );
+			ksort( $locations );
+
+			// Without the district itself the way goes through it to its part.
+			$settings['term'] = $locations[ $district->term_id ] ?? reset( $locations );
 		}
 
 		return $settings;

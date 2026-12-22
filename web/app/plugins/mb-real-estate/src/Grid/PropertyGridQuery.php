@@ -41,8 +41,6 @@ final class PropertyGridQuery {
 	/**
 	 * Returns the IDs of published, unsold properties without a password.
 	 *
-	 * A property without a price or an area is left out when the grid is sorted by it.
-	 *
 	 * @param int        $count Number of properties, limited to MAX_COUNT.
 	 * @param SearchSort $sort  Sort order.
 	 * @return list<int>
@@ -111,13 +109,12 @@ final class PropertyGridQuery {
 	/**
 	 * Returns the SQL condition for an unsold property.
 	 *
-	 * WP_Meta_Query would join the meta table without a key to find the properties without the meta.
-	 *
 	 * @return string
 	 */
 	private function unsold_clause(): string {
 		global $wpdb;
 
+		// WP_Meta_Query would join the meta table without a key to find the properties without the meta.
 		return (string) $wpdb->prepare(
 			" AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS mbre_sold WHERE mbre_sold.post_id = {$wpdb->posts}.ID AND mbre_sold.meta_key = %s AND mbre_sold.meta_value = '1' )",
 			MetaKey::Sold->value

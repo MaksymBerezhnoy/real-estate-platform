@@ -1113,6 +1113,10 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
 
+#: src/I18n/TranslationAccess.php:98
+msgid "The translation of a property can only be another property."
+msgstr "Перекладом об'єкта може бути лише інший об'єкт."
+
 #: src/I18n/TranslationAccess.php:132
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
 msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."

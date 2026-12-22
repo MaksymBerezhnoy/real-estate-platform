@@ -149,21 +149,22 @@
 		border-block: 1px solid var(--wp--preset--color--line);
 	}
 
-	// The icon is inside the label: a group of a "dl" may hold only "dt" and "dd".
+	// The plate is inside the label: a group of a "dl" holds only "dt" and "dd".
 	&__fact {
 		position: relative;
 		min-height: 44px;
-		padding-left: 56px;
+		// 56px: the plate and the gap.
+		padding-left: calc(var(--wp--preset--spacing--80) + var(--wp--preset--spacing--40));
 	}
 
-	&__fact &__icon {
+	&__plate {
+		display: grid;
+		place-items: center;
 		position: absolute;
 		top: 0;
 		left: 0;
-		box-sizing: border-box;
 		width: 44px;
 		height: 44px;
-		padding: 13px;
 		background: var(--wp--preset--color--surface);
 		border-radius: var(--wp--preset--border-radius--large);
 	}

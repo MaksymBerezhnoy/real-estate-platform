@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+use MB\RealEstate\Taxonomies\PropertyTerms;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -17,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 final class CardCache {
 
 	/**
-	 * Primes posts, meta, terms, covers and photo counts.
+	 * Primes posts, meta, terms, parents of the locations, covers and photo counts.
 	 *
 	 * @param int[] $post_ids Property IDs.
 	 * @return void
@@ -28,6 +30,7 @@ final class CardCache {
 		}
 
 		_prime_post_caches( $post_ids );
+		PropertyTerms::prime_parents( $post_ids );
 
 		$cover_ids = array_filter( array_map( static fn ( int $post_id ): int => (int) get_post_thumbnail_id( $post_id ), $post_ids ) );
 
