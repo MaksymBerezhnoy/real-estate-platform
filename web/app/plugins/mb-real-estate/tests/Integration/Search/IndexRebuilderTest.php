@@ -447,7 +447,8 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$old_log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
 
 		try {
-			$this->assertSame( 2, $this->with_broken_queries( "FROM $wpdb->postmeta", array( $sync, 'flush' ) ) );
+			// Twice for both properties, then for the edited one alone.
+			$this->assertSame( 3, $this->with_broken_queries( "FROM $wpdb->postmeta", array( $sync, 'flush' ) ) );
 		} finally {
 			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
 		}
