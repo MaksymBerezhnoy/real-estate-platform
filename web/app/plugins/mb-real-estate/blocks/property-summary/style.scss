@@ -149,7 +149,7 @@
 		border-block: 1px solid var(--wp--preset--color--line);
 	}
 
-	// The plate of the icon is inside the label: a group of a "dl" may hold only "dt" and "dd".
+	// The plate is inside the label: a group of a "dl" holds only "dt" and "dd".
 	&__fact {
 		position: relative;
 		min-height: 44px;
