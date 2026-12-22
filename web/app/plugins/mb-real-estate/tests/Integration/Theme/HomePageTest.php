@@ -19,7 +19,6 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
-use WP_Block_Patterns_Registry;
 use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
 
@@ -30,8 +29,6 @@ final class HomePageTest extends WP_UnitTestCase {
 
 	use SourceBlocks;
 
-	private const PATTERNS = array( 'mb-real-estate-theme/hero', 'mb-real-estate-theme/districts' );
-
 	/**
 	 * Turns on the theme with its patterns, the source blocks and the archive address.
 	 *
@@ -41,9 +38,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		parent::set_up();
 		$this->register_source_blocks();
 
-		switch_theme( 'mb-real-estate-theme' );
-		add_theme_support( 'block-templates' );
-		_register_theme_block_patterns();
+		ProjectTheme::activate();
 
 		$this->set_permalink_structure( '/%postname%/' );
 		( new PropertyType() )->register_taxonomy();
@@ -60,14 +55,7 @@ final class HomePageTest extends WP_UnitTestCase {
 	 */
 	public function tear_down(): void {
 		$this->restore_built_blocks();
-
-		foreach ( self::PATTERNS as $pattern ) {
-			if ( WP_Block_Patterns_Registry::get_instance()->is_registered( $pattern ) ) {
-				unregister_block_pattern( $pattern );
-			}
-		}
-
-		remove_theme_support( 'block-templates' );
+		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 
 		parent::tear_down();
@@ -142,9 +130,6 @@ final class HomePageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_photos(): void {
-		// Once for both kinds of photos: WordPress removes the filters of the theme after the test.
-		require_once get_theme_file_path( 'functions.php' );
-
 		$html = $this->main( $this->open_home() );
 		$tags = new WP_HTML_Tag_Processor( $html );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'img' ) ) );
@@ -216,7 +201,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->create_terms( Location::TAXONOMY, array_column( $market['districts'], 'slug' ), $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0] );
 
 		$html  = $this->open_home();
-		$links = $this->attributes( $html, 'href' );
+		$links = str_replace( home_url(), '', $this->attributes( $html, 'href' ) );
 		$ids   = $this->attributes( $html, 'id' );
 
 		$this->assertContains( '/properties/', $this->attributes( $this->main( $html ), 'href' ) );
@@ -225,9 +210,9 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertCount( 11, preg_grep( '/^\/location\/kyiv\/[a-z]+\/$/', $links ), 'Quick links, tiles and the footer.' );
 
 		foreach ( $links as $link ) {
-			list( $url, $anchor ) = explode( '#', str_replace( home_url(), '', $link ) ) + array( 1 => '' );
+			list( $url, $anchor ) = explode( '#', $link ) + array( 1 => '' );
 
-			// The English version of the site is not there yet.
+			// A link to another site.
 			if ( ! str_starts_with( $url, '/' ) ) {
 				continue;
 			}

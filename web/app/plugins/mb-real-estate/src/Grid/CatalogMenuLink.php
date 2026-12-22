@@ -16,7 +16,7 @@ use WP_Block_List;
 use WP_Http;
 
 /**
- * Lets WordPress mark the catalog as the current page: it compares full addresses, and the theme has a relative one.
+ * Lets WordPress mark the catalog as the current page: it compares full addresses, and a menu of the site editor may have a relative one.
  */
 final class CatalogMenuLink implements Service {
 
