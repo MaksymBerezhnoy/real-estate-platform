@@ -1,9 +1,15 @@
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { getBlockType } from '@wordpress/blocks';
-import { Disabled, PanelBody, Placeholder } from '@wordpress/components';
+import {
+	Disabled,
+	PanelBody,
+	Placeholder,
+	SelectControl,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { ServerSideRender } from '@wordpress/server-side-render';
 
+import { HEADING_OPTIONS } from '../../editor/heading-options';
 import Field from '../../editor/property-panel/field';
 import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
@@ -23,7 +29,7 @@ const EmptyCalculator = () => (
 );
 
 export default function Edit( {
-	attributes: { price },
+	attributes: { price, headingLevel },
 	setAttributes,
 	context,
 } ) {
@@ -32,9 +38,9 @@ export default function Edit( {
 
 	return (
 		<div { ...useBlockProps() }>
-			{ ! isProperty && (
-				<InspectorControls>
-					<PanelBody title={ __( 'Settings', 'mb-real-estate' ) }>
+			<InspectorControls>
+				<PanelBody title={ __( 'Settings', 'mb-real-estate' ) }>
+					{ ! isProperty && (
 						<Field
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
@@ -49,13 +55,27 @@ export default function Edit( {
 								setAttributes( { price: value } )
 							}
 						/>
-					</PanelBody>
-				</InspectorControls>
-			) }
+					) }
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Heading level', 'mb-real-estate' ) }
+						help={ __(
+							'One level below the heading of the section with the calculator.',
+							'mb-real-estate'
+						) }
+						options={ HEADING_OPTIONS }
+						value={ String( headingLevel ) }
+						onChange={ ( value ) =>
+							setAttributes( { headingLevel: Number( value ) } )
+						}
+					/>
+				</PanelBody>
+			</InspectorControls>
 			<Disabled>
 				<ServerSideRender
 					block={ metadata.name }
-					attributes={ { price } }
+					attributes={ { price, headingLevel } }
 					// A template being edited has no property: the preview then shows the price field.
 					urlQueryArgs={ urlQueryArgs }
 					EmptyResponsePlaceholder={ EmptyCalculator }

@@ -86,6 +86,8 @@ $mbre_context = array(
 	),
 );
 
+$mbre_level   = $attributes['headingLevel'] ?? 2;
+$mbre_heading = in_array( $mbre_level, array( 2, 3, 4, 5, 6 ), true ) ? "h$mbre_level" : 'h2';
 $mbre_id      = wp_unique_prefixed_id( 'mbre-mortgage-calculator-' );
 $mbre_wrapper = array(
 	'class'           => 'mbre-mortgage-calculator',
@@ -95,7 +97,7 @@ $mbre_wrapper = array(
 // WordPress fills in the bound texts and values below from the context, so the page needs no script to show them.
 ?>
 <section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> data-wp-interactive="mbre/mortgage-calculator" <?php echo wp_interactivity_data_wp_context( $mbre_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encodes quotes, tags and ampersands itself. ?>>
-	<h2 class="mbre-mortgage-calculator__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Mortgage calculator', 'mb-real-estate' ); ?></h2>
+	<<?php echo tag_escape( $mbre_heading ); ?> class="mbre-mortgage-calculator__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Mortgage calculator', 'mb-real-estate' ); ?></<?php echo tag_escape( $mbre_heading ); ?>>
 	<?php if ( ! $mbre_is_property ) { ?>
 		<div>
 			<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-price" ); ?>"><?php esc_html_e( 'Property price, $', 'mb-real-estate' ); ?></label>

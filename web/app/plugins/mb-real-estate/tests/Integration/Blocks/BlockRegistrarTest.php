@@ -76,6 +76,39 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every block has a preview in the inserter, and its example uses only attributes of the block.
+	 *
+	 * @return void
+	 */
+	public function test_blocks_have_an_example(): void {
+		$files = glob( __DIR__ . '/../../../blocks/*/block.json' );
+
+		$this->assertNotEmpty( $files );
+
+		foreach ( $files as $file ) {
+			$metadata = wp_json_file_decode( $file, array( 'associative' => true ) );
+
+			$this->assertArrayHasKey( 'example', $metadata, $metadata['name'] );
+			$this->assertSame( array(), array_diff_key( $metadata['example']['attributes'] ?? array(), $metadata['attributes'] ?? array() ), $metadata['name'] );
+		}
+	}
+
+	/**
+	 * A render callback replaces the template of its block only.
+	 *
+	 * @return void
+	 */
+	public function test_render_callback(): void {
+		$render = static fn (): string => 'From the callback';
+
+		( new BlockRegistrar( new BlockFinder( self::FIXTURES ), array( 'sample-one' => $render ) ) )->register_blocks();
+
+		$registry = WP_Block_Type_Registry::get_instance();
+		$this->assertSame( $render, $registry->get_registered( 'mbre/sample-one' )->render_callback );
+		$this->assertNotSame( $render, $registry->get_registered( 'mbre/sample-two' )->render_callback );
+	}
+
+	/**
 	 * A missing build directory registers nothing and raises no errors.
 	 *
 	 * @return void
