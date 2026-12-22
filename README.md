@@ -451,7 +451,7 @@ The plugin and the theme follow the security chapter of the WordPress
 - **Output and SQL.** Output is escaped where it is printed, and values get into SQL through
   `$wpdb->prepare()`. PHPCS checks both, and every exception in the code says why it is safe.
 - **Comments.** Properties take none. WordPress opens them for every attachment, so the plugin closes them for
-  the photos attached to a property. A main photo that is attached to another post keeps the setting of that post.
+  the photos attached to a property. A main photo that is not attached to a property keeps its own comment setting.
 - **Removal.** Deleting the plugin removes its table, options and scheduled events; the properties stay.
 
 What a password-protected property hides and what it does not is under [Search endpoint](#search-endpoint).
