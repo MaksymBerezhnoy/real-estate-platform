@@ -185,7 +185,7 @@ jobs:
 
       - name: Install Playwright
         working-directory: tests/e2e
-        run: npm ci && npx playwright install --with-deps --only-shell chromium
+        run: npm ci && npx playwright install --with-deps --only-shell chromium webkit
 
       - name: Run the browser tests
         working-directory: tests/e2e
