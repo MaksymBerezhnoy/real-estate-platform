@@ -77,13 +77,13 @@ final class DownloadPhotosTest extends TestCase {
 	 * @return void
 	 */
 	public function test_download(): void {
-		$list = array( self::photo( 'one.jpg' ), self::photo( '#1', 'https://example.org/{../../../evil}' ) );
+		$list = array( self::photo( 'one.jpg' ), self::photo( 'two.jpg', 'https://example.org/{../../../evil}' ) );
 
 		list( $status, $output ) = $this->download( $list );
 
 		$this->assertSame( 0, $status, $output );
 		$this->assertStringContainsString( 'Downloaded: 2, already present: 0, failed: 0', $output );
-		$this->assertSame( array( '#1', 'one.jpg' ), $this->photos() );
+		$this->assertSame( array( 'one.jpg', 'two.jpg' ), $this->photos() );
 		$this->assertSame( '', file_get_contents( $this->directory . '/tools/curl.input' ) );
 
 		$calls = $this->curl_calls();
@@ -105,14 +105,18 @@ final class DownloadPhotosTest extends TestCase {
 	 * @param string $file    File name.
 	 * @param string $url     Address.
 	 * @param string $message Part of the error.
+	 * @param string $sum     Checksum, empty for the right one.
 	 * @return void
 	 */
-	public function test_wrong_item( string $file, string $url, string $message ): void {
-		list( $status, $output ) = $this->download( array( self::photo( $file, $url ), self::photo( 'good.jpg' ) ) );
+	public function test_wrong_item( string $file, string $url, string $message, string $sum = '' ): void {
+		$wrong = array_replace( self::photo( $file, $url ), '' === $sum ? array() : array( 'sha256' => $sum ) );
+
+		list( $status, $output ) = $this->download( array( $wrong, self::photo( 'good.jpg' ) ) );
 
 		$this->assertSame( 1, $status, $output );
 		$this->assertStringContainsString( $message, $output );
 		$this->assertStringContainsString( 'Downloaded: 1, already present: 0, failed: 1', $output );
+		$this->assertStringNotContainsString( "\033", $output, 'The terminal must not get control characters of the list.' );
 		$this->assertCount( 1, $this->curl_calls() );
 		$this->assertSame( array( 'good.jpg' ), $this->photos() );
 	}
@@ -120,7 +124,7 @@ final class DownloadPhotosTest extends TestCase {
 	/**
 	 * Data provider for wrong items.
 	 *
-	 * @return array<string, array{string, string, string}>
+	 * @return array<string, array{0: string, 1: string, 2: string, 3?: string}>
 	 */
 	public static function data_wrong_items(): array {
 		return array(
@@ -133,7 +137,49 @@ final class DownloadPhotosTest extends TestCase {
 			'local file'          => array( 'x.jpg', 'file:///etc/hosts', 'wrong address' ),
 			'unencrypted address' => array( 'x.jpg', 'http://example.org/x.jpg', 'wrong address' ),
 			'no address'          => array( 'x.jpg', '', 'wrong address' ),
+			'control characters'  => array( "\033[2Jx.jpg", self::URL, 'wrong file name' ),
+			'in the address'      => array( 'x.jpg', "https://\033[2J", 'wrong address' ),
+			'output pattern'      => array( '#1', self::URL, 'wrong file name' ),
+			'unfinished download' => array( 'good.jpg.part', self::URL, 'wrong file name' ),
+			'program'             => array( 'x.php', self::URL, 'wrong file name' ),
+			'program type'        => array( 'x.php.jpg', self::URL, 'wrong file name' ),
+			'short checksum'      => array( 'x.jpg', self::URL, 'wrong checksum', 'abc' ),
+			'moved fields'        => array( '', 'x.jpg', 'wrong', 'https://example.org/x' ),
 		);
+	}
+
+	/**
+	 * Two photos cannot have one file, also when only the case of the names differs, as on macOS.
+	 *
+	 * @return void
+	 */
+	public function test_repeated_file_name(): void {
+		$list = array( self::photo( 'one.jpg' ), self::photo( 'one.jpg' ), self::photo( 'ONE.jpg' ), self::photo( 'one-1.jpg' ), self::photo( 'e.jpg' ) );
+
+		list( $status, $output ) = $this->download( $list );
+
+		$this->assertSame( 1, $status, $output );
+		$this->assertStringContainsString( 'FAIL      one.jpg (repeated file name', $output );
+		$this->assertStringContainsString( 'FAIL      ONE.jpg (repeated file name', $output );
+		$this->assertStringContainsString( 'Downloaded: 3, already present: 0, failed: 2', $output );
+		$this->assertCount( 3, $this->curl_calls() );
+	}
+
+	/**
+	 * A file that cannot be read has no checksum, and an empty one in the list must not match it.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_photo_without_a_checksum(): void {
+		$path = $this->directory . '/project/data/photos/one.jpg';
+		mkdir( dirname( $path ) );
+		touch( $path );
+		chmod( $path, 0 );
+
+		list( $status, $output ) = $this->download( array( array( 'sha256' => '' ) + self::photo( 'one.jpg' ) ) );
+
+		$this->assertSame( 1, $status, $output );
+		$this->assertStringContainsString( 'FAIL      one.jpg (wrong checksum', $output );
 	}
 
 	/**
