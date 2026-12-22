@@ -130,7 +130,7 @@ if ( 'facts' === $mbre_part ) {
 	return;
 }
 
-$mbre_agency     = $mbre_terms( Agency::TAXONOMY )[0] ?? null;
+$mbre_agency     = Agency::of_property( $mbre_post_id );
 $mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : null;
 $mbre_initials   = Initials::of( $mbre_card->agency );
 $mbre_monthly    = '';

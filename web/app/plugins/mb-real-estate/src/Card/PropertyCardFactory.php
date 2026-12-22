@@ -78,7 +78,7 @@ final class PropertyCardFactory {
 			area: $this->area_label( $area ),
 			floor: $this->floor_label( (int) $this->meta( $post_id, MetaKey::Floor ), (int) $this->meta( $post_id, MetaKey::FloorsTotal ) ),
 			address: implode( ', ', array_filter( $address, static fn ( string $part ): bool => '' !== $part ) ),
-			agency: $this->plain_text( $this->terms( $post_id, Agency::TAXONOMY )[0]->name ?? '' ),
+			agency: $this->plain_text( Agency::of_property( $post_id )->name ?? '' ),
 			age: $this->age_label( $age ),
 			is_sold: (bool) $this->meta( $post_id, MetaKey::Sold ),
 		);
