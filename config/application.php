@@ -138,6 +138,33 @@ Config::define('SECURE_AUTH_SALT', env('SECURE_AUTH_SALT'));
 Config::define('LOGGED_IN_SALT', env('LOGGED_IN_SALT'));
 Config::define('NONCE_SALT', env('NONCE_SALT'));
 
+// Outside development, refuse to start with the placeholders of .env.example
+if (WP_ENV !== 'development') {
+    $placeholder_salts = array_filter(
+        [
+            'AUTH_KEY',
+            'SECURE_AUTH_KEY',
+            'LOGGED_IN_KEY',
+            'NONCE_KEY',
+            'AUTH_SALT',
+            'SECURE_AUTH_SALT',
+            'LOGGED_IN_SALT',
+            'NONCE_SALT',
+        ],
+        fn (string $name): bool => env($name) === 'generateme'
+    );
+
+    if ($placeholder_salts) {
+        // With display_errors on, PHP would answer an uncaught exception with 200
+        http_response_code(500);
+
+        throw new RuntimeException(sprintf(
+            'Replace the placeholder in %s. Generate values at https://roots.io/salts.html',
+            implode(', ', $placeholder_salts)
+        ));
+    }
+}
+
 /**
  * Custom Settings
  */

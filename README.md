@@ -24,8 +24,9 @@ ddev wp core install --url="$(ddev exec printenv DDEV_PRIMARY_URL)" --title="Rea
   --admin_user=admin --admin_email=admin@example.com --prompt=admin_password
 ```
 
-Replace the `generateme` salts in `.env` with values from https://roots.io/salts.html. The site
-opens at the URL printed by `ddev start`; the admin is at `/wp/wp-admin/`.
+Replace the `generateme` salts in `.env` with values from https://roots.io/salts.html: with any `WP_ENV`
+except `development` the site refuses to start while one of them is left. The site opens at the URL
+printed by `ddev start`; the admin is at `/wp/wp-admin/`.
 
 WordPress core, third-party plugins and themes are Composer dependencies: they are installed
 into `web/wp/` and `web/app/` and are not stored in Git. To add a plugin, run
@@ -395,7 +396,8 @@ The integration suite uses the `db_tests` database, which `ddev start` creates n
 site's database. Every run reinstalls the WordPress tables in it, so no cleanup is needed, and
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and
-`WP_TESTS_DB_HOST`, as the `PHPUnit` job in GitHub Actions does.
+`WP_TESTS_DB_HOST`, as the `PHPUnit` job in GitHub Actions does. The bootstrap file of the tests is inside the
+web root, so it does nothing when it is opened over HTTP.
 
 The tests never load `web/app/object-cache.php`: they flush the cache all the time, which would empty the
 Redis of the site.
@@ -411,6 +413,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium:
   same filter works through the button.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
+- `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
