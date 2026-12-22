@@ -267,24 +267,24 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:105
+#: src/Grid/GridFilters.php:114
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:62
+#: src/Grid/GridFilters.php:71
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:115
+#: src/Grid/GridFilters.php:124
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:279
+#: src/Grid/GridFilters.php:307
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:283
+#: src/Grid/GridFilters.php:311
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"

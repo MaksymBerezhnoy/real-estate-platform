@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\I18n;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds the translation of a term.
  */
