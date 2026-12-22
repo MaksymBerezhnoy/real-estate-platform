@@ -338,14 +338,34 @@ pattern of the theme, not a block, because their photos belong to fixed district
 
 ## Translations
 
-Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
-The Ukrainian translation lives in `web/app/plugins/mb-real-estate/languages/`:
+Strings in code are English and wrapped in translation functions, with the text domain `mb-real-estate`
+in the plugin and `mb-real-estate-theme` in the theme. The Ukrainian translation of the plugin lives in
+`web/app/plugins/mb-real-estate/languages/`:
 
 - `mb-real-estate.pot`: the template, extracted from PHP, `block.json` and the built scripts;
 - `mb-real-estate-uk.po`: the translation, the only file edited by hand;
 - `mb-real-estate-uk.l10n.php`: the PHP strings, which WordPress reads instead of a `.mo` file;
 - `mb-real-estate-uk-<md5>.json`: the strings of one editor script, named after the MD5 of its path,
   such as `build/property-grid/index.js`.
+
+The theme has the same files without JSON in `web/app/themes/mb-real-estate-theme/languages/`. WordPress
+names the files of a theme after the locale only, `uk.po` and `uk.l10n.php`, and finds the directory
+itself. An HTML template cannot call a translation function, so a template or a part with text takes it
+from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
+changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
+a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
+which WordPress does not make typographic.
+The names of colors and sizes in `theme.json` stay English, only the editor shows them.
+
+Change the texts of the header and the footer in their patterns, not in the site editor. The editor replaces
+a pattern with its content in the language of the administrator, so a part saved there goes to the database
+and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
+Template Parts and choose Reset in the menu of the part, or delete its copy, here of the header:
+
+```bash
+ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
+ddev wp post delete <ID> --force
+```
 
 After changing strings, build the scripts and regenerate the files, then fill in the new empty
 `msgstr` entries of the `.po` and run the last command again:
@@ -361,11 +381,11 @@ property panel passes the path itself. The front-end script modules have no stri
 from the server. A script module with strings would need `wp_set_script_module_translations()`,
 because WordPress registers block modules with the default domain.
 
-CI builds the scripts, runs the same `make-pot` with wp-cli 2.12.0 and fails when the committed
+CI builds the scripts, runs the same `make-pot` commands with wp-cli 2.12.0 and fails when a committed
 template has other strings or files than the code. It ignores line numbers, the creation date and
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
-changed or removed string does. An integration test checks that every string of the `.po` is
-translated and that the `.l10n.php` and JSON files match it.
+changed or removed string does. An integration test checks that every string of both `.po` files
+is translated and that the `.l10n.php` and JSON files match them.
 
 ## Code quality
 
@@ -374,7 +394,7 @@ tests and build in GitHub Actions. The PHP checks run locally with the same comm
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
-ddev composer analyse   # PHPStan level 5 with the WordPress extension
+ddev composer analyse   # PHPStan level 6 with the WordPress extension
 ddev composer test      # PHPUnit, see Tests below
 ddev composer check     # all three
 ```

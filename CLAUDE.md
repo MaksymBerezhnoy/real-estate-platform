@@ -65,7 +65,7 @@ Fixed before the first commit: the CPT key and meta keys are stored in the datab
 
 ## PHP
 
-- PHP 8.x, PSR-4 autoloading, WordPress Coding Standards (PHPCS) and PHPStan level 5.
+- PHP 8.x, PSR-4 autoloading, WordPress Coding Standards (PHPCS) and PHPStan level 6.
 - WPCS applies to our own code in `web/app/` (the plugin and the theme). There, follow it in
   full, including `array()` instead of `[]`.
 - The Bedrock skeleton (`config/`, `web/index.php`, `web/wp-config.php`,
@@ -84,7 +84,7 @@ Fixed before the first commit: the CPT key and meta keys are stored in the datab
 
 - Fix errors in code; do not silence them. An ignore or a baseline entry is allowed only with a
   comment explaining why there is no other way.
-- Never lower the level to pass the check.
+- The level is 6. Never lower it to pass the check.
 
 ## JavaScript
 
@@ -111,7 +111,7 @@ Fixed before the first commit: the CPT key and meta keys are stored in the datab
 
 ## CI
 
-- Required on every PR: PHPCS (WPCS) and PHPStan level 5 with `szepeviktor/phpstan-wordpress`.
+- Required on every PR: PHPCS (WPCS) and PHPStan level 6 with `szepeviktor/phpstan-wordpress`.
 - Config lives in the repository (`phpcs.xml.dist`, `phpstan.neon.dist`); the same commands run
   locally through composer scripts.
 - Added later per the plan: PHPUnit, Playwright, k6, Lighthouse CI.
