@@ -11,11 +11,12 @@ namespace MB\RealEstate\Editor;
 
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\I18n\TextDomain;
+use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 
 /**
- * Loads the script that shows property fields in the editor sidebar.
+ * Loads the script that shows property fields and photos in the editor sidebar.
  */
 final class PropertyPanel implements Service {
 
@@ -39,7 +40,7 @@ final class PropertyPanel implements Service {
 	}
 
 	/**
-	 * Enqueues the panel script on the property edit screen.
+	 * Enqueues the panel script and styles on the property edit screen.
 	 *
 	 * @return void
 	 */
@@ -61,9 +62,17 @@ final class PropertyPanel implements Service {
 		);
 		wp_add_inline_script(
 			self::HANDLE,
-			sprintf( 'window.mbrePropertyFields = %s;', wp_json_encode( $this->get_fields(), JSON_HEX_TAG ) ),
+			sprintf( 'window.mbrePropertyFields = %s;', wp_json_encode( $this->get_fields(), JSON_HEX_TAG ) ) . "\n"
+				. sprintf( 'window.mbreMaxPhotos = %d;', PhotosField::MAX_PHOTOS ),
 			'before'
 		);
+		wp_enqueue_style(
+			self::HANDLE,
+			plugins_url( 'property-panel.css', $asset_file ),
+			array( 'wp-components' ),
+			$asset['version']
+		);
+		wp_style_add_data( self::HANDLE, 'rtl', 'replace' );
 		wp_set_script_translations( self::HANDLE, TextDomain::DOMAIN, dirname( MBRE_PLUGIN_FILE ) . '/languages' );
 	}
 

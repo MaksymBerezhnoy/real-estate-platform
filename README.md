@@ -43,7 +43,8 @@ ddev wp mbre generate --count=10000 --seed=42 --today=2026-12-01
 The same `--seed`, `--count` and `--today` always produce the same properties. Useful flags:
 
 - `--reset` deletes every existing property with its gallery first (asks for confirmation;
-  `--yes` skips the question). With `--count=0` the command only deletes.
+  `--yes` skips the question). With `--count=0` the command only deletes. A photo that another post
+  uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
 After a run that writes or deletes properties, failed runs included, the command runs
@@ -228,7 +229,7 @@ ignores. Deactivate it before a load test: it collects data on every request.
 
 ## Blocks
 
-Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property fields panel of the
+Block sources live in `web/app/plugins/mb-real-estate/blocks/`, the property panels of the
 block editor in `editor/` next to it. Both are built with `@wordpress/scripts` into `build/`, which
 is not stored in Git. Node.js 24 is required:
 
@@ -243,7 +244,34 @@ npm run test:js    # unit tests, Node.js test runner
 ```
 
 The plugin registers every block it finds in `build/`. Without a build the site works, but the
-project's blocks are not registered and the property fields panel is not shown.
+project's blocks are not registered and the property panels are not shown.
+
+The property editor has two panels of its own in the sidebar. "Property details" edits the meta fields.
+"Photos" lists the images attached to the property in gallery order: drag a photo or use its arrow
+buttons to move it, remove it from the gallery, or add images from the media library. Chosen images
+that are attached to another post are left out with a notice, before the server would reject the list.
+The first photo is the featured image, so the core "Featured image" panel is hidden on this screen.
+Changes are saved with the post: the panel edits the REST field `mbre_photos` (edit context only, up to
+50 IDs), and `GalleryWriter` sets `post_parent` and `menu_order` of the listed images, detaches the
+removed ones without deleting them and sets the featured image. An image uploaded in the media modal is
+attached to the property at once, as everywhere in WordPress, even if the post is not saved afterwards.
+
+Before anything is saved, the whole list is checked against the featured image the request ends with
+(`featured_media` of the request, or the stored one). The photos attached to the property need only the
+right to edit the property, whoever uploaded them. Any other image is attached only if it is unattached
+and the user can edit it; a missing ID and an image the user cannot edit get the same error. The one
+exception is the featured image: core does not check the right to use it, so one that cannot be attached
+(it belongs to another post or to another user) may stay in the list, but only as the first photo, and
+keeps its parent. Being featured gives it no rights: moved down, it would drop out of the gallery, and
+deleting the property does not delete it. A file that is not an image makes the request fail too.
+
+When a property is deleted permanently, `GalleryCleanup` deletes its attached photos with their files,
+except a photo that a post outside the gallery uses as its featured image: that one is detached and kept,
+so the other post keeps its image. Links from the property itself and from its own attachments (a video
+with a poster image) protect nothing. One query finds such photos for the whole gallery; `meta_value` has
+no index, so it reads every `_thumbnail_id` row once, about 7 ms with 10,000 properties, while core
+already reads them once per deleted photo. A photo used only inside the content of another post is not
+looked for and is deleted with the property.
 
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
 `mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_agency_id`, `mbre_text`, `mbre_sort`,

@@ -28,6 +28,8 @@ use MB\RealEstate\Grid\CatalogMenuLink;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
+use MB\RealEstate\Media\GalleryWriter;
+use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
@@ -96,6 +98,7 @@ function boot(): void {
 		new PropertyMeta(),
 		new SharedPhotos(),
 		new GalleryCleanup(),
+		new PhotosField( new GalleryWriter() ),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ) ),
 		new PropertyBreadcrumbs(),
 		$schema,

@@ -26,7 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:156
+#: blocks/property-summary/render.php:158
 #: src/Meta/MetaKey.php:63
 msgid "Sold"
 msgstr "Продано"
@@ -56,7 +56,7 @@ msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:38
 #: blocks/property-search/render.php:28
-#: blocks/property-summary/render.php:96
+#: blocks/property-summary/render.php:97
 msgid "Property type"
 msgstr "Тип нерухомості"
 
@@ -70,7 +70,7 @@ msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:43
-#: blocks/property-summary/render.php:91
+#: blocks/property-summary/render.php:92
 #: src/Meta/MetaKey.php:58
 msgid "Floor"
 msgstr "Поверх"
@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:61
+#: mb-real-estate.php:64
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -313,12 +313,12 @@ msgstr "Спочатку більші за площею"
 msgid "Previous price"
 msgstr "Попередня ціна"
 
-#: blocks/property-summary/render.php:86
+#: blocks/property-summary/render.php:87
 #: src/Meta/MetaKey.php:56
 msgid "Area"
 msgstr "Площа"
 
-#: blocks/property-summary/render.php:81
+#: blocks/property-summary/render.php:82
 #: src/Meta/MetaKey.php:57
 msgid "Rooms"
 msgstr "Кімнати"
@@ -616,7 +616,7 @@ msgstr "Додати тип нерухомості"
 msgid "No property types found."
 msgstr "Типів нерухомості не знайдено."
 
-#: build/editor/property-panel.js:1
+#: build/editor/property-panel.js:8
 msgid "Property details"
 msgstr "Характеристики об'єкта"
 
@@ -842,7 +842,7 @@ msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
 #: blocks/agencies/render.php:49
-#: blocks/property-summary/render.php:184
+#: blocks/property-summary/render.php:191
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
 
@@ -864,28 +864,28 @@ msgctxt "block description"
 msgid "Shows the agencies with the most properties and links to their properties in the catalog."
 msgstr "Показує агентства з найбільшою кількістю об'єктів і посилання на їхні об'єкти в каталозі."
 
-#: blocks/property-summary/render.php:53
+#: blocks/property-summary/render.php:54
 msgctxt "property page heading"
 msgid "Features"
 msgstr "Характеристики"
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:76
+#: blocks/property-summary/render.php:77
 #, php-format
 msgid "%1$d of %2$d"
 msgstr "%1$d з %2$d"
 
-#: blocks/property-summary/render.php:91
+#: blocks/property-summary/render.php:92
 msgid "Floors"
 msgstr "Поверхів"
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:144
+#: blocks/property-summary/render.php:146
 #, php-format
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:181
+#: blocks/property-summary/render.php:187
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
@@ -978,3 +978,101 @@ msgstr "Схожих об'єктів немає. Цей об'єкт має бу�
 #: build/property-grid/index.js:1
 msgid "The heading of the block is one level higher."
 msgstr "Заголовок блока на один рівень вищий."
+
+#: src/Media/GalleryWriter.php:30
+msgid "You cannot change the photos of this property."
+msgstr "Ви не можете змінювати фото цього об'єкта."
+
+#. translators: %d: attachment ID.
+#: src/Media/GalleryWriter.php:46
+#, php-format
+msgid "You cannot use the attachment %d."
+msgstr "Ви не можете використати вкладення %d."
+
+#. translators: %d: attachment ID.
+#: src/Media/GalleryWriter.php:51
+#, php-format
+msgid "The attachment %d is not an image."
+msgstr "Вкладення %d не є зображенням."
+
+#. translators: %d: attachment ID.
+#: src/Media/GalleryWriter.php:61
+#, php-format
+msgid "The image %d belongs to another post."
+msgstr "Зображення %d належить іншому запису."
+
+#. translators: %d: attachment ID.
+#: src/Media/GalleryWriter.php:56
+#, php-format
+msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
+msgstr "Зображення %d не можна прикріпити до цього об'єкта, тому воно може лишатися тільки головним фото."
+
+#: src/Media/PhotosField.php:62
+msgid "Photo attachment IDs in gallery order. The first one is the featured image."
+msgstr "ID вкладень-фото в порядку галереї. Перше з них є зображенням запису."
+
+#: build/editor/property-panel.js:1
+msgid "Main photo"
+msgstr "Головне фото"
+
+#. translators: %d: position of the photo in the gallery.
+#: build/editor/property-panel.js:2
+#, js-format
+msgid "Photo %d"
+msgstr "Фото %d"
+
+#. translators: %d: position of the photo in the gallery.
+#: build/editor/property-panel.js:3
+#, js-format
+msgid "Move photo %d up"
+msgstr "Перемістити фото %d вище"
+
+#. translators: %d: position of the photo in the gallery.
+#: build/editor/property-panel.js:4
+#, js-format
+msgid "Move photo %d down"
+msgstr "Перемістити фото %d нижче"
+
+#. translators: %d: position of the photo in the gallery.
+#: build/editor/property-panel.js:5
+#, js-format
+msgid "Remove photo %d"
+msgstr "Прибрати фото %d"
+
+#. translators: 1: new position of the photo, 2: number of photos.
+#: build/editor/property-panel.js:6
+#, js-format
+msgid "Photo moved to position %1$d of %2$d."
+msgstr "Фото переміщено на позицію %1$d з %2$d."
+
+#: build/editor/property-panel.js:6
+msgid "Photo removed."
+msgstr "Фото прибрано."
+
+#: build/editor/property-panel.js:6
+msgid "Photos"
+msgstr "Фото"
+
+#: build/editor/property-panel.js:6
+#: build/editor/property-panel.js:8
+msgid "Add photos"
+msgstr "Додати фото"
+
+#. translators: %d: largest number of photos.
+#: build/editor/property-panel.js:8
+#, js-format
+msgid "A property can have up to %d photos. The rest were not added."
+msgstr "Об'єкт може мати до %d фото. Решту не додано."
+
+#: build/editor/property-panel.js:6
+msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library. Deleting the property permanently deletes its attached photos, except featured images of other posts."
+msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці. Видалення об'єкта назавжди видаляє прикріплені до нього фото, крім тих, що є зображеннями інших записів."
+
+#. translators: %d: number of images that were not added.
+#: build/editor/property-panel.js:7
+#, js-format
+msgid "%d image belongs to another post and was not added."
+msgid_plural "%d images belong to other posts and were not added."
+msgstr[0] "%d зображення належить іншому запису, його не додано."
+msgstr[1] "%d зображення належать іншим записам, їх не додано."
+msgstr[2] "%d зображень належать іншим записам, їх не додано."

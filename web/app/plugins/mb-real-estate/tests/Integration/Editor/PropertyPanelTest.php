@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Editor;
 
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\I18n\TextDomain;
+use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use WP_UnitTestCase;
@@ -23,19 +24,21 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 	private const FIXTURES = __DIR__ . '/../../fixtures/editor';
 
 	/**
-	 * Removes the panel script after each test.
+	 * Removes the panel script and styles after each test.
 	 *
 	 * @return void
 	 */
 	public function tear_down(): void {
 		wp_dequeue_script( PropertyPanel::HANDLE );
 		wp_deregister_script( PropertyPanel::HANDLE );
+		wp_dequeue_style( PropertyPanel::HANDLE );
+		wp_deregister_style( PropertyPanel::HANDLE );
 
 		parent::tear_down();
 	}
 
 	/**
-	 * The property editor gets the script with its dependencies, version, translations and fields.
+	 * The property editor gets the script with its dependencies, version, translations, fields and styles.
 	 *
 	 * @return void
 	 */
@@ -56,6 +59,16 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 
 		$inline = wp_scripts()->get_inline_script_data( PropertyPanel::HANDLE, 'before' );
 		$this->assertSame( 1, preg_match( '/^window\.mbrePropertyFields = (\[.+\]);$/m', $inline, $matches ) );
+
+		$this->assertStringContainsString( "\nwindow.mbreMaxPhotos = " . PhotosField::MAX_PHOTOS . ';', $inline );
+
+		$this->assertTrue( wp_style_is( PropertyPanel::HANDLE ) );
+
+		$style = wp_styles()->registered[ PropertyPanel::HANDLE ];
+		$this->assertStringEndsWith( '/property-panel.css', $style->src );
+		$this->assertSame( array( 'wp-components' ), $style->deps );
+		$this->assertSame( 'fixture', $style->ver );
+		$this->assertSame( 'replace', $style->extra['rtl'] );
 
 		$fields = array_column( json_decode( $matches[1], true ), null, 'key' );
 		$this->assertSame( array_column( MetaKey::cases(), 'value' ), array_keys( $fields ) );
@@ -106,6 +119,7 @@ final class PropertyPanelTest extends WP_UnitTestCase {
 		( new PropertyPanel( $build_path ) )->enqueue();
 
 		$this->assertFalse( wp_script_is( PropertyPanel::HANDLE ) );
+		$this->assertFalse( wp_style_is( PropertyPanel::HANDLE ) );
 	}
 
 	/**

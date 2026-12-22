@@ -38,6 +38,50 @@ final class GalleryCleanupTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A photo that another post shows as its featured image stays, detached, and the post keeps it.
+	 *
+	 * @return void
+	 */
+	public function test_featured_image_of_another_post_survives(): void {
+		$property = $this->create_post_with_photos( Property::POST_TYPE );
+		$shared   = $property['photos'][0];
+		$own      = self::factory()->attachment->create( array( 'post_parent' => $property['id'] ) );
+		$page     = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		// set_post_thumbnail() needs an image file, which these attachments do not have.
+		update_post_meta( $property['id'], '_thumbnail_id', $own );
+		update_post_meta( $page, '_thumbnail_id', $shared );
+
+		wp_delete_post( $property['id'], true );
+
+		// No cache cleaning here: the plugin detaches the photo through the API.
+		$this->assertInstanceOf( \WP_Post::class, get_post( $shared ) );
+		$this->assertSame( 0, get_post( $shared )->post_parent );
+		$this->assertSame( $shared, (int) get_post_thumbnail_id( $page ) );
+
+		// A link from the deleted property itself protects nothing.
+		$this->assertNull( get_post( $own ) );
+		$this->assertNull( get_post( $property['photos'][1] ) );
+	}
+
+	/**
+	 * A featured image inside the gallery itself, such as the poster of a video, protects nothing.
+	 *
+	 * @return void
+	 */
+	public function test_featured_image_inside_the_gallery_is_deleted(): void {
+		$property               = $this->create_post_with_photos( Property::POST_TYPE );
+		list( $video, $poster ) = $property['photos'];
+
+		update_post_meta( $video, '_thumbnail_id', $poster );
+
+		wp_delete_post( $property['id'], true );
+
+		$this->assertNull( get_post( $video ) );
+		$this->assertNull( get_post( $poster ) );
+	}
+
+	/**
 	 * A property in the trash keeps its photos: it can still be restored.
 	 *
 	 * @return void
