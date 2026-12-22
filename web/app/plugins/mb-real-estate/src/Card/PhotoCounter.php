@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Card;
 
 /**
- * Counts the photos of properties.
+ * Counts the photos that the galleries of properties show, by the rule of PropertyPhotos::find().
  */
 final class PhotoCounter {
 
@@ -51,6 +51,15 @@ final class PhotoCounter {
 				'post_mime_type'  => 'image',
 				'post_parent__in' => $missing,
 				'numberposts'     => -1,
+				// The gallery skips an attachment without a file.
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The parents narrow the query to the photos of one page.
+				'meta_query'      => array(
+					array(
+						'key'     => '_wp_attached_file',
+						'value'   => '',
+						'compare' => '!=',
+					),
+				),
 				'orderby'         => 'none',
 				'fields'          => 'id=>parent',
 			)
@@ -58,7 +67,14 @@ final class PhotoCounter {
 		$totals  = array_count_values( $parents );
 
 		foreach ( $missing as $post_id ) {
-			$count              = $totals[ $post_id ] ?? 0;
+			$count    = $totals[ $post_id ] ?? 0;
+			$cover_id = (int) get_post_thumbnail_id( $post_id );
+
+			// The featured image may belong to another post or to none.
+			if ( $cover_id > 0 && ( $parents[ $cover_id ] ?? 0 ) !== $post_id && wp_attachment_is_image( $cover_id ) ) {
+				++$count;
+			}
+
 			$counts[ $post_id ] = $count;
 			wp_cache_set( $post_id, compact( 'count', 'last_changed' ), self::CACHE_GROUP );
 		}

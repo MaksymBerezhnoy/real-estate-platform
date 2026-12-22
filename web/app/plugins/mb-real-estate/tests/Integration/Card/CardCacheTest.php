@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Card;
 use MB\RealEstate\Card\CardCache;
 use MB\RealEstate\Card\PhotoCounter;
 use MB\RealEstate\Card\PropertyCardFactory;
+use MB\RealEstate\Media\PropertyPhotos;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
@@ -28,7 +29,7 @@ final class CardCacheTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_primed_cards_need_no_queries(): void {
-		$ids = array( $this->create_property( 2 ), $this->create_property( 1 ), $this->create_property( 0 ) );
+		$ids = array( $this->create_property( 2 ), $this->create_property( 1 ), $this->create_property( 0 ), $this->create_property( 1, $this->attach( 0, 'image/jpeg' ) ) );
 
 		$this->empty_cache();
 		CardCache::prime( $ids );
@@ -44,7 +45,7 @@ final class CardCacheTest extends WP_UnitTestCase {
 			wp_get_attachment_image( $card->image_id, 'medium_large' );
 		}
 
-		$this->assertSame( array( 2, 1, 0 ), $counts );
+		$this->assertSame( array( 2, 1, 0, 2 ), $counts );
 		$this->assertSame( $before, get_num_queries() );
 	}
 
@@ -75,6 +76,62 @@ final class CardCacheTest extends WP_UnitTestCase {
 		$this->assertSame( array( $post_id => 3 ), PhotoCounter::count( array( $post_id ) ) );
 
 		wp_delete_attachment( $photo_id, true );
+		$this->assertSame( array( $post_id => 2 ), PhotoCounter::count( array( $post_id ) ) );
+	}
+
+	/**
+	 * The card counts the photos that the gallery of the property page shows.
+	 *
+	 * @return void
+	 */
+	public function test_photo_count_is_the_size_of_the_gallery(): void {
+		$library    = $this->attach( 0, 'image/jpeg' );
+		$other      = $this->create_property( 1 );
+		$foreign    = $this->attach( $other, 'image/jpeg' );
+		$document   = $this->attach( 0, 'application/pdf' );
+		$no_photos  = $this->create_property( 0 );
+		$own_cover  = $this->create_property( 2 );
+		$no_cover   = $this->create_property( 2, 0 );
+		$only_cover = $this->create_property( 0, $library );
+		$from_media = $this->create_property( 2, $library );
+		$from_other = $this->create_property( 2, $foreign );
+		$not_image  = $this->create_property( 2, $document );
+		$gone_cover = $this->create_property( 2, 999_999 );
+		$no_file    = $this->create_property( 2 );
+		delete_post_meta( $this->attach( $no_file, 'image/jpeg' ), '_wp_attached_file' );
+
+		$expected = array(
+			$other      => 2,
+			$no_photos  => 0,
+			$own_cover  => 2,
+			$no_cover   => 2,
+			$only_cover => 1,
+			$from_media => 3,
+			$from_other => 3,
+			$not_image  => 2,
+			$gone_cover => 2,
+			$no_file    => 2,
+		);
+		$ids      = array_keys( $expected );
+
+		$this->assertSame( $expected, array_combine( $ids, array_map( static fn ( int $id ): int => count( PropertyPhotos::find( $id ) ), $ids ) ) );
+		$this->assertSame( $expected, PhotoCounter::count( $ids ) );
+	}
+
+	/**
+	 * A cached count follows a change of the featured image and its deletion from the media library.
+	 *
+	 * @return void
+	 */
+	public function test_photo_count_follows_the_featured_image(): void {
+		$post_id = $this->create_property( 2 );
+		$library = $this->attach( 0, 'image/jpeg' );
+		$this->assertSame( array( $post_id => 2 ), PhotoCounter::count( array( $post_id ) ) );
+
+		update_post_meta( $post_id, '_thumbnail_id', $library );
+		$this->assertSame( array( $post_id => 3 ), PhotoCounter::count( array( $post_id ) ) );
+
+		wp_delete_attachment( $library, true );
 		$this->assertSame( array( $post_id => 2 ), PhotoCounter::count( array( $post_id ) ) );
 	}
 
@@ -118,22 +175,24 @@ final class CardCacheTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Creates a property with terms and photos, the first of which is the cover.
+	 * Creates a property with terms and photos.
 	 *
-	 * @param int $photos Number of photos.
+	 * @param int      $photos   Number of photos.
+	 * @param int|null $cover_id Featured image, 0 for none, the first photo by default.
 	 * @return int
 	 */
-	private function create_property( int $photos ): int {
+	private function create_property( int $photos, ?int $cover_id = null ): int {
 		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
 		wp_set_object_terms( $post_id, "Agency $post_id", Agency::TAXONOMY );
 		wp_set_object_terms( $post_id, "District $post_id", Location::TAXONOMY );
 
 		for ( $i = 0; $i < $photos; $i++ ) {
-			$photo_id = $this->attach( $post_id, 'image/jpeg' );
+			$photo_id   = $this->attach( $post_id, 'image/jpeg' );
+			$cover_id ??= $photo_id;
+		}
 
-			if ( 0 === $i ) {
-				update_post_meta( $post_id, '_thumbnail_id', $photo_id );
-			}
+		if ( $cover_id > 0 ) {
+			update_post_meta( $post_id, '_thumbnail_id', $cover_id );
 		}
 
 		return $post_id;
