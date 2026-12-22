@@ -470,7 +470,10 @@ without a language in its settings: the search then looks for English rows.
   password set later would reach the linked draft of a stranger. The translation of a property is always a property:
   a link to a post of another type gets 403 from everybody. Known limits:
   - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
-    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there;
+    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there. If code links a property
+    to a post of another type and the synchronization is turned on in the settings of Polylang, it copies the date, the
+    status of comments and pings, the order, the parent and the sticky flag, and may add a new term to the linked post.
+    The password and the fields are never copied;
   - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
   - the rules are made for two languages, the ones that the command creates. Before a third language is added, the
     rules must be checked again: with three, the links of a property can change without the right to edit it.
