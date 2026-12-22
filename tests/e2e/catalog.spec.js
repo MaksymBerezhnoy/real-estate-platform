@@ -134,9 +134,9 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	await test.step( 'an unfinished number stays as typed', async () => {
 		await catalog.floorFrom.fill( '' );
 		await catalog.expectNoWrongFloor();
-		await catalog.floorFrom.pressSequentially( '12e' );
+		await catalog.floorFrom.pressSequentially( '0e' );
 		await catalog.expectWrongFloor();
-		// The browser gives no value for "12e". "12" would mean that the page has rewritten the field.
+		// The browser gives no value for "0e". "0" would mean that the page has rewritten the field.
 		await expect( catalog.floorFrom ).toHaveValue( '' );
 	} );
 
