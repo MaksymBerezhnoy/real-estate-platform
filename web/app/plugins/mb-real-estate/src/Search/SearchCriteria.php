@@ -11,6 +11,8 @@ namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Meta\MetaKey;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * What to search for, always valid. 0 and an empty string mean "any".
  */

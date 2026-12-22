@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Media;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Reads the photos of a property: the images attached to it.
  */

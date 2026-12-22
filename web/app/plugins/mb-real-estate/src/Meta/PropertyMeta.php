@@ -15,6 +15,8 @@ use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers typed property meta and exposes it in the REST API.
  */

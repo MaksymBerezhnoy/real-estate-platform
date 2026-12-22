@@ -56,7 +56,7 @@ final class TranslationAccess implements Service {
 	}
 
 	/**
-	 * Refuses to add or remove a link to a property that the user cannot edit. A form that keeps the links passes.
+	 * Refuses to change the links of a group with a property that the user cannot edit. The same links pass.
 	 *
 	 * @return void
 	 */
@@ -70,17 +70,22 @@ final class TranslationAccess implements Service {
 		$new     = array_map( 'absint', (array) $_POST['post_tr_lang'] );
 		// phpcs:enable
 
-		$old     = pll_get_post_translations( $post_id );
-		$added   = array_values( array_diff_assoc( $new, $old ) );
-		$changed = array_merge( $added, array_values( array_diff_assoc( $old, $new ) ) );
+		// The form has no link of the property to itself, but Polylang accepts another property in its place.
+		$new = array_diff( $new, array( 0, $post_id ) );
+		$old = array_diff( pll_get_post_translations( $post_id ), array( $post_id ) );
 
-		// Polylang takes an added property away from its present translations.
-		foreach ( array_filter( $added ) as $translation ) {
-			$changed = array_merge( $changed, array_values( pll_get_post_translations( $translation ) ) );
+		if ( array() === array_diff_assoc( $new, $old ) && array() === array_diff_assoc( $old, $new ) ) {
+			return;
 		}
 
-		// The form has no link of the property to itself.
-		if ( array() !== array_filter( array_diff( $changed, array( $post_id ) ), array( $this, 'is_forbidden' ) ) ) {
+		$group = array_values( $old );
+
+		// Polylang takes an added property away from its present translations.
+		foreach ( $new as $translation ) {
+			$group = array_merge( $group, array( $translation ), array_values( pll_get_post_translations( $translation ) ) );
+		}
+
+		if ( array() !== array_filter( array_diff( $group, array( $post_id ) ), array( $this, 'is_forbidden' ) ) ) {
 			$this->refuse();
 		}
 	}

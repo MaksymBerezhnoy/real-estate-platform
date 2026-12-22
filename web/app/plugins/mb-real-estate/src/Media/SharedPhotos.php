@@ -11,6 +11,8 @@ namespace MB\RealEstate\Media;
 
 use MB\RealEstate\Contracts\Service;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Keeps the photo files that many generated attachments point to.
  */

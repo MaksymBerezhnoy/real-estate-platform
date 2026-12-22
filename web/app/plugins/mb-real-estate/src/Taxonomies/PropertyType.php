@@ -12,6 +12,8 @@ namespace MB\RealEstate\Taxonomies;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers the property type taxonomy: apartment, house.
  */

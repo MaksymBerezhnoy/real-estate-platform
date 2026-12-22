@@ -14,6 +14,8 @@ use MB\RealEstate\PostTypes\Property;
 use WP_Post;
 use WP_Query;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Leaves the main query of the catalog empty: the property grid reads the search index instead.
  */

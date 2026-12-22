@@ -14,6 +14,8 @@ use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
 use WP_CLI;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Fills the index after its table was created again: in WP-CLI before the process ends, otherwise
  * in WP-Cron, a limited time per run.

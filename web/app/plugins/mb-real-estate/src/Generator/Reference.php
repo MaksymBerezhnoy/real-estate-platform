@@ -11,6 +11,8 @@ namespace MB\RealEstate\Generator;
 
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Property types, districts and agencies the generator draws from.
  */

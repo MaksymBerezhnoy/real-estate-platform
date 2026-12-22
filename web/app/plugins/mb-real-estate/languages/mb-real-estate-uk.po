@@ -27,7 +27,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
 #: blocks/property-summary/render.php:154
-#: src/Meta/MetaKey.php:63
+#: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr "Продано"
 
@@ -65,13 +65,13 @@ msgid "District"
 msgstr "Район"
 
 #: blocks/property-grid/filters.php:42
-#: src/Meta/MetaKey.php:54
+#: src/Meta/MetaKey.php:56
 msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:45
 #: blocks/property-summary/render.php:88
-#: src/Meta/MetaKey.php:58
+#: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr "Поверх"
 
@@ -143,12 +143,12 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: src/Grid/GridPanel.php:52
+#: src/Grid/GridPanel.php:54
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: src/Grid/GridPanel.php:56
+#: src/Grid/GridPanel.php:58
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
@@ -162,19 +162,19 @@ msgid "MB Real Estate is not running: run \"composer install\" in the plugin dir
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:70
+#: src/Card/PropertyCardFactory.php:72
 #, php-format
 msgid "Photo: %s"
 msgstr "Фото: %s"
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:76
+#: src/Card/PropertyCardFactory.php:78
 #, php-format
 msgid "%s per m²"
 msgstr "%s за м²"
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:78
+#: src/Card/PropertyCardFactory.php:80
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
@@ -182,28 +182,28 @@ msgstr[0] "%d кімн."
 msgstr[1] "%d кімн."
 msgstr[2] "%d кімн."
 
-#: src/Card/PropertyCardFactory.php:120
+#: src/Card/PropertyCardFactory.php:122
 msgid "New"
 msgstr "Нове"
 
-#: src/Card/PropertyCardFactory.php:121
+#: src/Card/PropertyCardFactory.php:123
 msgid "Price reduced"
 msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:142
+#: src/Card/PropertyCardFactory.php:144
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:155
+#: src/Card/PropertyCardFactory.php:157
 #, php-format
 msgid "%s fl."
 msgstr "%s пов."
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:159
+#: src/Card/PropertyCardFactory.php:161
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
@@ -211,28 +211,28 @@ msgstr[0] "%d поверх"
 msgstr[1] "%d поверхи"
 msgstr[2] "%d поверхів"
 
-#: src/Card/PropertyCardFactory.php:176
+#: src/Card/PropertyCardFactory.php:178
 msgid "Today"
 msgstr "Сьогодні"
 
-#: src/Card/PropertyCardFactory.php:176
+#: src/Card/PropertyCardFactory.php:178
 msgid "Yesterday"
 msgstr "Вчора"
 
-#: src/Card/PropertyCardFactory.php:177
+#: src/Card/PropertyCardFactory.php:179
 msgid "A week ago"
 msgstr "Тиждень тому"
 
-#: src/Card/PropertyCardFactory.php:178
+#: src/Card/PropertyCardFactory.php:180
 msgid "A month ago"
 msgstr "Місяць тому"
 
-#: src/Card/PropertyCardFactory.php:179
+#: src/Card/PropertyCardFactory.php:181
 msgid "A year ago"
 msgstr "Рік тому"
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:185
+#: src/Card/PropertyCardFactory.php:187
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -241,7 +241,7 @@ msgstr[1] "%d дні тому"
 msgstr[2] "%d днів тому"
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:187
+#: src/Card/PropertyCardFactory.php:189
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -250,7 +250,7 @@ msgstr[1] "%d тижні тому"
 msgstr[2] "%d тижнів тому"
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:189
+#: src/Card/PropertyCardFactory.php:191
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -259,7 +259,7 @@ msgstr[1] "%d місяці тому"
 msgstr[2] "%d місяців тому"
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:191
+#: src/Card/PropertyCardFactory.php:193
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -267,348 +267,348 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:114
+#: src/Grid/GridFilters.php:116
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:71
+#: src/Grid/GridFilters.php:73
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:124
+#: src/Grid/GridFilters.php:126
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:307
+#: src/Grid/GridFilters.php:309
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:311
+#: src/Grid/GridFilters.php:313
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
 
-#: src/Search/SearchSort.php:39
+#: src/Search/SearchSort.php:41
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: src/Search/SearchSort.php:40
+#: src/Search/SearchSort.php:42
 msgid "Cheapest first"
 msgstr "Спочатку дешевші"
 
-#: src/Search/SearchSort.php:41
+#: src/Search/SearchSort.php:43
 msgid "Most expensive first"
 msgstr "Спочатку дорожчі"
 
-#: src/Search/SearchSort.php:42
+#: src/Search/SearchSort.php:44
 msgid "Largest first"
 msgstr "Спочатку більші за площею"
 
-#: src/Meta/MetaKey.php:55
+#: src/Meta/MetaKey.php:57
 msgid "Previous price"
 msgstr "Попередня ціна"
 
 #: blocks/property-summary/render.php:83
-#: src/Meta/MetaKey.php:56
+#: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr "Площа"
 
 #: blocks/property-summary/render.php:78
-#: src/Meta/MetaKey.php:57
+#: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr "Кімнати"
 
-#: src/Meta/MetaKey.php:59
+#: src/Meta/MetaKey.php:61
 msgid "Floors in the building"
 msgstr "Поверхів у будинку"
 
-#: src/Meta/MetaKey.php:60
+#: src/Meta/MetaKey.php:62
 msgid "Latitude"
 msgstr "Широта"
 
-#: src/Meta/MetaKey.php:61
+#: src/Meta/MetaKey.php:63
 msgid "Longitude"
 msgstr "Довгота"
 
-#: src/Meta/MetaKey.php:62
+#: src/Meta/MetaKey.php:64
 msgid "Address"
 msgstr "Адреса"
 
-#: src/Meta/MetaKey.php:74
+#: src/Meta/MetaKey.php:76
 msgid "Asking price in US dollars."
 msgstr "Ціна продажу в доларах США."
 
-#: src/Meta/MetaKey.php:75
+#: src/Meta/MetaKey.php:77
 msgid "Price before the last reduction in US dollars, 0 if there was none."
 msgstr "Ціна до останнього зниження в доларах США, 0, якщо зниження не було."
 
-#: src/Meta/MetaKey.php:76
+#: src/Meta/MetaKey.php:78
 msgid "Total area in square meters."
 msgstr "Загальна площа в квадратних метрах."
 
-#: src/Meta/MetaKey.php:77
+#: src/Meta/MetaKey.php:79
 msgid "Number of rooms."
 msgstr "Кількість кімнат."
 
-#: src/Meta/MetaKey.php:78
+#: src/Meta/MetaKey.php:80
 msgid "Floor of the apartment, 0 for a house."
 msgstr "Поверх квартири, 0 для будинку."
 
-#: src/Meta/MetaKey.php:79
+#: src/Meta/MetaKey.php:81
 msgid "Number of floors in the building."
 msgstr "Кількість поверхів у будинку."
 
-#: src/Meta/MetaKey.php:80
+#: src/Meta/MetaKey.php:82
 msgid "Latitude in decimal degrees."
 msgstr "Широта в десяткових градусах."
 
-#: src/Meta/MetaKey.php:81
+#: src/Meta/MetaKey.php:83
 msgid "Longitude in decimal degrees."
 msgstr "Довгота в десяткових градусах."
 
-#: src/Meta/MetaKey.php:82
+#: src/Meta/MetaKey.php:84
 msgid "Street and house number."
 msgstr "Вулиця та номер будинку."
 
-#: src/Meta/MetaKey.php:83
+#: src/Meta/MetaKey.php:85
 msgid "Whether the property is sold."
 msgstr "Чи продано об'єкт."
 
-#: src/PostTypes/Property.php:84
+#: src/PostTypes/Property.php:86
 #: build/property-grid/index.js:1
 msgid "Properties"
 msgstr "Нерухомість"
 
-#: src/PostTypes/Property.php:85
+#: src/PostTypes/Property.php:87
 msgid "Property"
 msgstr "Об'єкт нерухомості"
 
-#: src/PostTypes/Property.php:86
+#: src/PostTypes/Property.php:88
 msgid "Add New Property"
 msgstr "Додати об'єкт"
 
-#: src/PostTypes/Property.php:87
+#: src/PostTypes/Property.php:89
 msgid "Edit Property"
 msgstr "Редагувати об'єкт"
 
-#: src/PostTypes/Property.php:88
+#: src/PostTypes/Property.php:90
 msgid "New Property"
 msgstr "Новий об'єкт"
 
-#: src/PostTypes/Property.php:89
+#: src/PostTypes/Property.php:91
 msgid "View Property"
 msgstr "Переглянути об'єкт"
 
-#: src/PostTypes/Property.php:90
+#: src/PostTypes/Property.php:92
 msgid "Search Properties"
 msgstr "Шукати об'єкти"
 
-#: src/PostTypes/Property.php:91
+#: src/PostTypes/Property.php:93
 msgid "No properties found."
 msgstr "Об'єктів не знайдено."
 
-#: src/PostTypes/Property.php:92
+#: src/PostTypes/Property.php:94
 msgid "No properties found in Trash."
 msgstr "У кошику об'єктів не знайдено."
 
-#: src/PostTypes/Property.php:93
+#: src/PostTypes/Property.php:95
 msgid "All Properties"
 msgstr "Усі об'єкти"
 
-#: src/Rest/PropertiesController.php:117
+#: src/Rest/PropertiesController.php:119
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об'єктів тимчасово недоступний."
 
-#: src/Rest/PropertiesController.php:127
+#: src/Rest/PropertiesController.php:129
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:217
+#: src/Rest/PropertiesController.php:219
 msgid "Property ID."
 msgstr "ID об'єкта."
 
-#: src/Rest/PropertiesController.php:221
+#: src/Rest/PropertiesController.php:223
 msgid "Property page URL."
 msgstr "URL сторінки об'єкта."
 
-#: src/Rest/PropertiesController.php:226
+#: src/Rest/PropertiesController.php:228
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:230
+#: src/Rest/PropertiesController.php:232
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:260
+#: src/Rest/PropertiesController.php:262
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:261
+#: src/Rest/PropertiesController.php:263
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:262
+#: src/Rest/PropertiesController.php:264
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:264
+#: src/Rest/PropertiesController.php:266
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:267
+#: src/Rest/PropertiesController.php:269
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:268
+#: src/Rest/PropertiesController.php:270
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:269
+#: src/Rest/PropertiesController.php:271
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:270
+#: src/Rest/PropertiesController.php:272
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:271
+#: src/Rest/PropertiesController.php:273
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:272
+#: src/Rest/PropertiesController.php:274
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:284
+#: src/Rest/PropertiesController.php:286
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:290
+#: src/Rest/PropertiesController.php:292
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:296
+#: src/Rest/PropertiesController.php:298
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:303
+#: src/Rest/PropertiesController.php:305
 msgid "Properties per page."
 msgstr "Об'єктів на сторінці."
 
-#: src/Taxonomies/Agency.php:42
+#: src/Taxonomies/Agency.php:44
 msgid "Agencies"
 msgstr "Агентства"
 
-#: src/Taxonomies/Agency.php:43
+#: src/Taxonomies/Agency.php:45
 msgid "Agency"
 msgstr "Агентство"
 
-#: src/Taxonomies/Agency.php:44
+#: src/Taxonomies/Agency.php:46
 msgid "Search Agencies"
 msgstr "Шукати агентства"
 
-#: src/Taxonomies/Agency.php:45
+#: src/Taxonomies/Agency.php:47
 msgid "All Agencies"
 msgstr "Усі агентства"
 
-#: src/Taxonomies/Agency.php:46
+#: src/Taxonomies/Agency.php:48
 msgid "Edit Agency"
 msgstr "Редагувати агентство"
 
-#: src/Taxonomies/Agency.php:47
+#: src/Taxonomies/Agency.php:49
 msgid "Add New Agency"
 msgstr "Додати агентство"
 
-#: src/Taxonomies/Agency.php:48
+#: src/Taxonomies/Agency.php:50
 msgid "No agencies found."
 msgstr "Агентств не знайдено."
 
-#: src/Taxonomies/Feature.php:42
+#: src/Taxonomies/Feature.php:44
 msgid "Features"
 msgstr "Особливості"
 
-#: src/Taxonomies/Feature.php:43
+#: src/Taxonomies/Feature.php:45
 msgid "Feature"
 msgstr "Особливість"
 
-#: src/Taxonomies/Feature.php:44
+#: src/Taxonomies/Feature.php:46
 msgid "Search Features"
 msgstr "Шукати особливості"
 
-#: src/Taxonomies/Feature.php:45
+#: src/Taxonomies/Feature.php:47
 msgid "All Features"
 msgstr "Усі особливості"
 
-#: src/Taxonomies/Feature.php:46
+#: src/Taxonomies/Feature.php:48
 msgid "Edit Feature"
 msgstr "Редагувати особливість"
 
-#: src/Taxonomies/Feature.php:47
+#: src/Taxonomies/Feature.php:49
 msgid "Add New Feature"
 msgstr "Додати особливість"
 
-#: src/Taxonomies/Feature.php:48
+#: src/Taxonomies/Feature.php:50
 msgid "No features found."
 msgstr "Особливостей не знайдено."
 
-#: src/Taxonomies/Location.php:42
+#: src/Taxonomies/Location.php:44
 msgid "Locations"
 msgstr "Локації"
 
-#: src/Taxonomies/Location.php:43
+#: src/Taxonomies/Location.php:45
 msgid "Location"
 msgstr "Локація"
 
-#: src/Taxonomies/Location.php:44
+#: src/Taxonomies/Location.php:46
 msgid "Search Locations"
 msgstr "Шукати локації"
 
-#: src/Taxonomies/Location.php:45
+#: src/Taxonomies/Location.php:47
 msgid "All Locations"
 msgstr "Усі локації"
 
-#: src/Taxonomies/Location.php:46
+#: src/Taxonomies/Location.php:48
 msgid "Parent Location"
 msgstr "Батьківська локація"
 
-#: src/Taxonomies/Location.php:47
+#: src/Taxonomies/Location.php:49
 msgid "Edit Location"
 msgstr "Редагувати локацію"
 
-#: src/Taxonomies/Location.php:48
+#: src/Taxonomies/Location.php:50
 msgid "Add New Location"
 msgstr "Додати локацію"
 
-#: src/Taxonomies/Location.php:49
+#: src/Taxonomies/Location.php:51
 msgid "No locations found."
 msgstr "Локацій не знайдено."
 
-#: src/Taxonomies/PropertyType.php:42
+#: src/Taxonomies/PropertyType.php:44
 msgid "Property Types"
 msgstr "Типи нерухомості"
 
-#: src/Taxonomies/PropertyType.php:43
+#: src/Taxonomies/PropertyType.php:45
 msgid "Property Type"
 msgstr "Тип нерухомості"
 
-#: src/Taxonomies/PropertyType.php:44
+#: src/Taxonomies/PropertyType.php:46
 msgid "Search Property Types"
 msgstr "Шукати типи нерухомості"
 
-#: src/Taxonomies/PropertyType.php:45
+#: src/Taxonomies/PropertyType.php:47
 msgid "All Property Types"
 msgstr "Усі типи нерухомості"
 
-#: src/Taxonomies/PropertyType.php:46
+#: src/Taxonomies/PropertyType.php:48
 msgid "Edit Property Type"
 msgstr "Редагувати тип нерухомості"
 
-#: src/Taxonomies/PropertyType.php:47
+#: src/Taxonomies/PropertyType.php:49
 msgid "Add New Property Type"
 msgstr "Додати тип нерухомості"
 
-#: src/Taxonomies/PropertyType.php:48
+#: src/Taxonomies/PropertyType.php:50
 msgid "No property types found."
 msgstr "Типів нерухомості не знайдено."
 
@@ -672,7 +672,7 @@ msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
 msgstr "Показує опубліковані об'єкти у вигляді сітки карток."
 
-#: src/Rest/PropertiesController.php:110
+#: src/Rest/PropertiesController.php:112
 msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
@@ -975,35 +975,35 @@ msgstr "Схожих об'єктів немає. Цей об'єкт має бу�
 msgid "The heading of the block is one level higher."
 msgstr "Заголовок блока на один рівень вищий."
 
-#: src/Media/GalleryWriter.php:30
+#: src/Media/GalleryWriter.php:32
 msgid "You cannot change the photos of this property."
 msgstr "Ви не можете змінювати фото цього об'єкта."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:46
+#: src/Media/GalleryWriter.php:48
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr "Ви не можете використати вкладення %d."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:51
+#: src/Media/GalleryWriter.php:53
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr "Вкладення %d не є зображенням."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:61
+#: src/Media/GalleryWriter.php:63
 #, php-format
 msgid "The image %d belongs to another post."
 msgstr "Зображення %d належить іншому запису."
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:56
+#: src/Media/GalleryWriter.php:58
 #, php-format
 msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
 msgstr "Зображення %d не можна прикріпити до цього об'єкта, тому воно може лишатися тільки головним фото."
 
-#: src/Media/PhotosField.php:62
+#: src/Media/PhotosField.php:64
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
 msgstr "ID вкладень-фото в порядку галереї. Перше з них є зображенням запису."
 
@@ -1097,7 +1097,7 @@ msgstr "Рівень заголовка"
 msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
 
-#: src/I18n/TranslationAccess.php:128
+#: src/I18n/TranslationAccess.php:133
 msgid "Sorry, you are not allowed to translate or link a property that you cannot edit."
 msgstr "На жаль, ви не можете перекладати або пов'язувати об'єкт, який не маєте права редагувати."
 

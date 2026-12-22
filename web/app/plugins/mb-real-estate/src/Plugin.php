@@ -11,6 +11,8 @@ namespace MB\RealEstate;
 
 use MB\RealEstate\Contracts\Service;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Holds the plugin's services and registers them.
  */

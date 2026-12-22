@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Makes the two characters that stand in for a logo.
  */

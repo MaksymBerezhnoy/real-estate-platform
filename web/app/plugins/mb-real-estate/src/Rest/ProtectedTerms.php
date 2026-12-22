@@ -13,6 +13,8 @@ use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 use WP_REST_Request;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Keeps the terms of a protected property out of the term routes, the filters by a term and the post classes.
  */

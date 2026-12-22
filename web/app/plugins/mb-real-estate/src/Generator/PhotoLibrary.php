@@ -12,6 +12,8 @@ namespace MB\RealEstate\Generator;
 use MB\RealEstate\Media\SharedPhotos;
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Copies the photo set to the uploads directory once and attaches its files to properties.
  */

@@ -17,6 +17,8 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Taxonomy;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Shows a property type, a location and an agency as a filter of the catalog instead of an archive of their own.
  */

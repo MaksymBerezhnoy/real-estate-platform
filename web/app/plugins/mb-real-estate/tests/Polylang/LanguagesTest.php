@@ -610,6 +610,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_password_set_later_does_not_reach_a_stranger(): void {
+		$this->synchronize_districts();
 		$original = $this->create_closed( array( 'post_status' => 'draft' ) );
 		$english  = $this->create_own( 'contributor', 'en' );
 
@@ -623,6 +624,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 				'post_password' => 'secret',
 			)
 		);
+		wp_set_object_terms( $original, $this->existing['district'], Location::TAXONOMY );
 
 		$this->assertSame( 'secret', get_post( $original )->post_password );
 		$this->assertSame( '', get_post( $english )->post_password );
@@ -651,6 +653,51 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assert_refused( fn () => $this->submit_languages( $ukrainian, $english, 'uk' ) );
 
 		$this->assertSame( $this->existing['property'], pll_get_post( $english, 'uk' ) );
+	}
+
+	/**
+	 * A property linked by an editor does not give its place next to somebody else's to another own property.
+	 *
+	 * The form of Polylang has no field for the language of the saved property, but Polylang accepts one.
+	 *
+	 * @return void
+	 */
+	public function test_translation_does_not_give_its_place_to_another_one(): void {
+		$original = $this->create_closed( array() );
+		$english  = $this->create_own( 'contributor', 'en' );
+		$this->link( $english );
+		$other  = $this->create_own( 'contributor', 'en' );
+		$linked = array(
+			'uk' => $original,
+			'en' => $english,
+		);
+		$before = $this->state( $other );
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, array( 'en' => $other ) + $linked ) );
+		$this->assert_refused( fn () => $this->submit_languages( $english, array( 'en' => $other ) ) );
+
+		// The same links pass, with the property itself among them or without it.
+		$this->submit_languages( $english, $linked );
+		$this->submit_languages( $english, $original );
+
+		$this->assertEqualsCanonicalizing( $linked, pll_get_post_translations( $english ) );
+		$this->assertSame( array( 'en' => $other ), pll_get_post_translations( $other ) );
+		$this->assertSame( $before, $this->state( $other ) );
+	}
+
+	/**
+	 * An editor changes the language of a property and chooses its translation in one form.
+	 *
+	 * @return void
+	 */
+	public function test_language_is_changed_together_with_the_link(): void {
+		$first  = $this->create_own( 'editor', 'en' );
+		$second = $this->create_own( 'editor', 'en' );
+
+		$this->submit_languages( $first, $second, 'uk' );
+
+		$this->assertSame( $second, pll_get_post( $first, 'en' ) );
+		$this->assertSame( $first, pll_get_post( $second, 'uk' ) );
 	}
 
 	/**
@@ -755,16 +802,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 				'post_author' => $author,
 			)
 		);
-		// As with the setting "Taxonomies" of the synchronization.
-		add_filter( 'pll_copy_taxonomies', static fn (): array => array( Location::TAXONOMY ) );
-		$district = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
-		pll_set_term_language( $district, 'en' );
-		pll_save_term_translations(
-			array(
-				'uk' => $this->existing['district'],
-				'en' => $district,
-			)
-		);
+		$district = $this->synchronize_districts();
 
 		// Another plugin adds a field of its own, as the support of wpml-config.xml does.
 		add_filter( 'pll_copy_post_metas', static fn ( array $keys ): array => array( ...$keys, 'other_field' ), 50 );
@@ -1041,6 +1079,25 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Turns on the setting "Taxonomies" of the synchronization for the districts.
+	 *
+	 * @return int English translation of the existing district.
+	 */
+	private function synchronize_districts(): int {
+		add_filter( 'pll_copy_taxonomies', static fn (): array => array( Location::TAXONOMY ) );
+		$district = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		pll_set_term_language( $district, 'en' );
+		pll_save_term_translations(
+			array(
+				'uk' => $this->existing['district'],
+				'en' => $district,
+			)
+		);
+
+		return $district;
+	}
+
+	/**
 	 * Returns what a translation could take from a property or change in it.
 	 *
 	 * @param int $post_id Property ID.
@@ -1221,16 +1278,20 @@ final class LanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Sends the "Languages" form of the editor, which links the translations.
 	 *
-	 * @param int    $post_id     Post ID.
-	 * @param int    $translation Post ID in the other language, 0 for none.
-	 * @param string $language    Language of the post.
+	 * @param int                    $post_id      Post ID.
+	 * @param int|array<string, int> $translations Post ID in the other language, 0 for none, or IDs by language.
+	 * @param string                 $language     Language of the post.
 	 * @return void
 	 */
-	private function submit_languages( int $post_id, int $translation, string $language = 'en' ): void {
+	private function submit_languages( int $post_id, int|array $translations, string $language = 'en' ): void {
+		if ( is_int( $translations ) ) {
+			$translations = array( 'en' === $language ? 'uk' : 'en' => $translations );
+		}
+
 		$_POST    = array(
 			'post_ID'          => (string) $post_id,
 			'post_lang_choice' => $language,
-			'post_tr_lang'     => array( 'en' === $language ? 'uk' : 'en' => (string) $translation ),
+			'post_tr_lang'     => array_map( 'strval', $translations ),
 			'_pll_nonce'       => wp_create_nonce( 'pll_language' ),
 		);
 		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Set above.

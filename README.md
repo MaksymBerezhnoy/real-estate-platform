@@ -425,16 +425,17 @@ without a language in its settings: the search then looks for English rows.
   removing it in one language does the same in the other, and linking an open property to a protected one
   protects both. Translations linked by code get it with the next save. The status is not shared: after making
   one language `private`, do the same with the other.
-- **Only properties that a person can edit.** Starting a translation, linking a property to another one and
-  removing the link need the right to edit both, whatever their status is; otherwise the answer is 403. So authors
-  and contributors translate only their own properties, and a contributor cannot start the translation of an own
-  property after it is published: an editor does it. Polylang checks less, and a password set later would reach the
-  linked draft of a stranger.
+- **Only properties that a person can edit.** Starting a translation and changing the links between translations
+  need the right to edit every property among them, whatever their status is; otherwise the answer is 403. So
+  authors and contributors translate only their own properties, and a contributor cannot start the translation of
+  an own property after it is published: an editor does it. Polylang checks less, and a password set later would
+  reach the linked draft of a stranger.
 - **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
   person saves the translation as usual and knows the shared password. Their changes do not reach the other
   language while it has a password or is private. A password that they set closes only their own language; the
   other one stays open and still gets the numbers. The language of a property can still be changed in the list of
-  properties, and that removes it from its translations without a check of the others.
+  properties or in the editor, and that removes it from its translations without a check of the others. Polylang
+  also shows the title of a linked translation, even a draft, to everybody who can edit posts.
 - **Language switcher:** the block of Polylang in the header, shown when both languages have content. In the
   catalog it keeps the filters and starts from the first page; a district or a type from the address of one
   language is replaced with its translation. A page without a translation leads to the other home page. The theme
@@ -581,7 +582,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   `/en/` opens in English.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
-- `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
+- `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
+  nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
   without a page load.
 
