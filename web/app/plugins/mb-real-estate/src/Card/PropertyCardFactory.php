@@ -33,12 +33,8 @@ final class PropertyCardFactory {
 		// get_post( 0 ) would return the current post of the loop.
 		$post = $post_id > 0 ? get_post( $post_id ) : null;
 
-		if ( ! $post instanceof WP_Post || Property::POST_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
-			return null;
-		}
-
-		// The card would reveal the price and the address that the password hides.
-		if ( '' !== $post->post_password ) {
+		// The card would reveal the price and the address that a password hides.
+		if ( ! $post instanceof WP_Post || ! Property::is_public( $post ) ) {
 			return null;
 		}
 
