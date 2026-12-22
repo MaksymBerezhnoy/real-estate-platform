@@ -139,7 +139,7 @@ final class IndexRebuilder {
 						'is_direct'     => $is_direct,
 						'last_id'       => 0,
 						'processed'     => 0,
-						'total'         => $this->table->expected_count(),
+						'total'         => (int) $this->table->expected_count(),
 					)
 				);
 			}
@@ -217,6 +217,17 @@ final class IndexRebuilder {
 		$run = $this->load();
 
 		return null === $run ? null : $this->describe( $run );
+	}
+
+	/**
+	 * Returns the time of the last finished rebuild, also when another process has finished it.
+	 *
+	 * @return int 0 when there was none.
+	 */
+	public function rebuilt_timestamp(): int {
+		wp_cache_delete_multiple( array( self::REBUILT_OPTION, 'notoptions' ), 'options' );
+
+		return (int) get_option( self::REBUILT_OPTION );
 	}
 
 	/**

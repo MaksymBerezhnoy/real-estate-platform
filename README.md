@@ -115,6 +115,11 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   fail. To repair it at once, run `wp mbre index rebuild`. A property that is not public any more
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
+- **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
+  does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
+  failing. It shows the last problem and its age, like `wp mbre index status`; its JSON has the
+  time as `last_problem` (`Y-m-d H:i:s` UTC, or null). The test does not count rows: that reads every
+  property. When the database does not answer, neither of them advises a rebuild.
 - **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
   site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
   changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
