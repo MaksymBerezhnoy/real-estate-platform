@@ -16,6 +16,8 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Remembers the properties changed during a request and rewrites their rows at its end.
  *

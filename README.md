@@ -493,7 +493,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   calculator.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
-- `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
+- `server.spec.js`: the bootstrap of the PHPUnit tests and the classes of the plugin answer nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
   without a page load.
 

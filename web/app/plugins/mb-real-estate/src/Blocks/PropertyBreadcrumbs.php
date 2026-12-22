@@ -14,6 +14,8 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Location;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Leads the core breadcrumbs of a property through its city and district.
  */

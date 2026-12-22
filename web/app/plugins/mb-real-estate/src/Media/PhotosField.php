@@ -16,6 +16,8 @@ use WP_Error;
 use WP_Post;
 use WP_REST_Request;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Adds the photo list to the property REST endpoint for the editor's photos panel.
  */
