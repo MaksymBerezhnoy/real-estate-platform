@@ -125,7 +125,7 @@ $out .= $table(
 $document = preg_replace_callback( '/<!-- results -->.*<!-- \/results -->/s', static fn (): string => "<!-- results -->\n\n$out<!-- /results -->", $document );
 file_put_contents( "$directory/scaling.md", (string) $document );
 
-// The chart: 660 x 410, the plot from (70, 70) to (610, 340).
+// The chart: 660 x 432, the plot from (70, 70) to (610, 340).
 $drawn = array_filter( $volumes, static fn ( array $volume ): bool => isset( $volume['search']['scenarios'][ MBRE_BENCH_CHART ] ) );
 $times = static fn ( string $side ): array => array_map( static fn ( array $volume ): float => (float) $volume['search']['scenarios'][ MBRE_BENCH_CHART ][ $side ]['median'], $drawn );
 $lines = array(
@@ -167,20 +167,25 @@ foreach ( $lines as $class => [$label, $values] ) {
 	$svg .= sprintf( "<line class=\"%s\" x1=\"%d\" x2=\"%d\" y1=\"46\" y2=\"46\"/>\n<text x=\"%d\" y=\"50\">%s</text>\n", $class, $key, $key + 20, $key + 28, $label );
 }
 
+$machines = array_unique( array_column( $volumes, 'machine' ) );
+$note     = htmlspecialchars( ( 1 === count( $machines ) ? current( $machines ) : 'Several machines, see the table' ) . '; warm database', ENT_XML1 );
+
 $title = sprintf( 'One search by the number of properties: %s', MBRE_BENCH_CHART );
 file_put_contents(
 	"$directory/scaling.svg",
 	<<<SVG
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 410" role="img" aria-label="$title">
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 432" role="img" aria-label="$title">
 	<style>
 	text { font: 12px system-ui, sans-serif; fill: #666666 }
 	.title { font-size: 15px; font-weight: 600 }
+	.note { font-size: 11px }
 	.title, .value { fill: #191919 }
 	.back { fill: #ffffff }
 	.grid, .axis { stroke: #e4e4e4 }
 	.axis { stroke: #9c9c9c }
 	.meta, .index { fill: none; stroke-width: 2; stroke-linejoin: round }
 	.meta { stroke: #f47230 }
+	line.meta, polyline.meta { stroke-dasharray: 7 4 }
 	.index { stroke: #257de0 }
 	circle.meta { fill: #f47230; stroke: #ffffff }
 	circle.index { fill: #257de0; stroke: #ffffff }
@@ -196,9 +201,10 @@ file_put_contents(
 	circle.index { fill: #338ced; stroke: #191919 }
 	}
 	</style>
-	<rect class="back" width="660" height="410" rx="6"/>
+	<rect class="back" width="660" height="432" rx="6"/>
 	<text class="title" x="20" y="26">$title</text>
 	$svg<text x="340" y="398" text-anchor="middle">Properties in the database</text>
+	<text class="note" x="330" y="420" text-anchor="middle">$note</text>
 	<text transform="translate(18 205) rotate(-90)" text-anchor="middle">Median time, ms</text>
 	</svg>
 
