@@ -83,9 +83,8 @@ export class PropertyPage {
 			.and( this.page.locator( ':not(article *)' ) );
 	}
 
-	// The content of the property. The theme names its section with a heading in the language of the site.
 	get description() {
-		return this.main.locator( '.wp-block-post-content' );
+		return this.main.locator( '.property_description__js' );
 	}
 
 	// The value is the next element after its name.
