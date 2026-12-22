@@ -11,6 +11,8 @@ namespace MB\RealEstate\I18n;
 
 use MB\RealEstate\Contracts\Service;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Loads the plugin's translations.
  */

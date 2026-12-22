@@ -14,6 +14,8 @@ use MB\RealEstate\PostTypes\Property;
 use WP_Post;
 use WP_REST_Request;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tells which protected properties a request may not look into.
  */

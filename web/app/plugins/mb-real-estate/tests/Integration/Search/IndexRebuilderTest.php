@@ -460,6 +460,67 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A change reaches the second table also when the database does not tell whether that table exists.
+	 *
+	 * @return void
+	 */
+	public function test_change_reaches_a_rebuild_that_cannot_be_looked_for(): void {
+		global $wpdb;
+
+		$this->rebuilder->run();
+		$token = $this->rebuilder->start()->token;
+		$this->rebuilder->step( $token );
+
+		$sync = $this->new_sync();
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 5 );
+		$this->assertGreaterThan( 0, $this->with_broken_queries( 'SHOW TABLES', array( $sync, 'flush' ) ) );
+
+		while ( ! $this->rebuilder->step( $token )->is_done ) {
+			continue;
+		}
+
+		$this->assertSame( '5', $wpdb->get_var( $wpdb->prepare( 'SELECT price FROM %i WHERE post_id = %d', $this->table->name(), $this->post_ids[0] ) ) );
+	}
+
+	/**
+	 * A change that may have missed the second table leaves the index incomplete.
+	 *
+	 * @return void
+	 */
+	public function test_change_that_may_miss_a_rebuild_is_reported(): void {
+		$this->rebuilder->run();
+		$this->rebuilder->start();
+
+		$sync = $this->new_sync();
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 5 );
+		$old_log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+
+		try {
+			$this->with_broken_queries( 'SHOW TABLES', fn () => $this->with_broken_queries( "REPLACE INTO `{$this->table->build_name()}`", array( $sync, 'flush' ) ) );
+		} finally {
+			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		}
+
+		$this->assertFalse( $this->state->is_complete() );
+		$this->assertTrue( $this->state->is_filled() );
+	}
+
+	/**
+	 * A rebuild ends in place also when the database does not tell which tables exist.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_does_not_depend_on_looking_for_the_tables(): void {
+		$this->rebuilder->run();
+		$this->table->delete( $this->table->name(), $this->post_ids );
+
+		$this->assertGreaterThan( 0, $this->with_broken_queries( 'SHOW TABLES', fn () => $this->rebuilder->run() ) );
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
 	 * A table that cannot be read is not empty: the rebuild fills a second one, and outdated rows do not stay.
 	 *
 	 * @return void

@@ -19,6 +19,8 @@ use WP_CLI;
 
 use function WP_CLI\Utils\make_progress_bar;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Rebuilds and inspects the property search index.
  */
@@ -60,7 +62,7 @@ final class IndexCommand {
 	 */
 	public function rebuild( array $args, array $assoc_args ): void {
 		if ( ! $this->schema->ensure( self::LOCK_TIMEOUT ) ) {
-			WP_CLI::error( $this->schema->error() ?? 'Another process is changing the index.' );
+			WP_CLI::error( $this->schema->error() ?? 'The table of the index cannot be checked, or another process is changing it.' );
 		}
 
 		$progress_bar = make_progress_bar( 'Rebuilding the index', $this->published() );
@@ -120,7 +122,7 @@ final class IndexCommand {
 
 		WP_CLI::log( sprintf( 'Schema version: %d, expected %d', $status['schema_version'], $status['expected_schema_version'] ) );
 		WP_CLI::log( sprintf( 'Published properties without a password: %d', $status['published'] ) );
-		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? ( $status['has_table'] ? 'unknown' : 'the table does not exist' ) ) );
+		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? ( false === $status['has_table'] ? 'the table does not exist' : 'unknown' ) ) );
 		WP_CLI::log( sprintf( 'Filled: %s', $status['is_filled'] ? 'yes' : 'no, the search is unavailable' ) );
 		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
 
@@ -136,18 +138,18 @@ final class IndexCommand {
 	/**
 	 * Collects the status.
 	 *
-	 * @return array{schema_version: int, expected_schema_version: int, published: int, has_table: bool, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
+	 * @return array{schema_version: int, expected_schema_version: int, published: int, has_table: bool|null, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
 	 */
 	private function collect(): array {
 		$rebuilt_timestamp = (int) get_option( IndexRebuilder::REBUILT_OPTION );
 		$progress          = $this->rebuilder->progress();
 		$published         = $this->published();
 		$has_table         = $this->table->exists( $this->table->name() );
-		$rows              = $has_table ? $this->table->count() : null;
-		$is_filled         = $has_table && $this->state->is_filled();
+		$rows              = false === $has_table ? null : $this->table->count();
+		$is_filled         = false !== $has_table && $this->state->is_filled();
 		$problems          = array( $this->schema->error(), $this->state->problem() );
 
-		if ( $has_table && null === $rows ) {
+		if ( false !== $has_table && null === $rows ) {
 			$problems[] = 'The rows of the index cannot be counted.';
 		} elseif ( $rows !== $published ) {
 			$is_running = null !== $progress && ! $progress->is_abandoned;

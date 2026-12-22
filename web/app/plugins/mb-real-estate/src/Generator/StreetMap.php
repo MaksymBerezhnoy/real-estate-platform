@@ -11,6 +11,8 @@ namespace MB\RealEstate\Generator;
 
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Places a property on a real street inside its district and off the water.
  */

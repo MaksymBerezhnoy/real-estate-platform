@@ -17,6 +17,8 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use RuntimeException;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Remembers the properties changed during a request and rewrites their rows at its end.
  *
@@ -258,7 +260,7 @@ final class IndexSync implements Service {
 
 		$name = $this->table->build_name();
 
-		if ( ! $this->table->exists( $name ) ) {
+		if ( false === $this->table->exists( $name ) ) {
 			return array();
 		}
 
@@ -267,7 +269,7 @@ final class IndexSync implements Service {
 		$failed     = $update( $name );
 		$wpdb->suppress_errors( $suppressed );
 
-		return array() !== $failed && $this->table->exists( $name ) ? $failed : array();
+		return array() !== $failed && false !== $this->table->exists( $name ) ? $failed : array();
 	}
 
 	/**

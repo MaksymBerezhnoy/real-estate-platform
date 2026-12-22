@@ -39,6 +39,9 @@ function is_unit_suite_only( array $arguments ): bool {
 }
 
 if ( is_unit_suite_only( $GLOBALS['argv'] ?? array() ) ) {
+	// The files of the services end the run without it, as they do when somebody opens them by their address.
+	define( 'ABSPATH', dirname( __DIR__, 4 ) . '/wp/' );
+
 	return;
 }
 

@@ -3,7 +3,7 @@
  * Plugin Name:       MB Real Estate
  * Description:       Property catalog: post type, taxonomies, search index, REST search and blocks.
  * Version:           0.1.0
- * Requires at least: 6.9
+ * Requires at least: 7.0
  * Requires PHP:      8.3
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -34,6 +34,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\GalleryWriter;
+use MB\RealEstate\Media\PhotoComments;
 use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
@@ -120,6 +121,7 @@ function boot(): void {
 		new ProtectedTerms( $access ),
 		new ProtectedPhotos( $access ),
 		new SharedPhotos(),
+		new PhotoComments(),
 		new GalleryCleanup(),
 		new PhotosField( new GalleryWriter() ),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ), array( 'property-grid' => array( $property_grid, 'render' ) ) ),

@@ -13,6 +13,8 @@ use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
 use Throwable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Rebuilds the index in batches: into a second table that replaces the live one at the end.
  *
@@ -161,6 +163,12 @@ final class IndexRebuilder {
 					throw new RuntimeException( 'This index rebuild is no longer running: it was finished or replaced.' );
 				}
 
+				// Every batch would fail until the rebuild is given up.
+				if ( ! $run['is_direct'] && false === $this->table->exists( $this->table->build_name() ) ) {
+					delete_option( self::RUN_OPTION );
+					throw new RuntimeException( 'The table of this index rebuild is lost: the rebuild has to start again.' );
+				}
+
 				$post_ids = $this->next_ids( $run['last_id'] );
 				$name     = $run['is_direct'] ? $this->table->name() : $this->table->build_name();
 
@@ -218,9 +226,14 @@ final class IndexRebuilder {
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the tables cannot be swapped or the new state cannot be saved.
+	 * @throws RuntimeException When the tables cannot be cleaned or swapped, or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
+		// The synchronization may have failed to delete a property hidden after its batch: the search must not get it back.
+		if ( ! $this->table->delete_all_unpublished( $run['is_direct'] ? $this->table->name() : $this->table->build_name() ) ) {
+			throw new RuntimeException( 'The new index cannot be cleaned of hidden properties.' );
+		}
+
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
 			throw new RuntimeException( 'The new index cannot replace the old one.' );
 		}

@@ -12,6 +12,8 @@ namespace MB\RealEstate\Grid;
 use MB\RealEstate\Taxonomies\Agency;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds the agencies for the agencies block.
  */

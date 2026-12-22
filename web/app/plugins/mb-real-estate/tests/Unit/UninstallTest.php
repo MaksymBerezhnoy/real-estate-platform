@@ -20,6 +20,7 @@ final class UninstallTest extends TestCase {
 	 * The few WordPress functions that the file needs. The output is what was removed and which files were loaded.
 	 */
 	private const WORDPRESS = <<<'PHP'
+		const ABSPATH             = '/';
 		const WP_UNINSTALL_PLUGIN = 'mb-real-estate/mb-real-estate.php';
 		const MINUTE_IN_SECONDS   = 60;
 		const DB_NAME             = 'test';

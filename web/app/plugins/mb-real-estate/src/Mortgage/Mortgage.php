@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Mortgage;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Mortgage with equal monthly payments, in whole US dollars. calculation.mjs repeats the formula.
  */

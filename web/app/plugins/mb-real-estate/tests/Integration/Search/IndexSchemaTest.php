@@ -22,6 +22,7 @@ use WP_UnitTestCase;
  */
 final class IndexSchemaTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use RealTables;
 
 	/**
@@ -161,6 +162,43 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->assertTrue( $this->table->exists( $this->table->name() ) );
 		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
 		$this->assertFalse( $this->state->is_filled() );
+	}
+
+	/**
+	 * When the database does not tell whether the table exists, a good index is not replaced with an empty one.
+	 *
+	 * @return void
+	 */
+	public function test_table_stays_when_it_cannot_be_looked_for(): void {
+		$this->state->mark_complete( microtime( true ) );
+		$this->table->write( $this->table->name(), array( self::row( 1 ) ) );
+		update_option( IndexSchema::CHECKED_OPTION, time() - HOUR_IN_SECONDS );
+
+		$this->with_broken_queries(
+			'SHOW TABLES',
+			function (): void {
+				$this->assertNull( $this->table->exists( $this->table->name() ) );
+				$this->schema->maybe_upgrade();
+				$this->assertFalse( $this->schema->ensure() );
+			}
+		);
+
+		$this->assertSame( 1, $this->table->count() );
+		$this->assertTrue( $this->state->is_filled() );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The same when only the check before the lock has found no table.
+	 *
+	 * @return void
+	 */
+	public function test_table_stays_when_the_second_look_fails(): void {
+		$this->table->drop( $this->table->name() );
+		$this->with_broken_queries( 'SHOW TABLES', array( $this->schema, 'ensure' ), 2 );
+
+		$this->assertFalse( $this->table->exists( $this->table->name() ) );
+		$this->assertTrue( $this->schema->ensure() );
 	}
 
 	/**

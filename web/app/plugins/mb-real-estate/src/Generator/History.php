@@ -11,6 +11,8 @@ namespace MB\RealEstate\Generator;
 
 use DateTimeImmutable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Publication date, status and price history of one property.
  */
