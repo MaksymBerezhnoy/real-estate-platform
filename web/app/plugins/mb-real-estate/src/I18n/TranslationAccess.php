@@ -33,9 +33,13 @@ final class TranslationAccess implements Service {
 			return;
 		}
 
-		// Both run before Polylang copies or links anything.
+		// The three pages run before Polylang copies, links or changes anything.
 		add_action( 'load-post-new.php', array( $this, 'check_new' ), 5 );
 		add_action( 'load-post.php', array( $this, 'check_links' ), 5 );
+		add_action( 'load-edit.php', array( $this, 'check_bulk_edit' ), 5 );
+		// WordPress calls it before the first write, whoever changes the language.
+		add_action( 'add_term_relationship', array( $this, 'check_language' ), 10, 3 );
+		add_action( 'edited_post_translations', array( $this, 'unlink_replaced' ) );
 		// Last: other plugins add their fields here.
 		add_filter( 'pll_copy_post_metas', array( $this, 'keep_closed' ), PHP_INT_MAX, 4 );
 		add_filter( 'pll_copy_taxonomies', array( $this, 'keep_closed' ), PHP_INT_MAX, 4 );
@@ -85,8 +89,72 @@ final class TranslationAccess implements Service {
 			$group = array_merge( $group, array( $translation ), array_values( pll_get_post_translations( $translation ) ) );
 		}
 
-		if ( array() !== array_filter( array_diff( $group, array( $post_id ) ), array( $this, 'is_forbidden' ) ) ) {
+		if ( $this->has_forbidden( $group, $post_id ) ) {
 			$this->refuse();
+		}
+	}
+
+	/**
+	 * Refuses a bulk change of the language as a whole, before Polylang changes the first property.
+	 *
+	 * @return void
+	 */
+	public function check_bulk_edit(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only refuses: Polylang checks the nonce.
+		if ( ! isset( $_GET['bulk_edit'], $_GET['inline_lang_choice'], $_REQUEST['post'] ) ) {
+			return;
+		}
+
+		$language = PLL()->model->get_language( sanitize_key( $_GET['inline_lang_choice'] ) );
+		$post_ids = array_map( 'absint', (array) $_REQUEST['post'] );
+		// phpcs:enable
+
+		foreach ( $post_ids as $post_id ) {
+			// Polylang skips the posts that the user cannot edit.
+			if ( $language && pll_get_post_language( $post_id ) !== $language->slug && current_user_can( 'edit_post', $post_id ) ) {
+				$this->check_language( $post_id, 0, 'language' );
+			}
+		}
+	}
+
+	/**
+	 * Refuses to change the language of a property that has a translation the user cannot edit.
+	 *
+	 * The property would leave its translations, or join others that are in the way.
+	 *
+	 * @param int    $post_id  Object ID.
+	 * @param int    $tt_id    Term taxonomy ID of the new language. Unused.
+	 * @param string $taxonomy Taxonomy.
+	 * @return void
+	 */
+	public function check_language( int $post_id, int $tt_id, string $taxonomy ): void {
+		if ( 'language' === $taxonomy && $this->has_forbidden( pll_get_post_translations( $post_id ), $post_id ) ) {
+			$this->refuse( __( 'Sorry, you are not allowed to change the language of a property that has a translation you cannot edit.', 'mb-real-estate' ) );
+		}
+	}
+
+	/**
+	 * Takes the properties that are no longer in the list of translations out of their group.
+	 *
+	 * When Polylang replaces a translation by a property of another group, it removes the old one from the list only. The
+	 * old one would still see the others and could join them again.
+	 *
+	 * @param int $term_id Term ID of the group.
+	 * @return void
+	 */
+	public function unlink_replaced( int $term_id ): void {
+		$members = array_map( 'intval', (array) get_objects_in_term( $term_id, 'post_translations' ) );
+		$listed  = PLL()->model->post->get_translations_from_term_id( $term_id );
+
+		// An empty list means that it could not be read: Polylang deletes a group without translations.
+		if ( array() === $listed ) {
+			return;
+		}
+
+		foreach ( array_diff( $members, $listed ) as $post_id ) {
+			if ( Property::POST_TYPE === get_post_type( $post_id ) ) {
+				wp_remove_object_terms( $post_id, $term_id, 'post_translations' );
+			}
 		}
 	}
 
@@ -104,6 +172,17 @@ final class TranslationAccess implements Service {
 		$is_closed = $post instanceof WP_Post && ( '' !== $post->post_password || 'private' === $post->post_status );
 
 		return $is_sync && $is_closed && $this->is_forbidden( $post->ID ) ? array() : $keys;
+	}
+
+	/**
+	 * Checks whether the user cannot edit one of the properties, the given one aside.
+	 *
+	 * @param int[] $group   Post IDs.
+	 * @param int   $post_id Post ID that is not checked.
+	 * @return bool
+	 */
+	private function has_forbidden( array $group, int $post_id ): bool {
+		return array() !== array_filter( array_diff( $group, array( $post_id ) ), array( $this, 'is_forbidden' ) );
 	}
 
 	/**
@@ -127,9 +206,12 @@ final class TranslationAccess implements Service {
 	/**
 	 * Ends the request.
 	 *
+	 * @param string|null $message Message, null for the one about links.
 	 * @return never
 	 */
-	private function refuse(): never {
-		wp_die( esc_html__( 'Sorry, you are not allowed to translate or link a property that you cannot edit.', 'mb-real-estate' ), '', array( 'response' => 403 ) );
+	private function refuse( ?string $message = null ): never {
+		$message ??= __( 'Sorry, you are not allowed to translate or link a property that you cannot edit.', 'mb-real-estate' );
+
+		wp_die( esc_html( $message ), '', array( 'response' => 403 ) );
 	}
 }
