@@ -24,7 +24,7 @@ final class IndexState {
 	 *
 	 * Apart from the problem: a failed write reports one without knowing what else is stored.
 	 */
-	private const FILLED_OPTION = 'mbre_index_filled';
+	public const FILLED_OPTION = 'mbre_index_filled';
 
 	/**
 	 * Problem of a table that was just created.
