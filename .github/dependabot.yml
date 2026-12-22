@@ -1,4 +1,5 @@
-# Security updates do not wait for the schedule. Major updates come one by one, the rest in groups.
+# Weekly version updates: major ones come one by one, the rest in groups. Security updates are not set up here,
+# the owner turns them on in the settings of the repository.
 version: 2
 
 updates:
