@@ -30,6 +30,13 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	private const PROPERTIES = 4;
 
 	/**
+	 * Generator that has created the properties.
+	 *
+	 * @var Generator
+	 */
+	private Generator $generator;
+
+	/**
 	 * Generates a few properties with galleries.
 	 *
 	 * @return void
@@ -42,14 +49,15 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 7 ) . '/data';
 		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures';
-		$generator = new Generator(
+
+		$this->generator = new Generator(
 			Reference::from_directory( $directory ),
 			StreetMap::from_directory( $directory ),
 			Descriptions::from_directory( $directory ),
 			new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' )
 		);
 
-		$generator->run( self::PROPERTIES, 7, new DateTimeImmutable( '2026-12-01' ) );
+		$this->generator->run( self::PROPERTIES, 7, new DateTimeImmutable( '2026-12-01' ) );
 	}
 
 	/**
@@ -82,6 +90,89 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 			$this->assertSame( $files, array_unique( $files ) );
 		}
+	}
+
+	/**
+	 * Every photo says what it shows, in the language of the generated titles.
+	 *
+	 * @return void
+	 */
+	public function test_photos_have_alternative_texts(): void {
+		$texts = array(
+			'apartment-building.jpg' => 'Багатоповерховий житловий будинок',
+			'house-facade.jpg'       => 'Фасад приватного будинку',
+			'living-room.jpg'        => 'Вітальня',
+			'living-room-2.jpg'      => 'Вітальня',
+			'kitchen.jpg'            => 'Кухня',
+			'bedroom.jpg'            => 'Спальня',
+			'bathroom.jpg'           => 'Ванна кімната',
+		);
+
+		foreach ( $this->properties() as $property ) {
+			foreach ( $this->gallery( $property->ID ) as $photo ) {
+				$file = basename( (string) get_attached_file( $photo->ID ) );
+				$this->assertSame( $texts[ $file ], get_post_meta( $photo->ID, '_wp_attachment_image_alt', true ), $file );
+			}
+		}
+	}
+
+	/**
+	 * A text is saved without markup and line breaks, and with its backslash.
+	 *
+	 * @return void
+	 */
+	public function test_alternative_text_is_sanitized(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$manifest = $this->uploads . '/manifest.json';
+		$list     = wp_json_file_decode( $fixtures . '/photos.json', array( 'associative' => true ) );
+
+		$list['categories']['kitchen']['alt_uk'] = " <b>Кухня</b>\n\\ їдальня<script>alert(1)</script> ";
+		file_put_contents( $manifest, wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		$library = new PhotoLibrary( $manifest, $fixtures . '/photos' );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$library->import();
+		$library->attach( $post_id, array( array( 'kitchen', 0 ) ) );
+
+		$this->assertSame( 'Кухня \\ їдальня', get_post_meta( $this->gallery( $post_id )[0]->ID, '_wp_attachment_image_alt', true ) );
+	}
+
+	/**
+	 * A photo without its text stops the command: it would report success otherwise.
+	 *
+	 * @return void
+	 */
+	public function test_text_that_is_not_saved_stops_the_import(): void {
+		add_filter(
+			'add_post_metadata',
+			static fn ( ?bool $check, int $post_id, string $key ): ?bool => '_wp_attachment_image_alt' === $key ? false : $check,
+			10,
+			3
+		);
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$library  = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$post_id  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$library->import();
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'The alternative text of photo "kitchen.jpg" cannot be saved.' );
+		$library->attach( $post_id, array( array( 'kitchen', 0 ) ) );
+	}
+
+	/**
+	 * A later run keeps the text that an editor has written.
+	 *
+	 * @return void
+	 */
+	public function test_next_run_keeps_the_text_of_an_editor(): void {
+		$photo = $this->gallery( $this->properties()[0]->ID )[0]->ID;
+		update_post_meta( $photo, '_wp_attachment_image_alt', 'Written by an editor' );
+
+		$this->generator->run( 1, 8, new DateTimeImmutable( '2026-12-01' ) );
+
+		$this->assertCount( self::PROPERTIES + 1, $this->properties() );
+		$this->assertSame( 'Written by an editor', get_post_meta( $photo, '_wp_attachment_image_alt', true ) );
 	}
 
 	/**
@@ -260,7 +351,11 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 				'sha256'   => hash( 'sha256', $content ),
 			);
 			file_put_contents( $source . '/kitchen.jpg', $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
-			file_put_contents( $source . '/photos.json', wp_json_encode( array( 'photos' => array( $photo ) ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+			$list = array(
+				'categories' => array( 'kitchen' => array( 'alt_uk' => 'Кухня' ) ),
+				'photos'     => array( $photo ),
+			);
+			file_put_contents( $source . '/photos.json', wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
 
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- PHPUnit would turn the notice into an exception, which WordPress catches.
 			set_error_handler(

@@ -89,8 +89,8 @@ $mbre_wrapper = array(
 			$mbre_has_more = 4 === $mbre_index && $mbre_total > $mbre_tiles;
 			$mbre_image    = array(
 				'class'   => 'mbre-property-gallery__image',
-				// The text over the last tile already names the link.
-				'alt'     => $mbre_has_more ? '' : $mbre_photo['alt'],
+				// It names the link, so two bedrooms need their numbers. The text over the last tile is a name already.
+				'alt'     => $mbre_has_more ? '' : $mbre_photo['label'],
 				'sizes'   => $mbre_get_sizes( $mbre_index ),
 				// The mosaic is at the top of the page. A lazy image would also get "auto" in its sizes.
 				'loading' => false,

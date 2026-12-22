@@ -306,6 +306,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 * @return array<string, array{string, string, string}>
 	 */
 	public static function provide_wrong_photos(): array {
+		$photo = '"photos":[{"file":"x.jpg","category":"kitchen","sha256":"' . str_repeat( '0', 64 ) . '"}]';
+
 		return array(
 			'no files'     => array( 'photos', '', 'Photo "apartment-building.jpg" is missing: run bin/download-photos.sh' ),
 			'no list'      => array( 'photos.json', '', 'photos.json" is missing' ),
@@ -319,6 +321,10 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'control name' => array( 'photos.json', '{"photos":[{"file":"\u001b[2Jx.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "\u001b[2Jx.jpg"' ),
 			'program'      => array( 'photos.json', '{"photos":[{"file":"x.php","category":"kitchen","sha256":""}]}', 'Wrong photo file name "x.php"' ),
 			'program type' => array( 'photos.json', '{"photos":[{"file":"x.php.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "x.php.jpg"' ),
+			'no alt texts' => array( 'photos.json', "{{$photo}}", 'Photo category "kitchen" has no "alt_uk"' ),
+			'other alt'    => array( 'photos.json', '{"categories":{"bedroom":{"alt_uk":"x"}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
+			'empty alt'    => array( 'photos.json', '{"categories":{"kitchen":{"alt_uk":" "}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
+			'tags in alt'  => array( 'photos.json', '{"categories":{"kitchen":{"alt_uk":"<b></b>"}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
 			'wrong type'   => array( 'photos.json', '{"photos":[{"file":7,"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 		);
 	}

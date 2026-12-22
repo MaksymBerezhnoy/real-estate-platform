@@ -48,6 +48,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
+`data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
+generated again, or from an editor in the media library.
+
 After a run that writes or deletes properties, failed runs included, the command runs
 `ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
 that join them are fast right away. A failure there is only a warning.
@@ -367,7 +371,9 @@ path leads to the page, there are none.
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
 visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
-floor stops every filter until it is corrected: a change of another one leads to the field. The rule exists
+floor stops every filter until it is corrected: a change of another one leads to the field. The next page of
+the results or Back takes the stopped changes back, so the panel shows what the results are filtered by. Changes
+made while a page is loading stay: they are newer than its answer. The rule exists
 twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests read the same
 `tests/fixtures/floors.json`.
 
@@ -673,7 +679,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   shows an amount for any input.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
-  the browser history; a wrong floor is explained and not searched for.
+  the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and

@@ -3,6 +3,15 @@
   "licenses": {
     "Pexels License": "https://www.pexels.com/license/"
   },
+  "categories": {
+    "apartment-building": { "alt_uk": "Багатоповерховий житловий будинок", "alt_en": "Multi-storey residential building" },
+    "house-facade": { "alt_uk": "Фасад приватного будинку", "alt_en": "Front of a private house" },
+    "living-room": { "alt_uk": "Вітальня", "alt_en": "Living room" },
+    "kitchen": { "alt_uk": "Кухня", "alt_en": "Kitchen" },
+    "bedroom": { "alt_uk": "Спальня", "alt_en": "Bedroom" },
+    "bathroom": { "alt_uk": "Ванна кімната", "alt_en": "Bathroom" },
+    "city-panorama": { "alt_uk": "Панорама міста", "alt_en": "City panorama" }
+  },
   "photos": [
     {
       "file": "01-facade-boise-family-home.jpg",

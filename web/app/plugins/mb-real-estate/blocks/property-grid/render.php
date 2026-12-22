@@ -9,6 +9,7 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Meta\MetaKey;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,6 +54,12 @@ if ( null !== $mbre_panel ) {
 		$mbre_floor_context['invalid'][ $mbre_floor['key'] ] = $mbre_is_wrong ? true : null;
 	}
 
+	$mbre_lists = array();
+
+	foreach ( array( 'type', 'district', 'price_max', 'sort' ) as $mbre_field ) {
+		$mbre_lists[ GridFilters::name( $mbre_field ) ] = $mbre_filters->values[ $mbre_field ];
+	}
+
 	// The router replaces the whole block with the one from the new page: the ID must be the same there.
 	$mbre_wrapper += array(
 		'data-wp-interactive'         => 'mbre/property-grid',
@@ -61,6 +68,7 @@ if ( null !== $mbre_panel ) {
 			array(
 				'id'      => $mbre_id,
 				'text'    => $mbre_filters->values['text'],
+				'lists'   => $mbre_lists,
 				'found'   => $mbre_found,
 				'isBusy'  => false,
 				'isLive'  => false,
@@ -71,6 +79,7 @@ if ( null !== $mbre_panel ) {
 		'data-wp-watch'               => 'callbacks.followServer',
 		// A page restored from the back-forward cache may have been left while loading.
 		'data-wp-on-window--pageshow' => 'actions.restore',
+		'data-wp-on-window--popstate' => 'actions.leave',
 	);
 }
 ?>
