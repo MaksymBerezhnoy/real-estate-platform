@@ -441,16 +441,17 @@ The plugin and the theme follow the security chapter of the WordPress
 [Plugin Handbook](https://developer.wordpress.org/plugins/security/):
 
 - **Capabilities.** The only route of the plugin, the search, is public and reads. The fields and the photos of
-  a property are saved through the core REST API and need the right to edit that property; a photo from
-  elsewhere needs the right to edit the photo.
+  a property are saved through the core REST API and need the right to edit that property. To attach a photo
+  from elsewhere, a user needs the right to edit that photo too. The main photo follows WordPress, which does not
+  check this: an author can show any image of the media library as the main photo of their property.
 - **Nonces.** The plugin has no form, AJAX action or settings page that changes data, so it has no nonce of its
   own. The filters are a public search in a link.
-- **Input.** Every value from a request is checked against a type, a range or a list. The catalog ignores a
-  wrong one, the endpoint answers 400.
+- **Input.** Every value from a request is checked against a type, a range or a list. The catalog ignores
+  or limits a wrong one, the endpoint answers 400.
 - **Output and SQL.** Output is escaped where it is printed, and values get into SQL through
   `$wpdb->prepare()`. PHPCS checks both, and every exception in the code says why it is safe.
 - **Comments.** Properties take none. WordPress opens them for every attachment, so the plugin closes them for
-  the photos of a property.
+  the photos attached to a property. A main photo that is attached to another post keeps the setting of that post.
 - **Removal.** Deleting the plugin removes its table, options and scheduled events; the properties stay.
 
 What a password-protected property hides and what it does not is under [Search endpoint](#search-endpoint).
@@ -476,8 +477,9 @@ The code does not cover the points below: they belong to the server, or are a de
 - **Closed properties.** A logged-in user, a subscriber too, can find out whether the text of a password-protected
   property has a word. Keep registration closed, or make such a property `private`. Its photo files stay open to
   whoever knows their address in both cases.
-- **A known error of WordPress.** `?password[]=x` on a core REST route of a protected property or its photo answers
-  500, because the core compares the password with an array. Nothing is disclosed; it only fills the error log.
+- **A known error of WordPress.** An array instead of a password gives a 500 in the core REST API: on the list of
+  properties when it has a password-protected one, and on any single attachment. The core compares the array with
+  a string. Nothing is disclosed; it only fills the error log. A single property answers 400.
 
 ## Code quality
 
