@@ -16,6 +16,8 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RebuildReplacedException;
+use MB\RealEstate\Search\RebuildRunningException;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use RuntimeException;
@@ -119,6 +121,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		delete_option( IndexSchema::VERSION_OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexRebuilder::RUN_OPTION );
 		( new IndexSchema( $this->table, $this->state ) )->ensure();
 		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
@@ -392,13 +395,192 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 			$this->rebuilder->start();
 			$this->fail( 'The second rebuild has started.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertSame( 'Another index rebuild is running.', $exception->getMessage() );
+			$this->assertInstanceOf( RebuildRunningException::class, $exception );
 		}
 
 		$this->rebuilder->start( true );
 
-		$this->expectExceptionMessage( 'no longer running' );
+		$this->expectException( RebuildReplacedException::class );
 		$this->rebuilder->step( $first );
+	}
+
+	/**
+	 * A batch whose position cannot be saved is a failure, not an endless repetition. The next step repeats it.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_position_is_a_failure(): void {
+		global $wpdb;
+
+		$this->rebuilder->run();
+		$token = $this->rebuilder->start()->token;
+
+		$failure = $this->fail_with_broken( "`option_name` = '" . IndexRebuilder::RUN_OPTION . "'", fn () => $this->rebuilder->step( $token ) );
+
+		$this->assertSame( 'The position of the index rebuild cannot be saved.', $failure->getMessage() );
+		$this->assertSame( '2', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->table->build_name() ) ), 'The rows of the batch are written.' );
+		$this->assertSame( array( 0, 5, false ), $this->progress() );
+
+		$this->rebuilder->step( $token );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
+
+		$this->rebuilder->step( $token );
+		$this->assertTrue( $this->rebuilder->step( $token )->is_done );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A start that cannot be saved returns no token and leaves no table.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_start_is_a_failure(): void {
+		$failure = $this->fail_with_broken( "VALUES ('" . IndexRebuilder::RUN_OPTION . "'", fn () => $this->rebuilder->start() );
+
+		$this->assertSame( 'The position of the index rebuild cannot be saved.', $failure->getMessage() );
+		$this->assertFalse( $this->table->exists( $this->table->build_name() ) );
+		$this->assertNull( $this->rebuilder->progress() );
+	}
+
+	/**
+	 * A rebuild that cannot be read is neither finished nor missing: a start does not drop its table.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_rebuild_is_not_taken_for_none(): void {
+		$token = $this->rebuilder->start()->token;
+		$part  = "option_name = '" . IndexRebuilder::RUN_OPTION . "'";
+
+		foreach ( array( fn () => $this->rebuilder->step( $token ), fn () => $this->rebuilder->start(), fn () => $this->rebuilder->start( true ) ) as $code ) {
+			$failure = $this->fail_with_broken( $part, $code );
+
+			$this->assertNotInstanceOf( RebuildReplacedException::class, $failure );
+			$this->assertStringContainsString( 'cannot be read', $failure->getMessage() );
+		}
+
+		$this->with_broken_queries(
+			$part,
+			function () use ( $token ): void {
+				$this->assertNull( $this->rebuilder->progress() );
+				$this->assertFalse( $this->rebuilder->discard( $token ) );
+			}
+		);
+
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+		$this->rebuilder->step( $token );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
+	}
+
+	/**
+	 * The error of an earlier query of somebody else does not concern the rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_error_of_another_query_is_ignored(): void {
+		global $wpdb;
+
+		$break = static function () use ( $wpdb ): void {
+			$suppressed = $wpdb->suppress_errors( true );
+			$wpdb->query( 'SELECT ID FROM mbre_missing' );
+			$wpdb->suppress_errors( $suppressed );
+		};
+
+		$break();
+		$this->assertNotSame( '', $wpdb->last_error );
+		$this->assertNull( $this->rebuilder->progress() );
+
+		$break();
+		$token = $this->rebuilder->start()->token;
+
+		$break();
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+
+		// Only here nothing else clears the old error: start() and discard() ask for the lock first.
+		$run    = get_option( IndexRebuilder::RUN_OPTION );
+		$answer = static fn (): array => $run;
+		add_filter( 'pre_option_' . IndexRebuilder::RUN_OPTION, $answer );
+		$break();
+		$progress = $this->rebuilder->progress();
+		remove_filter( 'pre_option_' . IndexRebuilder::RUN_OPTION, $answer );
+		$this->assertSame( $token, $progress?->token, 'A plugin answers without a query.' );
+	}
+
+	/**
+	 * While the record of a rebuild cannot be deleted, its table stays: the rebuild can go on.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_that_cannot_be_deleted_keeps_its_table(): void {
+		$token  = $this->rebuilder->start()->token;
+		$delete = "DELETE FROM `{$GLOBALS['wpdb']->options}`";
+
+		$failure = $this->fail_with_broken( $delete, fn () => $this->rebuilder->start( true ) );
+		$this->assertSame( 'The old index rebuild cannot be removed.', $failure->getMessage() );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		$this->with_broken_queries( $delete, fn () => $this->assertFalse( $this->rebuilder->discard( $token ) ) );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		$this->rebuilder->step( $token );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
+	}
+
+	/**
+	 * A forced start that fails has ended the old rebuild: the next start needs no force, and the old one touches nothing.
+	 *
+	 * @return void
+	 */
+	public function test_failed_forced_start_leaves_no_rebuild(): void {
+		$old = $this->rebuilder->start()->token;
+		$this->fail_with_broken( 'CREATE TABLE', fn () => $this->rebuilder->start( true ) );
+
+		$new = $this->rebuilder->start()->token;
+
+		try {
+			$this->rebuilder->step( $old );
+			$this->fail( 'The old rebuild goes on.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertInstanceOf( RebuildReplacedException::class, $exception );
+		}
+
+		$this->assertTrue( $this->rebuilder->discard( $old ) );
+		$this->assertSame( $new, $this->rebuilder->progress()?->token );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+	}
+
+	/**
+	 * A failed rebuild is removed only under the lock. The caller learns when somebody else holds it.
+	 *
+	 * @return void
+	 */
+	public function test_discard_tells_whether_it_could(): void {
+		$token = $this->rebuilder->start()->token;
+		$waits = array();
+		$busy  = static function ( string $query ) use ( &$waits ): string {
+			if ( ! str_contains( $query, 'GET_LOCK' ) ) {
+				return $query;
+			}
+
+			$waits[] = (int) substr( $query, (int) strrpos( $query, ',' ) + 1 );
+
+			return 'SELECT 0';
+		};
+
+		add_filter( 'query', $busy );
+
+		try {
+			$is_gone = $this->rebuilder->discard( $token );
+		} finally {
+			remove_filter( 'query', $busy );
+		}
+
+		$this->assertFalse( $is_gone );
+		$this->assertSame( array( 5 ), $waits );
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+
+		$this->assertTrue( $this->rebuilder->discard( $token ) );
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertFalse( $this->is_locked() );
 	}
 
 	/**
@@ -666,6 +848,23 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 */
 	private function new_rebuilder(): IndexRebuilder {
 		return new IndexRebuilder( $this->table, $this->state, new RowBuilder(), 2 );
+	}
+
+	/**
+	 * Runs code that has to fail while queries with a given part do.
+	 *
+	 * @param string   $part Part of the queries.
+	 * @param callable $code Code to run.
+	 * @return RuntimeException
+	 */
+	private function fail_with_broken( string $part, callable $code ): RuntimeException {
+		try {
+			$this->with_broken_queries( $part, $code );
+		} catch ( RuntimeException $exception ) {
+			return $exception;
+		}
+
+		$this->fail( 'The failure is hidden.' );
 	}
 
 	/**
