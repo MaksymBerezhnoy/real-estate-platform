@@ -12,6 +12,8 @@ namespace MB\RealEstate\Media;
 use WP_Error;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Saves a new list of photos of a property: attachment parents, order and the featured image.
  */

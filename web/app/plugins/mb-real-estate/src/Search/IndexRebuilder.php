@@ -13,6 +13,8 @@ use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
 use Throwable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Rebuilds the index in batches: into a second table that replaces the live one at the end.
  *

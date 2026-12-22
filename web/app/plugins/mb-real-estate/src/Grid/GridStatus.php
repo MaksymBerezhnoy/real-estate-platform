@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Grid;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tells caches and crawlers that a filtered grid has nothing to list.
  */

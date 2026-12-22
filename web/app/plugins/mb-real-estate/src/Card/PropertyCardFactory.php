@@ -18,6 +18,8 @@ use MB\RealEstate\Taxonomies\PropertyTerms;
 use WP_Post;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Builds the card of a property from its post, meta, terms and photos.
  */

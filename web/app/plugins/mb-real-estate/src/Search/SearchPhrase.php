@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Splits a phrase into the words that the FULLTEXT index finds and the words checked row by row.
  */

@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Blocks;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds built blocks on disk.
  */

@@ -11,6 +11,8 @@ namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Contracts\Service;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Recreates the index table when it is missing or the schema version in the code changes.
  */

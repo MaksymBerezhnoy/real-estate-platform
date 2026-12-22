@@ -11,6 +11,8 @@ namespace MB\RealEstate\Search;
 
 use MB\RealEstate\PostTypes\Property;
 
+defined( 'ABSPATH' ) || exit;
+
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- A custom table has no WordPress API, and it is itself a cache.
 
 /**

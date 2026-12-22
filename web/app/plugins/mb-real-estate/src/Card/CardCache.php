@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Loads everything a list of property cards reads, so that the cards themselves need no queries.
  */

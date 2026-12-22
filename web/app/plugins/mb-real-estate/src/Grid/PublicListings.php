@@ -13,6 +13,8 @@ use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
 use WP_Query;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Leaves only public properties in the main query of the site and in the sitemap, as in the catalog.
  */

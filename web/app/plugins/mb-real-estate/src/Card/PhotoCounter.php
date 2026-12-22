@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Counts the photos that the galleries of properties show, by the rule of PropertyPhotos::find().
  */

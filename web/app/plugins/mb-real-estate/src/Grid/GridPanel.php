@@ -12,6 +12,8 @@ namespace MB\RealEstate\Grid;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchResult;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Data of a grid with the filter panel: what was asked for and what the index answered.
  */

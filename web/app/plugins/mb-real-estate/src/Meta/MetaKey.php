@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Meta;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Meta keys of a property. The values are stored in the database: do not rename.
  */

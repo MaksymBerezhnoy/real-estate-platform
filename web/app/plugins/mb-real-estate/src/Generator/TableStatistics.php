@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Runs ANALYZE TABLE on the core tables the generator fills or empties in bulk.
  */

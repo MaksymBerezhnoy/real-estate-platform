@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Card;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Everything a property card shows, as plain text: escape on output. An empty string means "do not show".
  */

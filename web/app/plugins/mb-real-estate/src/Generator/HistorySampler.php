@@ -11,6 +11,8 @@ namespace MB\RealEstate\Generator;
 
 use DateTimeImmutable;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Draws when a property was listed, whether it is sold and whether its price was reduced.
  */

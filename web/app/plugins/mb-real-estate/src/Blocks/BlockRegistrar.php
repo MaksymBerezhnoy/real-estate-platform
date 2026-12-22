@@ -11,6 +11,8 @@ namespace MB\RealEstate\Blocks;
 
 use MB\RealEstate\Contracts\Service;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Registers every built block.
  */
