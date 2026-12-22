@@ -32,13 +32,20 @@ const getGrid = () => {
 	if ( ! grids.has( id ) ) {
 		grids.set( id, {
 			isFollowing: false,
-			isTyping: false,
+			// The form has something that no search has got: a text that is being typed, or what a wrong floor stops.
+			isUnsent: false,
+			// Radio buttons chosen while a floor was wrong.
+			stoppedRadios: [],
 			lastKeystroke: 0,
 		} );
 	}
 
 	return grids.get( id );
 };
+
+// The form has nothing that is newer than the next answer.
+const markSent = () =>
+	Object.assign( getGrid(), { isUnsent: false, stoppedRadios: [] } );
 
 const getUrl = ( form ) =>
 	getFormUrl( window.location.href, new FormData( form ) );
@@ -78,10 +85,20 @@ const getWrongFloors = ( form ) =>
 // Leads the visitor to the first wrong floor. Returns whether there is one.
 const stopAtWrongFloor = ( form ) => {
 	const fields = getWrongFloors( form );
-	fields.forEach( checkFloor );
-	fields[ 0 ]?.focus();
 
-	return fields.length > 0;
+	if ( ! fields.length ) {
+		return false;
+	}
+
+	const grid = getGrid();
+	grid.isUnsent = true;
+	grid.stoppedRadios = [
+		...form.querySelectorAll( 'input[type="radio"]:checked' ),
+	];
+	fields.forEach( checkFloor );
+	fields[ 0 ].focus();
+
+	return true;
 };
 
 // Follows a link of the grid, then moves the focus: the link may be gone.
@@ -93,7 +110,10 @@ const followLink = ( focusOn ) =>
 
 		event.preventDefault();
 
-		if ( yield actions.navigate( getElement().ref.href ) ) {
+		const isShown = yield actions.navigate( getElement().ref.href );
+
+		// The visitor may have gone back to the form while the page was loading.
+		if ( isShown && ! getGrid().isUnsent ) {
 			getContext().focusOn = focusOn;
 		}
 	} );
@@ -108,7 +128,7 @@ const { actions } = store( 'mbre/property-grid', {
 		*navigate( href, { replace = false, reload = true } = {} ) {
 			const context = getContext();
 			const navigation = ++lastNavigation;
-			getGrid().isTyping = false;
+			markSent();
 			// followServer() turns it off when the new content is there.
 			context.isBusy = true;
 
@@ -147,7 +167,7 @@ const { actions } = store( 'mbre/property-grid', {
 		},
 		// Back and Forward show other results: what was typed and not applied goes, as with a link.
 		leave() {
-			getGrid().isTyping = false;
+			markSent();
 		},
 		submit: withSyncEvent( function* ( event ) {
 			if ( isRouterMissing ) {
@@ -189,7 +209,7 @@ const { actions } = store( 'mbre/property-grid', {
 			const { ref } = getElement();
 			const grid = getGrid();
 			const keystroke = ++grid.lastKeystroke;
-			grid.isTyping = true;
+			grid.isUnsent = true;
 
 			// A number field reads as empty while it holds something like "12e". The context must say the same:
 			// a value that differs from the field would be written into it when its error appears.
@@ -205,7 +225,7 @@ const { actions } = store( 'mbre/property-grid', {
 			} );
 
 			// Another filter may have sent the text already.
-			if ( ! grid.isTyping || keystroke !== grid.lastKeystroke ) {
+			if ( ! grid.isUnsent || keystroke !== grid.lastKeystroke ) {
 				return;
 			}
 
@@ -233,13 +253,18 @@ const { actions } = store( 'mbre/property-grid', {
 			const grid = getGrid();
 			context.isBusy = false;
 
-			// Text typed while the page was loading, and what a wrong floor has stopped, is newer than the answer.
-			if ( ! grid.isTyping ) {
+			// What was typed or stopped while the page was loading is newer than the answer.
+			if ( grid.isUnsent ) {
+				// The router has checked the button of the results.
+				for ( const radio of grid.stoppedRadios ) {
+					radio.checked = true;
+				}
+			} else {
 				// The router leaves a choice that was not applied in its list.
 				for ( const list of getElement().ref.querySelectorAll(
 					'select'
 				) ) {
-					list.value = server.lists[ list.name ];
+					list.value = server.lists[ list.name ] ?? list.value;
 				}
 
 				for ( const field of getElement().ref.querySelectorAll(
