@@ -45,12 +45,19 @@ photos=''
 [[ "$redis" =~ ^[1-9][0-9]*$ ]] || fail 'BENCH_REDIS_DATABASE must be above 0: the benchmark empties it.'
 [ "${BENCH_SKIP_PHOTOS:-0}" = 0 ] || photos=skip-photos
 
-# The number that the site of this checkout uses, read by its own configuration before the exports below replace it.
-# On a server made for the benchmark that site is the benchmark itself: there both must use the same number.
-configured="$(php -r 'require "vendor/autoload.php"; require "config/application.php";
-	echo "\n", DB_NAME, " ", defined( "WP_REDIS_DATABASE" ) ? WP_REDIS_DATABASE : "none";' | tail -n 1)" \
-	|| fail 'The configuration of the site cannot be read. Was "composer install" run?'
-[[ "${configured% *}" == *bench* || "${configured##* }" != "$redis" ]] \
+# Prints the database and the Redis number of the site of this checkout, as its own configuration sees them.
+configured() {
+	env "$@" php -r 'require "vendor/autoload.php"; require "config/application.php";
+		echo "\n", DB_NAME, " ", defined( "WP_REDIS_DATABASE" ) ? WP_REDIS_DATABASE : "none";' | tail -n 1
+}
+
+# Read before the exports below replace it, and twice: a variable of this shell wins over .env here, but the web server
+# of the site does not see it. The same number is right only on a server whose .env, not this shell, names a benchmark
+# database: there the site is the benchmark itself.
+unreadable='The configuration of the site cannot be read. Was "composer install" run?'
+here="$(configured)" || fail "$unreadable"
+files="$(configured -u DB_NAME -u DATABASE_URL -u WP_REDIS_HOST -u WP_REDIS_DATABASE)" || fail "$unreadable"
+[[ "${files% *}" == *bench* || ( "${here##* }" != "$redis" && "${files##* }" != "$redis" ) ]] \
 	|| fail "The site uses the Redis database $redis, and the benchmark would empty it: set BENCH_REDIS_DATABASE to another number."
 
 # These win over .env, also in the checks below. Production: no SAVEQUERIES and no WP_DEBUG.
@@ -70,6 +77,10 @@ done
 
 # Now, not hours later, after the generator. Before the installation the site may answer with any status.
 [ -z "${BENCH_URL:-}" ] || curl -sS -o /dev/null "$BENCH_URL/" || fail "BENCH_URL does not answer: $BENCH_URL"
+# A server that an interrupted run has left there would be measured instead of the new one.
+# shellcheck disable=SC2016 # A variable of PHP.
+php -r 'exit( @stream_socket_server( "tcp://127.0.0.1:$argv[1]" ) ? 0 : 1 );' "$port" \
+	|| fail "Port $port is not free: stop the program that listens to it, or set BENCH_PORT."
 
 mkdir -p "$out/data"
 [ -e "$out/scaling.md" ] || cp docs/benchmarks/scaling.md "$out/scaling.md"
@@ -102,7 +113,7 @@ for count in "$@"; do
 	php -S "127.0.0.1:$port" -t web bin/benchmark/router.php > "$work/server.log" 2>&1 &
 	server=$!
 	site eval-file bin/benchmark/pages.php "$WP_HOME" "${BENCH_URL:-$WP_HOME}" > "$work/pages.json" || { tail -5 "$work/server.log" >&2; exit 1; }
-	kill "$server"
+	kill "$server" 2> /dev/null || true
 	wait "$server" || true
 	server=''
 

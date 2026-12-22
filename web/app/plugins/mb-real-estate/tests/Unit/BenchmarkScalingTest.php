@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The script deletes every property of its database, so it must refuse the database of the site. A stand-in for WP-CLI
- * reads the real configuration, writes down its arguments and fails in the generator.
+ * reads the real configuration, writes down its arguments and fails in the generator. The scripts run in a temporary
+ * project: the .env of this checkout must not change the results.
  *
  * phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- The unit tests run without WordPress and start the scripts.
  */
@@ -24,8 +25,10 @@ final class BenchmarkScalingTest extends TestCase {
 		echo "$*" >> "$0.log"
 		case "$*" in
 			*'config get DB_NAME') [ -n "$OTHER_DATABASE" ] && echo "$OTHER_DATABASE" || exec php -r 'require "vendor/autoload.php"; require "config/application.php"; echo DB_NAME;' ;;
-			*'fill.php generate'*) [ -n "$GENERATOR_WORKS" ] ;;
-			*pages.php*) exit 1 ;;
+			*'fill.php generate'*) [ -n "$GENERATOR_WORKS" ] && echo '{}' > "$6" ;;
+			*'fill.php rebuild'*) echo '{}' > "$6" ;;
+			*benchmark-index.php) echo '{}' > "$MBRE_BENCH_JSON" ;;
+			*pages.php*) pkill -P "$PPID" -f router.php; sleep 1; echo '{}'; exit "$PAGES_STATUS" ;;
 		esac
 		SH;
 
@@ -49,7 +52,7 @@ final class BenchmarkScalingTest extends TestCase {
 			public static function error( string $message ): never { echo $message; exit( 1 ); }
 			public static function run_command( array $command, array $options ): void {
 				global $wpdb, $argv;
-				echo implode( ' ', $command ), "\n";
+				echo implode( ' ', $command ), ", photos at $GLOBALS[address]\n";
 				$wpdb->properties = 0 === $options['count'] ? 0 : (int) $argv[2];
 			}
 		}
@@ -69,7 +72,7 @@ final class BenchmarkScalingTest extends TestCase {
 		}
 		class_alias( 'Photos', 'MB\RealEstate\Generator\PhotoLibrary' );
 		$basedir = '/site/web/app/uploads';
-		function update_option( string $name, string $value ): void { global $basedir, $argv; 'upload_path' !== $name || '' !== $argv[5] || $basedir = $value; }
+		function update_option( string $name, string $value ): void { global $basedir, $address, $argv; 'upload_url_path' !== $name || $address = $value; 'upload_path' !== $name || '' !== $argv[5] || $basedir = $value; }
 		function wp_upload_dir( ?string $time, bool $create, bool $refresh ): array { return array( 'basedir' => $refresh ? $GLOBALS['basedir'] : '' ); }
 		function wp_json_encode( mixed $value ): string { return json_encode( $value ); }
 		$args = array( 'generate', '/dev/null', '200', $argv[6] );
@@ -77,32 +80,45 @@ final class BenchmarkScalingTest extends TestCase {
 		PHP;
 
 	/**
-	 * Temporary directory.
+	 * Root of the temporary project.
 	 *
 	 * @var string
 	 */
 	private string $directory;
 
 	/**
-	 * Creates the stand-in for WP-CLI.
+	 * Creates the project with a stand-in for WP-CLI. The configuration is a copy, because it looks for .env next to itself.
 	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
+		// Unit -> tests -> mb-real-estate -> plugins -> app -> web -> root.
+		$root            = dirname( __DIR__, 6 );
 		$this->directory = sys_get_temp_dir() . '/' . uniqid( 'mbre-benchmark-' );
-		mkdir( $this->directory );
+
+		foreach ( array( '', '/config', '/config/environments', '/web', '/tmp' ) as $directory ) {
+			mkdir( $this->directory . $directory );
+		}
+
+		foreach ( array( 'bin', 'docs', 'vendor' ) as $name ) {
+			symlink( "$root/$name", "$this->directory/$name" );
+		}
+
+		foreach ( (array) glob( "$root/config/{*,*/*}.php", GLOB_BRACE ) as $file ) {
+			copy( (string) $file, $this->directory . substr( (string) $file, strlen( $root ) ) );
+		}
+
 		file_put_contents( $this->directory . '/wp', self::WP );
 		chmod( $this->directory . '/wp', 0755 );
 	}
 
 	/**
-	 * Deletes the directory.
+	 * Deletes the project. "rm" removes the links and not what they lead to.
 	 *
 	 * @return void
 	 */
 	protected function tearDown(): void {
-		array_map( 'unlink', (array) glob( $this->directory . '/{wp*,out/*.*,out/data/*}', GLOB_BRACE ) );
-		array_map( 'rmdir', array_filter( array( $this->directory . '/out/data', $this->directory . '/out', $this->directory ), 'is_dir' ) );
+		exec( 'rm -r ' . escapeshellarg( $this->directory ) );
 	}
 
 	/**
@@ -120,7 +136,7 @@ final class BenchmarkScalingTest extends TestCase {
 
 		self::assertSame( 1, $status, $output );
 		self::assertStringContainsString( $message, $output );
-		self::assertSame( array(), array_values( preg_grep( '/config get DB_NAME$/', $this->calls(), PREG_GREP_INVERT ) ) );
+		self::assertSame( array(), $this->changes() );
 	}
 
 	/**
@@ -167,15 +183,56 @@ final class BenchmarkScalingTest extends TestCase {
 	}
 
 	/**
-	 * Another number than the one of the site is fine, and so is the same one when the site is the benchmark itself.
+	 * A variable of the shell cannot hide the cache of the site: its web server reads .env.
 	 *
-	 * @dataProvider free_caches
+	 * @dataProvider disguises
 	 *
 	 * @param array<string, string> $environment Environment variables.
 	 * @return void
 	 */
-	public function test_free_cache( array $environment ): void {
-		$this->start( $environment + self::SITE, '200' );
+	public function test_hidden_site( array $environment ): void {
+		$this->write_env( self::SITE );
+		list( $status, $output ) = $this->start( $environment, '200' );
+
+		self::assertSame( 1, $status, $output );
+		self::assertStringContainsString( 'The site uses the Redis database 1', $output );
+		self::assertSame( array(), $this->calls() );
+	}
+
+	/**
+	 * Returns the variables that win over .env.
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public function disguises(): array {
+		return array(
+			'nothing'              => array( array() ),
+			'a benchmark database' => array( array( 'DB_NAME' => 'mbre_bench_200' ) ),
+			'a benchmark URL'      => array( array( 'DATABASE_URL' => 'mysql://db:db@db/mbre_bench_200' ) ),
+			'another number'       => array( array( 'WP_REDIS_DATABASE' => '2' ) ),
+			'no Redis'             => array( array( 'WP_REDIS_HOST' => '' ) ),
+			'all of them'          => array(
+				array(
+					'DB_NAME'           => 'mbre_bench_200',
+					'WP_REDIS_HOST'     => 'other',
+					'WP_REDIS_DATABASE' => '2',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Another number than the one of the site is fine, and so is the same one when .env itself names the benchmark.
+	 *
+	 * @dataProvider free_caches
+	 *
+	 * @param array<string, string> $file        Changes of .env.
+	 * @param array<string, string> $environment Environment variables.
+	 * @return void
+	 */
+	public function test_free_cache( array $file, array $environment ): void {
+		$this->write_env( $file + self::SITE );
+		$this->start( $environment, '200' );
 		$calls = $this->calls();
 
 		self::assertStringContainsString( 'fill.php generate', (string) end( $calls ) );
@@ -184,41 +241,65 @@ final class BenchmarkScalingTest extends TestCase {
 	/**
 	 * Returns the sites whose cache is safe.
 	 *
-	 * @return array<string, array{0: array<string, string>}>
+	 * @return array<string, array{0: array<string, string>, 1: array<string, string>}>
 	 */
 	public function free_caches(): array {
 		return array(
-			'another number'       => array( array( 'BENCH_REDIS_DATABASE' => '2' ) ),
-			'a benchmark server'   => array( array( 'DB_NAME' => 'mbre_bench' ) ),
-			'a site without Redis' => array( array( 'WP_REDIS_HOST' => '' ) ),
+			'another number'       => array( array(), array( 'BENCH_REDIS_DATABASE' => '2' ) ),
+			'a benchmark server'   => array( array( 'DB_NAME' => 'mbre_bench' ), array() ),
+			'a site without Redis' => array( array( 'WP_REDIS_HOST' => '' ), array() ),
 		);
 	}
 
 	/**
-	 * The temporary files are deleted even when PHP's server is dead before the script ends.
+	 * When PHP's server has died, a finished volume is still written and the temporary files are still deleted.
 	 *
+	 * @dataProvider page_results
+	 *
+	 * @param string $status Exit code of the step that times the pages.
+	 * @param int    $files  Expected number of data files.
 	 * @return void
 	 */
-	public function test_dead_server(): void {
-		// The server cannot start on a port that is taken.
-		$socket = stream_socket_server( 'tcp://127.0.0.1:0' );
-		self::assertIsResource( $socket );
-		$port = (string) substr( (string) strrchr( (string) stream_socket_get_name( $socket, false ), ':' ), 1 );
-		mkdir( $this->directory . '/tmp' );
-		file_put_contents( $this->directory . '/wp', str_replace( '*pages.php*) exit 1', '*pages.php*) sleep 1; exit 1', self::WP ) );
-
-		list( $status, $output ) = $this->start(
+	public function test_dead_server( string $status, int $files ): void {
+		$this->start(
 			array(
 				'GENERATOR_WORKS' => '1',
-				'BENCH_PORT'      => $port,
-				'TMPDIR'          => $this->directory . '/tmp',
+				'PAGES_STATUS'    => $status,
 			),
 			'200'
 		);
 
+		self::assertCount( $files, (array) glob( $this->directory . '/out/data/scaling-200.json' ) );
+		self::assertSame( array(), glob( $this->directory . '/tmp/*' ) );
+	}
+
+	/**
+	 * Returns the results of the step that times the pages.
+	 *
+	 * @return array<string, array{0: string, 1: int}>
+	 */
+	public function page_results(): array {
+		return array(
+			'timed'  => array( '0', 1 ),
+			'failed' => array( '1', 0 ),
+		);
+	}
+
+	/**
+	 * A server that an interrupted run has left would be measured, so the script stops before the first change.
+	 *
+	 * @return void
+	 */
+	public function test_busy_port(): void {
+		$socket = stream_socket_server( 'tcp://127.0.0.1:0' );
+		self::assertIsResource( $socket );
+		$port = substr( (string) strrchr( (string) stream_socket_get_name( $socket, false ), ':' ), 1 );
+
+		list( $status, $output ) = $this->start( array( 'BENCH_PORT' => $port ), '200' );
+
 		self::assertSame( 1, $status, $output );
-		self::assertStringContainsString( 'in use', $output );
-		self::assertTrue( rmdir( $this->directory . '/tmp' ) );
+		self::assertStringContainsString( "Port $port is not free", $output );
+		self::assertSame( array(), $this->changes() );
 	}
 
 	/**
@@ -234,10 +315,18 @@ final class BenchmarkScalingTest extends TestCase {
 	 * @param string $photos   Problem with the photo set.
 	 * @param string $fixed    Not empty when the uploads directory cannot be changed.
 	 * @param string $flag     "skip-photos" or an empty string.
+	 * @param string $url      BENCH_URL.
 	 * @return void
 	 */
-	public function test_fill( int $status, string $output, string $database, string $created, string $cache, string $photos = '', string $fixed = '', string $flag = '' ): void {
-		list( $actual, $text ) = $this->run_in_root( array( 'DB_NAME' => 'mbre_bench' ), array( 'php', '-r', self::WORDPRESS, '--', $database, $created, $cache, $photos, $fixed, $flag ) );
+	public function test_fill( int $status, string $output, string $database, string $created, string $cache, string $photos = '', string $fixed = '', string $flag = '', string $url = '' ): void {
+		list( $actual, $text ) = $this->run_in_root(
+			array(
+				'DB_NAME'   => 'mbre_bench',
+				'WP_HOME'   => 'http://127.0.0.1:8099',
+				'BENCH_URL' => $url,
+			),
+			array( 'php', '-r', self::WORDPRESS, '--', $database, $created, $cache, $photos, $fixed, $flag )
+		);
 
 		self::assertSame( $output, $text );
 		self::assertSame( $status, $actual );
@@ -246,10 +335,12 @@ final class BenchmarkScalingTest extends TestCase {
 	/**
 	 * Returns the states of the database.
 	 *
-	 * @return array<string, array{0: int, 1: string, 2: string, 3: string, 4: string, 5?: string, 6?: string, 7?: string}>
+	 * @return array<string, array{0: int, 1: string, 2: string, 3: string, 4: string, 5?: string, 6?: string, 7?: string, 8?: string}>
 	 */
 	public function fills(): array {
-		$both = "mbre generate\nmbre generate";
+		$line  = 'mbre generate, photos at http://127.0.0.1:8099/app/uploads/mbre_bench';
+		$nginx = 'mbre generate, photos at http://127.0.0.1/app/uploads/mbre_bench';
+		$both  = "$line\n$line";
 
 		return array(
 			'right'               => array( 0, $both, 'mbre_bench', '200', 'OFF' ),
@@ -259,6 +350,7 @@ final class BenchmarkScalingTest extends TestCase {
 			'query cache'         => array( 1, 'The query cache of the database is ON, it must be OFF.', 'mbre_bench', '200', 'ON' ),
 			'no photo'            => array( 1, 'Missing in /site/data/photos', 'mbre_bench', '200', 'OFF', 'Missing in' ),
 			'photos not needed'   => array( 0, $both, 'mbre_bench', '200', 'OFF', 'Missing in', '', 'skip-photos' ),
+			'another server'      => array( 0, "$nginx\n$nginx", 'mbre_bench', '200', 'OFF', '', '', '', 'http://127.0.0.1/' ),
 			'photos of the site'  => array( 1, 'The photos would not go to /site/web/app/uploads/mbre_bench.', 'mbre_bench', '200', 'OFF', '', 'fixed' ),
 		);
 	}
@@ -273,6 +365,32 @@ final class BenchmarkScalingTest extends TestCase {
 	}
 
 	/**
+	 * Returns the calls of WP-CLI that do more than read the name of the database.
+	 *
+	 * @return list<string>
+	 */
+	private function changes(): array {
+		return array_values( preg_grep( '/config get DB_NAME$/', $this->calls(), PREG_GREP_INVERT ) );
+	}
+
+	/**
+	 * Writes the .env of the project.
+	 *
+	 * @param array<string, string> $values Values by name.
+	 * @return void
+	 */
+	private function write_env( array $values ): void {
+		$values += array(
+			'DB_USER'     => 'db',
+			'DB_PASSWORD' => 'db',
+			'WP_HOME'     => 'http://example.org',
+			'WP_SITEURL'  => 'http://example.org/wp',
+		);
+
+		file_put_contents( $this->directory . '/.env', implode( "\n", array_map( static fn ( string $name, string $value ): string => "$name='$value'", array_keys( $values ), $values ) ) );
+	}
+
+	/**
 	 * Runs the script.
 	 *
 	 * @param array<string, string> $environment Environment variables.
@@ -281,9 +399,11 @@ final class BenchmarkScalingTest extends TestCase {
 	 */
 	private function start( array $environment, string $arguments ): array {
 		$environment += array(
-			'PATH'      => $this->directory . ':' . getenv( 'PATH' ),
-			'BENCH_OUT' => $this->directory . '/out',
-			'WP_HOME'   => 'http://example.org',
+			'PATH'       => $this->directory . ':' . getenv( 'PATH' ),
+			'TMPDIR'     => $this->directory . '/tmp',
+			'BENCH_OUT'  => $this->directory . '/out',
+			'BENCH_PORT' => '18099',
+			'WP_HOME'    => 'http://example.org',
 		);
 
 		// Production refuses placeholder salts.
@@ -298,18 +418,16 @@ final class BenchmarkScalingTest extends TestCase {
 	}
 
 	/**
-	 * Runs a command in the root of the repository.
+	 * Runs a command in the root of the project.
 	 *
 	 * @param array<string, string> $environment Environment variables.
 	 * @param array<int, string>    $command     Command.
 	 * @return array{0: int, 1: string} Exit code and output.
 	 */
 	private function run_in_root( array $environment, array $command ): array {
-		// Unit -> tests -> mb-real-estate -> plugins -> app -> web -> root.
-		$root        = dirname( __DIR__, 6 );
 		$assignments = array_map( static fn ( string $name, string $value ): string => "$name=$value", array_keys( $environment ), $environment );
 
-		exec( 'cd ' . escapeshellarg( $root ) . ' && env ' . implode( ' ', array_map( 'escapeshellarg', array( ...$assignments, ...$command ) ) ) . ' 2>&1', $lines, $status );
+		exec( 'cd ' . escapeshellarg( $this->directory ) . ' && env ' . implode( ' ', array_map( 'escapeshellarg', array( ...$assignments, ...$command ) ) ) . ' 2>&1', $lines, $status );
 
 		return array( $status, implode( "\n", $lines ) );
 	}

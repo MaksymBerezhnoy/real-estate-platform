@@ -17,6 +17,9 @@ Not measured yet. `bin/benchmark-scaling.sh` replaces this text.
   contain "bench".
 - **A separate Redis database,** number 1 or `BENCH_REDIS_DATABASE`: the script empties it again and again. It refuses the
   number that the site of the same checkout uses, but it cannot know about other sites with the same Redis.
+- **What stays afterwards:** the databases, several gigabytes with 100 thousand properties, and about 100 MB of photos
+  for each. Drop every `mbre_bench_<count>` with `DROP DATABASE` and delete the directories with the same names in
+  `web/app/uploads`. Look at the names first: `mbre-photos` there belongs to the site.
 - **The bench databases are made for this and start empty. Never use a copy of a real site:** the script deletes every
   property with its gallery.
 - **The photos** go to a directory of their own, `web/app/uploads/<database>`, about 100 MB. The generator copies them

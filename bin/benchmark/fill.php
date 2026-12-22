@@ -50,7 +50,7 @@ if ( 'generate' === $action ) {
 	// over the files of the site in this checkout. The second call makes WordPress forget the old directory.
 	$uploads = WP_CONTENT_DIR . '/uploads/' . DB_NAME;
 	update_option( 'upload_path', $uploads );
-	update_option( 'upload_url_path', content_url( '/uploads/' . DB_NAME ) );
+	update_option( 'upload_url_path', rtrim( (string) ( getenv( 'BENCH_URL' ) ?: getenv( 'WP_HOME' ) ), '/' ) . '/app/uploads/' . DB_NAME );
 
 	if ( wp_upload_dir( null, false, true )['basedir'] !== $uploads ) {
 		WP_CLI::error( "The photos would not go to $uploads." );
