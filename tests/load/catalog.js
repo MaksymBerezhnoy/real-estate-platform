@@ -58,6 +58,8 @@ export const options = {
 /**
  * Returns a generator of numbers from 0 to 1 (mulberry32). The numbers of k6 depend on which virtual user
  * takes a visit, these only on the seed and the number of the visit.
+ *
+ * @param {number} seed Start of the sequence.
  */
 function createRandom( seed ) {
 	let state = seed;
@@ -129,6 +131,9 @@ export function setup() {
 /**
  * Returns the filters of a new search. Each is chosen on its own, so two or three popular ones together are
  * common, and many or rare ones are not.
+ *
+ * @param {() => number} random Generator of numbers from 0 to 1.
+ * @param {Object}       data   Terms and streets from setup().
  */
 function createSearch( random, data ) {
 	const filters = {};
