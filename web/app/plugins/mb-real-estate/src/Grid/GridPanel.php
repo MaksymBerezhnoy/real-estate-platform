@@ -1,0 +1,58 @@
+<?php
+/**
+ * Filter panel of the property grid.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Grid;
+
+use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchResult;
+
+/**
+ * Data of a grid with the filter panel: what was asked for and what the index answered.
+ */
+final class GridPanel {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string            $id       Unique ID of the grid on the page.
+	 * @param GridFilters       $filters  Filters.
+	 * @param SearchCriteria    $criteria Search criteria.
+	 * @param SearchResult|null $result   Search result, null when the index cannot answer.
+	 */
+	public function __construct(
+		public readonly string $id,
+		public readonly GridFilters $filters,
+		public readonly SearchCriteria $criteria,
+		public readonly ?SearchResult $result,
+	) {
+	}
+
+	/**
+	 * Checks whether the requested page is after the last one.
+	 *
+	 * @return bool
+	 */
+	public function is_out_of_range(): bool {
+		return $this->criteria->page > max( 1, $this->result->total_pages ?? 1 );
+	}
+
+	/**
+	 * Returns the number of found properties as text.
+	 *
+	 * @return string
+	 */
+	public function found(): string {
+		if ( null === $this->result ) {
+			return __( 'The search is not available right now', 'mb-real-estate' );
+		}
+
+		/* translators: %s: number of properties. */
+		return sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $this->result->total ) );
+	}
+}
