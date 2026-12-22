@@ -83,9 +83,9 @@ jobs:
       - name: Run JavaScript tests
         run: npm run test:js
 
-      # Without this file PHP silently skips the property panel.
+      # Without these files PHP silently skips the index page and the property panel.
       - name: Build blocks and editor scripts
-        run: npm run build && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
+        run: npm run build && test -f build/admin/index-page.asset.php && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
 
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -110,7 +110,7 @@ jobs:
               return 1
             fi
           }
-          check . mb-real-estate --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
+          check . mb-real-estate --exclude='node_modules,vendor,tests,languages,admin/**/*.js,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
           check ../../themes/mb-real-estate-theme mb-real-estate-theme --skip-theme-json
 
   phpunit:

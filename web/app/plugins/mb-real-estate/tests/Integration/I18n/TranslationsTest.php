@@ -180,7 +180,7 @@ final class TranslationsTest extends WP_UnitTestCase {
 		}
 
 		sort( $sources );
-		$this->assertSame( array( 'build/agencies/index.js', 'build/editor/property-panel.js', 'build/mortgage-calculator/index.js', 'build/property-card/index.js', 'build/property-gallery/index.js', 'build/property-grid/index.js', 'build/property-summary/index.js' ), $sources );
+		$this->assertSame( array( 'build/admin/index-page.js', 'build/agencies/index.js', 'build/editor/property-panel.js', 'build/mortgage-calculator/index.js', 'build/property-card/index.js', 'build/property-gallery/index.js', 'build/property-grid/index.js', 'build/property-summary/index.js' ), $sources );
 	}
 
 	/**
