@@ -126,11 +126,6 @@ msgctxt "Pattern title"
 msgid "Site header"
 msgstr "Шапка сайту"
 
-#: patterns/header.php
-msgctxt "Pattern description"
-msgid "Site title and the main menu."
-msgstr "Назва сайту та головне меню."
-
 #: patterns/header.php:16
 msgid "Main navigation"
 msgstr "Головна навігація"
@@ -310,3 +305,12 @@ msgstr "Старіші"
 #: patterns/posts.php:38
 msgid "There are no posts yet."
 msgstr "Публікацій поки немає."
+
+#: patterns/header.php
+msgctxt "Pattern description"
+msgid "Site title, the main menu and the languages."
+msgstr "Назва сайту, головне меню та мови."
+
+#: functions.php:159
+msgid "Language"
+msgstr "Мова"

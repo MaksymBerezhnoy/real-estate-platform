@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Card\Figures;
+use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchSort;
@@ -51,12 +52,20 @@ final class GridFilters {
 	public readonly array $values;
 
 	/**
+	 * Untrusted, unslashed query string parameters, with the terms in the language of the page.
+	 *
+	 * @var array<array-key, mixed>
+	 */
+	private readonly array $query;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<array-key, mixed> $query        Untrusted, unslashed query string parameters.
 	 * @param SearchSort              $default_sort Sort order when none is chosen.
 	 */
-	public function __construct( private readonly array $query, private readonly SearchSort $default_sort ) {
+	public function __construct( array $query, private readonly SearchSort $default_sort ) {
+		$this->query   = self::translate( $query );
 		$this->options = array(
 			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
 			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
@@ -66,18 +75,18 @@ final class GridFilters {
 			'sort'      => $this->sorts(),
 		);
 
-		$text   = $query[ self::name( 'text' ) ] ?? '';
+		$text   = $this->query[ self::name( 'text' ) ] ?? '';
 		$text   = is_string( $text ) ? mb_substr( wp_check_invalid_utf8( $text ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' ) : '';
 		$values = array( 'text' => '' === trim( $text ) ? '' : $text );
 
 		// A value without an option is ignored: otherwise it would filter while the panel shows "any".
 		foreach ( $this->options as $field => $options ) {
-			$value            = $query[ self::name( $field ) ] ?? '';
+			$value            = $this->query[ self::name( $field ) ] ?? '';
 			$values[ $field ] = is_string( $value ) && isset( $options[ $value ] ) ? $value : '';
 		}
 
 		foreach ( self::FLOORS as $field ) {
-			$values[ $field ] = $this->floor( $query[ self::name( $field ) ] ?? '' );
+			$values[ $field ] = $this->floor( $this->query[ self::name( $field ) ] ?? '' );
 		}
 
 		$this->values = $values;
@@ -224,6 +233,25 @@ final class GridFilters {
 		$terms = is_array( $terms ) ? array_filter( $terms, array( self::class, 'is_filter' ) ) : array();
 
 		return wp_list_pluck( $terms, 'name', 'term_id' );
+	}
+
+	/**
+	 * Replaces the chosen terms with their translations: the address may come from a page in another language.
+	 *
+	 * @param array<array-key, mixed> $query Query string parameters.
+	 * @return array<array-key, mixed>
+	 */
+	private static function translate( array $query ): array {
+		foreach ( array( 'type', 'district' ) as $field ) {
+			$name  = self::name( $field );
+			$value = $query[ $name ] ?? '';
+
+			if ( is_string( $value ) && (string) (int) $value === $value ) {
+				$query[ $name ] = (string) TranslatedTerms::find( (int) $value );
+			}
+		}
+
+		return $query;
 	}
 
 	/**

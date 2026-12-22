@@ -21,7 +21,7 @@ function mbre_catalog_url(): string {
 }
 
 /**
- * Returns links to terms, without the terms that do not exist.
+ * Returns links to terms in the language of the page, without the terms that do not exist in it.
  *
  * @param string                $taxonomy Taxonomy.
  * @param array<string, string> $texts    Texts by term slug.
@@ -35,13 +35,21 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 			'slug'                   => array_keys( $texts ),
 			'hide_empty'             => false,
 			'update_term_meta_cache' => false,
+			// The slugs are Ukrainian, so Polylang must not look for them in the language of the page.
+			'lang'                   => '',
 		)
 	);
 	$terms = is_array( $terms ) ? array_column( $terms, null, 'slug' ) : array();
 	$links = array();
 
 	foreach ( array_intersect_key( $texts, $terms ) as $slug => $text ) {
-		$url = get_term_link( $terms[ $slug ] );
+		$term = $terms[ $slug ];
+
+		if ( function_exists( 'pll_get_term' ) && false !== pll_current_language() ) {
+			$term = get_term( (int) pll_get_term( $term->term_id ) );
+		}
+
+		$url = $term instanceof WP_Term ? get_term_link( $term ) : null;
 
 		if ( is_string( $url ) ) {
 			$links[ $slug ] = array( $text, $url );
@@ -135,6 +143,43 @@ function mbre_add_cover_styles(): void {
 	);
 }
 add_action( 'init', 'mbre_add_cover_styles' );
+
+/**
+ * Names the language switcher, or hides it when there is only one language to choose.
+ *
+ * Polylang leaves out a language without content, and translates the name only with its own language pack.
+ *
+ * @param string $content Rendered switcher.
+ * @return string
+ */
+function mbre_prepare_language_switcher( string $content ): string {
+	$tags = new WP_HTML_Tag_Processor( substr_count( $content, ' hreflang=' ) > 1 ? $content : '' );
+
+	if ( $tags->next_tag( array( 'class_name' => 'pll-switcher' ) ) ) {
+		$tags->set_attribute( 'aria-label', __( 'Language', 'mb-real-estate-theme' ) );
+	}
+
+	return $tags->get_updated_html();
+}
+add_filter( 'render_block_polylang/language-switcher', 'mbre_prepare_language_switcher' );
+
+/**
+ * Adds the styles of the language switcher, which load only together with it.
+ *
+ * @return void
+ */
+function mbre_add_language_styles(): void {
+	wp_enqueue_block_style(
+		'polylang/language-switcher',
+		array(
+			'handle' => 'mbre-languages',
+			'src'    => get_theme_file_uri( 'assets/css/languages.css' ),
+			'path'   => get_theme_file_path( 'assets/css/languages.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+		)
+	);
+}
+add_action( 'init', 'mbre_add_language_styles' );
 
 /**
  * Adds the styles of the property page, and of its template in the site editor.

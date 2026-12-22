@@ -67,7 +67,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		$this->assertSame( $header, $matches[1] );
 		// WordPress numbers the menus with the same name, and other tests have the same menu.
 		$this->assertStringContainsString( "<nav aria-label=\"$menu", preg_replace( '/<nav [^>]*(?=aria-label)/', '<nav ', $html ) );
-		$this->assertStringNotContainsString( 'wp-block-button', $html, 'There is no language switcher without languages.' );
+		$this->assertStringNotContainsString( 'language-switcher', $html, 'There is no language switcher without languages.' );
 
 		$html = ProjectTheme::render_part( 'footer' );
 		foreach ( $footer as $text ) {

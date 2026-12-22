@@ -1,0 +1,45 @@
+/* Polylang makes the switcher as wide as its container. */
+.mbre-languages.pll-switcher {
+	width: auto;
+}
+
+.mbre-languages ul {
+	border: 1px solid var(--wp--preset--color--silver);
+	border-radius: var(--wp--preset--border-radius--full);
+}
+
+.mbre-languages.pll-switcher a {
+	padding: var(--wp--preset--spacing--30) var(--wp--preset--spacing--40);
+	color: var(--wp--preset--color--contrast);
+	font-size: var(--wp--preset--font-size--x-small);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.mbre-languages a:hover {
+	background-color: var(--wp--preset--color--surface);
+}
+
+.mbre-languages a[aria-current] {
+	background-color: var(--wp--preset--color--contrast);
+	color: var(--wp--preset--color--base);
+}
+
+/* The ends are round like the border, also the outline of a link in focus. */
+.mbre-languages li:first-child a {
+	border-start-start-radius: var(--wp--preset--border-radius--full);
+	border-end-start-radius: var(--wp--preset--border-radius--full);
+}
+
+.mbre-languages li:last-child a {
+	border-start-end-radius: var(--wp--preset--border-radius--full);
+	border-end-end-radius: var(--wp--preset--border-radius--full);
+}
+
+.mbre-languages a:focus-visible {
+	outline-offset: -3px;
+}
+
+.mbre-languages a[aria-current]:focus-visible {
+	outline-color: var(--wp--preset--color--accent);
+}

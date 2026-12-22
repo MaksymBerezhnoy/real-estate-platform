@@ -1,0 +1,269 @@
+<?php
+/**
+ * Tests for the pages of the site in two languages.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Polylang;
+
+use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
+use PLL_Admin;
+use PLL_Base;
+use PLL_Frontend;
+use PLL_Model;
+use Polylang;
+use WP_Block_Type_Registry;
+use WP_Syntex\Polylang\Options\Options;
+use WP_UnitTestCase;
+
+/**
+ * Tests of the theme and the filters with the real Polylang, as a visitor sees them.
+ */
+final class SiteLanguagesTest extends WP_UnitTestCase {
+
+	private const SWITCHER = 'polylang/language-switcher';
+
+	/**
+	 * Terms by slug and language. Only the Pecherskyi district has no translation.
+	 *
+	 * @var array<string, array<string, int>>
+	 */
+	private array $terms = array();
+
+	/**
+	 * Creates the languages, terms in both and a property in Ukrainian.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		if ( ! class_exists( Polylang::class ) ) {
+			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:polylang".' );
+		}
+
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->start_polylang( PLL_Admin::class );
+		( new LanguageSetup() )->run();
+		$this->start_polylang( PLL_Admin::class );
+
+		foreach ( array( 'kyiv', 'podilskyi', 'pecherskyi' ) as $slug ) {
+			$this->create_term( Location::TAXONOMY, $slug, 'pecherskyi' !== $slug );
+		}
+
+		$this->create_term( PropertyType::TAXONOMY, 'apartment', true );
+		$this->create_property( 'uk' );
+	}
+
+	/**
+	 * Removes the switcher and the theme.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		if ( WP_Block_Type_Registry::get_instance()->is_registered( self::SWITCHER ) ) {
+			unregister_block_type( self::SWITCHER );
+		}
+
+		ProjectTheme::deactivate();
+		$this->set_permalink_structure( '' );
+		parent::tear_down();
+		wp_clean_theme_json_cache();
+	}
+
+	/**
+	 * The links of the theme stay in the language of the page, and a term without a translation has none.
+	 *
+	 * @return void
+	 */
+	public function test_links_of_the_theme(): void {
+		$this->visit( 'en', '/en/' );
+
+		foreach ( array( 'header', 'footer' ) as $part ) {
+			$links = $this->links( ProjectTheme::render_part( $part ) );
+			$this->assertNotEmpty( $links );
+
+			foreach ( $links as $link ) {
+				$this->assertMatchesRegularExpression( '~^(/en(/|$)|https://github\.com/)~', $link, $part );
+			}
+		}
+
+		$this->assertContains( '/en/location/kyiv-en/podilskyi-en/', $links );
+		$this->assertContains( '/en/property-type/apartment-en/', $links );
+		$this->assertStringNotContainsString( 'pecherskyi', implode( ' ', $links ) );
+
+		$this->visit( 'uk', '/' );
+		$links = array_column( mbre_term_links( Location::TAXONOMY, array_fill_keys( array( 'podilskyi', 'pecherskyi' ), 'Text' ) ), 1 );
+
+		$this->assertSame( array( home_url( '/location/kyiv/podilskyi/' ), home_url( '/location/kyiv/pecherskyi/' ) ), $links );
+	}
+
+	/**
+	 * The switcher marks the current language and appears only when both languages have content.
+	 *
+	 * @return void
+	 */
+	public function test_switcher(): void {
+		$this->visit( 'uk', '/' );
+		$this->assertStringNotContainsString( 'pll-switcher', ProjectTheme::render_part( 'header' ) );
+
+		$this->create_property( 'en' );
+		$this->visit( 'uk', '/' );
+		$html = ProjectTheme::render_part( 'header' );
+
+		$this->assertMatchesRegularExpression( '~<a lang="uk" hreflang="uk" href="[^"]+/" aria-current="true"><span[^>]*>Українська<~', $html );
+		$this->assertMatchesRegularExpression( '~<a lang="en-US" hreflang="en-US" href="[^"]+/en/"><span[^>]*>English<~', $html );
+		$this->assertMatchesRegularExpression( '/ class="pll-switcher [^"]*mbre-languages[^"]*" aria-label="Language"/', $html );
+	}
+
+	/**
+	 * In the catalog the switcher keeps the filters and starts from the first page.
+	 *
+	 * @return void
+	 */
+	public function test_switcher_in_the_catalog(): void {
+		$this->create_property( 'en' );
+		$this->visit( 'uk', '/properties/?mbre_rooms=2&mbre_page=3' );
+		$this->assertTrue( is_post_type_archive( Property::POST_TYPE ) );
+
+		$this->assertContains( '/en/properties/?mbre_rooms=2', $this->links( ProjectTheme::render_part( 'header' ) ) );
+	}
+
+	/**
+	 * A district or a type chosen in one language filters by its translation in the other.
+	 *
+	 * @return void
+	 */
+	public function test_filters(): void {
+		foreach ( array( 'en', 'uk' ) as $language ) {
+			$this->visit( $language, '/' );
+
+			foreach ( array( 'uk', 'en' ) as $chosen ) {
+				$filters = new GridFilters(
+					array(
+						'mbre_type'     => (string) $this->terms['apartment'][ $chosen ],
+						'mbre_district' => (string) $this->terms['podilskyi'][ $chosen ],
+					),
+					SearchSort::Newest
+				);
+
+				$this->assertSame( (string) $this->terms['apartment'][ $language ], $filters->values['type'] );
+				$this->assertSame( (string) $this->terms['podilskyi'][ $language ], $filters->values['district'] );
+				$this->assertArrayNotHasKey( $this->terms['podilskyi'][ 'uk' === $language ? 'en' : 'uk' ], $filters->options['district'] );
+			}
+		}
+
+		// Without a translation the filter stays: ignoring it would show every property.
+		$this->visit( 'en', '/en/' );
+		$district = (string) $this->terms['pecherskyi']['uk'];
+		$filters  = new GridFilters( array( 'mbre_district' => $district ), SearchSort::Newest );
+
+		$this->assertSame( $district, $filters->values['district'] );
+	}
+
+	/**
+	 * Starts Polylang as the site does, opens a page and turns the theme on.
+	 *
+	 * @param string $language Language of the page.
+	 * @param string $path     Address from the home page.
+	 * @return void
+	 */
+	private function visit( string $language, string $path ): void {
+		$polylang = $this->start_polylang( PLL_Frontend::class );
+
+		// Polylang finds the language in the address only once per process.
+		$polylang->curlang = $polylang->model->get_language( $language );
+		$polylang->pll_language_defined();
+
+		// The init hook has already run.
+		if ( WP_Block_Type_Registry::get_instance()->is_registered( self::SWITCHER ) ) {
+			unregister_block_type( self::SWITCHER );
+		}
+		call_user_func( array( $GLOBALS['polylang']->switcher_block, 'register' ) );
+
+		// The rules of the languages are only added while pretty permalinks are on.
+		( new PropertyType() )->register_taxonomy();
+		( new Location() )->register_taxonomy();
+		( new Property() )->register_post_type();
+		flush_rewrite_rules( false );
+		$this->go_to( home_url( $path ) );
+		// Polylang changes the address of the home page only after this hook.
+		$GLOBALS['wp_actions']['template_redirect'] = 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WordPress restores it after the test.
+
+		ProjectTheme::deactivate();
+		ProjectTheme::activate();
+	}
+
+	/**
+	 * Starts Polylang with the stored languages.
+	 *
+	 * @template T of PLL_Base
+	 *
+	 * @param string $context Class for a part of the site: the admin or the pages.
+	 * @phpstan-param class-string<T> $context
+	 * @return PLL_Base
+	 * @phpstan-return T
+	 */
+	private function start_polylang( string $context ): PLL_Base {
+		$options = new Options();
+
+		return ( new Polylang() )->init_context( $context, new PLL_Model( $options ) );
+	}
+
+	/**
+	 * Creates a term, in both languages when it has a translation.
+	 *
+	 * @param string $taxonomy        Taxonomy.
+	 * @param string $slug            Slug in Ukrainian.
+	 * @param bool   $has_translation Whether to create it in English too.
+	 * @return void
+	 */
+	private function create_term( string $taxonomy, string $slug, bool $has_translation ): void {
+		foreach ( $has_translation ? array( 'uk', 'en' ) : array( 'uk' ) as $language ) {
+			$term_id = self::factory()->term->create(
+				array(
+					'taxonomy' => $taxonomy,
+					'slug'     => 'uk' === $language ? $slug : "$slug-en",
+					'parent'   => Location::TAXONOMY === $taxonomy ? $this->terms['kyiv'][ $language ] ?? 0 : 0,
+				)
+			);
+			pll_set_term_language( $term_id, $language );
+			$this->terms[ $slug ][ $language ] = $term_id;
+		}
+
+		pll_save_term_translations( $this->terms[ $slug ] );
+	}
+
+	/**
+	 * Creates a published property.
+	 *
+	 * @param string $language Language.
+	 * @return void
+	 */
+	private function create_property( string $language ): void {
+		pll_set_post_language( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $language );
+		// The switcher reads the number of posts from the cached list of languages.
+		PLL()->model->clean_languages_cache();
+	}
+
+	/**
+	 * Returns the addresses of the links without the address of the site.
+	 *
+	 * @param string $html Markup.
+	 * @return string[]
+	 */
+	private function links( string $html ): array {
+		preg_match_all( '/ href="([^"]+)"/', $html, $matches );
+
+		return array_map( static fn ( string $url ): string => str_replace( 'http://example.org', '', html_entity_decode( $url ) ), $matches[1] );
+	}
+}

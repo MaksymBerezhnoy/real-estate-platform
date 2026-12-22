@@ -419,6 +419,11 @@ without a language in its settings: the search then looks for English rows.
   403), and an existing translation does not change it. Whoever can edit one language of a protected property
   knows the shared password. A password set by somebody who cannot edit the other language closes only their own;
   the other one stays open and still gets the numbers.
+- **Language switcher:** the block of Polylang in the header, shown when both languages have content. In the
+  catalog it keeps the filters and starts from the first page; a district or a type from the address of one
+  language is replaced with its translation. A page without a translation leads to the other home page. The theme
+  finds districts and types by their Ukrainian slug and links to the translation, so a term without one has no
+  link in the other language.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
