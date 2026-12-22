@@ -157,17 +157,55 @@ jobs:
         with:
           count: 200
 
+      # The system packages of the browsers are 137 MB, and the Ubuntu mirror of the runners sometimes sends them
+      # at 0.1-0.5 MB/s. Which of them are missing depends on the image of the runner.
+      - name: Prepare the cache of system packages
+        id: packages
+        run: |
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+          sudo chown "$USER" /var/cache/apt/archives
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /var/cache/apt/archives/*.deb
+          key: playwright-packages-${{ steps.packages.outputs.image }}-${{ hashFiles('tests/e2e/package-lock.json') }}
+
+      # apt changes the mirror only when it gets nothing at all, not when it gets little. So the packages are
+      # first only downloaded, with a time limit: it is not safe to stop apt while it installs. What the first
+      # try has downloaded is kept.
       - name: Install Playwright
+        timeout-minutes: 6
         working-directory: tests/e2e
-        run: npm ci && npx playwright install --with-deps --only-shell chromium webkit
+        env:
+          APT_CONFIG_FILE: ${{ runner.temp }}/download-only.conf
+        run: |
+          npm ci
+          download() {
+            sudo env "PATH=$PATH" "APT_CONFIG=$APT_CONFIG_FILE" timeout -k 10 "$1" npx playwright install-deps chromium webkit
+          }
+          echo 'APT::Get::Download-Only "true";' > "$APT_CONFIG_FILE"
+          status=0
+          download 60 || status=$?
+          if [ "$status" != 0 ]; then
+            # The image of the runner lists the mirrors as "<address> <tab> priority:1".
+            sudo sed -i '/priority:1$/d' /etc/apt/apt-mirrors.txt
+            grep -q '^http' /etc/apt/apt-mirrors.txt || { echo '::error::There is no second mirror in /etc/apt/apt-mirrors.txt.'; exit 1; }
+            echo "::warning::The packages did not come from the first mirror, exit code $status (124: not in a minute). Trying the next one."
+            cat /etc/apt/apt-mirrors.txt
+            download 180
+          fi
+          npx playwright install-deps chromium webkit
+          npx playwright install --only-shell chromium webkit
 
       - name: Run the browser tests
         working-directory: tests/e2e
         env:
           E2E_BASE_URL: ${{ steps.site.outputs.url }}
+          E2E_ADMIN_PASSWORD: ${{ steps.site.outputs.admin-password }}
         run: npm test
 
-      # The report contains the traces.
+      # The report contains the traces and the steps, with the password of the admin in them. That is safe:
+      # the password is new in every run, and its site listens on 127.0.0.1 and is gone with the job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
