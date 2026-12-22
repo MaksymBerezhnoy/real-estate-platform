@@ -21,7 +21,7 @@ development machine, for example the index against `WP_Query`, and not the times
 | --- | --- |
 | Creating the server | a few minutes |
 | Preparing it | 1 minute in a container on a fast laptop, more on a small server |
-| Measuring | 2 to 4 hours, an estimate: the generator uses one CPU, and the script also deletes the smaller volume before it writes the next one |
+| Measuring | 2 to 4 hours, an estimate: a fast laptop needed 1 hour 40 minutes, but the generator uses one CPU, and here the script also deletes the smaller volume before it writes the next one |
 
 Start it and come back later. The server costs money until it is deleted, not until the script ends.
 

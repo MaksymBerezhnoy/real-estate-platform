@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 410" role="img" aria-label="One search by the number of properties: Apartments, 2 rooms, cheapest">
+<style>
+text { font: 12px system-ui, sans-serif; fill: #666666 }
+.title { font-size: 15px; font-weight: 600 }
+.title, .value { fill: #191919 }
+.back { fill: #ffffff }
+.grid, .axis { stroke: #e4e4e4 }
+.axis { stroke: #9c9c9c }
+.meta, .index { fill: none; stroke-width: 2; stroke-linejoin: round }
+.meta { stroke: #f47230 }
+.index { stroke: #257de0 }
+circle.meta { fill: #f47230; stroke: #ffffff }
+circle.index { fill: #257de0; stroke: #ffffff }
+@media (prefers-color-scheme: dark) {
+text { fill: #9c9c9c }
+.title, .value { fill: #efefef }
+.back { fill: #191919 }
+.grid { stroke: #333333 }
+.axis { stroke: #666666 }
+.meta { stroke: #e76624 }
+.index { stroke: #338ced }
+circle.meta { fill: #e76624; stroke: #191919 }
+circle.index { fill: #338ced; stroke: #191919 }
+}
+</style>
+<rect class="back" width="660" height="410" rx="6"/>
+<text class="title" x="20" y="26">One search by the number of properties: Apartments, 2 rooms, cheapest</text>
+<line class="axis" x1="70" x2="610" y1="340.0" y2="340.0"/>
+<text x="60" y="340.0" dy="4" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="610" y1="272.5" y2="272.5"/>
+<text x="60" y="272.5" dy="4" text-anchor="end">500</text>
+<line class="grid" x1="70" x2="610" y1="205.0" y2="205.0"/>
+<text x="60" y="205.0" dy="4" text-anchor="end">1,000</text>
+<line class="grid" x1="70" x2="610" y1="137.5" y2="137.5"/>
+<text x="60" y="137.5" dy="4" text-anchor="end">1,500</text>
+<line class="grid" x1="70" x2="610" y1="70.0" y2="70.0"/>
+<text x="60" y="70.0" dy="4" text-anchor="end">2,000</text>
+<text x="124.0" y="376" text-anchor="middle">10,000</text>
+<text x="340.0" y="376" text-anchor="middle">50,000</text>
+<text x="610.0" y="376" text-anchor="middle">100,000</text>
+<polyline class="meta" points="124.0,318.4 340.0,215.9 610.0,70.3"/>
+<circle class="meta" cx="124.0" cy="318.4" r="4"/>
+<text class="value" x="124.0" y="318.4" dy="-10" text-anchor="middle">160</text>
+<circle class="meta" cx="340.0" cy="215.9" r="4"/>
+<text class="value" x="340.0" y="215.9" dy="-10" text-anchor="middle">920</text>
+<circle class="meta" cx="610.0" cy="70.3" r="4"/>
+<text class="value" x="610.0" y="70.3" dy="-10" text-anchor="middle">1,997</text>
+<line class="meta" x1="70" x2="90" y1="46" y2="46"/>
+<text x="98" y="50">WP_Query, meta_query</text>
+<polyline class="index" points="124.0,339.9 340.0,339.8 610.0,339.6"/>
+<circle class="index" cx="124.0" cy="339.9" r="4"/>
+<text class="value" x="124.0" y="339.9" dy="18" text-anchor="middle">0.4</text>
+<circle class="index" cx="340.0" cy="339.8" r="4"/>
+<text class="value" x="340.0" y="339.8" dy="18" text-anchor="middle">1.6</text>
+<circle class="index" cx="610.0" cy="339.6" r="4"/>
+<text class="value" x="610.0" y="339.6" dy="18" text-anchor="middle">2.7</text>
+<line class="index" x1="250" x2="270" y1="46" y2="46"/>
+<text x="278" y="50">Index table</text>
+<text x="340" y="398" text-anchor="middle">Properties in the database</text>
+<text transform="translate(18 205) rotate(-90)" text-anchor="middle">Median time, ms</text>
+</svg>
