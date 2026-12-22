@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use PhpToken;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -21,9 +22,9 @@ use SplFileInfo;
 final class DirectAccessTest extends TestCase {
 
 	/**
-	 * What comes before the check: comments and lines that run nothing. Possessive, or a comment could go on over code.
+	 * What may come before the check, as tokens with one space between them: nothing of it runs.
 	 */
-	private const HEADER = '~^<\?php(?:\s+|/\*.*?\*/|//[^\n]*\n|declare\( strict_types=1 \);|namespace [\w\\\\]+;|use [^;(]+;)*+';
+	private const HEADER = '~^<\?php (?:declare \( strict_types = 1 \) ; |namespace [\w\\\\]+ ; |use [\w\\\\,{} ]+ ; )*';
 
 	/**
 	 * Directories without the check.
@@ -58,11 +59,11 @@ final class DirectAccessTest extends TestCase {
 	 * @dataProvider data_code
 	 *
 	 * @param bool   $expected Whether the file is protected.
-	 * @param string $code     Code after the opening tag.
+	 * @param string $code     Code of the file.
 	 * @return void
 	 */
 	public function test_check_has_to_come_first( bool $expected, string $code ): void {
-		$this->assertSame( $expected, $this->stops_first( "<?php\n{$code}", 'ABSPATH' ) );
+		$this->assertSame( $expected, $this->stops_first( $code, 'ABSPATH' ) );
 	}
 
 	/**
@@ -74,24 +75,32 @@ final class DirectAccessTest extends TestCase {
 		$check = "defined( 'ABSPATH' ) || exit;";
 
 		return array(
-			'after a header'              => array( true, "/** File. */\n\ndeclare( strict_types=1 );\n\nnamespace A\\B;\n\nuse C\\D;\n\n// Note.\n{$check}" ),
-			'no check'                    => array( false, '/** File. */ echo 1;' ),
-			'code before it'              => array( false, "echo 1; {$check}" ),
-			'code between two comments'   => array( false, "/** File. */ echo 1; /** Note. */ {$check}" ),
-			'only in a comment'           => array( false, "/* {$check} */ echo 1;" ),
-			'only in a comment of a line' => array( false, "// {$check}\necho 1;" ),
+			'after a header'                     => array( true, "<?php\n/** File. */\n\ndeclare( strict_types=1 );\n\nnamespace A\\B;\n\nuse C\\D;\nuse function E\\f;\n\n// Note.\n{$check}" ),
+			'no check'                           => array( false, "<?php\n/** File. */ echo 1;" ),
+			'code before it'                     => array( false, "<?php\necho 1; {$check}" ),
+			'code between two comments'          => array( false, "<?php\n/** File. */ echo 1; /** Note. */ {$check}" ),
+			'only in a comment'                  => array( false, "<?php\n/* {$check} */ echo 1;" ),
+			'only in a comment of a line'        => array( false, "<?php\n// {$check}\necho 1;" ),
+			'code after a tag in a comment'      => array( false, "<?php\n// a ?><?php echo 1;\n{$check}" ),
+			'code after a carriage return'       => array( false, "<?php\n// a\recho 1;\n{$check}" ),
+			'output in the place of a semicolon' => array( false, "<?php\nuse A\\B ?>HTML<?php echo 1;\n{$check}" ),
+			// Without a space it is not an opening tag, so the server prints the code.
+			'no space after the opening tag'     => array( false, "<?php/**/{$check}" ),
 		);
 	}
 
 	/**
-	 * Checks whether the first thing that the code does is to stop without the constant.
+	 * Checks whether the first thing that the code does is to stop without the constant. PHP itself finds the comments.
 	 *
 	 * @param string $code     Code of a file.
 	 * @param string $constant Constant that WordPress defines.
 	 * @return bool
 	 */
 	private function stops_first( string $code, string $constant ): bool {
-		return 1 === preg_match( self::HEADER . "defined\( '{$constant}' \) \|\| exit;~s", $code );
+		$tokens = array_filter( PhpToken::tokenize( $code ), static fn ( PhpToken $token ): bool => $token->is( T_OPEN_TAG ) || ! $token->isIgnorable() );
+		$code   = implode( ' ', array_map( static fn ( PhpToken $token ): string => trim( $token->text ), $tokens ) );
+
+		return 1 === preg_match( self::HEADER . "defined \( '{$constant}' \) \|\| exit ;~", $code );
 	}
 
 	/**
