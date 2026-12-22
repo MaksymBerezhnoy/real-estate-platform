@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:64
+#: mb-real-estate.php:67
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1076,3 +1076,7 @@ msgid_plural "%d images belong to other posts and were not added."
 msgstr[0] "%d зображення належить іншому запису, його не додано."
 msgstr[1] "%d зображення належать іншим записам, їх не додано."
 msgstr[2] "%d зображень належать іншим записам, їх не додано."
+
+#: src/Media/ProtectedPhotos.php:82
+msgid "This photo belongs to a password-protected property."
+msgstr "Це фото об'єкта, захищеного паролем."

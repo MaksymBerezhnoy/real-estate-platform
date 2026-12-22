@@ -166,8 +166,18 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
 - **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
-  them. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only the
-  content and the excerpt.
+  them. The core routes follow, although WordPress itself hides only the content and the excerpt:
+  - `/wp/v2/properties` returns such a property without its meta, terms, term classes and featured photo,
+    and a filter by a term does not find it;
+  - `/wp/v2/locations?post=<id>` and the other term routes find nothing for it;
+  - `/wp/v2/media` neither returns nor counts its photos, and one photo by ID gives 401 or 403.
+
+  The password (`?password=`, or the cookie after the form on the site) or the right to edit the property
+  opens all of it; on `/wp/v2/properties` an editor has to ask for `context=edit`, as for the content.
+  A password hides a property from casual visitors, nothing more. The title and the URL of the page
+  stay public, and so does every file under `uploads/` for whoever knows or guesses its URL
+  (`/?attachment_id=<id>` redirects to it). Make a property that must really be closed `private`: that hides
+  the page and its data, but the web server still serves the files.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
   it, the language is the one that Polylang reports for the request, otherwise its default one.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or

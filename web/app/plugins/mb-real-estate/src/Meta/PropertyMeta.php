@@ -27,7 +27,7 @@ final class PropertyMeta implements Service {
 	 */
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_meta' ) );
-		add_filter( 'rest_prepare_' . Property::POST_TYPE, array( $this, 'hide_protected_meta' ), 10, 3 );
+		add_filter( 'rest_prepare_' . Property::POST_TYPE, array( $this, 'hide_protected_fields' ), 10, 3 );
 	}
 
 	/**
@@ -68,29 +68,43 @@ final class PropertyMeta implements Service {
 	}
 
 	/**
-	 * Removes property meta from a REST response that hides the content behind a password.
+	 * Removes the meta, the terms and the featured photo from a REST response that hides the content behind a password.
 	 *
 	 * @param mixed           $response Response of the posts controller.
 	 * @param WP_Post         $post     Property.
 	 * @param WP_REST_Request $request  Request.
 	 * @return mixed
 	 */
-	public function hide_protected_meta( mixed $response, WP_Post $post, WP_REST_Request $request ): mixed {
-		if ( ! $response instanceof WP_REST_Response ) {
+	public function hide_protected_fields( mixed $response, WP_Post $post, WP_REST_Request $request ): mixed {
+		if ( ! $response instanceof WP_REST_Response || ! $this->is_content_hidden( $post, $request ) ) {
 			return $response;
 		}
 
 		$data = $response->get_data();
 
-		if ( ! is_array( $data ) || ! isset( $data['meta'] ) || ! $this->is_content_hidden( $post, $request ) ) {
+		if ( ! is_array( $data ) ) {
 			return $response;
 		}
 
-		$meta = array_diff_key( (array) $data['meta'], array_flip( array_column( MetaKey::cases(), 'value' ) ) );
+		if ( isset( $data['meta'] ) ) {
+			$meta = array_diff_key( (array) $data['meta'], array_flip( array_column( MetaKey::cases(), 'value' ) ) );
 
-		// An empty array would be encoded as a JSON list, while the schema describes an object.
-		$data['meta'] = array() === $meta ? (object) array() : $meta;
-		$response->set_data( $data );
+			// An empty array would be encoded as a JSON list, while the schema describes an object.
+			$data['meta'] = array() === $meta ? (object) array() : $meta;
+		}
+
+		$empty = array(
+			'class_list'     => array(),
+			'featured_media' => 0,
+		);
+
+		foreach ( get_object_taxonomies( $post->post_type, 'objects' ) as $taxonomy ) {
+			$empty[ $taxonomy->rest_base ? $taxonomy->rest_base : $taxonomy->name ] = array();
+		}
+
+		// Only the fields that the request asked for.
+		$response->set_data( array_replace( $data, array_intersect_key( $empty, $data ) ) );
+		$response->remove_link( 'https://api.w.org/featuredmedia' );
 
 		return $response;
 	}

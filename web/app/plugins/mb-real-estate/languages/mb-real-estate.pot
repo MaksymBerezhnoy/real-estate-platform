@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T00:13:40+02:00\n"
+"POT-Creation-Date: 2026-12-22T16:11:38+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:64
+#: mb-real-estate.php:67
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -482,6 +482,10 @@ msgstr ""
 
 #: src/Media/PhotosField.php:62
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
+msgstr ""
+
+#: src/Media/ProtectedPhotos.php:82
+msgid "This photo belongs to a password-protected property."
 msgstr ""
 
 #: src/Meta/MetaKey.php:55
