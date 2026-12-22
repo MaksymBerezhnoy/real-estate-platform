@@ -88,8 +88,11 @@ final class IndexSchema implements Service {
 			}
 		}
 
-		if ( null === $this->error() ) {
-			$this->ensure();
+		if ( null === $this->error() && $this->ensure() && ! $this->state->is_filled() ) {
+			/**
+			 * Fires on the regular check when the table is in place and no rebuild has filled it yet.
+			 */
+			do_action( 'mbre_index_unfilled' );
 		}
 	}
 
@@ -137,6 +140,13 @@ final class IndexSchema implements Service {
 		global $wpdb;
 
 		$this->state->mark_not_filled();
+
+		// The search would show the empty table as the whole catalog.
+		if ( $this->state->is_filled() ) {
+			set_transient( self::ERROR_TRANSIENT, 'The state of the index cannot be saved.', self::CHECK_INTERVAL );
+			return false;
+		}
+
 		$this->table->drop( $this->table->name() );
 
 		// A running rebuild has another schema or has already passed a part of the properties.

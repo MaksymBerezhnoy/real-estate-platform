@@ -143,6 +143,7 @@ final class IndexCommand {
 		$progress          = $this->rebuilder->progress();
 		$published         = $this->published();
 		$rows              = $this->table->exists( $this->table->name() ) ? $this->table->count() : null;
+		$is_filled         = null !== $rows && $this->state->is_filled();
 		$problems          = array( $this->schema->error(), $this->state->problem() );
 
 		if ( $rows !== $published ) {
@@ -155,8 +156,8 @@ final class IndexCommand {
 			'expected_schema_version' => IndexSchema::VERSION,
 			'published'               => $published,
 			'rows'                    => $rows,
-			'is_filled'               => $this->state->is_filled(),
-			'is_complete'             => $this->state->is_complete(),
+			'is_filled'               => $is_filled,
+			'is_complete'             => $is_filled && $this->state->is_complete(),
 			'running'                 => null === $progress ? null : array(
 				'processed'    => $progress->processed,
 				'total'        => $progress->total,

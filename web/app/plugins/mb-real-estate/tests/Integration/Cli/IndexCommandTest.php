@@ -133,11 +133,13 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_rebuild_creates_a_missing_table(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
 		$this->table->drop( $this->table->name() );
 
 		$this->command->status( array(), array() );
 		$output = FakeCli::take();
 		$this->assertContains( 'Index rows: the table does not exist', $output );
+		$this->assertContains( 'Filled: no, the search is unavailable', $output );
 		$this->assertStringEndsWith( 'Run "wp mbre index rebuild".', (string) end( $output ) );
 
 		$this->command->rebuild( array(), array() );

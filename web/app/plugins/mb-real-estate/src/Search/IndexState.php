@@ -116,6 +116,7 @@ final class IndexState {
 	 * @return void
 	 */
 	public function mark_incomplete( string $reason ): void {
+		$this->forget_cached();
 		$this->save_missing_flag();
 
 		// The old problem contradicts the flag and is about to be lost.

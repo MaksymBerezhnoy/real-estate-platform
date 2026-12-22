@@ -88,7 +88,7 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild. Another one is left alone.
 	 * @return void
 	 */
-	private function discard( string $token ): void {
+	public function discard( string $token ): void {
 		if ( ! $this->table->lock( 0 ) ) {
 			return;
 		}

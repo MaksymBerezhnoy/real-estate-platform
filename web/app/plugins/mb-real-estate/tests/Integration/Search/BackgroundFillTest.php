@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\BackgroundFill;
 use MB\RealEstate\Search\IndexLanguage;
@@ -137,7 +139,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_cli_fills_the_table_at_the_end_of_the_process(): void {
-		$fill = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
+		$fill = new BackgroundFill( $this->rebuilder, $this->state, true );
 		$fill->start();
 
 		$this->assertSame( PHP_INT_MAX, has_action( 'shutdown', array( $fill, 'fill_now' ) ) );
@@ -153,32 +155,21 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * WP-CLI does not rebuild an index that the synchronization has filled without a failure. A property
-	 * with a password has no row and is not missing.
+	 * Only a completed rebuild fills the index: as many rows as properties do not prove that they are right.
 	 *
 	 * @return void
 	 */
-	public function test_cli_accepts_rows_written_by_the_synchronization(): void {
-		$fill             = new BackgroundFill( $this->rebuilder, $this->table, $this->state, true );
-		$this->post_ids[] = self::factory()->post->create(
-			array(
-				'post_type'     => Property::POST_TYPE,
-				'post_password' => 'secret',
-			)
-		);
-		$this->table->write( $this->table->name(), ( new RowBuilder() )->build_many( $this->post_ids ) );
+	public function test_cli_rebuilds_a_table_with_the_right_number_of_rows(): void {
+		$rows             = ( new RowBuilder() )->build_many( $this->post_ids );
+		$rows[0]['price'] = 1;
+		$this->table->write( $this->table->name(), $rows );
 
-		$fill->fill_now();
-
-		$this->assertTrue( $this->state->is_complete() );
-		$this->assertSame( 0, did_action( 'mbre_index_rebuilt' ) );
-		$this->assertSame( array(), $this->planned_attempts() );
-
-		$this->state->mark_incomplete( 'A failed write.' );
-		$fill->fill_now();
+		( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
 
 		$this->assertTrue( $this->state->is_complete() );
 		$this->assertSame( 1, did_action( 'mbre_index_rebuilt' ) );
+		$this->assertSame( 0, $this->search( array( 'price_min' => 1 ) )?->total );
+		$this->assertSame( array(), $this->planned_attempts() );
 	}
 
 	/**
@@ -193,7 +184,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		FakeCli::take();
 
 		add_filter( 'query', $breaker );
-		( new BackgroundFill( $this->rebuilder, $this->table, $this->state, true ) )->fill_now();
+		( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
 		remove_filter( 'query', $breaker );
 
 		$this->assertStringStartsWith( 'Warning: The property index is not filled', FakeCli::take()[0] );
@@ -230,7 +221,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Runs without progress are limited, and the status tells that the filling gave up.
+	 * Runs without progress in a row are limited, and the status tells that the filling gave up.
 	 *
 	 * @return void
 	 */
@@ -346,7 +337,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		FakeCli::take();
 
 		$breaker = $this->break_option( 'mbre_index_filled' );
-		( new BackgroundFill( $this->rebuilder, $this->table, $this->state, true ) )->fill_now();
+		( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
 		remove_filter( 'query', $breaker );
 
 		$this->assertStringStartsWith( 'Warning: The property index is not filled', FakeCli::take()[0] ?? '' );
@@ -377,6 +368,136 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * After the filling gave up it is tried again an hour later, so a repaired database is enough.
+	 *
+	 * @return void
+	 */
+	public function test_filling_continues_after_it_gave_up(): void {
+		$this->fail_until_no_run_is_planned();
+
+		$planned = wp_next_scheduled( BackgroundFill::HOOK, array( BackgroundFill::MAX_ATTEMPTS ) );
+		$this->assertEqualsWithDelta( time() + HOUR_IN_SECONDS, $planned, 10 );
+
+		$this->run_planned( DAY_IN_SECONDS );
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * A row that could not be written while the database was failing is right after the filling.
+	 *
+	 * @return void
+	 */
+	public function test_filling_after_it_gave_up_repairs_a_lost_write(): void {
+		( new PropertyMeta() )->register_meta();
+		$this->fill()->run( 1 );
+
+		// The filling has passed this property. Its new row is lost.
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77 );
+		$this->state->mark_incomplete( 'A failed write.' );
+
+		$this->fail_until_no_run_is_planned();
+		$this->run_planned( DAY_IN_SECONDS );
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( array( $this->post_ids[0] ), $this->search( array( 'price_min' => 77 ) )?->ids );
+	}
+
+	/**
+	 * An index that nobody is going to fill gets a planned run from the regular check of the table.
+	 *
+	 * @dataProvider provide_lost_runs
+	 *
+	 * @param callable(self): void $lose Leaves an index that is not filled without a planned run.
+	 * @return void
+	 */
+	public function test_lost_run_is_planned_again( callable $lose ): void {
+		$lose( $this );
+		$this->assertSame( array(), $this->planned_attempts() );
+		$this->assertNull( $this->search() );
+
+		// Most requests do not look for it.
+		$this->check_table( 0 );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+
+		$this->run_planned();
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * Provides the ways to lose the planned run.
+	 *
+	 * @return array<string, array{callable(self): void}>
+	 */
+	public static function provide_lost_runs(): array {
+		return array(
+			'lost event'                        => array(
+				static function (): void {
+					wp_unschedule_hook( BackgroundFill::HOOK );
+				},
+			),
+			'killed after creating the table'   => array(
+				static function ( self $test ): void {
+					wp_unschedule_hook( BackgroundFill::HOOK );
+					remove_all_actions( 'mbre_index_recreated' );
+					$test->recreate_table();
+				},
+			),
+			// The version without the flag removes the problem and the runs, and leaves the flag at 0.
+			'filled by a process with old code' => array(
+				static function ( self $test ): void {
+					$test->table->write( $test->table->name(), ( new RowBuilder() )->build_many( $test->post_ids ) );
+					delete_option( 'mbre_index_incomplete' );
+					wp_unschedule_hook( BackgroundFill::HOOK );
+				},
+			),
+		);
+	}
+
+	/**
+	 * The regular check leaves a planned run and a manual rebuild alone, but not an abandoned one.
+	 *
+	 * @return void
+	 */
+	public function test_check_does_not_disturb_the_filling(): void {
+		wp_unschedule_hook( BackgroundFill::HOOK );
+		wp_schedule_single_event( time() + HOUR_IN_SECONDS, BackgroundFill::HOOK, array( 3 ) );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array( 3 ), $this->planned_attempts() );
+
+		wp_unschedule_hook( BackgroundFill::HOOK );
+		$this->rebuilder->start();
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - HOUR_IN_SECONDS;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * The usual request makes no query for an index that is not filled.
+	 *
+	 * @return void
+	 */
+	public function test_usual_request_makes_no_query(): void {
+		global $wpdb;
+
+		$this->check_table( 0 );
+		$before = $wpdb->num_queries;
+		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
+
+		$this->assertSame( $before, $wpdb->num_queries );
+	}
+
+	/**
 	 * Deactivation cancels the planned runs; activation plans them again for an incomplete index.
 	 *
 	 * @return void
@@ -390,7 +511,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Executes the planned runs while no row can be written.
+	 * Executes the planned runs while no row can be written, until the filling gives up.
 	 *
 	 * @return int Number of runs.
 	 */
@@ -407,19 +528,31 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	/**
 	 * Executes the planned runs until none is left.
 	 *
+	 * @param int $horizon Seconds from now; later runs are left alone.
 	 * @return int Number of runs.
 	 */
-	private function run_planned(): int {
+	private function run_planned( int $horizon = 5 * MINUTE_IN_SECONDS ): int {
 		$runs = 0;
 
-		while ( array() !== $this->planned_attempts() && $runs < 20 ) {
-			$attempt = $this->planned_attempts()[0];
+		while ( array() !== $this->planned_attempts( $horizon ) && $runs < 20 ) {
+			$attempt = $this->planned_attempts( $horizon )[0];
 			wp_unschedule_hook( BackgroundFill::HOOK );
 			$this->fill()->run( $attempt );
 			++$runs;
 		}
 
 		return $runs;
+	}
+
+	/**
+	 * Runs the check of the table that every request makes.
+	 *
+	 * @param int $age Seconds since the last full check.
+	 * @return void
+	 */
+	private function check_table( int $age ): void {
+		update_option( IndexSchema::CHECKED_OPTION, time() - $age );
+		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
 	}
 
 	/**
@@ -437,12 +570,13 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Searches without a filter.
+	 * Searches in the index.
 	 *
+	 * @param array<string, mixed> $input Filters.
 	 * @return SearchResult|null
 	 */
-	private function search(): ?SearchResult {
-		return ( new PropertySearch( $this->table, $this->state, new IndexLanguage() ) )->search( SearchCriteria::from_input( array() ) );
+	private function search( array $input = array() ): ?SearchResult {
+		return ( new PropertySearch( $this->table, $this->state, new IndexLanguage() ) )->search( SearchCriteria::from_input( $input ) );
 	}
 
 	/**
@@ -451,7 +585,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return BackgroundFill
 	 */
 	private function fill(): BackgroundFill {
-		return new BackgroundFill( $this->rebuilder, $this->table, $this->state, false, 0 );
+		return new BackgroundFill( $this->rebuilder, $this->state, false, 0 );
 	}
 
 	/**
@@ -467,12 +601,17 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	/**
 	 * Returns the attempt numbers of the planned cron runs.
 	 *
+	 * @param int $horizon Seconds from now; later runs are left out.
 	 * @return array<int, int>
 	 */
-	private function planned_attempts(): array {
+	private function planned_attempts( int $horizon = YEAR_IN_SECONDS ): array {
 		$attempts = array();
 
-		foreach ( _get_cron_array() as $hooks ) {
+		foreach ( _get_cron_array() as $timestamp => $hooks ) {
+			if ( $timestamp > time() + $horizon ) {
+				continue;
+			}
+
 			foreach ( $hooks[ BackgroundFill::HOOK ] ?? array() as $event ) {
 				$attempts[] = $event['args'][0];
 			}

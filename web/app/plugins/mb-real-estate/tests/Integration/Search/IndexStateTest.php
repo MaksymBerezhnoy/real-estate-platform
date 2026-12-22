@@ -116,6 +116,26 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A process that has read the options while a rebuild was ending does not take the flag back.
+	 *
+	 * @return void
+	 */
+	public function test_outdated_contradiction_does_not_replace_the_flag(): void {
+		global $wpdb;
+
+		update_option( self::FILLED_OPTION, 1 );
+		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		update_option( self::FILLED_OPTION, 1 );
+		$this->assertFalse( $this->can_search() );
+
+		// The rebuild removes the problem.
+		$wpdb->delete( $wpdb->options, array( 'option_name' => 'mbre_index_incomplete' ) );
+		( new IndexState() )->mark_incomplete( 'A failed write.' );
+
+		$this->assertTrue( $this->can_search() );
+	}
+
+	/**
 	 * An index that is not filled is never complete, also without a stored problem.
 	 *
 	 * @return void

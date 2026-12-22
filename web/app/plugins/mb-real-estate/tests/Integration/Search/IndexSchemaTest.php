@@ -229,6 +229,26 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A table that would still count as filled is not replaced with an empty one.
+	 *
+	 * @return void
+	 */
+	public function test_table_stays_when_its_state_cannot_be_saved(): void {
+		$this->state->mark_complete( microtime( true ) );
+		$this->table->write( $this->table->name(), array( self::row( 1 ) ) );
+		delete_option( IndexSchema::VERSION_OPTION );
+
+		$breaker     = static fn ( string $query ): string => preg_match( '/^(INSERT|UPDATE).*mbre_index_(filled|incomplete)/s', $query ) ? '' : $query;
+		add_filter( 'query', $breaker );
+		$is_in_place = $this->schema->ensure();
+		remove_filter( 'query', $breaker );
+
+		$this->assertFalse( $is_in_place );
+		$this->assertSame( 1, $this->table->count() );
+		$this->assertSame( 'The state of the index cannot be saved.', $this->schema->error() );
+	}
+
+	/**
 	 * Activating the plugin keeps the rows of a valid index.
 	 *
 	 * @return void
