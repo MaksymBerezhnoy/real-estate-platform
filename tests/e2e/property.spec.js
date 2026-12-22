@@ -45,4 +45,40 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 		await expect( property.linkTarget ).toBeInViewport();
 		await expect( property.calculator.payment ).toHaveText( payment );
 	} );
+
+	await test.step( 'the arrow keys move a slider and change the payment', async () => {
+		const { payment, sliders, years } = property.calculator;
+		const firstPayment = await payment.innerText();
+
+		await expect( sliders ).toHaveCount( 3 );
+		for ( const slider of await sliders.all() ) {
+			await expect( slider ).toBeEnabled();
+		}
+
+		await years.press( 'ArrowRight' );
+		await expect( payment ).not.toHaveText( firstPayment );
+	} );
+} );
+
+test.describe( 'without JavaScript', () => {
+	test.use( { javaScriptEnabled: false } );
+
+	test( 'the calculator shows a payment, and its sliders are off', async ( {
+		page,
+	} ) => {
+		const catalog = await CatalogPage.open( page );
+		const property = await PropertyPage.open(
+			catalog,
+			catalog.cards.first()
+		);
+		const { payment, sliders } = property.calculator;
+
+		await expect( payment ).toHaveText(
+			await property.readMonthlyPayment()
+		);
+		await expect( sliders ).toHaveCount( 3 );
+		for ( const slider of await sliders.all() ) {
+			await expect( slider ).toBeDisabled();
+		}
+	} );
 } );

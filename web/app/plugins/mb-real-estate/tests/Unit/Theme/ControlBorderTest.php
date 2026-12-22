@@ -24,9 +24,9 @@ final class ControlBorderTest extends TestCase {
 	private const CONTROLS = '/__(control|button|page|room|radio|price|slider)\b/';
 
 	/**
-	 * The color of a control, or the dark one of a chosen chip and the current page.
+	 * The color of a control, the dark one of a chosen chip and the current page, or the red one of a wrong value.
 	 */
-	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast)\)$/';
+	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast|error)\)$/';
 
 	/**
 	 * The border stands out from every background that a field or its panel has in the theme.
@@ -37,16 +37,37 @@ final class ControlBorderTest extends TestCase {
 	 * @return void
 	 */
 	public function test_contrast( string $background ): void {
+		$this->assertGreaterThanOrEqual( self::MIN_CONTRAST, self::contrast( 'control-border', $background ) );
+	}
+
+	/**
+	 * The message about a wrong value is text, so WCAG 1.4.3 asks for 4.5:1.
+	 *
+	 * @return void
+	 */
+	public function test_error_text(): void {
+		foreach ( array( 'base', 'surface' ) as $background ) {
+			$this->assertGreaterThanOrEqual( 4.5, self::contrast( 'error', $background ), $background );
+		}
+	}
+
+	/**
+	 * Returns the contrast of two colors of the palette.
+	 *
+	 * @param string $color      Palette slug.
+	 * @param string $background Palette slug.
+	 * @return float
+	 */
+	private static function contrast( string $color, string $background ): float {
 		// Repository root: Theme -> Unit -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$theme = json_decode( (string) file_get_contents( dirname( __DIR__, 7 ) . '/web/app/themes/mb-real-estate-theme/theme.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 
 		$palette = array_column( $theme['settings']['color']['palette'], 'color', 'slug' );
-		$this->assertArrayHasKey( 'control-border', $palette );
+		self::assertArrayHasKey( $color, $palette );
 
-		$luminance = array( self::luminance( $palette['control-border'] ), self::luminance( $palette[ $background ] ) );
-		$contrast  = ( max( $luminance ) + 0.05 ) / ( min( $luminance ) + 0.05 );
+		$luminance = array( self::luminance( $palette[ $color ] ), self::luminance( $palette[ $background ] ) );
 
-		$this->assertGreaterThanOrEqual( self::MIN_CONTRAST, $contrast );
+		return ( max( $luminance ) + 0.05 ) / ( min( $luminance ) + 0.05 );
 	}
 
 	/**

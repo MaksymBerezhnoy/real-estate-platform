@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Grid;
 
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridSort;
+use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Agency;
@@ -205,6 +206,51 @@ final class GridFiltersTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( '7', '200' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
 		$this->assertSame( '?mbre_floor_min=7&mbre_floor_max=200', $filters->url( 1 ) );
+	}
+
+	/**
+	 * A refused floor is known, so that the panel can say it. The script checks the same examples, see floor.test.mjs.
+	 *
+	 * @return void
+	 */
+	public function test_wrong_floors(): void {
+		$examples = (array) wp_json_file_decode( dirname( __DIR__, 2 ) . '/fixtures/floors.json', array( 'associative' => true ) );
+		$this->assertSame( MetaKey::Floor->range()[1], $examples['max'] );
+
+		foreach ( $examples['right'] as $value ) {
+			$this->assertSame( array(), ( new GridFilters( array( 'mbre_floor_min' => $value ), GridSort::Newest ) )->wrong_floors(), $value );
+		}
+
+		foreach ( $examples['wrong'] as $value ) {
+			$filters = new GridFilters( array( 'mbre_floor_max' => $value ), GridSort::Newest );
+
+			$this->assertSame( array( 'floor_max' ), array_keys( $filters->wrong_floors() ), $value );
+			$this->assertSame( '', $filters->values['floor_max'] );
+			$this->assertSame( '?', $filters->url( 1 ) );
+		}
+	}
+
+	/**
+	 * The panel gets back what a number field can show, and nothing for other text.
+	 *
+	 * @return void
+	 */
+	public function test_wrong_floors_as_typed(): void {
+		foreach ( array(
+			'500'                  => '500',
+			'-5'                   => '-5',
+			'2.5'                  => '2.5',
+			'abc'                  => '',
+			'5"><script>'          => '',
+			"5\n"                  => '',
+			str_repeat( '9', 100 ) => '',
+		) as $value => $shown ) {
+			$filters = new GridFilters( array( 'mbre_floor_min' => (string) $value ), GridSort::Newest );
+
+			$this->assertSame( array( 'floor_min' => $shown ), $filters->wrong_floors(), (string) $value );
+		}
+
+		$this->assertSame( array( 'floor_min' => '' ), ( new GridFilters( array( 'mbre_floor_min' => array( '1' ) ), GridSort::Newest ) )->wrong_floors() );
 	}
 
 	/**

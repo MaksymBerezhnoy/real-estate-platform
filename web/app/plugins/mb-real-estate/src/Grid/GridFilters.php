@@ -143,6 +143,25 @@ final class GridFilters {
 	}
 
 	/**
+	 * Returns the floors that were given but refused, as the visitor typed them.
+	 *
+	 * @return array<string, string> By field. Empty when a number field cannot show the text.
+	 */
+	public function wrong_floors(): array {
+		$wrong = array();
+
+		foreach ( self::FLOORS as $field ) {
+			$value = $this->query[ self::name( $field ) ] ?? '';
+
+			if ( '' !== $value && '' === $this->values[ $field ] ) {
+				$wrong[ $field ] = is_string( $value ) && 1 === preg_match( '/^-?[0-9]{1,9}(\.[0-9]{1,9})?\z/', $value ) ? $value : '';
+			}
+		}
+
+		return $wrong;
+	}
+
+	/**
 	 * Checks whether something is filtered out. The sort order is not a filter.
 	 *
 	 * @return bool

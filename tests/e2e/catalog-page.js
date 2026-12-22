@@ -15,6 +15,7 @@ const STRINGS = {
 		floor: 'Floor',
 		floorFrom: 'from',
 		floorTo: 'to',
+		wrongFloor: 'Floor “from”: enter a whole number from 1 to 200.',
 		sort: 'Sort order',
 		price: 'Price',
 		rooms: 'Number of rooms',
@@ -39,6 +40,7 @@ const STRINGS = {
 		floor: 'Поверх',
 		floorFrom: 'від',
 		floorTo: 'до',
+		wrongFloor: 'Поверх «від»: введіть ціле число від 1 до 200.',
 		sort: 'Сортування',
 		price: 'Ціна',
 		rooms: 'Кількість кімнат',
@@ -61,8 +63,8 @@ const STRINGS = {
  * The catalog page: its elements as a visitor knows them, by role, label and text.
  */
 export class CatalogPage {
-	static async open( page ) {
-		const response = await page.goto( '/properties/' );
+	static async open( page, query = '' ) {
+		const response = await page.goto( `/properties/${ query }` );
 		expect( response.status() ).toBe( 200 );
 
 		return CatalogPage.on( page );
@@ -101,6 +103,11 @@ export class CatalogPage {
 		this.floorTo = floor.getByRole( 'spinbutton', {
 			name: strings.floorTo,
 		} );
+		this.wrongFloor = form.getByText( strings.wrongFloor );
+		// What a screen reader says. It has a copy of the text outside the form.
+		this.announcement = page
+			.locator( '[aria-live]' )
+			.filter( { hasText: strings.wrongFloor } );
 		this.sort = form.getByRole( 'combobox', { name: strings.sort } );
 		this.removeAgency = form.getByRole( 'link', {
 			name: strings.removeAgency,
@@ -119,6 +126,18 @@ export class CatalogPage {
 		return this.form
 			.getByRole( 'group', { name: this.strings.rooms } )
 			.getByRole( 'radio', { name, exact: true } );
+	}
+
+	async expectWrongFloor() {
+		await expect( this.wrongFloor ).toBeVisible();
+		await expect( this.floorFrom ).toHaveAttribute(
+			'aria-invalid',
+			'true'
+		);
+		await expect( this.floorFrom ).toHaveAccessibleDescription(
+			this.strings.wrongFloor
+		);
+		await expect( this.floorTo ).not.toHaveAttribute( 'aria-invalid' );
 	}
 
 	agency( name ) {

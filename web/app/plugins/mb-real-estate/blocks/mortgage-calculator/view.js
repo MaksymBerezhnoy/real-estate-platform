@@ -74,4 +74,9 @@ store( 'mbre/mortgage-calculator', {
 			}
 		},
 	},
+	callbacks: {
+		enable() {
+			getContext().isLive = true;
+		},
+	},
 } );
