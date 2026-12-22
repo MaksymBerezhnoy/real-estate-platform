@@ -397,6 +397,64 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Properties that cannot be read are not the end of the catalog: the step fails and can be repeated.
+	 *
+	 * @dataProvider provide_failed_reads
+	 *
+	 * @param bool   $is_direct Whether the live table is filled directly.
+	 * @param string $broken    Query sent instead of the one for the next batch.
+	 * @return void
+	 */
+	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $broken ): void {
+		global $wpdb;
+
+		if ( ! $is_direct ) {
+			$this->rebuilder->run();
+		}
+
+		$this->state->mark_incomplete( 'Test.' );
+		$token = $this->rebuilder->start( false, true )->token;
+		$this->rebuilder->step( $token );
+		$before = $this->indexed();
+
+		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? $broken : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+
+		try {
+			$this->rebuilder->step( $token );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The next properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $breaker );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( $before, $this->indexed() );
+		$this->assertSame( 'Test.', $this->state->problem() );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
+
+		$this->rebuilder->step( $token );
+		$this->assertTrue( $this->rebuilder->step( $token )->is_done );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * Provides the failures. After a lost connection WordPress may leave no error message.
+	 *
+	 * @return array<string, array{bool, string}>
+	 */
+	public static function provide_failed_reads(): array {
+		return array(
+			'second table'     => array( false, 'SELECT ID FROM mbre_missing' ),
+			'live table'       => array( true, 'SELECT ID FROM mbre_missing' ),
+			'no error message' => array( false, '' ),
+		);
+	}
+
+	/**
 	 * A rebuild without a step for a while counts as abandoned and is replaced.
 	 *
 	 * @return void
