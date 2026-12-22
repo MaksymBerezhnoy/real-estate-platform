@@ -54,6 +54,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use MB\RealEstate\Taxonomies\PropertyType;
 
 defined( 'ABSPATH' ) || exit;
@@ -108,6 +109,7 @@ function boot(): void {
 		new Location(),
 		new Agency(),
 		new Feature(),
+		new PropertyTerms(),
 		new Property(),
 		new CatalogArchive(),
 		new CatalogMenuLink(),
