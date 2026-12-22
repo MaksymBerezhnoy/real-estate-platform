@@ -760,6 +760,147 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A draft of another type that lost its place next to a property does not come back to it.
+	 *
+	 * @dataProvider data_links_to_another_type
+	 *
+	 * @param bool $is_linked_by_code Whether code made the first link: the form refuses it.
+	 * @return void
+	 */
+	public function test_replaced_post_of_another_type_leaves_the_group( bool $is_linked_by_code ): void {
+		$english  = $this->create_own( 'contributor', 'en' );
+		$original = $this->create_own( 'contributor', 'uk' );
+		$post     = $this->create_own( 'contributor', 'uk', 'post' );
+		$person   = get_current_user_id();
+		$before   = $this->state( $post );
+
+		if ( $is_linked_by_code ) {
+			pll_save_post_translations(
+				array(
+					'uk' => $post,
+					'en' => $english,
+				)
+			);
+			$this->assertSame( $english, pll_get_post( $post, 'en' ) );
+		} else {
+			$this->assert_refused( fn () => $this->submit_languages( $english, $post ) );
+		}
+
+		$this->submit_languages( $english, $original );
+		$this->submit_languages( $original, 0, 'uk' );
+
+		$this->log_in( 'editor' );
+		$translation = $this->open_new_translation( $original );
+		$this->save_in_editor( $translation, array( 'status' => 'publish' ) );
+		$this->submit_languages( $translation, $original );
+		$this->assertSame( $translation, pll_get_post( $original, 'en' ) );
+
+		wp_set_current_user( $person );
+		$this->assertNotEmpty( wp_delete_post( $original, true ) );
+		// The form shows the translation that Polylang finds.
+		$this->submit_languages( $post, (int) pll_get_post( $post, 'en' ), 'uk' );
+
+		$this->log_in();
+		$this->fill( $translation );
+		$this->set_password( $translation, 'secret' );
+
+		$this->assertSame( 'secret', get_post( $translation )->post_password );
+		$this->assertSame( array( 'uk' => $post ), pll_get_post_translations( $post ) );
+		$this->assertSame( $before, $this->state( $post ) );
+	}
+
+	/**
+	 * Data for test_replaced_post_of_another_type_leaves_the_group().
+	 *
+	 * @return array<string, array{bool}>
+	 */
+	public static function data_links_to_another_type(): array {
+		return array(
+			'form' => array( false ),
+			'code' => array( true ),
+		);
+	}
+
+	/**
+	 * Nobody links a property to a post of another type. Other types are linked as before.
+	 *
+	 * @return void
+	 */
+	public function test_property_is_linked_only_to_a_property(): void {
+		$property = $this->create_own( 'editor', 'en' );
+		$post     = $this->create_own( 'editor', 'uk', 'post' );
+		$other    = $this->create_own( 'editor', 'en', 'post' );
+		$alone    = array( 'en' => $property );
+
+		$this->assert_refused( fn () => $this->submit_languages( $property, $post ) );
+		$this->assert_refused( fn () => $this->submit_languages( $post, $property, 'uk' ) );
+		$this->assertSame( $alone, pll_get_post_translations( $property ) );
+
+		$this->submit_languages( $post, $other, 'uk' );
+		$this->assertSame( $other, pll_get_post( $post, 'en' ) );
+
+		// A form opened before its translation was deleted.
+		$deleted = $this->create_own( 'editor', 'uk' );
+		wp_delete_post( $deleted, true );
+		$this->submit_languages( $property, $deleted );
+		$this->assertSame( $alone, pll_get_post_translations( $property ) );
+
+		// A link made by code does not stop the form, which can also remove it.
+		$linked = $this->create_own( 'editor', 'uk', 'post' );
+		pll_save_post_translations( $alone + array( 'uk' => $linked ) );
+		$this->submit_languages( $property, $linked );
+		$this->assertSame( $linked, pll_get_post( $property, 'uk' ) );
+		$this->submit_languages( $property, 0 );
+		$this->assertSame( $alone, pll_get_post_translations( $property ) );
+	}
+
+	/**
+	 * A property and a post of another type share nothing, even when code has linked them.
+	 *
+	 * @return void
+	 */
+	public function test_property_shares_nothing_with_another_type(): void {
+		$this->synchronize_districts();
+		$options = new Options();
+		$options->set( 'sync', array( 'post_meta' ) );
+		$options->save_all();
+		$this->start_polylang();
+
+		$property = $this->existing['property'];
+		$post     = self::factory()->post->create();
+		pll_set_post_language( $post, 'en' );
+		$this->link( $post );
+		$this->log_in();
+		$before = $this->state( $post );
+
+		$this->create_closed( array( 'post_password' => 'secret' ) );
+		$this->assertSame( 'secret', get_post( $property )->post_password );
+		$this->assertSame( $post, pll_get_post( $property, 'en' ) );
+		$this->assertSame( $before, $this->state( $post ) );
+
+		$before = $this->state( $property );
+		update_post_meta( $post, MetaKey::Price->value, 5 );
+		$this->set_password( $post, 'other' );
+		$this->assertSame( $before, $this->state( $property ) );
+	}
+
+	/**
+	 * WP-CLI and WP-Cron have no user and change the language of a linked property.
+	 *
+	 * @return void
+	 */
+	public function test_language_is_changed_without_a_user(): void {
+		$original = $this->create_closed( array( 'post_password' => 'secret' ) );
+		$english  = $this->create_translation();
+		wp_set_current_user( 0 );
+
+		pll_set_post_language( $english, 'uk' );
+
+		$this->assertSame( 'uk', pll_get_post_language( $english ) );
+		$this->assertSame( array( 'uk' => $original ), pll_get_post_translations( $original ) );
+	}
+
+	/**
 	 * Nobody changes the language of a property next to a translation that they cannot edit. Without one it is free.
 	 *
 	 * @dataProvider data_language_requests
@@ -1156,11 +1297,12 @@ final class LanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Logs a new person in and creates an own draft.
 	 *
-	 * @param string $role     Role.
-	 * @param string $language Language of the draft.
-	 * @return int Property ID.
+	 * @param string $role      Role.
+	 * @param string $language  Language of the draft.
+	 * @param string $post_type Post type.
+	 * @return int Post ID.
 	 */
-	private function create_own( string $role, string $language ): int {
+	private function create_own( string $role, string $language, string $post_type = Property::POST_TYPE ): int {
 		$user_id = get_current_user_id();
 
 		// One person can own several properties.
@@ -1170,7 +1312,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 
 		$post_id = self::factory()->post->create(
 			array(
-				'post_type'   => Property::POST_TYPE,
+				'post_type'   => $post_type,
 				'post_status' => 'draft',
 				'post_author' => $user_id,
 			)

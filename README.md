@@ -450,7 +450,13 @@ without a language in its settings: the search then looks for English rows.
   status is; otherwise the answer is 403, and a bulk edit changes nothing. A property without translations changes
   its language freely. So authors and contributors translate only their own properties, and a contributor cannot
   start the translation of an own property after it is published: an editor does it. Polylang checks less, and a
-  password set later would reach the linked draft of a stranger.
+  password set later would reach the linked draft of a stranger. The translation of a property is always a property:
+  a link to a post of another type gets 403 from everybody. Known limits:
+  - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
+    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there;
+  - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
+  - the rules are made for two languages, the ones that the command creates. Before a third language is added, the
+    rules must be checked again: with three, the links of a property can change without the right to edit it.
 - **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
   person saves the translation as usual and knows the shared password. Their changes do not reach the other language
   while it has a password or is private. A password that they set closes only their own language; the other one stays
