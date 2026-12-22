@@ -109,30 +109,39 @@ final class TranslatedPassword implements Service {
 			static fn ( ?WP_Post $other ): bool => null !== $other && 'private' !== $other->post_status
 		);
 
-		$password   = $post->post_password;
-		$existing   = current( array_diff( array_column( $others, 'post_password' ), array( '' ) ) );
-		$is_removed = '' === $password && '' !== $previous;
+		$password = $post->post_password;
+		$existing = current( array_diff( array_column( $others, 'post_password' ), array( '' ) ) );
 
-		if ( ! $this->can_edit( $others ) || ( '' === $password && ! $is_removed ) ) {
-			// Nobody has decided about the other languages, so a protected one protects this one.
-			$password = false === $existing ? $password : $existing;
+		if ( ! $this->can_edit( $others ) ) {
+			// The shared password stays. A password that this property did not have is not given away.
+			if ( $previous !== $existing ) {
+				return;
+			}
+
+			$password = $existing;
 			$others   = array( $post );
+		} elseif ( '' === $password && '' === $previous && false !== $existing ) {
+			// Nobody has removed a password, so the one of the other language protects both.
+			$password = $existing;
+			$others[] = $post;
 		}
 
 		$this->is_saving = true;
 
-		foreach ( $others as $other ) {
-			if ( $other->post_password !== $password ) {
-				wp_update_post(
-					array(
-						'ID'            => $other->ID,
-						'post_password' => wp_slash( $password ),
-					)
-				);
+		try {
+			foreach ( $others as $other ) {
+				if ( $other->post_password !== $password ) {
+					wp_update_post(
+						array(
+							'ID'            => $other->ID,
+							'post_password' => wp_slash( $password ),
+						)
+					);
+				}
 			}
+		} finally {
+			$this->is_saving = false;
 		}
-
-		$this->is_saving = false;
 	}
 
 	/**

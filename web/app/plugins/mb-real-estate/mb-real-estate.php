@@ -35,6 +35,7 @@ use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\I18n\TranslatedContent;
 use MB\RealEstate\I18n\TranslatedPassword;
+use MB\RealEstate\I18n\TranslationAccess;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\GalleryWriter;
 use MB\RealEstate\Media\PhotosField;
@@ -109,6 +110,7 @@ function boot(): void {
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new TranslatedContent(),
 		new TranslatedPassword(),
+		new TranslationAccess(),
 		new CatalogTranslations(),
 		new PropertyType(),
 		new Location(),

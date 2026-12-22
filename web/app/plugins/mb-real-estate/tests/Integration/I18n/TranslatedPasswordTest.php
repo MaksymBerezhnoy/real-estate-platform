@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\I18n;
 
 use MB\RealEstate\I18n\TranslatedPassword;
+use MB\RealEstate\I18n\TranslationAccess;
 use WP_UnitTestCase;
 
 /**
@@ -29,5 +30,11 @@ final class TranslatedPasswordTest extends WP_UnitTestCase {
 		$this->assertFalse( has_filter( 'wp_insert_post_data', array( $password, 'protect_new' ) ) );
 		$this->assertFalse( has_action( 'pre_post_update', array( $password, 'remember' ) ) );
 		$this->assertFalse( has_action( 'pll_save_post', array( $password, 'share' ) ) );
+
+		$access = new TranslationAccess();
+		$access->register();
+
+		$this->assertFalse( has_action( 'load-post-new.php', array( $access, 'check_new' ) ) );
+		$this->assertFalse( has_action( 'load-post.php', array( $access, 'check_links' ) ) );
 	}
 }

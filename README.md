@@ -399,8 +399,13 @@ without a language in its settings: the search then looks for English rows.
 - **One password for all languages of a property.** Polylang does not copy it, so a translation of a protected
   property would show its price and address. A new translation gets the password at once. Setting, changing or
   removing it in one language does the same in the other, and linking an open property to a protected one
-  protects both. Only a person who can edit every language can change it. Translations linked by code get it
-  with the next save. The status is not shared: after making one language `private`, do the same with the other.
+  protects both. Translations linked by code get it with the next save. The status is not shared: after making
+  one language `private`, do the same with the other.
+- **Closed properties and people with fewer rights.** Without the right to edit a property with a password or a
+  private one, a person cannot start its translation, link a property to it or remove such a link (the answer is
+  403), and an existing translation does not change it. Whoever can edit one language of a protected property
+  knows the shared password. A password set by somebody who cannot edit the other language closes only their own;
+  the other one stays open and still gets the numbers.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 

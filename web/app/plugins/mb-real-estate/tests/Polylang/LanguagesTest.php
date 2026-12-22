@@ -37,6 +37,7 @@ use Polylang;
 use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
+use WPDieException;
 
 /**
  * Languages tests with the real Polylang.
@@ -534,6 +535,178 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A person who cannot edit a closed property cannot start its translation, which would get its password and values.
+	 *
+	 * @dataProvider data_closed
+	 *
+	 * @param array<string, string> $closed Fields that close the property.
+	 * @return void
+	 */
+	public function test_closed_property_is_not_translated_without_the_right_to_edit_it( array $closed ): void {
+		$original    = $this->create_closed( $closed );
+		$before      = $this->state( $original );
+		$contributor = $this->log_in( 'contributor' );
+
+		$this->assert_refused( fn () => $this->open_new_translation( $original ) );
+
+		$this->assertSame( array(), get_posts( $this->all_of( $contributor ) ) );
+		$this->assertSame( $before, $this->state( $original ) );
+	}
+
+	/**
+	 * A person who cannot edit a closed property cannot link a property to it, and nothing is copied either way.
+	 *
+	 * @dataProvider data_closed
+	 *
+	 * @param array<string, string> $closed Fields that close the property.
+	 * @return void
+	 */
+	public function test_closed_property_is_not_linked_without_the_right_to_edit_it( array $closed ): void {
+		$original = $this->create_closed( $closed );
+		$before   = $this->state( $original );
+		$author   = $this->log_in( 'author' );
+		$english  = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'draft',
+				'post_author' => $author,
+			)
+		);
+		pll_set_post_language( $english, 'en' );
+		update_post_meta( $english, MetaKey::Price->value, 5 );
+		$own = $this->state( $english );
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, $original ) );
+		$this->save_in_editor( $english, array( 'title' => 'Mine' ) );
+		$this->assertSame( array( 'en' => $english ), pll_get_post_translations( $english ) );
+
+		// The closed property does not take the place of another translation either.
+		$ukrainian = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'draft',
+				'post_author' => $author,
+			)
+		);
+		pll_set_post_language( $ukrainian, 'uk' );
+		$this->submit_languages( $english, $ukrainian );
+		$this->assert_refused( fn () => $this->submit_languages( $english, $original ) );
+
+		$this->assertSame(
+			array(
+				'en' => $english,
+				'uk' => $ukrainian,
+			),
+			pll_get_post_translations( $english )
+		);
+		$this->assertSame( $own, $this->state( $english ) );
+		$this->assertSame( $before, $this->state( $original ) );
+		$this->assertStringNotContainsString( 'secret', (string) wp_json_encode( get_posts( $this->all_of( $author ) ) ) );
+	}
+
+	/**
+	 * A person who can edit only the translation keeps its link and cannot change the closed original through it.
+	 *
+	 * @dataProvider data_closed
+	 *
+	 * @param array<string, string> $closed Fields that close the property.
+	 * @return void
+	 */
+	public function test_closed_property_is_not_changed_through_its_translation( array $closed ): void {
+		$original = $this->create_closed( $closed );
+		$english  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		pll_set_post_language( $english, 'en' );
+		$this->link( $english );
+		wp_update_post(
+			array(
+				'ID'          => $original,
+				'post_author' => self::factory()->user->create( array( 'role' => 'administrator' ) ),
+			)
+		);
+		$before = $this->state( $original );
+		$author = $this->log_in( 'author' );
+		wp_update_post(
+			array(
+				'ID'          => $english,
+				'post_author' => $author,
+			)
+		);
+		PLL()->model->options->set( 'sync', array( 'taxonomies' ) );
+		$district = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		pll_set_term_language( $district, 'en' );
+		pll_save_term_translations(
+			array(
+				'uk' => $this->existing['district'],
+				'en' => $district,
+			)
+		);
+
+		$this->submit_languages( $english, $original );
+		$this->assertCount( 2, pll_get_post_translations( $english ) );
+
+		$this->save_in_editor( $english, array( 'meta' => array( MetaKey::Price->value => 7 ) ) );
+		delete_post_meta( $english, MetaKey::Rooms->value );
+		wp_set_object_terms( $english, $district, Location::TAXONOMY );
+		wp_set_object_terms( $english, array(), Location::TAXONOMY );
+		wp_update_post( array( 'ID' => $english ) );
+
+		$this->assertSame( $before, $this->state( $original ) );
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, 0 ) );
+		$this->assertCount( 2, pll_get_post_translations( $english ) );
+	}
+
+	/**
+	 * Data for the tests of a closed property.
+	 *
+	 * @return array<string, array{array<string, string>}>
+	 */
+	public static function data_closed(): array {
+		return array(
+			'password' => array( array( 'post_password' => 'secret' ) ),
+			'private'  => array( array( 'post_status' => 'private' ) ),
+		);
+	}
+
+	/**
+	 * A password from a person who cannot edit the translation closes one language, and the numbers are still shared.
+	 *
+	 * @return void
+	 */
+	public function test_password_without_the_right_to_edit_the_translation(): void {
+		$original = $this->existing['property'];
+		$english  = $this->create_translation();
+		$author   = $this->log_in( 'author' );
+		wp_update_post(
+			array(
+				'ID'          => $original,
+				'post_author' => $author,
+			)
+		);
+
+		$this->save_in_editor( $original, array( 'password' => 'secret' ) );
+		$this->save_in_editor( $original, array( 'meta' => array( MetaKey::Price->value => 7 ) ) );
+
+		$this->assert_protected( $original );
+		$this->assertTrue( Property::is_public( get_post( $english ) ) );
+		$this->assertEquals( 7, get_post_meta( $english, MetaKey::Price->value, true ) );
+
+		// The author of the translation does not get the password by saving it.
+		wp_update_post(
+			array(
+				'ID'          => $english,
+				'post_author' => $this->log_in( 'author' ),
+			)
+		);
+		$this->assertSame( '', get_post( $english )->post_password );
+
+		// An editor may edit both, so any save makes them equal.
+		$this->log_in( 'editor' );
+		wp_update_post( array( 'ID' => $english ) );
+		$this->assert_protected( $english );
+	}
+
+	/**
 	 * The catalog links to its other language only when that one has properties, and never counts them all.
 	 *
 	 * @return void
@@ -684,6 +857,73 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Closes the existing property, with values and a district, for everybody who cannot edit it.
+	 *
+	 * @param array<string, string> $closed Fields that close the property.
+	 * @return int Property ID.
+	 */
+	private function create_closed( array $closed ): int {
+		$post_id = $this->existing['property'];
+		$this->fill( $post_id );
+		wp_set_object_terms( $post_id, $this->existing['district'], Location::TAXONOMY );
+		wp_update_post( array( 'ID' => $post_id ) + $closed );
+
+		return $post_id;
+	}
+
+	/**
+	 * Returns what a translation could take from a property or change in it.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return array<string, mixed>
+	 */
+	private function state( int $post_id ): array {
+		$post = get_post( $post_id );
+
+		return array(
+			'status'   => $post->post_status,
+			'password' => $post->post_password,
+			'meta'     => array_diff_key( get_post_meta( $post_id ), array( '_edit_last' => true ) ),
+			'terms'    => wp_get_object_terms( $post_id, Location::TAXONOMY, array( 'fields' => 'ids' ) ),
+			'row'      => array() !== ( new RowBuilder() )->build_many( array( $post_id ) ),
+		);
+	}
+
+	/**
+	 * Returns the query of every property of a person.
+	 *
+	 * @param int $user_id User ID.
+	 * @return array<string, mixed>
+	 */
+	private function all_of( int $user_id ): array {
+		return array(
+			'post_type'   => Property::POST_TYPE,
+			'author'      => $user_id,
+			'post_status' => array( 'auto-draft', 'draft', 'pending', 'publish', 'private', 'trash' ),
+			'numberposts' => -1,
+			'lang'        => '',
+		);
+	}
+
+	/**
+	 * Asserts that a request ends with the code 403.
+	 *
+	 * @param callable $request Request.
+	 * @return void
+	 */
+	private function assert_refused( callable $request ): void {
+		try {
+			$request();
+		} catch ( WPDieException $exception ) {
+			$this->assertSame( 403, $exception->getCode() );
+
+			return;
+		}
+
+		$this->fail( 'The request has to be refused.' );
+	}
+
+	/**
 	 * Logs a new person in.
 	 *
 	 * @param string $role Role.
@@ -788,19 +1028,23 @@ final class LanguagesTest extends WP_UnitTestCase {
 		);
 		$_REQUEST             = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Set above.
 
-		$english         = self::factory()->post->create(
-			array(
-				'post_type'   => Property::POST_TYPE,
-				'post_status' => 'auto-draft',
-			)
-		);
-		$GLOBALS['post'] = get_post( $english ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page of a new post.
-		use_block_editor_for_post( $english );
+		try {
+			do_action( 'load-post-new.php' ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A hook of WordPress.
 
-		$_GET               = array();
-		$_REQUEST           = array();
-		$GLOBALS['pagenow'] = 'index.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As before.
-		unset( $GLOBALS['post'], $GLOBALS['post_type'] );
+			$english         = self::factory()->post->create(
+				array(
+					'post_type'   => Property::POST_TYPE,
+					'post_status' => 'auto-draft',
+				)
+			);
+			$GLOBALS['post'] = get_post( $english ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page of a new post.
+			use_block_editor_for_post( $english );
+		} finally {
+			$_GET               = array();
+			$_REQUEST           = array();
+			$GLOBALS['pagenow'] = 'index.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As before.
+			unset( $GLOBALS['post'], $GLOBALS['post_type'] );
+		}
 
 		return $english;
 	}
@@ -821,10 +1065,15 @@ final class LanguagesTest extends WP_UnitTestCase {
 		);
 		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Set above.
 
-		( new PLL_Admin_Filters_Post( $GLOBALS['polylang'] ) )->edit_post();
+		// Its constructor registers the handler of the form.
+		new PLL_Admin_Filters_Post( $GLOBALS['polylang'] );
 
-		$_POST    = array();
-		$_REQUEST = array();
+		try {
+			do_action( 'load-post.php' ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A hook of WordPress.
+		} finally {
+			$_POST    = array();
+			$_REQUEST = array();
+		}
 	}
 
 	/**
