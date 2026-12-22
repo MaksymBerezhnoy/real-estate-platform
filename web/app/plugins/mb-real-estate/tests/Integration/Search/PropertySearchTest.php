@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -104,7 +103,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 		$table        = new IndexTable();
 		$this->state  = new IndexState();
-		$this->search = new PropertySearch( $table, $this->state, new IndexLanguage() );
+		$this->search = new PropertySearch( $table, $this->state );
 		$this->write_rows( self::ROWS );
 		$this->was_filled = $this->state->is_filled();
 		$this->state->mark_complete( microtime( true ) );
@@ -155,7 +154,6 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
-		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
 		$table = new IndexTable();
 		$table->delete( $table->name(), array( ...array_keys( self::ROWS ), ...array_keys( self::MORE_ROWS ) ) );
 
@@ -396,18 +394,14 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The language is the current one of Polylang, then its default one.
+	 * Only properties of the given language are found.
 	 *
 	 * @return void
 	 */
 	public function test_language(): void {
-		require_once dirname( __DIR__, 2 ) . '/fixtures/polylang.php';
-
-		$GLOBALS['mbre_test_default_language'] = 'uk';
-		$this->assertSame( array( 8 ), $this->digits( $this->run_search( array() ) ) );
-
-		$GLOBALS['mbre_test_current_language'] = 'en';
+		$this->assertSame( array( 8 ), $this->digits( $this->run_search( array(), 'uk' ) ) );
 		$this->assertCount( 6, $this->run_search( array() )->ids );
+		$this->assertSame( array(), $this->run_search( array(), 'de' )->ids );
 	}
 
 	/**
@@ -420,7 +414,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->run_search( array() )->is_complete );
 
 		$this->state->mark_not_filled();
-		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ) ) );
+		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ), 'en' ) );
 	}
 
 	/**
@@ -442,7 +436,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 		add_filter( 'query', $breaker );
 		ob_start();
-		$result = $this->search->search( SearchCriteria::from_input( array( 'sort' => $sort ) ) );
+		$result = $this->search->search( SearchCriteria::from_input( array( 'sort' => $sort ) ), 'en' );
 		$output = ob_get_clean();
 		remove_filter( 'query', $breaker );
 
@@ -472,11 +466,12 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	/**
 	 * Runs a search that must succeed.
 	 *
-	 * @param array<string, mixed> $input Input.
+	 * @param array<string, mixed> $input    Input.
+	 * @param string               $language Language.
 	 * @return SearchResult
 	 */
-	private function run_search( array $input ): SearchResult {
-		$result = $this->search->search( SearchCriteria::from_input( $input ) );
+	private function run_search( array $input, string $language = 'en' ): SearchResult {
+		$result = $this->search->search( SearchCriteria::from_input( $input ), $language );
 		$this->assertNotNull( $result );
 
 		return $result;

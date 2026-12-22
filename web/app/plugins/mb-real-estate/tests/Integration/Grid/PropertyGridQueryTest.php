@@ -12,7 +12,6 @@ namespace MB\RealEstate\Tests\Integration\Grid;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
@@ -333,7 +332,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	 * @return PropertyGridQuery
 	 */
 	private function query(): PropertyGridQuery {
-		return new PropertyGridQuery( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) );
+		return new PropertyGridQuery( new PropertySearch( new IndexTable(), new IndexState() ) );
 	}
 
 	/**

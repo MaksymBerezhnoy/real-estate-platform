@@ -13,7 +13,6 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\BackgroundFill;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
@@ -1121,7 +1120,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return SearchResult|null
 	 */
 	private function search( array $input = array() ): ?SearchResult {
-		return ( new PropertySearch( $this->table, $this->state, new IndexLanguage() ) )->search( SearchCriteria::from_input( $input ) );
+		return ( new PropertySearch( $this->table, $this->state ) )->search( SearchCriteria::from_input( $input ), 'en' );
 	}
 
 	/**
