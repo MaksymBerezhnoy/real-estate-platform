@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Rest;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Search\BackgroundFill;
+use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
@@ -34,6 +35,8 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	use BreaksQueries;
 	use DetachSync;
 	use RealTables;
+
+	private const INDEX = '/mbre/v1/index';
 
 	private const START = '/mbre/v1/index/rebuild';
 
@@ -185,6 +188,119 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$progress = $this->rebuilder->progress();
 		$this->assertNotNull( $progress );
 		$this->assertSame( array( $token, 0 ), array( $progress->token, $progress->processed ) );
+	}
+
+	/**
+	 * The state of the index and the messages of the database are for administrators only.
+	 *
+	 * @testWith ["", 401]
+	 *           ["editor", 403]
+	 *
+	 * @param string $role   Role, empty for a visitor.
+	 * @param int    $status Expected status.
+	 * @return void
+	 */
+	public function test_only_an_administrator_sees_the_index( string $role, int $status ): void {
+		wp_set_current_user( self::$user_ids[ $role ] ?? 0 );
+		$response = $this->get();
+
+		$this->assertSame( $status, $response->get_status() );
+		$this->assertSame( array( 'code', 'message', 'data' ), array_keys( $response->get_data() ) );
+		$this->assertSame( array( 'status' => $status ), $response->get_data()['data'] );
+	}
+
+	/**
+	 * The numbers may differ while Site Health has nothing to say: it does not count the properties.
+	 *
+	 * @return void
+	 */
+	public function test_index_does_not_match(): void {
+		delete_option( IndexRebuilder::REBUILT_OPTION );
+		$response = $this->get();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			array(
+				'summary'      => ( new IndexHealth( $this->table, new IndexState() ) )->summary(),
+				'published'    => 5,
+				'rows'         => 1,
+				'is_matching'  => false,
+				'last_rebuild' => null,
+				'running'      => null,
+				'problems'     => array( 'The index does not match the published properties without a password.' ),
+			),
+			$response->get_data()
+		);
+		$this->assertSame( 'good', $response->get_data()['summary']['status'] );
+		$this->assert_schema( $response );
+	}
+
+	/**
+	 * After a rebuild the numbers match and its time is known.
+	 *
+	 * @return void
+	 */
+	public function test_index_after_a_rebuild(): void {
+		$this->rebuilder->run();
+		$response = $this->get();
+		$data     = $response->get_data();
+
+		$this->assertSame( array( 5, 5, true ), array( $data['published'], $data['rows'], $data['is_matching'] ) );
+		$this->assertSame( $this->rebuilder->rebuilt_timestamp(), rest_parse_date( $data['last_rebuild'] ) );
+		$this->assert_schema( $response );
+	}
+
+	/**
+	 * The state tells a repair in the background from a rebuild of somebody else, but not the token.
+	 *
+	 * @return void
+	 */
+	public function test_index_during_a_rebuild(): void {
+		$this->rebuilder->step( $this->rebuilder->start( false, true )->token );
+		$response = $this->get();
+
+		$this->assertSame(
+			array(
+				'processed'     => 2,
+				'total'         => 5,
+				'is_background' => true,
+				'is_abandoned'  => false,
+			),
+			$response->get_data()['running']
+		);
+		$this->assert_schema( $response );
+	}
+
+	/**
+	 * The page shows the problem of the index in the words of Site Health.
+	 *
+	 * @return void
+	 */
+	public function test_index_with_a_problem(): void {
+		( new IndexState() )->mark_incomplete( 'The disk is full.' );
+		$summary = $this->get()->get_data()['summary'];
+
+		$this->assertSame( 'recommended', $summary['status'] );
+		$this->assertStringContainsString( 'The disk is full.', implode( ' ', $summary['paragraphs'] ) );
+	}
+
+	/**
+	 * Why the table cannot be created is only in the technical messages: Site Health does not know it.
+	 *
+	 * @return void
+	 */
+	public function test_index_without_a_table(): void {
+		$this->table->drop( $this->table->name() );
+		set_transient( IndexSchema::ERROR_TRANSIENT, 'The table cannot be created: CREATE command denied' );
+
+		$response = $this->get();
+		$data     = $response->get_data();
+		delete_transient( IndexSchema::ERROR_TRANSIENT );
+
+		$this->assertSame( 'critical', $data['summary']['status'] );
+		$this->assertSame( array( null, false ), array( $data['rows'], $data['is_matching'] ) );
+		$this->assertContains( 'The table cannot be created: CREATE command denied', $data['problems'] );
+		$this->assert_schema( $response );
 	}
 
 	/**
@@ -426,6 +542,28 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$request->set_body_params( $params );
 
 		return rest_do_request( $request );
+	}
+
+	/**
+	 * Reads the state of the index.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function get(): WP_REST_Response {
+		return rest_do_request( new WP_REST_Request( 'GET', self::INDEX ) );
+	}
+
+	/**
+	 * Checks the state against the schema that the route publishes.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @return void
+	 */
+	private function assert_schema( WP_REST_Response $response ): void {
+		$schema = rest_do_request( new WP_REST_Request( 'OPTIONS', self::INDEX ) )->get_data()['schema'];
+
+		$this->assertSame( array_keys( $schema['properties'] ), array_keys( $response->get_data() ) );
+		$this->assertTrue( rest_validate_value_from_schema( $response->get_data(), $schema, 'index' ) );
 	}
 
 	/**
