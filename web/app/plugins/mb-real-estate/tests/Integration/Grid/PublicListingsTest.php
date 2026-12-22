@@ -155,17 +155,37 @@ final class PublicListingsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_feed_of_a_property(): void {
-		$type = Property::POST_TYPE;
+		$type   = Property::POST_TYPE;
+		$status = 0;
+		add_filter(
+			'status_header',
+			static function ( string $header, int $code ) use ( &$status ): string {
+				$status = $code;
+
+				return $header;
+			},
+			10,
+			2
+		);
 
 		foreach ( array( $this->protected_id, $this->public_id ) as $post_id ) {
 			$feed = (string) get_post_comments_feed_link( $post_id );
 
-			foreach ( array( $feed, "$feed?withoutcomments=1", home_url( "/?post_type=$type&p=$post_id&feed=rss2&withoutcomments=1" ) ) as $url ) {
+			// Address => where WordPress sends it.
+			$urls = array(
+				$feed                     => $feed,
+				"$feed?withoutcomments=1" => "$feed?withoutcomments=1",
+				home_url( "/?post_type=$type&p=$post_id&feed=rss2&withoutcomments=1" ) => "$feed?withoutcomments=1",
+			);
+
+			foreach ( $urls as $url => $final_url ) {
+				$status = 0;
 				$this->go_to( $url );
 
 				$this->assertTrue( is_feed(), $url );
+				$this->assertSame( 200, $status, $url );
 				$this->assertSame( $post_id === $this->public_id ? array( $post_id ) : array(), $this->listed_ids(), $url );
-				$this->assertNotSame( $url, redirect_canonical( $url, false ), 'No endless redirect.' );
+				$this->assertSame( $final_url, redirect_canonical( $url, false ) ?? $url );
 			}
 		}
 	}

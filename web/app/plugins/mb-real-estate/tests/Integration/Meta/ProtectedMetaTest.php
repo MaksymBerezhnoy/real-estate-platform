@@ -91,17 +91,33 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 		foreach ( $responses as $data ) {
 			$this->assertSame( '{}', wp_json_encode( $data['meta'] ) );
 		}
+	}
 
-		$search = $this->get(
-			'/wp/v2/search',
-			array(
-				'subtype' => Property::POST_TYPE,
-				'include' => array( $property_id ),
-				'_embed'  => 'self',
-			)
+	/**
+	 * An embedded property hides the meta too, when a plugin adds the meta to what WordPress embeds.
+	 *
+	 * @return void
+	 */
+	public function test_embedded_property_hides_the_meta(): void {
+		$this->reset_rest_api();
+		add_filter(
+			'rest_' . Property::POST_TYPE . '_item_schema',
+			static function ( array $schema ): array {
+				$schema['properties']['meta']['context'][] = 'embed';
+
+				return $schema;
+			}
 		);
-		$this->assertArrayNotHasKey( 'meta', $search[0]['_embedded']['self'][0] );
-		$this->assertStringNotContainsString( self::FOOTNOTE, (string) wp_json_encode( $search ) );
+
+		try {
+			$protected = $this->embedded( $this->create_property( self::PASSWORD ) );
+			$public    = $this->embedded( $this->create_property( '' ) );
+		} finally {
+			$this->reset_rest_api();
+		}
+
+		$this->assertSame( '{}', wp_json_encode( $protected['meta'] ) );
+		$this->assertStringContainsString( self::FOOTNOTE, $public['meta']['footnotes'] );
 	}
 
 	/**
@@ -196,6 +212,37 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 
 		$this->assertNotSame( '', $item['content']['rendered'] );
 		$this->assertSame( 118000, $item['meta'][ MetaKey::Price->value ] );
+	}
+
+	/**
+	 * Makes WordPress build the REST server and the schema of properties again.
+	 *
+	 * @return void
+	 */
+	private function reset_rest_api(): void {
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- A global of WordPress, which has no function for it.
+
+		// The controller keeps the schema that it built first.
+		get_post_type_object( Property::POST_TYPE )->rest_controller = null;
+	}
+
+	/**
+	 * Returns a property as the search results embed it.
+	 *
+	 * @param int $property_id Property ID.
+	 * @return array<string, mixed>
+	 */
+	private function embedded( int $property_id ): array {
+		$search = $this->get(
+			'/wp/v2/search',
+			array(
+				'subtype' => Property::POST_TYPE,
+				'include' => array( $property_id ),
+				'_embed'  => 'self',
+			)
+		);
+
+		return $search[0]['_embedded']['self'][0];
 	}
 
 	/**
