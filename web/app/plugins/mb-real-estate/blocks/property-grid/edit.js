@@ -17,7 +17,7 @@ import { Preview, SimilarPreview } from './preview';
 
 const TEMPLATE = [ [ 'mbre/property-card' ] ];
 
-// Printed by MB\RealEstate\Editor\GridSettings before this script.
+// Printed by MB\RealEstate\Editor\BlockSettings before this script.
 const { maxCount, sortOptions } = window.mbreGridSettings ?? {};
 
 export default function Edit( {

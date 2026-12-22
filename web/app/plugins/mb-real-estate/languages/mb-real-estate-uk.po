@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:71
+#: mb-real-estate.php:72
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -837,7 +837,7 @@ msgstr "Агентство: %s"
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
-#: blocks/agencies/render.php:49
+#: blocks/agencies/render.php:38
 #: blocks/property-summary/render.php:191
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
