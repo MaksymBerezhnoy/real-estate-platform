@@ -1,6 +1,6 @@
 <?php
 /**
- * Filling of a new search index.
+ * Filling and repair of the search index.
  *
  * @package MB\RealEstate
  */
@@ -10,22 +10,26 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Contracts\Service;
-use MB\RealEstate\PostTypes\Property;
 use RuntimeException;
 use WP_CLI;
 
 /**
  * Fills the index after its table was created again: in WP-CLI before the process ends, otherwise
- * in WP-Cron, a limited time per run.
+ * in WP-Cron, a limited time per run. An index with outdated rows is rebuilt in WP-Cron too.
  */
 final class BackgroundFill implements Service {
 
 	public const HOOK = 'mbre_fill_index';
 
 	/**
-	 * Cron runs in a row that may end without a single processed batch. Then one run per hour goes on.
+	 * Failed cron runs until the index is rebuilt. Then one run per hour goes on.
 	 */
 	public const MAX_ATTEMPTS = 5;
+
+	/**
+	 * Seconds from the last rebuild to the next repair: saves that keep failing must not rebuild the index without end.
+	 */
+	private const REPAIR_INTERVAL = HOUR_IN_SECONDS;
 
 	/**
 	 * Constructor.
@@ -50,7 +54,7 @@ final class BackgroundFill implements Service {
 	 */
 	public function register(): void {
 		add_action( 'mbre_index_recreated', array( $this, 'start' ) );
-		add_action( 'mbre_index_unfilled', array( $this, 'resume' ) );
+		add_action( 'mbre_index_needs_rebuild', array( $this, 'resume' ) );
 		add_action( 'mbre_index_rebuilt', array( $this, 'cancel' ), 10, 0 );
 		add_action( self::HOOK, array( $this, 'run' ) );
 	}
@@ -70,7 +74,7 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
-	 * Plans the filling again when the planned run was lost and nobody is rebuilding the index.
+	 * Plans a rebuild when the index is not complete, no run is planned and nobody is rebuilding it.
 	 *
 	 * @return void
 	 */
@@ -79,6 +83,11 @@ final class BackgroundFill implements Service {
 			if ( false !== wp_next_scheduled( self::HOOK, array( $attempt ) ) ) {
 				return;
 			}
+		}
+
+		// The search does not answer until the index is filled: only a repair may wait.
+		if ( $this->state->is_filled() && time() - (int) get_option( IndexRebuilder::REBUILT_OPTION ) < self::REPAIR_INTERVAL ) {
+			return;
 		}
 
 		$progress = $this->rebuilder->progress();
@@ -117,9 +126,9 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
-	 * Continues the filling for a limited time.
+	 * Continues the rebuild for a limited time.
 	 *
-	 * @param int $attempt Number of this run among those without progress, from 1.
+	 * @param int $attempt Number of this attempt, from 1. A run that has not failed does not use it up.
 	 * @return void
 	 */
 	public function run( int $attempt ): void {
@@ -136,12 +145,8 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
-		// Planned before the work, in case this process is killed. After the last attempt the database may need a repair.
-		if ( $attempt < self::MAX_ATTEMPTS ) {
-			$this->schedule( $attempt + 1 );
-		} else {
-			$this->schedule( self::MAX_ATTEMPTS, HOUR_IN_SECONDS );
-		}
+		// Planned before the work, in case this process is killed.
+		$this->schedule_after_failure( $attempt );
 
 		try {
 			if ( null === $progress || ! $progress->is_background ) {
@@ -151,15 +156,29 @@ final class BackgroundFill implements Service {
 			$progress = $this->rebuilder->step( $progress->token );
 
 			if ( ! $progress->is_done ) {
-				// There is progress: the attempts count from the beginning.
-				$this->schedule( 1 );
+				$this->schedule( $attempt );
 			}
 
 			while ( ! $progress->is_done && microtime( true ) < $deadline ) {
 				$progress = $this->rebuilder->step( $progress->token );
 			}
 		} catch ( RuntimeException $exception ) {
+			if ( $this->state->is_complete() ) {
+				// Another process has rebuilt the index meanwhile.
+				$this->cancel();
+				return;
+			}
+
+			$running = $this->rebuilder->progress();
+
+			if ( null !== $running && $running->token !== $progress?->token ) {
+				// Another rebuild has replaced this one: look again later.
+				$this->schedule( $attempt );
+				return;
+			}
+
 			$this->log( $exception );
+			$this->schedule_after_failure( $attempt );
 
 			if ( $attempt >= self::MAX_ATTEMPTS ) {
 				// The next run starts from the beginning: writes of the synchronization may have failed meanwhile too.
@@ -173,9 +192,23 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
+	 * Plans the next attempt. After the last one the database may need a repair: it is tried again once an hour.
+	 *
+	 * @param int $attempt Number of the attempt that fails.
+	 * @return void
+	 */
+	private function schedule_after_failure( int $attempt ): void {
+		if ( $attempt < self::MAX_ATTEMPTS ) {
+			$this->schedule( $attempt + 1 );
+		} else {
+			$this->schedule( self::MAX_ATTEMPTS, HOUR_IN_SECONDS );
+		}
+	}
+
+	/**
 	 * Plans the next run instead of any other.
 	 *
-	 * @param int $attempt Number of the run among those without progress.
+	 * @param int $attempt Number of the attempt.
 	 * @param int $delay   Seconds to wait.
 	 * @return void
 	 */
@@ -191,6 +224,6 @@ final class BackgroundFill implements Service {
 	 * @return void
 	 */
 	private function log( RuntimeException $exception ): void {
-		error_log( 'MB Real Estate index, not filled: ' . $exception->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
+		error_log( 'MB Real Estate index, not rebuilt: ' . $exception->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
 	}
 }

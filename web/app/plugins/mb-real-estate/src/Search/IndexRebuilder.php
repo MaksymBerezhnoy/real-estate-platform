@@ -161,6 +161,12 @@ final class IndexRebuilder {
 					throw new RuntimeException( 'This index rebuild is no longer running: it was finished or replaced.' );
 				}
 
+				// Every batch would fail until the rebuild is given up.
+				if ( ! $run['is_direct'] && false === $this->table->exists( $this->table->build_name() ) ) {
+					delete_option( self::RUN_OPTION );
+					throw new RuntimeException( 'The table of this index rebuild is lost: the rebuild has to start again.' );
+				}
+
 				$post_ids = $this->next_ids( $run['last_id'] );
 				$name     = $run['is_direct'] ? $this->table->name() : $this->table->build_name();
 

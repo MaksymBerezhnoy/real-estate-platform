@@ -246,6 +246,21 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A table that cannot be looked for is not reported as missing.
+	 *
+	 * @return void
+	 */
+	public function test_status_does_not_take_a_failed_check_for_a_missing_table(): void {
+		$this->command->rebuild( array(), array() );
+		FakeCli::take();
+
+		$this->with_broken_queries( 'SHOW TABLES', fn () => $this->command->status( array(), array( 'format' => 'json' ) ) );
+		$status = json_decode( FakeCli::take()[0], true );
+
+		$this->assertSame( array( null, 3, true, array() ), array( $status['has_table'], $status['rows'], $status['is_filled'], $status['problems'] ) );
+	}
+
+	/**
 	 * The status tells that the search is unavailable, whatever the last problem was.
 	 *
 	 * @return void

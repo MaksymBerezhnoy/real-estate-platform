@@ -48,7 +48,7 @@ final class IndexTable {
 
 		$old = $this->name() . '_old';
 
-		if ( ! $this->exists( $this->name() ) ) {
+		if ( false === $this->exists( $this->name() ) ) {
 			return false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $this->build_name(), $this->name() ) );
 		}
 
@@ -65,12 +65,14 @@ final class IndexTable {
 	 * @phpstan-impure
 	 *
 	 * @param string $name Table name.
-	 * @return bool
+	 * @return bool|null Null when the database does not answer: the table may be in place.
 	 */
-	public function exists( string $name ): bool {
+	public function exists( string $name ): ?bool {
 		global $wpdb;
 
-		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $name ) ) );
+		$found = $wpdb->query( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $name ) ) );
+
+		return false === $found ? null : $found > 0;
 	}
 
 	/**
@@ -207,6 +209,24 @@ final class IndexTable {
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name, a prepared condition and placeholders.
 		return false !== $wpdb->query( $wpdb->prepare( $sql, $name, ...$post_ids ) );
+	}
+
+	/**
+	 * Deletes every row of the live table whose property is not published any more or has a password.
+	 *
+	 * They are found first without a lock: a DELETE over the whole table would hold up every save.
+	 *
+	 * @return void
+	 */
+	public function delete_all_unpublished(): void {
+		global $wpdb;
+
+		$is_public = Property::public_sql( 'p' );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The posts table name and a prepared condition.
+		if ( false !== $wpdb->query( $wpdb->prepare( "SELECT i.post_id FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND $is_public WHERE p.ID IS NULL", $this->name() ) ) ) {
+			$this->delete_unpublished( $this->name(), array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'post_id' ) ) );
+		}
 	}
 
 	/**

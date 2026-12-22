@@ -88,12 +88,17 @@ final class IndexSchema implements Service {
 			}
 		}
 
-		if ( null === $this->error() && $this->ensure() && ! $this->state->is_filled() ) {
-			/**
-			 * Fires on the regular check when the table is in place and no rebuild has filled it yet.
-			 */
-			do_action( 'mbre_index_unfilled' );
+		if ( null !== $this->error() || ! $this->ensure() || $this->state->is_complete() ) {
+			return;
 		}
+
+		// A repair may be an hour away. A property that is not public any more must not wait for it in the search.
+		$this->table->delete_all_unpublished();
+
+		/**
+		 * Fires on the regular check when the table is in place, but not filled or with outdated rows.
+		 */
+		do_action( 'mbre_index_needs_rebuild' );
 	}
 
 	/**
@@ -103,18 +108,22 @@ final class IndexSchema implements Service {
 	 * @return bool Whether the table is in place.
 	 */
 	public function ensure( int $timeout = 0 ): bool {
-		if ( $this->is_in_place() ) {
+		$is_in_place = $this->is_in_place();
+
+		if ( true === $is_in_place ) {
 			update_option( self::CHECKED_OPTION, time() );
 			return true;
 		}
 
-		if ( ! $this->table->lock( $timeout ) ) {
+		if ( null === $is_in_place || ! $this->table->lock( $timeout ) ) {
 			return false;
 		}
 
 		try {
 			// Another process may have created the table before the lock was taken.
-			return $this->is_in_place() || $this->recreate();
+			$is_in_place = $this->is_in_place();
+
+			return false === $is_in_place ? $this->recreate() : true === $is_in_place;
 		} finally {
 			$this->table->unlock();
 		}
@@ -176,10 +185,10 @@ final class IndexSchema implements Service {
 	 *
 	 * @phpstan-impure Another process may create the table between two calls.
 	 *
-	 * @return bool
+	 * @return bool|null Null when the database does not answer: a good table must not be replaced then.
 	 */
-	private function is_in_place(): bool {
-		return $this->has_current_version() && $this->table->exists( $this->table->name() );
+	private function is_in_place(): ?bool {
+		return ! $this->has_current_version() ? false : $this->table->exists( $this->table->name() );
 	}
 
 	/**
