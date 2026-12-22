@@ -122,9 +122,9 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$this->command->status( array(), array() );
 
 		$output = FakeCli::take();
-		$this->assertCount( 4, $output );
-		$this->assertSame( array( sprintf( 'Schema version: %1$d, expected %1$d', IndexSchema::VERSION ), 'Published properties without a password: 3', 'Index rows: 3' ), array_slice( $output, 0, 3 ) );
-		$this->assertStringContainsString( gmdate( 'Y-m-d' ), $output[3] );
+		$this->assertCount( 5, $output );
+		$this->assertSame( array( sprintf( 'Schema version: %1$d, expected %1$d', IndexSchema::VERSION ), 'Published properties without a password: 3', 'Index rows: 3', 'Filled: yes' ), array_slice( $output, 0, 4 ) );
+		$this->assertStringContainsString( gmdate( 'Y-m-d' ), $output[4] );
 	}
 
 	/**
@@ -186,6 +186,23 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$status = json_decode( FakeCli::take()[0], true );
 
 		$this->assertSame( array( 3, 0, false, 2 ), array( $status['published'], $status['rows'], $status['is_complete'], $status['running']['processed'] ) );
+	}
+
+	/**
+	 * The status tells that the search is unavailable, whatever the last problem was.
+	 *
+	 * @return void
+	 */
+	public function test_status_shows_a_table_that_is_not_filled(): void {
+		$state = new IndexState();
+		$state->mark_not_filled();
+		$state->mark_incomplete( 'Test.' );
+
+		$this->command->status( array(), array() );
+		$this->assertContains( 'Filled: no, the search is unavailable', FakeCli::take() );
+
+		$this->command->status( array(), array( 'format' => 'json' ) );
+		$this->assertFalse( json_decode( FakeCli::take()[0], true )['is_filled'] );
 	}
 
 	/**

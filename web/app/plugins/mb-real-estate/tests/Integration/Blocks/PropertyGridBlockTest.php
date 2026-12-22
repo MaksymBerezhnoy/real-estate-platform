@@ -204,10 +204,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'Property 2', 'Property 1' ), $this->titles( $html ) );
 
-		foreach ( array( 'A failed write.', IndexState::NOT_FILLED ) as $problem ) {
-			$state->mark_incomplete( $problem );
-			$this->assertSame( $html, $this->render( '', self::CARD ) );
-		}
+		$state->mark_incomplete( 'A failed write.' );
+		$outdated = $this->render( '', self::CARD );
+		$state->mark_not_filled();
+
+		$this->assertSame( array( $html, $html ), array( $outdated, $this->render( '', self::CARD ) ) );
 	}
 
 	/**
@@ -565,7 +566,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 				)
 			)
 		);
-		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		( new IndexState() )->mark_not_filled();
 		$this->render_panel();
 		// A grid without the panel does not need the index.
 		$this->render();
@@ -602,7 +603,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$state->mark_incomplete( 'A failed write.' );
 		$this->assertSame( array( 'Property 1' ), $this->titles( $this->render_panel() ) );
 
-		$state->mark_incomplete( IndexState::NOT_FILLED );
+		$state->mark_not_filled();
 		$html = $this->render_panel();
 		$this->assertSame( array(), $this->titles( $html ) );
 		$this->assertStringContainsString( 'The search is not available', $html );

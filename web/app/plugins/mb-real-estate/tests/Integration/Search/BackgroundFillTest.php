@@ -11,12 +11,18 @@ namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\BackgroundFill;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchResult;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -228,6 +234,78 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_failing_runs_stop(): void {
+		$this->assertSame( BackgroundFill::MAX_ATTEMPTS, $this->fail_until_no_run_is_planned() );
+		$this->assertStringStartsWith( 'The background filling gave up', (string) $this->state->problem() );
+	}
+
+	/**
+	 * After the filling gave up, the rows that are there are not shown as the whole catalog.
+	 *
+	 * @return void
+	 */
+	public function test_search_refuses_after_the_filling_gave_up(): void {
+		$this->fill()->run( 1 );
+		$this->fail_until_no_run_is_planned();
+
+		$this->assertSame( 1, $this->table->count() );
+		$this->assertNull( $this->search() );
+		$this->assertSame( 503, rest_do_request( new WP_REST_Request( 'GET', '/mbre/v1/properties' ) )->get_status() );
+
+		$this->rebuilder->run();
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertSame( 200, rest_do_request( new WP_REST_Request( 'GET', '/mbre/v1/properties' ) )->get_status() );
+	}
+
+	/**
+	 * A save that cannot write its row does not open a table that is still being filled. Once it is
+	 * filled, the search answers and reports the lost row.
+	 *
+	 * @return void
+	 */
+	public function test_search_refuses_after_a_failed_write_during_the_filling(): void {
+		$this->fill()->run( 1 );
+
+		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE' ) ? '' : $query;
+		$sync    = new IndexSync( $this->table, $this->state, new RowBuilder() );
+
+		add_filter( 'query', $breaker );
+		$sync->mark( $this->post_ids[0] );
+		$sync->flush();
+		remove_filter( 'query', $breaker );
+
+		$this->assertNotSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertNull( $this->search() );
+
+		foreach ( array( 2, 3, 3 ) as $rows ) {
+			$this->assertNull( $this->search() );
+			$this->fill()->run( 1 );
+			$this->assertSame( $rows, $this->table->count() );
+		}
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertFalse( $this->search()->is_complete );
+	}
+
+	/**
+	 * Deactivation cancels the planned runs; activation plans them again for an incomplete index.
+	 *
+	 * @return void
+	 */
+	public function test_deactivation_cancels_the_runs(): void {
+		\MB\RealEstate\deactivate();
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		\MB\RealEstate\activate();
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * Executes the planned runs while no row can be written.
+	 *
+	 * @return int Number of runs.
+	 */
+	private function fail_until_no_run_is_planned(): int {
 		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'INSERT INTO `' . ( new IndexTable() )->name() ) ? '' : $query;
 		$runs    = 0;
 
@@ -242,21 +320,16 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		remove_filter( 'query', $breaker );
 
-		$this->assertSame( BackgroundFill::MAX_ATTEMPTS, $runs );
-		$this->assertStringStartsWith( 'The background filling gave up', (string) $this->state->problem() );
+		return $runs;
 	}
 
 	/**
-	 * Deactivation cancels the planned runs; activation plans them again for an incomplete index.
+	 * Searches without a filter.
 	 *
-	 * @return void
+	 * @return SearchResult|null
 	 */
-	public function test_deactivation_cancels_the_runs(): void {
-		\MB\RealEstate\deactivate();
-		$this->assertSame( array(), $this->planned_attempts() );
-
-		\MB\RealEstate\activate();
-		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	private function search(): ?SearchResult {
+		return ( new PropertySearch( $this->table, $this->state, new IndexLanguage() ) )->search( SearchCriteria::from_input( array() ) );
 	}
 
 	/**

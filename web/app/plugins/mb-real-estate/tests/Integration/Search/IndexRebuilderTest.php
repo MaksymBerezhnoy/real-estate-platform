@@ -266,12 +266,12 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An empty table that is known to be incomplete is filled directly and becomes complete.
+	 * A table that was never filled is filled directly and becomes complete.
 	 *
 	 * @return void
 	 */
 	public function test_empty_table_is_filled_directly(): void {
-		$this->state->mark_incomplete( 'Test.' );
+		$this->state->mark_not_filled();
 
 		$token = $this->rebuilder->start()->token;
 		$this->rebuilder->step( $token );
@@ -285,6 +285,21 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
 		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * An index that was filled while there were no properties answers during the next rebuild: its table
+	 * must not show a part of them.
+	 *
+	 * @return void
+	 */
+	public function test_filled_empty_table_is_replaced(): void {
+		$this->state->mark_complete( microtime( true ) );
+		$this->state->mark_incomplete( 'Test.' );
+
+		$this->rebuilder->step( $this->rebuilder->start()->token );
+
+		$this->assertSame( array(), $this->indexed() );
 	}
 
 	/**

@@ -121,8 +121,8 @@ final class IndexRebuilder {
 
 				$this->table->drop( $this->table->build_name() );
 
-				// Nobody can rely on an empty table that is known to be incomplete: no second table is needed.
-				$is_direct = ! $this->state->is_complete() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
+				// The search does not answer from a table that was never filled: no second table is needed.
+				$is_direct = ! $this->state->is_filled() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
 
 				if ( ! $is_direct && ! $this->table->create( $this->table->build_name() ) ) {
 					throw new RuntimeException( 'The table for the new index cannot be created.' );

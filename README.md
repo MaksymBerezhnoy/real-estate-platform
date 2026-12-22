@@ -93,8 +93,10 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   minutes before the next attempt.
 - **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
   After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
-  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
-  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
+  without progress. Until a rebuild has filled the table, the option `mbre_index_filled` is 0 and
+  the search answers 503, also after the filling gave up or a save could not write its row. The
+  reason for the status command is in another option, `mbre_index_incomplete`; on a filled index
+  the same reason means that some rows are outdated, and the search keeps answering. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
   cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
   requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
   triggers cron needs the manual rebuild.

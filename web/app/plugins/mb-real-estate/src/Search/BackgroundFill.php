@@ -149,7 +149,7 @@ final class BackgroundFill implements Service {
 			$this->log( $exception );
 
 			if ( $attempt >= self::MAX_ATTEMPTS ) {
-				$this->state->mark_incomplete( 'The background filling gave up: ' . $exception->getMessage() );
+				$this->state->mark_incomplete( IndexState::GAVE_UP . $exception->getMessage() );
 			}
 		}
 	}
