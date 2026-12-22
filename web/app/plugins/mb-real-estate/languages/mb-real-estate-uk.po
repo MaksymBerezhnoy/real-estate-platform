@@ -75,12 +75,12 @@ msgstr "Ціна"
 msgid "Floor"
 msgstr "Поверх"
 
-#: blocks/property-grid/render.php:34
+#: blocks/property-grid/render.php:35
 msgctxt "floor range"
 msgid "from"
 msgstr "від"
 
-#: blocks/property-grid/render.php:40
+#: blocks/property-grid/render.php:41
 msgctxt "floor range"
 msgid "to"
 msgstr "до"
@@ -153,11 +153,11 @@ msgstr "Пошук зараз недоступний"
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:87
+#: blocks/property-grid/render.php:96
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:82
+#: mb-real-estate.php:84
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1098,13 +1098,13 @@ msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
 
 #. translators: %d: highest floor. "from" is the label of the field.
-#: blocks/property-grid/render.php:36
+#: blocks/property-grid/render.php:37
 #, php-format
 msgid "Floor “from”: enter a whole number from 1 to %d."
 msgstr "Поверх «від»: введіть ціле число від 1 до %d."
 
 #. translators: %d: highest floor. "to" is the label of the field.
-#: blocks/property-grid/render.php:42
+#: blocks/property-grid/render.php:43
 #, php-format
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
@@ -1145,73 +1145,73 @@ msgstr "Чи новий індекс уже працює."
 msgid "The index could not be rebuilt."
 msgstr "Не вдалося перебудувати індекс."
 
-#: src/Search/IndexHealth.php:56
+#: src/Search/IndexHealth.php:57
 msgid "Property search index"
 msgstr "Індекс пошуку нерухомості"
 
-#: src/Search/IndexHealth.php:75
+#: src/Search/IndexHealth.php:97
 msgid "The property search index cannot be checked"
 msgstr "Не вдалося перевірити індекс пошуку нерухомості"
 
-#: src/Search/IndexHealth.php:76
+#: src/Search/IndexHealth.php:98
 msgid "The database did not answer. Open this page again later."
 msgstr "База даних не відповіла. Відкрийте цю сторінку пізніше."
 
-#: src/Search/IndexHealth.php:83
+#: src/Search/IndexHealth.php:105
 msgid "The property search is not available"
 msgstr "Пошук нерухомості недоступний"
 
-#: src/Search/IndexHealth.php:85
+#: src/Search/IndexHealth.php:107
 msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
 msgstr "Індекс пошуку відсутній або ще не заповнений, тому відвідувачі не можуть шукати нерухомість."
 
-#: src/Search/IndexHealth.php:86
+#: src/Search/IndexHealth.php:108
 msgid "It is filled automatically within a few minutes if WP-Cron works."
 msgstr "Він заповниться автоматично за кілька хвилин, якщо працює WP-Cron."
 
-#: src/Search/IndexHealth.php:95
+#: src/Search/IndexHealth.php:117
 msgid "Some properties in the search may be outdated"
 msgstr "Деякі дані про нерухомість у пошуку можуть бути застарілими"
 
-#: src/Search/IndexHealth.php:97
+#: src/Search/IndexHealth.php:119
 msgid "The search works, but some changes of properties could not be written to its index."
 msgstr "Пошук працює, але деякі зміни не вдалося записати до його індексу."
 
-#: src/Search/IndexHealth.php:98
+#: src/Search/IndexHealth.php:120
 msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
 msgstr "Індекс виправиться автоматично, зазвичай протягом години, якщо працює WP-Cron."
 
-#: src/Search/IndexHealth.php:106
+#: src/Search/IndexHealth.php:128
 msgid "The property search index is up to date"
 msgstr "Індекс пошуку нерухомості актуальний"
 
-#: src/Search/IndexHealth.php:107
+#: src/Search/IndexHealth.php:129
 msgid "The search answers from an index of all published properties."
 msgstr "Пошук використовує індекс усієї опублікованої нерухомості."
 
-#: src/Search/IndexHealth.php:117
+#: src/Search/IndexHealth.php:139
 msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
 msgstr "Автоматична перебудова індексу не вдається й повторюється щогодини. Перевірте базу даних і журнал помилок PHP."
 
 #. translators: 1: time difference, for example "2 hours". 2: technical message in English.
-#: src/Search/IndexHealth.php:132
+#: src/Search/IndexHealth.php:155
 #, php-format
 msgid "Last problem, %1$s ago: %2$s"
 msgstr "Остання проблема, %1$s тому: %2$s"
 
 #. translators: %s: technical message in English.
-#: src/Search/IndexHealth.php:135
+#: src/Search/IndexHealth.php:158
 #, php-format
 msgid "Last problem: %s"
 msgstr "Остання проблема: %s"
 
 #. translators: %s: WP-CLI command.
-#: src/Search/IndexHealth.php:139
+#: src/Search/IndexHealth.php:163
 #, php-format
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
 
-#: src/Search/IndexHealth.php:158
+#: src/Search/IndexHealth.php:182
 msgid "Property search"
 msgstr "Пошук нерухомості"
 
@@ -1226,3 +1226,38 @@ msgstr "Перекладом об'єкта може бути лише інший
 #: src/I18n/TranslationAccess.php:137
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
 msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."
+
+#: src/Seo/SearchEngineTags.php:108
+msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
+msgstr "Квартири та будинки на продаж у Києві від агентств нерухомості: ціни, фото, райони та іпотечний калькулятор."
+
+#. translators: %s: rooms, area, floor, address and price of a property.
+#: src/Seo/SearchEngineTags.php:135
+#, php-format
+msgid "Sold: %s."
+msgstr "Продано: %s."
+
+#. translators: %s: rooms, area, floor, address and price of a property.
+#: src/Seo/SearchEngineTags.php:135
+#, php-format
+msgid "For sale: %s."
+msgstr "Продається: %s."
+
+#: src/Seo/SearchEngineTags.php:151
+msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
+msgstr "Усі квартири та будинки на продаж у Києві з цінами та фото. Вибір за районом, ціною, кількістю кімнат і поверхом."
+
+#. translators: %s: district.
+#: src/Seo/SearchEngineTags.php:158
+#, php-format
+msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
+msgstr "%s, Київ: квартири та будинки на продаж, з цінами та фото."
+
+#. translators: 1: district, 2: number of properties.
+#: src/Seo/SearchEngineTags.php:164
+#, php-format
+msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
+msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
+msgstr[0] "%1$s, Київ: %2$s об'єкт на продаж. Квартири та будинки з цінами та фото."
+msgstr[1] "%1$s, Київ: %2$s об'єкти на продаж. Квартири та будинки з цінами та фото."
+msgstr[2] "%1$s, Київ: %2$s об'єктів на продаж. Квартири та будинки з цінами та фото."

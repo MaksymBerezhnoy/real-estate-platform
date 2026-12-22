@@ -61,6 +61,7 @@ use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -129,6 +130,7 @@ function boot(): void {
 		new CatalogMenuLink(),
 		new CatalogTerms(),
 		new PublicListings(),
+		new SearchEngineTags(),
 		new PropertyMeta(),
 		$access,
 		new ProtectedTerms( $access ),

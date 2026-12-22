@@ -10,9 +10,11 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\GridPanel;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Seo\CatalogAddress;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
@@ -210,6 +212,28 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$filters  = new GridFilters( array( 'mbre_district' => $district ), SearchSort::Newest );
 
 		$this->assertSame( $district, $filters->values['district'] );
+	}
+
+	/**
+	 * Search engines get the address of a district in the language of the page, also for a term of the other one.
+	 *
+	 * @return void
+	 */
+	public function test_canonical_address_of_a_district(): void {
+		foreach ( array(
+			'uk' => '/properties/',
+			'en' => '/en/properties/',
+		) as $language => $path ) {
+			$this->visit( $language, $path );
+			$expected = home_url( "$path?mbre_district={$this->terms['podilskyi'][ $language ]}" );
+
+			foreach ( $this->terms['podilskyi'] as $term_id ) {
+				$query   = array( 'mbre_district' => (string) $term_id );
+				$filters = new GridFilters( $query, SearchSort::Newest );
+
+				$this->assertSame( $expected, CatalogAddress::canonical( new GridPanel( 'grid', $filters, $filters->criteria( 20 ), null ), $query ) );
+			}
+		}
 	}
 
 	/**
