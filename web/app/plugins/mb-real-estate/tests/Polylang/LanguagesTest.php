@@ -1123,6 +1123,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 * A row is never written with another language because something could not be read.
 	 *
 	 * @return void
+	 * @throws Throwable When a row was built and is wrong.
 	 */
 	public function test_failed_read_does_not_change_the_language_of_a_row(): void {
 		// Polylang adds its taxonomies to a post type that is registered after it, as on the site.
@@ -1188,7 +1189,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 
 		$sync     = $this->start_index();
 		$post_id  = $this->existing['property'];
-		$language = static fn (): ?string => $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) );
+		$language = static fn (): ?string => $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
 		wp_update_post( array( 'ID' => $post_id ) );
 		$sync->flush();
 		$this->assertSame( 'uk', $language() );

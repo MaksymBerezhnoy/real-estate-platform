@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use RuntimeException;
+use WP_Syntex\Polylang\Options\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -60,7 +61,18 @@ final class IndexLanguage {
 	 * @return bool
 	 */
 	private function is_list_lost(): bool {
-		return function_exists( 'PLL' ) && array() === pll_languages_list() && ! empty( PLL()->model->options['default_lang'] );
+		if ( ! function_exists( 'PLL' ) || array() !== pll_languages_list() ) {
+			return false;
+		}
+
+		/**
+		 * The stubs of Polylang lose the namespace of the class.
+		 *
+		 * @var Options $options
+		 */
+		$options = PLL()->model->options;
+
+		return ! empty( $options['default_lang'] );
 	}
 
 	/**

@@ -280,7 +280,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 */
 	private function search( array $arguments ): array|int {
 		$this->start_polylang( PLL_REST_Request::class );
-		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The routes are registered for the languages of this test.
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- The routes are registered for the languages of this test.
 
 		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
 		$request->set_query_params( $arguments );
