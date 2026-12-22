@@ -47,8 +47,6 @@ final class CatalogTerms implements Service {
 	/**
 	 * Returns the address of the catalog with the filter by a term.
 	 *
-	 * A city is the whole catalog, and a part of a district is the district, as in the search index.
-	 *
 	 * @param WP_Term $term Term.
 	 * @return string|null Null when the catalog has no such filter.
 	 */
@@ -76,8 +74,6 @@ final class CatalogTerms implements Service {
 
 	/**
 	 * Sends the archive of a term to the catalog.
-	 *
-	 * The redirect is temporary: the address has a term ID, which changes when the data is generated again.
 	 *
 	 * @return void
 	 */

@@ -153,7 +153,8 @@
 	&__fact {
 		position: relative;
 		min-height: 44px;
-		padding-left: 56px;
+		// The icon of 44px and a gap of 12px.
+		padding-left: calc(var(--wp--preset--spacing--80) + var(--wp--preset--spacing--40));
 	}
 
 	&__fact &__icon {
@@ -163,7 +164,7 @@
 		box-sizing: border-box;
 		width: 44px;
 		height: 44px;
-		padding: 13px;
+		padding: var(--wp--preset--spacing--30);
 		background: var(--wp--preset--color--surface);
 		border-radius: var(--wp--preset--border-radius--large);
 	}
