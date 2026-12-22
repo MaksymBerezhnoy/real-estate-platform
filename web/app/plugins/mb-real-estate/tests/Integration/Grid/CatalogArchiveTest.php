@@ -17,6 +17,7 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
+use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Query;
 use WP_UnitTestCase;
 
@@ -36,8 +37,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		parent::set_up();
 		$this->register_source_blocks();
 
-		switch_theme( 'mb-real-estate-theme' );
-		add_theme_support( 'block-templates' );
+		ProjectTheme::activate();
 
 		// The archive rule is only added while pretty permalinks are on.
 		$this->set_permalink_structure( '/%postname%/' );
@@ -54,7 +54,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->restore_built_blocks();
 		$_GET = array();
 
-		remove_theme_support( 'block-templates' );
+		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 
 		parent::tear_down();
