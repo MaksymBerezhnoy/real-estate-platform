@@ -176,6 +176,18 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property that was deleted past WordPress can stay in the cached list and must not break the route.
+	 *
+	 * @return void
+	 */
+	public function test_deleted_property_in_the_cached_list(): void {
+		$ids = array( PHP_INT_MAX, $this->property_id );
+		wp_cache_set( 'mbre_protected_ids:' . wp_cache_get_last_changed( 'posts' ), $ids, 'post-queries' );
+
+		$this->assert_found( array( $this->public_id ), array() );
+	}
+
+	/**
 	 * The number of protected properties does not change the number of queries.
 	 *
 	 * @return void
@@ -212,7 +224,7 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 		);
 		$draft_id = $this->create_photo( $draft );
 
-		// The answers do not tell a protected property from a draft.
+		// The status and the body are those of a photo of a draft.
 		foreach ( array( array(), array( 'password' => 'wrong' ), array( 'context' => 'edit' ) ) as $params ) {
 			$hidden = $this->request( '/wp/v2/media/' . $this->hidden_id, $params );
 

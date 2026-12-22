@@ -87,10 +87,8 @@ final class PropertyMeta implements Service {
 		}
 
 		if ( isset( $data['meta'] ) ) {
-			$meta = array_diff_key( (array) $data['meta'], array_flip( array_column( MetaKey::cases(), 'value' ) ) );
-
-			// An empty array would be encoded as a JSON list, while the schema describes an object.
-			$data['meta'] = array() === $meta ? (object) array() : $meta;
+			// All of it: WordPress keeps the text of footnotes in meta. An empty array would be encoded as a JSON list.
+			$data['meta'] = (object) array();
 		}
 
 		$empty = array(

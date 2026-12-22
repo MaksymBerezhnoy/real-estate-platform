@@ -151,6 +151,10 @@ final class ProtectedTermsTest extends WP_UnitTestCase {
 			$this->assertSame( array(), $hidden->get_data() );
 			$this->assertSame( 0, $hidden->get_headers()['X-WP-Total'] );
 
+			$head = new WP_REST_Request( 'HEAD', '/wp/v2/' . $route );
+			$head->set_query_params( array( 'post' => $this->property_id ) );
+			$this->assertSame( 0, rest_get_server()->dispatch( $head )->get_headers()['X-WP-Total'] );
+
 			$opened = $this->get(
 				'/wp/v2/' . $route,
 				array(

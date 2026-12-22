@@ -159,7 +159,14 @@ final class PasswordAccess implements Service {
 
 		_prime_post_caches( $ids, false, false );
 
-		return array_values( array_filter( $ids, fn ( int $id ): bool => $this->is_hidden( get_post( $id ), $request ) ) );
+		$is_hidden = function ( int $id ) use ( $request ): bool {
+			$post = get_post( $id );
+
+			// The cached list may have a property that was deleted past WordPress.
+			return null !== $post && $this->is_hidden( $post, $request );
+		};
+
+		return array_values( array_filter( $ids, $is_hidden ) );
 	}
 
 	/**

@@ -78,8 +78,8 @@ final class ProtectedPhotos implements Service {
 	/**
 	 * Refuses to read one photo of a hidden property.
 	 *
-	 * It runs after the checks of the controller and answers as it does for a photo of a draft, so the answer
-	 * does not tell which photos are protected.
+	 * It runs after the checks of the controller and answers with the same status and body as for a photo of a draft.
+	 * The "Allow" header still differs, because WordPress takes it from those checks.
 	 *
 	 * @param mixed                $result  Result so far, null to run the callback.
 	 * @param WP_REST_Request      $request Request.
@@ -103,7 +103,7 @@ final class ProtectedPhotos implements Service {
 	}
 
 	/**
-	 * Refuses the oEmbed data and the embed page of a photo while its property asks for a password.
+	 * Refuses the oEmbed data of a photo while its property asks for a password.
 	 *
 	 * @param bool    $is_embeddable Whether the post can be embedded.
 	 * @param WP_Post $post          Post.
