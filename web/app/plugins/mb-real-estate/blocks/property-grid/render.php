@@ -79,6 +79,7 @@ if ( null !== $mbre_panel ) {
 		'data-wp-watch'               => 'callbacks.followServer',
 		// A page restored from the back-forward cache may have been left while loading.
 		'data-wp-on-window--pageshow' => 'actions.restore',
+		'data-wp-on-window--popstate' => 'actions.leave',
 	);
 }
 ?>

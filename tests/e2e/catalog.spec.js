@@ -225,6 +225,45 @@ test( 'the panel shows the filters of the results after a wrong floor has stoppe
 	} );
 } );
 
+test( 'a late answer does not take back what the visitor has chosen since', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	await catalog.waitForScript();
+
+	let sendAnswer;
+	const isAnswerSent = new Promise( ( resolve ) => {
+		sendAnswer = resolve;
+	} );
+	await page.route(
+		( url ) => url.pathname === '/properties/',
+		async ( route ) => {
+			await isAnswerSent;
+			await route.continue();
+		}
+	);
+
+	await catalog.district.selectOption( { index: 1 } );
+	await catalog.floorFrom.fill( '500' );
+	await catalog.price.selectOption( { index: 1 } );
+	await catalog.expectWrongFloor();
+	const lists = await catalog.readLists();
+
+	sendAnswer();
+	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+	expect( await catalog.readLists() ).toEqual( lists );
+
+	await catalog.floorFrom.fill( '3' );
+	await expect( page ).toHaveURL(
+		( { search } ) =>
+			search ===
+			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_floor_min=3`
+	);
+} );
+
 test( 'a wrong floor in the address is explained once and can be corrected', async ( {
 	page,
 } ) => {

@@ -145,6 +145,10 @@ const { actions } = store( 'mbre/property-grid', {
 		restore() {
 			getContext().isBusy = false;
 		},
+		// Back and Forward show other results: what was typed and not applied goes, as with a link.
+		leave() {
+			getGrid().isTyping = false;
+		},
 		submit: withSyncEvent( function* ( event ) {
 			if ( isRouterMissing ) {
 				return;
@@ -229,15 +233,15 @@ const { actions } = store( 'mbre/property-grid', {
 			const grid = getGrid();
 			context.isBusy = false;
 
-			// A choice that a wrong floor has stopped is not in the results. The router leaves it in the list.
-			for ( const list of getElement().ref.querySelectorAll(
-				'select'
-			) ) {
-				list.value = server.lists[ list.name ];
-			}
-
-			// Text typed while the page was loading is newer than the answer.
+			// Text typed while the page was loading, and what a wrong floor has stopped, is newer than the answer.
 			if ( ! grid.isTyping ) {
+				// The router leaves a choice that was not applied in its list.
+				for ( const list of getElement().ref.querySelectorAll(
+					'select'
+				) ) {
+					list.value = server.lists[ list.name ];
+				}
+
 				for ( const field of getElement().ref.querySelectorAll(
 					'[data-mbre-context]'
 				) ) {
