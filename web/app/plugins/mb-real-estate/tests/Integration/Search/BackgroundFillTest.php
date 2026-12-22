@@ -107,6 +107,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->recreate_table();
 		$this->state->mark_complete( microtime( true ) );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexRebuilder::RUN_OPTION );
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		self::commit_transaction();
 
@@ -761,7 +762,87 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Nor when another process has ended this rebuild without filling the index: the filling starts again at once.
+	 * Nor when another rebuild starts at the same moment: the attempt is not used up.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_started_by_another_process_is_no_failure(): void {
+		$this->run_last_attempt_after( fn () => $this->rebuilder->start() );
+
+		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertSame( array( BackgroundFill::MAX_ATTEMPTS ), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
+	}
+
+	/**
+	 * The last attempt removes only its own rebuild. A slow step of WP-CLI looks abandoned while it holds the lock.
+	 *
+	 * @return void
+	 */
+	public function test_last_attempt_leaves_the_rebuild_of_another_process(): void {
+		$token          = $this->rebuilder->start()->token;
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - IndexRebuilder::ABANDONED_AFTER - 1;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$this->with_broken_queries( 'GET_LOCK', fn () => $this->fill()->run( BackgroundFill::MAX_ATTEMPTS ), 1, 1 );
+
+		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+	}
+
+	/**
+	 * When the options cannot be read, the index looks complete. That is a failure, not the work of another process.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_options_are_a_failure(): void {
+		global $wpdb;
+
+		$is_broken  = false;
+		$breaker    = static function ( string $query ) use ( &$is_broken ): string {
+			$is_broken = $is_broken || str_contains( $query, 'GET_LOCK' );
+
+			return $is_broken && preg_match( "/^SELECT option_name, option_value FROM|option_name = 'mbre_index/", $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+		};
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+
+		try {
+			$log = $this->log_of( fn () => $this->fill()->run( 1 ) );
+		} finally {
+			remove_filter( 'query', $breaker );
+			$wpdb->suppress_errors( $suppressed );
+			wp_cache_flush();
+		}
+
+		$this->assertStringContainsString( 'not rebuilt: The state of the index rebuild cannot be read.', $log );
+		$this->assertSame( array( 2 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * An error of other code that hears about the end of a rebuild is logged, although the index is complete.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the background run catches it.
+	 */
+	public function test_error_after_the_rebuild_is_logged(): void {
+		$break = static fn () => throw new TypeError( 'Wrong type.' );
+		add_action( 'mbre_index_rebuilt', $break );
+
+		try {
+			$log = $this->log_of( fn () => ( new BackgroundFill( $this->rebuilder, $this->state, false ) )->run( 1 ) );
+		} finally {
+			remove_action( 'mbre_index_rebuilt', $break );
+		}
+
+		$this->assertStringContainsString( 'Wrong type. (TypeError in ' . __FILE__, $log );
+		$this->assertNull( $this->state->problem() );
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
+	 * A rebuild that another process has ended without filling the index is no failure: the filling starts again at once.
 	 *
 	 * @return void
 	 */
@@ -806,19 +887,24 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$bad   = $this->post_ids[1];
 		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
-		$log   = wp_tempnam();
-		ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored after the test.
 		FakeCli::take();
 		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
 
+		$runs    = 0;
+		$problem = '';
 		add_filter( 'get_post_metadata', $break, 10, 2 );
-		$runs    = $this->run_planned();
-		$problem = (string) $this->state->problem();
-		( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
-		remove_filter( 'get_post_metadata', $break );
 
-		$messages = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
-		wp_delete_file( $log );
+		try {
+			$messages = $this->log_of(
+				function () use ( &$runs, &$problem ): void {
+					$runs    = $this->run_planned();
+					$problem = (string) $this->state->problem();
+					( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
+				}
+			);
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+		}
 
 		// The first property is written, then every attempt fails.
 		$this->assertSame( 1 + BackgroundFill::MAX_ATTEMPTS, $runs );
@@ -992,6 +1078,26 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	private function check_table( int $age ): void {
 		update_option( IndexSchema::CHECKED_OPTION, time() - $age );
 		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
+	}
+
+	/**
+	 * Runs code and returns what it has written to the PHP error log.
+	 *
+	 * @param callable $code Code to run.
+	 * @return string
+	 */
+	private function log_of( callable $code ): string {
+		$file    = wp_tempnam();
+		$old_log = ini_set( 'error_log', $file ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored below.
+
+		try {
+			$code();
+
+			return implode( '', (array) file( $file ) );
+		} finally {
+			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+			wp_delete_file( $file );
+		}
 	}
 
 	/**

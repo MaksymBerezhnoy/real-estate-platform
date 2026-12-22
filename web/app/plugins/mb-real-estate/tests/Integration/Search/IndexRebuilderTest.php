@@ -121,6 +121,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		delete_option( IndexSchema::VERSION_OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexRebuilder::RUN_OPTION );
 		( new IndexSchema( $this->table, $this->state ) )->ensure();
 		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
@@ -493,6 +494,35 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 		$break();
 		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+
+		// Only here nothing else clears the old error: start() and discard() ask for the lock first.
+		$run    = get_option( IndexRebuilder::RUN_OPTION );
+		$answer = static fn (): array => $run;
+		add_filter( 'pre_option_' . IndexRebuilder::RUN_OPTION, $answer );
+		$break();
+		$progress = $this->rebuilder->progress();
+		remove_filter( 'pre_option_' . IndexRebuilder::RUN_OPTION, $answer );
+		$this->assertSame( $token, $progress?->token, 'A plugin answers without a query.' );
+	}
+
+	/**
+	 * While the record of a rebuild cannot be deleted, its table stays: the rebuild can go on.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_that_cannot_be_deleted_keeps_its_table(): void {
+		$token  = $this->rebuilder->start()->token;
+		$delete = "DELETE FROM `{$GLOBALS['wpdb']->options}`";
+
+		$failure = $this->fail_with_broken( $delete, fn () => $this->rebuilder->start( true ) );
+		$this->assertSame( 'The old index rebuild cannot be removed.', $failure->getMessage() );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		$this->with_broken_queries( $delete, fn () => $this->assertFalse( $this->rebuilder->discard( $token ) ) );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+
+		$this->rebuilder->step( $token );
+		$this->assertSame( array( 2, 5, false ), $this->progress() );
 	}
 
 	/**
@@ -537,9 +567,14 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		};
 
 		add_filter( 'query', $busy );
-		$this->assertFalse( $this->rebuilder->discard( $token ) );
-		remove_filter( 'query', $busy );
 
+		try {
+			$is_gone = $this->rebuilder->discard( $token );
+		} finally {
+			remove_filter( 'query', $busy );
+		}
+
+		$this->assertFalse( $is_gone );
 		$this->assertSame( array( 5 ), $waits );
 		$this->assertSame( $token, $this->rebuilder->progress()?->token );
 
