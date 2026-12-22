@@ -14,6 +14,7 @@ use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\RebuildProgress;
 use RuntimeException;
+use Throwable;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
@@ -160,7 +161,7 @@ final class IndexController extends WP_REST_Controller implements Service {
 			do {
 				$progress = $this->rebuilder->step( $token );
 			} while ( ! $progress->is_done && microtime( true ) < $deadline );
-		} catch ( RuntimeException $exception ) {
+		} catch ( Throwable $exception ) { // WordPress throws an Error when it cannot read a term.
 			if ( $token !== $this->rebuilder->progress()?->token ) {
 				return $this->error( 409, 'mbre_index_rebuild_replaced', __( 'This rebuild was finished or replaced by another one.', 'mb-real-estate' ), $exception->getMessage() );
 			}
