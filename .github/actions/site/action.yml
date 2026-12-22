@@ -66,6 +66,10 @@ runs:
         wp plugin activate mb-real-estate
         wp theme activate mb-real-estate-theme
         wp rewrite structure '/%postname%/'
+        # Before the properties: a new one gets the default language, Ukrainian.
+        wp plugin activate polylang
+        wp mbre languages setup
+        wp mbre languages status
         echo "url=$URL" >> "$GITHUB_OUTPUT"
 
     # The photo set comes from a third party, so a required check must not need it.

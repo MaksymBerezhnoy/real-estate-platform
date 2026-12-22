@@ -14,9 +14,11 @@ parameters:
     # Excluded from analysis only: an analyseAndScan exclusion of */vendor/* would hide
     # the test library from scanDirectories too.
     # WP-CLI is not a Composer dependency of the project: its classes come from stubs.
+    # Polylang is a plugin outside the analysed paths: its functions and classes come from stubs too.
     scanFiles:
         - vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
         - vendor/php-stubs/wp-cli-stubs/wp-cli-tools-stubs.php
+        - vendor/wpsyntex/polylang-stubs/polylang-stubs.php
     excludePaths:
         analyse:
             - '*/vendor/*'

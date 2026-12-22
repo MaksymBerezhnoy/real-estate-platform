@@ -98,10 +98,10 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
   requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
   triggers cron needs the manual rebuild.
-- **Language.** Until Polylang is added every row has the site language from the settings, not
-  the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
-  without the option is ignored: the language is then `en`. Polylang language codes must
-  have two letters: the column holds no more.
+- **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
+  site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
+  changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
+  language codes must have two letters: the column holds no more.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -181,7 +181,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
   on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
-  needed. When Polylang is added, the language must come from the URL too.
+  needed. A language argument, when the search gets one, must come from the URL too.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
@@ -331,6 +331,31 @@ from `CatalogTerms::url()` to its properties in the catalog. It does not print t
 term includes sold properties, which the catalog does not show. The districts on the home page are a
 pattern of the theme, not a block, because their photos belong to fixed districts.
 
+## Languages
+
+The content is in Ukrainian, the default language without a prefix in the address, and in English under
+`/en/`. The free version of [Polylang](https://wordpress.org/plugins/polylang/) links the translations; the
+plugin works without it too, in one language. One command sets everything up:
+
+```bash
+ddev wp plugin activate polylang
+ddev wp mbre languages setup    # languages, options, and Ukrainian for content without a language
+ddev wp mbre languages status   # languages, their properties, content without one; --format=json
+```
+
+The command can be repeated: it changes only what is missing, but it always sets the default language and
+the options of the addresses. Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
+of the posts do not run. On a site whose language was not Ukrainian, run `wp mbre index rebuild` afterwards:
+the index rows still have the old language.
+
+- **Translated:** properties, property types, locations and features, besides the posts, pages, categories
+  and tags that Polylang always translates.
+- **Not translated:** agencies, because their names are proper names and both languages share one term, and
+  files of the media library.
+- **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
+  coordinates and the sold flag. A change in one language is copied to the other. The address is text and
+  belongs to one language.
+
 ## Translations
 
 Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
@@ -379,19 +404,22 @@ Bedrock skeleton keeps its upstream PSR-12 style and is not checked.
 
 ## Tests
 
-PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in two suites:
+PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in three suites:
 
 - `unit`: plain PHP classes, WordPress is not loaded;
 - `integration`: `WP_UnitTestCase` tests on a real WordPress from `web/wp/` with the plugin
-  loaded, against a separate database.
+  loaded, against a separate database;
+- `polylang`: the same with Polylang. It runs in its own process, because a loaded plugin cannot be
+  unloaded and the integration suite tests the site without it.
 
 ```bash
-ddev composer test               # both suites
+ddev composer test               # all suites
 ddev composer test:unit          # unit suite only, no database
 ddev composer test:integration   # integration suite only
+ddev composer test:polylang      # polylang suite only
 ```
 
-The integration suite uses the `db_tests` database, which `ddev start` creates next to the
+The last two suites use the `db_tests` database, which `ddev start` creates next to the
 site's database. Every run reinstalls the WordPress tables in it, so no cleanup is needed, and
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and
