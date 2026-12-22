@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Generator\HistorySampler;
+use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Tests\Integration\Generator\TemporaryUploads;
@@ -309,6 +310,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'broken list'  => array( 'photos.json', '{', 'photos.json" is not valid JSON' ),
 			'outside file' => array( 'photos.json', '{"photos":[{"file":"../x.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "../x.jpg"' ),
 			'no photos'    => array( 'photos.json', '{"files":[]}', 'photos.json" is wrong' ),
+			'empty list'   => array( 'photos.json', '{"photos":[]}', 'photos.json" is wrong' ),
 			'not a list'   => array( 'photos.json', '{"photos":"kitchen.jpg"}', 'photos.json" is wrong' ),
 			'not a photo'  => array( 'photos.json', '{"photos":["kitchen.jpg"]}', 'photos.json" is wrong' ),
 			'no file name' => array( 'photos.json', '{"photos":[{"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
@@ -338,6 +340,97 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Photo "apartment-building.jpg" is missing', $this->error_of( $arguments + self::RESET ) );
 		$this->assertSame( array(), FakeCli::take() );
 		$this->assertSame( $existing, $this->property_ids() );
+	}
+
+	/**
+	 * A photo that the import could not use stops the command before a reset deletes anything.
+	 *
+	 * @dataProvider provide_unusable_photos
+	 *
+	 * @param string $content Content of the first photo in the photo set.
+	 * @param string $target  What already has its name in the uploads: "directory", "read-only file" or nothing.
+	 * @param string $message Part of the error.
+	 * @return void
+	 */
+	public function test_unusable_photo( string $content, string $target, string $message ): void {
+		$existing  = $this->create_properties();
+		$directory = $this->data_directory( 'photos' );
+		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures/photos';
+		$this->forbid_new_posts();
+
+		// The photo set of this test is in the temporary uploads: they are deleted with their directories.
+		$photos = $this->uploads . '/source';
+		$shared = $this->uploads . '/' . SharedPhotos::DIRECTORY;
+		wp_mkdir_p( $photos );
+		wp_mkdir_p( $shared );
+		symlink( $photos, $directory . '/photos' );
+
+		foreach ( (array) glob( $fixtures . '/*.jpg' ) as $photo ) {
+			copy( $photo, $photos . '/' . basename( $photo ) );
+		}
+
+		$name = '/apartment-building.jpg';
+
+		if ( 'original' !== $content ) {
+			file_put_contents( $photos . $name, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+		}
+
+		if ( 'directory' === $target ) {
+			wp_mkdir_p( $shared . $name );
+		} elseif ( 'read-only file' === $target ) {
+			copy( $photos . $name, $shared . $name );
+			chmod( $shared . $name, 0444 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary file.
+
+			if ( wp_is_writable( $shared . $name ) ) {
+				$this->markTestSkipped( 'This user may write to any file.' );
+			}
+		}
+
+		$arguments = array(
+			'data-dir'    => $directory,
+			'skip-photos' => null,
+		);
+
+		$this->assertStringContainsString( $message, $this->error_of( $arguments + self::RESET ) );
+		$this->assertSame( array(), FakeCli::take() );
+		$this->assertSame( $existing, $this->property_ids() );
+	}
+
+	/**
+	 * Provides photos that cannot be imported.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function provide_unusable_photos(): array {
+		return array(
+			'empty file'           => array( '', '', 'Photo "apartment-building.jpg" is not the one in the photo list' ),
+			'another version'      => array( 'photo', '', 'Photo "apartment-building.jpg" is not the one in the photo list' ),
+			'directory in uploads' => array( 'original', 'directory', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
+			'read-only copy'       => array( 'original', 'read-only file', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
+		);
+	}
+
+	/**
+	 * An error after a reset says that the old properties are gone and how many new ones there are.
+	 *
+	 * @return void
+	 */
+	public function test_failure_after_a_reset(): void {
+		$this->create_properties();
+		$has_one = fn (): bool => 1 === count( $this->property_ids() );
+		add_filter( 'wp_insert_post_empty_content', $has_one );
+
+		$this->assertSame(
+			'Content, title, and excerpt are empty. The reset has already deleted the old properties; complete new ones: 1 of 2.',
+			$this->error_of( self::RESET )
+		);
+
+		remove_filter( 'wp_insert_post_empty_content', $has_one );
+		$this->forbid_new_posts();
+
+		$this->assertStringEndsWith( ' complete new ones: 0 of 2.', $this->error_of( self::RESET ) );
+		// Nothing was left to delete.
+		$this->assertSame( 'Content, title, and excerpt are empty.', $this->error_of( self::RESET ) );
 	}
 
 	/**

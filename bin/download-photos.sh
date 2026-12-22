@@ -28,6 +28,12 @@ checksum() {
 	fi
 }
 
+# Read in full before the first download: an error in a process substitution would go unnoticed.
+if ! list="$(jq -r '.photos[] | [.file, .download_url, .sha256] | @tsv' "$MANIFEST")" || [ -z "$list" ]; then
+	echo "The photo list $MANIFEST is wrong or empty." >&2
+	exit 1
+fi
+
 mkdir -p "$TARGET_DIR"
 
 downloaded=0
@@ -44,14 +50,32 @@ while IFS=$'\t' read -r file url expected; do
 			;;
 	esac
 
+	case "$url" in
+		https://*) ;;
+		*)
+			echo "FAIL      $file (wrong address: https:// is expected)" >&2
+			failed=$((failed + 1))
+			continue
+			;;
+	esac
+
 	path="$TARGET_DIR/$file"
+
+	# "mv" would put the file inside.
+	if [ -d "$path" ] || [ -d "$path.part" ]; then
+		echo "FAIL      $file (a directory has this name)" >&2
+		failed=$((failed + 1))
+		continue
+	fi
 
 	if [ -f "$path" ] && [ "$(checksum "$path")" = "$expected" ]; then
 		skipped=$((skipped + 1))
 		continue
 	fi
 
-	if ! curl -fsSL -A "$USER_AGENT" --max-time 120 -o "$path.part" "$url"; then
+	# Nothing in the list may become an option, a pattern for the output name or a config that curl reads from the input.
+	if ! curl --globoff --proto '=https' --proto-redir '=https' -fsSL -A "$USER_AGENT" --max-time 120 \
+		-o "$path.part" --url "$url" < /dev/null; then
 		echo "FAIL      $file (download error)" >&2
 		rm -f "$path.part"
 		failed=$((failed + 1))
@@ -68,7 +92,7 @@ while IFS=$'\t' read -r file url expected; do
 	mv "$path.part" "$path"
 	echo "OK        $file"
 	downloaded=$((downloaded + 1))
-done < <(jq -r '.photos[] | [.file, .download_url, .sha256] | @tsv' "$MANIFEST")
+done <<< "$list"
 
 echo "Downloaded: $downloaded, already present: $skipped, failed: $failed"
 

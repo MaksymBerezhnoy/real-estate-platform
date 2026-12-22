@@ -42,7 +42,7 @@ final class PhotoLibrary {
 	 *
 	 * @return void
 	 *
-	 * @throws RuntimeException When the manifest or a file is missing, or the files cannot be copied.
+	 * @throws RuntimeException When the manifest or a file is missing or wrong, or the files cannot be copied.
 	 */
 	public function check(): void {
 		$cache      = (array) get_option( self::OPTION, array() );
@@ -50,7 +50,8 @@ final class PhotoLibrary {
 
 		foreach ( $this->listed_photos() as $photo ) {
 			if ( ! $this->is_imported( $photo, $cache ) ) {
-				$this->source_file( $photo['file'] );
+				$this->source_file( $photo );
+				$this->check_target( $photo['file'] );
 				$is_copying = true;
 			}
 		}
@@ -86,7 +87,7 @@ final class PhotoLibrary {
 			$target = $directory . '/' . $file;
 
 			if ( ! $this->is_imported( $photo, $cache ) ) {
-				if ( ! copy( $this->source_file( $file ), $target ) ) {
+				if ( ! copy( $this->source_file( $photo ), $target ) ) {
 					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 					throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied to the uploads directory.', $file ) );
 				}
@@ -166,12 +167,12 @@ final class PhotoLibrary {
 	private function listed_photos(): array {
 		$photos = JsonFile::read( $this->manifest )['photos'] ?? null;
 
-		// A wrong list gives one wrong photo, so both get the same error.
-		foreach ( is_array( $photos ) ? $photos : array( null ) as $photo ) {
+		// A wrong or empty list gives one wrong photo, so all of them get the same error.
+		foreach ( is_array( $photos ) && array() !== $photos ? $photos : array( null ) as $photo ) {
 			foreach ( array( 'file', 'category', 'sha256' ) as $field ) {
 				if ( ! is_array( $photo ) || ! is_string( $photo[ $field ] ?? null ) ) {
 					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-					throw new RuntimeException( sprintf( 'Photo list "%s" is wrong: every item of "photos" needs a "file", a "category" and a "sha256".', $this->manifest ) );
+					throw new RuntimeException( sprintf( 'Photo list "%s" is wrong: "photos" must have at least one item, and every item needs a "file", a "category" and a "sha256".', $this->manifest ) );
 				}
 			}
 
@@ -195,7 +196,9 @@ final class PhotoLibrary {
 	 * @return bool
 	 */
 	private function is_imported( array $photo, array $cache ): bool {
-		return ( $cache[ $photo['file'] ]['sha256'] ?? '' ) === $photo['sha256'] && is_readable( $this->directory() . '/' . $photo['file'] );
+		$path = $this->directory() . '/' . $photo['file'];
+
+		return ( $cache[ $photo['file'] ]['sha256'] ?? '' ) === $photo['sha256'] && is_file( $path ) && is_readable( $path );
 	}
 
 	/**
@@ -208,20 +211,43 @@ final class PhotoLibrary {
 	}
 
 	/**
-	 * Returns the path of a file in the photo set.
+	 * Checks that a file in the uploads directory, if there is one, can be replaced by the photo with its name.
 	 *
 	 * @param string $file File name.
+	 * @return void
+	 *
+	 * @throws RuntimeException When something else has the name, or the file is read-only.
+	 */
+	private function check_target( string $file ): void {
+		$path = $this->directory() . '/' . $file;
+
+		if ( file_exists( $path ) && ( ! is_file( $path ) || ! wp_is_writable( $path ) ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied: "%s" is not a writable file.', $file, $path ) );
+		}
+	}
+
+	/**
+	 * Returns the path of a file in the photo set.
+	 *
+	 * @param array<string, string> $photo Photo from the manifest.
 	 * @return string
 	 *
-	 * @throws RuntimeException When the file is missing.
+	 * @throws RuntimeException When the file is missing or is not the listed version.
 	 */
-	private function source_file( string $file ): string {
+	private function source_file( array $photo ): string {
+		$file = $photo['file'];
 		$path = $this->source . '/' . $file;
 
 		// A directory is readable too, but cannot be copied.
 		if ( ! is_file( $path ) || ! is_readable( $path ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Photo "%s" is missing: run bin/download-photos.sh.', $file ) );
+		}
+
+		if ( hash_file( 'sha256', $path ) !== $photo['sha256'] ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Photo "%s" is not the one in the photo list: run bin/download-photos.sh.', $file ) );
 		}
 
 		return $path;
