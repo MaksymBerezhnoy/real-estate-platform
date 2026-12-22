@@ -18,15 +18,15 @@ jobs:
     name: PHPCS
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           coverage: none
           tools: composer:v2
 
-      - uses: ramsey/composer-install@v4
+      - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
 
       - name: Run PHPCS
         run: composer lint
@@ -35,18 +35,26 @@ jobs:
     name: PHPStan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           coverage: none
           tools: composer:v2
 
-      - uses: ramsey/composer-install@v4
+      - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
 
       - name: Run PHPStan
         run: composer analyse
+
+      - name: Audit the locked dependencies
+        run: composer audit --locked
+
+      # "composer audit" fails on a lock file without packages, and the plugin has none yet.
+      - name: Audit the locked dependencies of the plugin
+        working-directory: web/app/plugins/mb-real-estate
+        run: jq -e '.packages + .["packages-dev"] == []' composer.lock > /dev/null || composer audit --locked
 
   blocks:
     name: Blocks
@@ -55,9 +63,9 @@ jobs:
       run:
         working-directory: web/app/plugins/mb-real-estate
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/app/plugins/mb-real-estate/.nvmrc
           cache: npm
@@ -79,25 +87,31 @@ jobs:
       - name: Build blocks and editor scripts
         run: npm run build && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           coverage: none
 
       - uses: ./.github/actions/wp-cli
 
-      # The same make-pot command as "composer i18n", on the fresh build. Line numbers, the creation
+      # The same make-pot commands as "composer i18n", on the fresh build. Line numbers, the creation
       # date and the generator version are left out of the comparison: make-json reads only file names.
-      - name: Check the translation template
+      - name: Check the translation templates
         run: |
-          wp i18n make-pot . "$RUNNER_TEMP/mb-real-estate.pot" --domain=mb-real-estate --file-comment='This file is distributed under the GPL-2.0-or-later.' --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
           normalize() {
             sed -E -e '/^"(POT-Creation-Date|X-Generator): /d' -e '/^#: /s/:[0-9]+( |$)/\1/g' "$1"
           }
-          if ! diff <(normalize languages/mb-real-estate.pot) <(normalize "$RUNNER_TEMP/mb-real-estate.pot"); then
-            echo "::error file=web/app/plugins/mb-real-estate/languages/mb-real-estate.pot::The translation template is out of date. Run npm run build and ddev composer i18n, translate the new strings in mb-real-estate-uk.po, run ddev composer i18n again and commit the languages directory."
-            exit 1
-          fi
+          check() {
+            local directory=$1 domain=$2
+            shift 2
+            wp i18n make-pot "$directory" "$RUNNER_TEMP/$domain.pot" --domain="$domain" --file-comment='This file is distributed under the GPL-2.0-or-later.' "$@"
+            if ! diff <(normalize "$directory/languages/$domain.pot") <(normalize "$RUNNER_TEMP/$domain.pot"); then
+              echo "::error::$domain.pot is out of date. Run npm run build and ddev composer i18n, translate the new strings in the .po file next to it, run ddev composer i18n again and commit the languages directory."
+              return 1
+            fi
+          }
+          check . mb-real-estate --exclude='node_modules,vendor,tests,languages,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'
+          check ../../themes/mb-real-estate-theme mb-real-estate-theme --skip-theme-json
 
   phpunit:
     name: PHPUnit
@@ -122,15 +136,15 @@ jobs:
     env:
       WP_TESTS_DB_HOST: 127.0.0.1:3306
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           coverage: none
           tools: composer:v2
 
-      - uses: ramsey/composer-install@v4
+      - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
 
       # Without WordPress loaded, so a WordPress call in a pure class fails here.
       - name: Run unit tests without WordPress
@@ -159,7 +173,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # With this seed 53 of 200 properties are unsold with two rooms, three pages of the catalog, and 19 are
       # unsold houses with four rooms or more. The tests need such houses on both sides of $200,000: 11 cost
@@ -180,7 +194,7 @@ jobs:
         run: npm test
 
       # The report contains the traces.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
