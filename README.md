@@ -583,7 +583,7 @@ is translated and that the `.l10n.php` and JSON files match them.
 ## Search engines
 
 `Seo\SearchEngineTags` prints what search engines read in the head of a page. WordPress itself prints the
-canonical address of a property and the sitemap.
+canonical address of a property and the sitemap, but none for the home page, which is a template without a page.
 
 | Page of the catalog | In the index | Canonical address |
 | --- | --- | --- |
@@ -599,7 +599,8 @@ canonical address of a property and the sitemap.
 - The address of a district has the ID of its term. New demo data gives new IDs, and an old address gets `noindex`.
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.
 - The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
-  properties, and the one of a property its rooms, area, floor, address and price. A property with a password has none.
+  properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
+  address, the longest field, is the last one. A property with a password has none.
 - A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
   action, and the tags take no query.
 

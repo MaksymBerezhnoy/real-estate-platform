@@ -23,6 +23,11 @@ defined( 'ABSPATH' ) || exit;
 final class SearchEngineTags implements Service {
 
 	/**
+	 * Characters of a description that search results show, more or less.
+	 */
+	private const MAX_LENGTH = 160;
+
+	/**
 	 * Grid of the requested catalog page.
 	 *
 	 * @var GridPanel|null
@@ -70,21 +75,39 @@ final class SearchEngineTags implements Service {
 	}
 
 	/**
-	 * Prints the description of the page and the canonical address of a catalog page.
+	 * Prints the description and the canonical address of the page.
 	 *
 	 * @return void
 	 */
 	public function print_tags(): void {
 		$description = $this->description();
+		$canonical   = $this->canonical_address();
+
+		if ( mb_strlen( $description, 'UTF-8' ) > self::MAX_LENGTH ) {
+			$description = mb_substr( $description, 0, self::MAX_LENGTH - 1, 'UTF-8' ) . '…';
+		}
 
 		if ( '' !== $description ) {
 			printf( '<meta name="description" content="%s" />' . "\n", esc_attr( $description ) );
 		}
 
-		// WordPress prints the address of a single post itself.
-		if ( $this->is_catalog() && null !== $this->canonical ) {
-			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $this->canonical ) );
+		if ( null !== $canonical ) {
+			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $canonical ) );
 		}
+	}
+
+	/**
+	 * Returns the canonical address of the home page and of the catalog.
+	 *
+	 * @return string|null Null for a page without one, and for a single post or page: WordPress prints it itself.
+	 */
+	private function canonical_address(): ?string {
+		if ( is_front_page() && ! is_singular() ) {
+			// Polylang changes home_url() only for the theme.
+			return function_exists( 'pll_home_url' ) ? pll_home_url() : home_url( '/' );
+		}
+
+		return $this->is_catalog() ? $this->canonical : null;
 	}
 
 	/**
@@ -125,16 +148,16 @@ final class SearchEngineTags implements Service {
 	 * @return string Empty when no field is filled.
 	 */
 	private static function describe_property( PropertyCard $card ): string {
-		$fields = array_filter( array( $card->rooms, $card->area, $card->floor, $card->address, $card->price ), static fn ( string $field ): bool => '' !== $field );
+		$fields = array_filter( array( $card->rooms, $card->area, $card->floor, $card->price, $card->address ), static fn ( string $field ): bool => '' !== $field );
 
 		if ( array() === $fields ) {
 			return '';
 		}
 
-		/* translators: %s: rooms, area, floor, address and price of a property. */
+		/* translators: %s: rooms, area, floor, price and address of a property. */
 		$format = $card->is_sold ? __( 'Sold: %s.', 'mb-real-estate' ) : __( 'For sale: %s.', 'mb-real-estate' );
 
-		// The last field may be a shortened word with its own period.
+		// The address is the last one: a long description is cut. The last field may be a shortened word with its own period.
 		return sprintf( $format, rtrim( implode( ', ', $fields ), '.' ) );
 	}
 

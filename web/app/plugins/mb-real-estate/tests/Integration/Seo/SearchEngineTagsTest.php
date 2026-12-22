@@ -178,6 +178,8 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 			'part of a district'           => array( '?mbre_district={vynohradar}' ),
 			'page that is not a number'    => array( '?mbre_page=two' ),
 			'page with a zero'             => array( '?mbre_page=02' ),
+			'page zero'                    => array( '?mbre_page=0' ),
+			'page as a list'               => array( '?mbre_page[]=2' ),
 			'page after the last one'      => array( '?mbre_page=3' ),
 			'district, after the last one' => array( '?mbre_district={podilskyi}&mbre_page=3' ),
 		);
@@ -231,12 +233,27 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 	 */
 	public function test_property(): void {
 		$post_id = $this->create_property();
-		$text    = "2 rooms, 54.5 m², 5/9 fl., Khoryva St, 1 \"A\", Podilskyi & \"Co\", \$85\u{00A0}000.";
+		$text    = "2 rooms, 54.5 m², 5/9 fl., \$85\u{00A0}000, Khoryva St, 1 \"A\", Podilskyi & \"Co\".";
 
 		$this->assertSame( array( get_permalink( $post_id ), "For sale: $text" ), $this->open_property( $post_id ) );
 
 		update_post_meta( $post_id, MetaKey::Sold->value, true );
 		$this->assertSame( "Sold: $text", $this->open_property( $post_id )[1] );
+	}
+
+	/**
+	 * Search results cut a long description, so the address, the longest field, is the one that gets shorter.
+	 *
+	 * @return void
+	 */
+	public function test_long_address(): void {
+		$post_id = $this->create_property();
+		update_post_meta( $post_id, MetaKey::Address->value, str_repeat( 'вулиця ', 28 ) );
+		$text = (string) $this->open_property( $post_id )[1];
+
+		$this->assertSame( 160, mb_strlen( $text ) );
+		$this->assertStringStartsWith( "For sale: 2 rooms, 54.5 m², 5/9 fl., \$85\u{00A0}000, вулиця вулиця", $text );
+		$this->assertStringEndsWith( '…', $text );
 	}
 
 	/**
@@ -279,13 +296,24 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The home page has its own description, and a post of the blog has none.
+	 * The home page has its own description and one address, and a post of the blog has no description.
 	 *
 	 * @return void
 	 */
 	public function test_other_pages(): void {
+		foreach ( array( '/', '/?utm_source=letter' ) as $url ) {
+			$this->go_to( home_url( $url ) );
+			list( $canonical, , $description ) = $this->read_head();
+
+			$this->assertSame( home_url( '/' ), $canonical );
+			$this->assertStringStartsWith( 'Apartments and houses for sale in Kyiv from', (string) $description );
+		}
+
+		// WordPress prints the address of a page that is chosen as the home page. There must not be two.
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', self::factory()->post->create( array( 'post_type' => 'page' ) ) );
 		$this->go_to( home_url( '/' ) );
-		$this->assertStringStartsWith( 'Apartments and houses for sale in Kyiv from', (string) $this->read_head()[2] );
+		$this->assertSame( home_url( '/' ), $this->read_head()[0] );
 
 		$this->go_to( get_permalink( self::factory()->post->create() ) );
 		$this->assertNull( $this->read_head()[2] );
