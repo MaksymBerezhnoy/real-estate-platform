@@ -30,6 +30,13 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	private const PROPERTIES = 4;
 
 	/**
+	 * Generator that has created the properties.
+	 *
+	 * @var Generator
+	 */
+	private Generator $generator;
+
+	/**
 	 * Generates a few properties with galleries.
 	 *
 	 * @return void
@@ -42,14 +49,15 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 		// Repository root: Generator -> Integration -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 7 ) . '/data';
 		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures';
-		$generator = new Generator(
+
+		$this->generator = new Generator(
 			Reference::from_directory( $directory ),
 			StreetMap::from_directory( $directory ),
 			Descriptions::from_directory( $directory ),
 			new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' )
 		);
 
-		$generator->run( self::PROPERTIES, 7, new DateTimeImmutable( '2026-12-01' ) );
+		$this->generator->run( self::PROPERTIES, 7, new DateTimeImmutable( '2026-12-01' ) );
 	}
 
 	/**
@@ -82,6 +90,45 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 			$this->assertSame( $files, array_unique( $files ) );
 		}
+	}
+
+	/**
+	 * Every photo says what it shows, in the language of the generated titles.
+	 *
+	 * @return void
+	 */
+	public function test_photos_have_alternative_texts(): void {
+		$texts = array(
+			'apartment-building.jpg' => 'Багатоповерховий житловий будинок',
+			'house-facade.jpg'       => 'Фасад приватного будинку',
+			'living-room.jpg'        => 'Вітальня',
+			'living-room-2.jpg'      => 'Вітальня',
+			'kitchen.jpg'            => 'Кухня',
+			'bedroom.jpg'            => 'Спальня',
+			'bathroom.jpg'           => 'Ванна кімната',
+		);
+
+		foreach ( $this->properties() as $property ) {
+			foreach ( $this->gallery( $property->ID ) as $photo ) {
+				$file = basename( (string) get_attached_file( $photo->ID ) );
+				$this->assertSame( $texts[ $file ], get_post_meta( $photo->ID, '_wp_attachment_image_alt', true ), $file );
+			}
+		}
+	}
+
+	/**
+	 * A later run keeps the text that an editor has written.
+	 *
+	 * @return void
+	 */
+	public function test_next_run_keeps_the_text_of_an_editor(): void {
+		$photo = $this->gallery( $this->properties()[0]->ID )[0]->ID;
+		update_post_meta( $photo, '_wp_attachment_image_alt', 'Written by an editor' );
+
+		$this->generator->run( 1, 8, new DateTimeImmutable( '2026-12-01' ) );
+
+		$this->assertCount( self::PROPERTIES + 1, $this->properties() );
+		$this->assertSame( 'Written by an editor', get_post_meta( $photo, '_wp_attachment_image_alt', true ) );
 	}
 
 	/**
@@ -260,7 +307,11 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 				'sha256'   => hash( 'sha256', $content ),
 			);
 			file_put_contents( $source . '/kitchen.jpg', $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
-			file_put_contents( $source . '/photos.json', wp_json_encode( array( 'photos' => array( $photo ) ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+			$list = array(
+				'categories' => array( 'kitchen' => array( 'alt_uk' => 'Кухня' ) ),
+				'photos'     => array( $photo ),
+			);
+			file_put_contents( $source . '/photos.json', wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
 
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- PHPUnit would turn the notice into an exception, which WordPress catches.
 			set_error_handler(

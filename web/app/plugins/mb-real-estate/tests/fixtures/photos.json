@@ -1,5 +1,13 @@
 {
     "description": "Placeholder images drawn for the tests of this project. Not part of the photo set.",
+    "categories": {
+        "apartment-building": { "alt_uk": "Багатоповерховий житловий будинок", "alt_en": "Multi-storey residential building" },
+        "house-facade": { "alt_uk": "Фасад приватного будинку", "alt_en": "Front of a private house" },
+        "living-room": { "alt_uk": "Вітальня", "alt_en": "Living room" },
+        "kitchen": { "alt_uk": "Кухня", "alt_en": "Kitchen" },
+        "bedroom": { "alt_uk": "Спальня", "alt_en": "Bedroom" },
+        "bathroom": { "alt_uk": "Ванна кімната", "alt_en": "Bathroom" }
+    },
     "photos": [
         {
             "file": "apartment-building.jpg",
