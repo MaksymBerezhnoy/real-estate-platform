@@ -25,8 +25,8 @@ final class BenchmarkScalingTest extends TestCase {
 		echo "$*" >> "$0.log"
 		case "$*" in
 			*'config get DB_NAME') [ -n "$OTHER_DATABASE" ] && echo "$OTHER_DATABASE" || exec php -r 'require "vendor/autoload.php"; require "config/application.php"; echo DB_NAME;' ;;
-			*'fill.php generate'*) [ -n "$GENERATOR_WORKS" ] && echo '{}' > "$6" ;;
-			*'fill.php rebuild'*) echo '{}' > "$6" ;;
+			*'fill.php generate'*) [ -n "$GENERATOR_WORKS" ] && echo '{}' > "$7" ;;
+			*'fill.php rebuild'*) echo '{}' > "$7" ;;
 			*benchmark-index.php) echo '{}' > "$MBRE_BENCH_JSON" ;;
 			*pages.php*) pkill -P "$PPID" -f router.php; sleep 1; echo '{}'; exit "$PAGES_STATUS" ;;
 		esac
@@ -197,6 +197,32 @@ final class BenchmarkScalingTest extends TestCase {
 		self::assertSame( 1, $status, $output );
 		self::assertStringContainsString( 'The site uses the Redis database 1', $output );
 		self::assertSame( array(), $this->calls() );
+	}
+
+	/**
+	 * A number that .env writes with a space is still the number of the site.
+	 *
+	 * @return void
+	 */
+	public function test_number_with_space(): void {
+		$this->write_env( array( 'WP_REDIS_DATABASE' => '1 ' ) + self::SITE );
+		list( $status, $output ) = $this->start( array(), '200' );
+
+		self::assertSame( 1, $status, $output );
+		self::assertStringContainsString( 'The site uses the Redis database 1', $output );
+	}
+
+	/**
+	 * Every command waits for Redis longer than the plugin does: emptying a full one takes seconds.
+	 *
+	 * @return void
+	 */
+	public function test_redis_timeout(): void {
+		$this->start( array( 'BENCH_SKIP_PHOTOS' => '1' ), '200' );
+		$calls = $this->calls();
+
+		self::assertNotEmpty( $calls );
+		self::assertSame( array(), preg_grep( '/--exec=define\( "WP_REDIS_READ_TIMEOUT", 120 \);/', $calls, PREG_GREP_INVERT ) );
 	}
 
 	/**
