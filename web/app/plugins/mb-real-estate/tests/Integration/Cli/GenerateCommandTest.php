@@ -14,6 +14,7 @@ use MB\RealEstate\Generator\HistorySampler;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Tests\Integration\Generator\TemporaryUploads;
+use WP_Error;
 use WP_UnitTestCase;
 
 /**
@@ -303,9 +304,10 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 */
 	public static function provide_wrong_photos(): array {
 		return array(
-			'no files'    => array( 'photos', '', 'run bin/download-photos.sh' ),
-			'no list'     => array( 'photos.json', '', 'photos.json&quot; is missing' ),
-			'broken list' => array( 'photos.json', '{', 'photos.json&quot; is not valid JSON' ),
+			'no files'     => array( 'photos', '', 'Photo "apartment-building.jpg" is missing: run bin/download-photos.sh' ),
+			'no list'      => array( 'photos.json', '', 'photos.json" is missing' ),
+			'broken list'  => array( 'photos.json', '{', 'photos.json" is not valid JSON' ),
+			'outside file' => array( 'photos.json', '{"photos":[{"file":"../x.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "../x.jpg"' ),
 		);
 	}
 
@@ -328,7 +330,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		}
 
 		try {
-			$this->assertStringContainsString( 'is not writable', $this->error_of( $arguments + self::RESET ) );
+			$this->assertStringContainsString( '" is not writable', $this->error_of( $arguments + self::RESET ) );
 		} finally {
 			chmod( $this->uploads, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
 		}
@@ -373,6 +375,21 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		$this->assertSame( 'Content, title, and excerpt are empty.', $this->error_of( array() ) );
 		$this->assertSame( array( 'Generating properties: 2', 'tick 1', self::REFRESHED ), FakeCli::take() );
 		$this->assertCount( 1, $this->property_ids() );
+	}
+
+	/**
+	 * An error of WordPress reaches the terminal with its quotes.
+	 *
+	 * @return void
+	 */
+	public function test_error_of_wordpress_is_not_escaped(): void {
+		add_filter( 'pre_insert_term', static fn (): WP_Error => new WP_Error( 'test', 'The "term" isn\'t saved.' ) );
+		$this->assertSame( 'The "term" isn\'t saved.', $this->error_of( array() ) );
+		remove_all_filters( 'pre_insert_term' );
+
+		$this->forbid_new_posts();
+		add_filter( 'gettext', static fn ( string $text ): string => 'Content, title, and excerpt are empty.' === $text ? 'The "post" is empty.' : $text );
+		$this->assertSame( 'The "post" is empty.', $this->error_of( array() ) );
 	}
 
 	/**
