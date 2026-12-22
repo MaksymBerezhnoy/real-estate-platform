@@ -30,8 +30,8 @@ final class PhotoTextsTest extends TestCase {
 
 		foreach ( $list['categories'] as $category => $texts ) {
 			$this->assertSame( array( 'alt_uk', 'alt_en' ), array_keys( $texts ), $category );
-			$this->assertMatchesRegularExpression( '/^\p{Cyrillic}[\p{Cyrillic} ]+$/u', $texts['alt_uk'], $category );
-			$this->assertMatchesRegularExpression( '/^[A-Z][A-Za-z -]+$/', $texts['alt_en'], $category );
+			$this->assertMatchesRegularExpression( "/^\\p{Cyrillic}[\\p{Cyrillic} '’ʼ-]+$/u", $texts['alt_uk'], $category );
+			$this->assertMatchesRegularExpression( "/^[A-Z][A-Za-z '’-]+$/u", $texts['alt_en'], $category );
 		}
 	}
 }

@@ -117,6 +117,27 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A text is saved without markup and line breaks, and with its backslash.
+	 *
+	 * @return void
+	 */
+	public function test_alternative_text_is_sanitized(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$manifest = $this->uploads . '/manifest.json';
+		$list     = wp_json_file_decode( $fixtures . '/photos.json', array( 'associative' => true ) );
+
+		$list['categories']['kitchen']['alt_uk'] = " <b>Кухня</b>\n\\ їдальня<script>alert(1)</script> ";
+		file_put_contents( $manifest, wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		$library = new PhotoLibrary( $manifest, $fixtures . '/photos' );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$library->import();
+		$library->attach( $post_id, array( array( 'kitchen', 0 ) ) );
+
+		$this->assertSame( 'Кухня \\ їдальня', get_post_meta( $this->gallery( $post_id )[0]->ID, '_wp_attachment_image_alt', true ) );
+	}
+
+	/**
 	 * A later run keeps the text that an editor has written.
 	 *
 	 * @return void

@@ -146,7 +146,6 @@ final class PhotoLibrary {
 					'post_mime_type' => 'image/jpeg',
 					'post_parent'    => $post_id,
 					'menu_order'     => $order,
-					'meta_input'     => array( '_wp_attachment_image_alt' => $photo['alt'] ),
 				),
 				$photo['file'],
 				$post_id,
@@ -158,6 +157,8 @@ final class PhotoLibrary {
 				throw new RuntimeException( $attachment_id->get_error_message() );
 			}
 
+			// The attachment is new: update_post_meta() would first look for an old value with two more queries.
+			add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'] ) );
 			wp_update_attachment_metadata( $attachment_id, $photo['metadata'] );
 
 			if ( 0 === $order ) {
@@ -215,8 +216,9 @@ final class PhotoLibrary {
 
 			// The titles of the generated properties are Ukrainian too.
 			$alt = $manifest['categories'][ $photo['category'] ]['alt_uk'] ?? null;
+			$alt = is_string( $alt ) ? sanitize_text_field( $alt ) : '';
 
-			if ( ! is_string( $alt ) || '' === trim( $alt ) ) {
+			if ( '' === $alt ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 				throw new RuntimeException( sprintf( 'Photo category %s has no "alt_uk", the text that says what its photos show, in the "categories" of the photo list.', wp_json_encode( $photo['category'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
 			}

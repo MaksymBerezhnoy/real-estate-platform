@@ -324,6 +324,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'no alt texts' => array( 'photos.json', "{{$photo}}", 'Photo category "kitchen" has no "alt_uk"' ),
 			'other alt'    => array( 'photos.json', '{"categories":{"bedroom":{"alt_uk":"x"}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
 			'empty alt'    => array( 'photos.json', '{"categories":{"kitchen":{"alt_uk":" "}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
+			'tags in alt'  => array( 'photos.json', '{"categories":{"kitchen":{"alt_uk":"<b></b>"}},' . $photo . '}', 'Photo category "kitchen" has no "alt_uk"' ),
 			'wrong type'   => array( 'photos.json', '{"photos":[{"file":7,"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 		);
 	}
