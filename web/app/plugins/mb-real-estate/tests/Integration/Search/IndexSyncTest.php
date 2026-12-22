@@ -17,6 +17,7 @@ use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\PropertyType;
+use TypeError;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -248,6 +249,94 @@ final class IndexSyncTest extends WP_UnitTestCase {
 			'meta, one failure'   => array( $meta, 1, 2, '80000' ),
 			'meta, two failures'  => array( $meta, 2, 2, '90000' ),
 		);
+	}
+
+	/**
+	 * WordPress throws an Error when it cannot read a term. The save goes on, and the index is not complete.
+	 *
+	 * @return void
+	 */
+	public function test_error_while_terms_are_read_does_not_stop_the_save(): void {
+		$post_id = $this->create_indexed();
+		$term_id = self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+		wp_set_object_terms( $post_id, $term_id, PropertyType::TAXONOMY );
+		$this->sync->flush();
+		$row = $this->row( $post_id );
+		$this->assertSame( $term_id, (int) $row->type_id );
+
+		( new IndexState() )->mark_complete( microtime( true ) );
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+		clean_post_cache( $post_id );
+		clean_term_cache( $term_id, PropertyType::TAXONOMY );
+		list( $reads, $log ) = $this->flush_with_broken( 'SELECT t.*, tt.*' );
+
+		$this->assertGreaterThan( 0, $reads );
+		$this->assertEquals( $row, $this->row( $post_id ) );
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
+		$this->assertStringEndsWith( "not updated: $post_id\n", $log );
+	}
+
+	/**
+	 * A mistake in code is not hidden: its message is in the problem of the index, its place in the log.
+	 *
+	 * @return void
+	 */
+	public function test_error_in_code_is_reported_with_its_place(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break = static function (): never {
+			throw new TypeError( 'Wrong type.' );
+		};
+		add_filter( 'get_post_metadata', $break );
+		$log = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'get_post_metadata', $break );
+
+		$this->assertStringContainsString( 'Wrong type.', (string) ( new IndexState() )->problem() );
+		$this->assertStringContainsString( 'TypeError: Wrong type. in ' . __FILE__, $log );
+		$this->assertStringEndsWith( "not updated: $post_id\n", $log );
+	}
+
+	/**
+	 * Polylang stores the language as a term, so a change of it needs no save of the property.
+	 *
+	 * @return void
+	 */
+	public function test_change_of_the_language_updates_the_row(): void {
+		$post_id = $this->create_indexed();
+		register_taxonomy( 'language', Property::POST_TYPE );
+
+		wp_set_object_terms( $post_id, 'en', 'language' );
+		$set = $this->count_writes( array( $this->sync, 'flush' ) );
+		wp_remove_object_terms( $post_id, 'en', 'language' );
+		$removed = $this->count_writes( array( $this->sync, 'flush' ) );
+		unregister_taxonomy( 'language' );
+
+		$this->assertSame( array( 1, 1 ), array( $set, $removed ) );
+	}
+
+	/**
+	 * Without Polylang its taxonomy does not exist, and nothing asks the database for it.
+	 *
+	 * @return void
+	 */
+	public function test_missing_language_taxonomy_is_not_read(): void {
+		$this->assertFalse( taxonomy_exists( 'language' ) );
+
+		$queries = array();
+		$counter = static function ( string $query ) use ( &$queries ): string {
+			$queries[] = $query;
+
+			return $query;
+		};
+		add_filter( 'query', $counter );
+		$post_id = $this->create_indexed();
+		remove_filter( 'query', $counter );
+
+		$this->assertNotNull( $this->row( $post_id ) );
+		$this->assertSame( array(), preg_grep( "/'language'/", $queries ) );
 	}
 
 	/**
