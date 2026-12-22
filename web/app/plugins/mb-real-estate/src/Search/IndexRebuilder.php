@@ -242,6 +242,7 @@ final class IndexRebuilder {
 	private function next_ids( int $last_id ): array {
 		global $wpdb;
 
+		// Wider than Property::public_sql(): the batch also deletes old rows of properties that got a password.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot continue from an ID, and an offset gets slower with every batch.
 		$post_ids = $wpdb->get_col(
 			$wpdb->prepare(
