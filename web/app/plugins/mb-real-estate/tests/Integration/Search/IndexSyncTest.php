@@ -267,7 +267,8 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		( new IndexState() )->mark_complete( microtime( true ) );
 		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
 		clean_post_cache( $post_id );
-		clean_term_cache( $term_id, PropertyType::TAXONOMY );
+		// With the taxonomy, WordPress would read the terms again at once to build their tree.
+		clean_term_cache( $term_id, PropertyType::TAXONOMY, false );
 		list( $reads, $log ) = $this->flush_with_broken( 'SELECT t.*, tt.*' );
 
 		$this->assertGreaterThan( 0, $reads );
@@ -287,11 +288,9 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		$post_id = $this->create_indexed();
 		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
 
-		$break = static function (): never {
-			throw new TypeError( 'Wrong type.' );
-		};
-		add_filter( 'get_post_metadata', $break );
-		$log = $this->flush_with_broken( 'no such query' )[1];
+		$break = static fn ( mixed $value, int $id ): mixed => $id === $post_id ? throw new TypeError( 'Wrong type.' ) : $value;
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+		$log   = $this->flush_with_broken( 'no such query' )[1];
 		remove_filter( 'get_post_metadata', $break );
 
 		$this->assertStringContainsString( 'Wrong type.', (string) ( new IndexState() )->problem() );
