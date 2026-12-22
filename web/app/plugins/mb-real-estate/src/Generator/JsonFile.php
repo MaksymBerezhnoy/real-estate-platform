@@ -12,6 +12,8 @@ namespace MB\RealEstate\Generator;
 use JsonException;
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Reads reference data files.
  */

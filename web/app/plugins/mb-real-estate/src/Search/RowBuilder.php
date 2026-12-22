@@ -17,6 +17,8 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Post;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Turns a published property without a password into an index row.
  */

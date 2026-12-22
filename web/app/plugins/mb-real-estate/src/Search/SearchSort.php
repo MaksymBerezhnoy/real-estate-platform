@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Sort orders of the property search. The property grid saves the same values in posts: do not rename.
  */

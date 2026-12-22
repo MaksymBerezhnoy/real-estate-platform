@@ -16,6 +16,8 @@ use MB\RealEstate\Search\SearchSort;
 use WP_Post;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Finds properties of the same type in the same district for a close price.
  */

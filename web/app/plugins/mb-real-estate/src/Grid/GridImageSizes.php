@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Grid;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tells the browser how wide a card photo is before the styles are loaded.
  *

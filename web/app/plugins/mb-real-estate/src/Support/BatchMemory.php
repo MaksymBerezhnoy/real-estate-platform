@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Support;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Frees what WordPress keeps in memory for every post of a long batch run.
  */

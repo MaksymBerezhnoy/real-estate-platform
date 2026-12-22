@@ -18,6 +18,8 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Term;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Filters of the grid: their options and the values chosen in the query string.
  */
