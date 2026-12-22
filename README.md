@@ -48,6 +48,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
+`data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
+generated again, or from an editor in the media library.
+
 After a run that writes or deletes properties, failed runs included, the command runs
 `ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
 that join them are fast right away. A failure there is only a warning.

@@ -161,13 +161,34 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 		$html   = $this->render( $post_id );
 		$images = $this->tags( $html, 'img' );
 
-		$this->assertSame( 'Kitchen" onload="alert(1)', $images[0]['alt'] );
+		$this->assertSame( 'Photo 1 of 2: Kitchen" onload="alert(1)', $images[0]['alt'] );
 		$this->assertArrayNotHasKey( 'onload', $images[0] );
 		$this->assertSame( 'Photo 2 of 2: Flat "A" & B', $images[1]['alt'] );
 
 		$context = json_decode( $this->tags( $html, 'section' )[0]['data-wp-context'], true );
 		$this->assertSame( 'Photo 1 of 2: Kitchen" onload="alert(1)', $context['photos'][0]['label'] );
 		$this->assertSame( 'Photo 2 of 2: Flat "A" & B', $context['photos'][1]['label'] );
+	}
+
+	/**
+	 * Photos with one text are links with different names: the image is all that names a tile.
+	 *
+	 * @return void
+	 */
+	public function test_tiles_with_one_text_have_different_names(): void {
+		$post_id = $this->create_property( 6 );
+
+		foreach ( get_children( array( 'post_parent' => $post_id ) ) as $photo ) {
+			update_post_meta( $photo->ID, '_wp_attachment_image_alt', 'Bedroom' );
+		}
+
+		$tiles = $this->tags( $this->render( $post_id ), 'img', 'mbre-property-gallery__image' );
+
+		// The last tile is named by its text, "All 6 photos".
+		$this->assertSame(
+			array( 'Photo 1 of 6: Bedroom', 'Photo 2 of 6: Bedroom', 'Photo 3 of 6: Bedroom', 'Photo 4 of 6: Bedroom', '' ),
+			array_column( $tiles, 'alt' )
+		);
 	}
 
 	/**
