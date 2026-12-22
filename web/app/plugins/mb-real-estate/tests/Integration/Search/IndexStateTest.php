@@ -167,6 +167,136 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A problem reported while the end of a rebuild removes the old one is not lost with it.
+	 *
+	 * @return void
+	 */
+	public function test_problem_reported_while_the_old_one_is_removed_stays(): void {
+		( new IndexState() )->mark_incomplete( 'An old problem.' );
+
+		$this->run_before_query( 'DELETE', fn () => ( new IndexState() )->mark_incomplete( 'A new problem.' ), fn () => ( new IndexState() )->mark_complete( microtime( true ) ) );
+
+		$this->assertSame( 'A new problem.', ( new IndexState() )->problem() );
+		$this->assertTrue( $this->can_search() );
+	}
+
+	/**
+	 * A problem that replaces an old one is stored also when a rebuild removes the old one right before.
+	 *
+	 * @return void
+	 */
+	public function test_problem_is_stored_when_the_old_one_disappears(): void {
+		global $wpdb;
+
+		( new IndexState() )->mark_incomplete( 'An old problem.' );
+
+		$this->run_before_query( 'UPDATE', fn () => $wpdb->delete( $wpdb->options, array( 'option_name' => IndexState::OPTION ) ), fn () => ( new IndexState() )->mark_incomplete( 'A new problem.' ) );
+
+		wp_cache_delete( 'alloptions', 'options' );
+		$this->assertSame( 'A new problem.', ( new IndexState() )->problem() );
+	}
+
+	/**
+	 * A persistent cache may still hold the old problem under its own key. The new one is stored all the same.
+	 *
+	 * @return void
+	 */
+	public function test_problem_is_stored_when_the_cache_holds_the_old_one(): void {
+		global $wpdb;
+
+		( new IndexState() )->mark_incomplete( 'An old problem.' );
+
+		$this->run_before_query(
+			'UPDATE',
+			static function () use ( $wpdb ): void {
+				$wpdb->delete( $wpdb->options, array( 'option_name' => IndexState::OPTION ) );
+				wp_cache_set( IndexState::OPTION, maybe_serialize( array( 'reason' => 'An old problem.' ) ), 'options' );
+			},
+			fn () => ( new IndexState() )->mark_incomplete( 'A new problem.' )
+		);
+
+		$this->assertStringContainsString( 'A new problem.', (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", IndexState::OPTION ) ) );
+	}
+
+	/**
+	 * A removed problem that is left in a persistent cache does not outlive the next rebuild.
+	 *
+	 * @return void
+	 */
+	public function test_cached_problem_is_forgotten(): void {
+		delete_option( IndexState::OPTION );
+		wp_cache_delete( 'notoptions', 'options' );
+		wp_cache_set( IndexState::OPTION, maybe_serialize( array( 'reason' => 'An old problem.' ) ), 'options' );
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$this->assertTrue( ( new IndexState() )->is_complete() );
+	}
+
+	/**
+	 * A problem damaged in the database is removed by the next rebuild too.
+	 *
+	 * @testWith ["a:1:{s:6:\"reason\";s:9:\"Test.\";}"]
+	 *           [""]
+	 *
+	 * @param string $value Stored value: after a search and replace, or emptied by hand.
+	 * @return void
+	 */
+	public function test_unreadable_problem_is_removed( string $value ): void {
+		global $wpdb;
+
+		( new IndexState() )->mark_incomplete( 'Test.' );
+		$this->assertSame( 1, $wpdb->update( $wpdb->options, array( 'option_value' => $value ), array( 'option_name' => IndexState::OPTION ) ) );
+		wp_cache_delete( 'alloptions', 'options' );
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$this->assertTrue( ( new IndexState() )->is_complete() );
+	}
+
+	/**
+	 * The time of the last problem is known until the index is complete.
+	 *
+	 * @return void
+	 */
+	public function test_time_of_the_problem(): void {
+		$state = new IndexState();
+		$state->mark_incomplete( 'Test.' );
+		$this->assertEqualsWithDelta( time(), $state->problem_timestamp(), 2 );
+
+		update_option( IndexState::OPTION, 'text' );
+		$this->assertNull( $state->problem_timestamp() );
+
+		$state->mark_complete( microtime( true ) );
+		$this->assertNull( $state->problem_timestamp() );
+	}
+
+	/**
+	 * Runs code while another process does something right before a query that changes the problem.
+	 *
+	 * @param string   $type   Beginning of the query.
+	 * @param callable $change Work of the other process.
+	 * @param callable $code   Code to run.
+	 * @return void
+	 */
+	private function run_before_query( string $type, callable $change, callable $code ): void {
+		$once = static function ( string $query ) use ( &$once, $type, $change ): string {
+			if ( str_starts_with( $query, $type ) && str_contains( $query, IndexState::OPTION ) ) {
+				remove_filter( 'query', $once );
+				$change();
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $once );
+		$code();
+		$this->assertFalse( has_filter( 'query', $once ) );
+	}
+
+	/**
 	 * Stores what a version without the flag would.
 	 *
 	 * @param string|null $problem Problem, null for a complete index.
