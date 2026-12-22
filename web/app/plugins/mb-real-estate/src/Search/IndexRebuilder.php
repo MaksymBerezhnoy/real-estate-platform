@@ -150,7 +150,7 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild from start().
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the rebuild was replaced by another one or a batch cannot be written.
+	 * @throws RuntimeException When the rebuild was replaced by another one, or a batch cannot be read or written.
 	 */
 	public function step( string $token ): RebuildProgress {
 		$progress = $this->with_lock(
@@ -243,13 +243,14 @@ final class IndexRebuilder {
 	 *
 	 * @param int $last_id Last processed property ID.
 	 * @return array<int, int>
+	 * @throws RuntimeException When the properties cannot be read.
 	 */
 	private function next_ids( int $last_id ): array {
 		global $wpdb;
 
 		// Wider than Property::public_sql(): the batch also deletes old rows of properties that got a password.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot continue from an ID, and an offset gets slower with every batch.
-		$post_ids = $wpdb->get_col(
+		$found = $wpdb->query(
 			$wpdb->prepare(
 				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID LIMIT %d",
 				Property::POST_TYPE,
@@ -258,7 +259,12 @@ final class IndexRebuilder {
 			)
 		);
 
-		return array_map( 'intval', $post_ids );
+		// get_col() with a query returns an empty list on a failure too, which looks like the end of the catalog.
+		if ( false === $found ) {
+			throw new RuntimeException( 'The next properties cannot be read.' );
+		}
+
+		return array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'ID' ) );
 	}
 
 	/**

@@ -172,6 +172,95 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A file name cannot lead out of the photo directory, even to a file that exists.
+	 *
+	 * @dataProvider data_wrong_file_names
+	 *
+	 * @param string $name File name.
+	 * @return void
+	 */
+	public function test_wrong_file_name( string $name ): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$manifest = $this->uploads . '/manifest.json';
+		$photo    = array(
+			'file'     => $name,
+			'category' => 'kitchen',
+			'sha256'   => '',
+		);
+
+		file_put_contents( $manifest, wp_json_encode( array( 'photos' => array( $photo ) ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		$library = new PhotoLibrary( $manifest, $fixtures . '/photos' );
+
+		foreach ( array( 'check', 'import' ) as $method ) {
+			try {
+				$library->$method();
+				$this->fail( "The name passed {$method}()." );
+			} catch ( RuntimeException $exception ) {
+				$this->assertSame( sprintf( 'Wrong photo file name "%s" in the photo list: a name without a directory is expected.', $name ), $exception->getMessage() );
+			}
+		}
+
+		$this->assertFileDoesNotExist( $this->uploads . '/photos.json' );
+	}
+
+	/**
+	 * Data provider for wrong file names.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_wrong_file_names(): array {
+		return array(
+			'file outside'     => array( '../photos.json' ),
+			'directory inside' => array( 'photos/kitchen.jpg' ),
+			'parent directory' => array( '..' ),
+			'empty name'       => array( '' ),
+		);
+	}
+
+	/**
+	 * A photo that cannot be copied is named with its quotes.
+	 *
+	 * @return void
+	 */
+	public function test_failed_copy(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$target   = $this->shared_directory() . '/apartment-building.jpg';
+
+		delete_option( PhotoLibrary::OPTION );
+		unlink( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- SharedPhotos keeps the file from wp_delete_file().
+		mkdir( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- A temporary directory.
+
+		// PHPUnit would turn the warning of copy() into an exception of its own.
+		set_error_handler( static fn (): bool => true, E_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Restored below.
+
+		try {
+			$this->expectException( RuntimeException::class );
+			$this->expectExceptionMessage( 'Photo "apartment-building.jpg" cannot be copied to the uploads directory.' );
+			( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+		} finally {
+			restore_error_handler();
+		}
+	}
+
+	/**
+	 * An error of the image editor keeps its quotes.
+	 *
+	 * @return void
+	 */
+	public function test_error_of_the_image_editor_is_not_escaped(): void {
+		delete_option( PhotoLibrary::OPTION );
+		add_filter( 'wp_image_editors', '__return_empty_array' );
+		add_filter( 'gettext', static fn ( string $text ): string => 'No editor could be selected.' === $text ? 'No "editor".' : $text );
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'No "editor".' );
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+	}
+
+	/**
 	 * The check leaves the copying to the import.
 	 *
 	 * @return void

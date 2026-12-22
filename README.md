@@ -182,8 +182,29 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
 - **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
-  them. The core endpoint `/wp/v2/properties` returns their meta anyway: WordPress hides only the
-  content and the excerpt.
+  them. The core routes follow, although WordPress itself hides only the content and the excerpt:
+  - `/wp/v2/properties` returns such a property without its meta, terms, term classes and featured photo,
+    and a filter by a term does not find it;
+  - `/wp/v2/locations?post=<id>` and the other term routes find nothing for it;
+  - `/wp/v2/media` neither returns nor counts its photos, and one photo by ID gives 401 or 403 with the same
+    body as a photo of a draft. The response headers still tell the two apart;
+  - oEmbed gives no featured photo for the property, and 404 for its photo; only the cookie opens it.
+
+  The password (`?password=`, or the cookie after the form on the site) or the right to edit the property
+  opens the rest; on `/wp/v2/properties` an editor has to ask for `context=edit`, as for the content.
+
+  A password hides a property from casual visitors, nothing more. What stays public:
+  - the title and the URL of the page;
+  - every file under `uploads/`, for whoever knows or guesses its URL (`/?attachment_id=<id>` redirects to it);
+  - the attachment page of a photo and its embed version (`&embed=1`), with the title and the picture: WordPress
+    redirects only GET and HEAD requests to the file, so a POST request opens the page itself;
+  - the `count` of a term, which in WordPress includes protected properties. Compared with the number of
+    properties that the filter by the term finds, it gives the number of protected ones; with a single
+    protected property on the site, that names its terms.
+
+  Make a property that must really be closed `private`: that hides the page, the fields and the photos in the
+  REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
+  and with `search` that helps to guess their titles. The web server still serves the files.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
   it, the language is the one that Polylang reports for the request, otherwise its default one.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
@@ -254,7 +275,7 @@ cd web/app/plugins/mb-real-estate
 npm ci
 npm run build      # production build
 npm run start      # development build, rebuilds on every change
-npm run lint:js    # ESLint
+npm run lint:js    # ESLint, also for the tests in tests/
 npm run lint:css   # Stylelint
 npm run test:js    # unit tests, Node.js test runner
 ```
@@ -444,15 +465,18 @@ Redis of the site.
 
 ### Browser tests
 
-Playwright tests live in `tests/e2e/` and run in Chromium:
+Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the engine of Safari:
 
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
   opens its property; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
-  same filter works through the button.
+  same filter works through the button; the text search waits for a pause in typing and leaves no letters in
+  the browser history.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
+- `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
+  price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
@@ -460,7 +484,7 @@ Every test also fails when a script of the page throws an error. Node.js 24 is r
 ```bash
 cd tests/e2e
 npm ci
-npx playwright install --only-shell chromium
+npx playwright install --only-shell chromium webkit
 npm test
 ```
 

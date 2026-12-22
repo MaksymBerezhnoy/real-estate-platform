@@ -35,13 +35,14 @@ export class PropertyPage {
 		// The link covers the card, so a click anywhere on the card follows it.
 		await card.click();
 		await expect( page ).toHaveURL( address );
-		// Not from a response event: the browser may have prefetched the page.
+		// Not from a response event: the browser may have prefetched the page. WebKit does not tell the status,
+		// but an error page has no title and price of the property either, see below.
 		const status = await page.evaluate(
 			() =>
 				window.performance.getEntriesByType( 'navigation' )[ 0 ]
 					.responseStatus
 		);
-		expect( status ).toBe( 200 );
+		expect( [ 200, undefined ] ).toContain( status );
 		const property = new PropertyPage(
 			page,
 			await pickStrings( page, STRINGS ),
@@ -80,6 +81,11 @@ export class PropertyPage {
 		return this.main
 			.getByText( text, { exact: true } )
 			.and( this.page.locator( ':not(article *)' ) );
+	}
+
+	// The content of the property. The theme names its section with a heading in the language of the site.
+	get description() {
+		return this.main.locator( '.wp-block-post-content' );
 	}
 
 	// The value is the next element after its name.
