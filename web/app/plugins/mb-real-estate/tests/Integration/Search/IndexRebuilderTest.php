@@ -423,14 +423,19 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	public function test_failed_read_does_not_end_the_rebuild( bool $is_direct, string $broken ): void {
 		global $wpdb;
 
-		if ( ! $is_direct ) {
+		if ( $is_direct ) {
+			$this->state->mark_not_filled();
+		} else {
 			$this->rebuilder->run();
+			$this->state->mark_incomplete( 'Test.' );
 		}
 
-		$this->state->mark_incomplete( 'Test.' );
 		$token = $this->rebuilder->start( false, true )->token;
+		$this->assertSame( ! $is_direct, $this->table->exists( $this->table->build_name() ) );
+
 		$this->rebuilder->step( $token );
-		$before = $this->indexed();
+		$before  = $this->indexed();
+		$rebuilt = did_action( 'mbre_index_rebuilt' );
 
 		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? $broken : $query;
 		$suppressed = $wpdb->suppress_errors( true );
@@ -446,8 +451,9 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 			$wpdb->suppress_errors( $suppressed );
 		}
 
+		$this->assertSame( $rebuilt, did_action( 'mbre_index_rebuilt' ) );
 		$this->assertSame( $before, $this->indexed() );
-		$this->assertSame( 'Test.', $this->state->problem() );
+		$this->assertSame( $is_direct ? IndexState::NOT_FILLED : 'Test.', $this->state->problem() );
 		$this->assertSame( array( 2, 5, false ), $this->progress() );
 
 		$this->rebuilder->step( $token );
