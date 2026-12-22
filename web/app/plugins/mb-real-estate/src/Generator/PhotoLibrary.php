@@ -131,7 +131,7 @@ final class PhotoLibrary {
 	 * @param array<int, array{0: string, 1: int}> $plan    Category and photo index, in gallery order.
 	 * @return void
 	 *
-	 * @throws RuntimeException When an attachment cannot be saved.
+	 * @throws RuntimeException When an attachment or its text cannot be saved.
 	 */
 	public function attach( int $post_id, array $plan ): void {
 		$property = get_post( $post_id );
@@ -158,7 +158,11 @@ final class PhotoLibrary {
 			}
 
 			// The attachment is new: update_post_meta() would first look for an old value with two more queries.
-			add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'] ) );
+			if ( false === add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'] ) ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'The alternative text of photo "%s" cannot be saved.', basename( $photo['file'] ) ) );
+			}
+
 			wp_update_attachment_metadata( $attachment_id, $photo['metadata'] );
 
 			if ( 0 === $order ) {
