@@ -210,6 +210,7 @@ final class BenchmarkScalingTest extends TestCase {
 
 		self::assertSame( 1, $status, $output );
 		self::assertStringContainsString( 'The site uses the Redis database 1', $output );
+		self::assertSame( array(), $this->calls() );
 	}
 
 	/**

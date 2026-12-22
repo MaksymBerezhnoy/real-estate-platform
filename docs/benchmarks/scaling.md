@@ -140,12 +140,27 @@ Without filters or with one or two of them the index needs 0.3 to 9 ms there. Th
   page is not: MariaDB walks the key `newest` from the newest property on, expecting to fill a page of 12 soon, and with
   13 matches it reads almost the whole catalog. *Apartments, district, 2 rooms, to 100,000*, 16 ms, is a milder case of
   the same. In a table with ten copies of the 10-thousand index the page of a similar query took 50 ms, with
-  `FORCE INDEX (type_rooms_price)` 1.0 ms. The search knows the number of matches before it asks for the page, so it
-  could choose the key by it.
+  `FORCE INDEX (type_rooms_price)` 1.0 ms: [one check by hand](data/rare-page.txt). The search knows the number of
+  matches before it asks for the page, so it could choose the key by it.
 
-**`COUNT(*)` for the grid of the home page.** The grid shows no number of matches, yet the count is almost all of its
-time: 3.6 of 5.7 ms with 50 thousand properties, 7.4 of 9.4 ms with 100 thousand; the four IDs alone take 0.1 ms.
-Skipping it would save about a tenth to a fifth of the home page with a filled cache (32 and 36 ms), on every view:
+**The ratio is not stable.** [The earlier report](property-index.md) measured the same 100 thousand properties (seed 42)
+in DDEV, median (p95) in ms:
+
+| Scenario | `WP_Query`, then | `WP_Query`, now | Index, then | Index, now |
+| --- | ---: | ---: | ---: | ---: |
+| Apartments, 2 rooms, cheapest | 1,458 (1,548) | 1,997 (2,529) | 2.6 (2.7) | 2.7 (2.8) |
+| No filters, most expensive | 1,165 (1,298) | 2,953 (6,235) | 6.7 (6.9) | 7.8 (14.7) |
+| No filters, newest | 211 (242) | 449 (2,030) | 6.7 (6.9) | 8.5 (10.8) |
+
+In the scenario of the chart the index is about 560 times faster in one run and about 735 times in the other. Read it as
+"hundreds of times", not as an exact number. The cause of the slower `WP_Query` was not found. Two differences are known:
+the file synchronization of DDEV ran next to this measurement (its load during the earlier one was not recorded), and
+the database is another build of MariaDB 10.11 with other settings.
+
+**`COUNT(*)` for the grid of the home page.** The grid shows no number of matches, yet the count takes about two thirds
+to four fifths of its time: 3.6 of 5.7 ms with 50 thousand properties, 7.4 of 9.4 ms with 100 thousand. The four IDs
+alone take 0.1 ms. The remaining 2 ms belong to neither query; the three rows were measured in separate series, and what
+is in these 2 ms was not looked into. Skipping the count would save about a tenth to a fifth of the home page with a filled cache (32 and 36 ms), on every view:
 search results are not cached. Worth doing from 50 thousand on, not urgent; with 10 thousand it is 0.7 ms.
 
 **`LENGTH(post_password)` in the feed and the sitemap.** The condition itself is cheap, but the column is in no key, so
@@ -154,6 +169,9 @@ instead of 24, the number of sitemap pages 195 ms instead of 21. The list of one
 `no_found_rows` solves it for the feed, which has no use for the total: 0.4 ms with the condition. The whole feed takes
 406 ms with an empty object cache and 8 ms with a filled one, but every saved post makes the cached queries
 stale. The number of sitemap pages needs the total, so there only a cached number or a key would help.
+
+**The property page** with 100 thousand properties takes 59 ms with a filled object cache and 47 ms with an empty one, and
+its two remaining queries take 30.5 ms. That a filled cache is slower is not explained.
 
 **The last step of a rebuild,** `IndexTable::delete_all_unpublished()`, compares the whole index with the posts. With
 97,063 rows of one language, in five series, each after a restart of the database:
@@ -164,9 +182,11 @@ stale. The number of sitemap pages needs the total, so there only a cached numbe
 | The first after each of four more restarts | 0.6 to 0.8 s |
 | The next 21, median of each series | 0.16 to 0.22 s |
 
-After the first restart the disk cache outside the container was probably cold as well. Nothing had to be deleted, so
-this is the time of the search for such rows. The whole rebuild took 37.8 s, and the step is a plain `SELECT` that
-locks no rows: ranges of IDs are not needed at this size. A second language doubles the rows. The data:
+After the first restart the disk cache outside the container was probably cold as well. This is the time of the search
+for such rows, without deleting any: `wp mbre index rebuild` had written a new table with 97,063 rows just before the
+first run, and as many were there after it. The script itself compared the numbers only from the second run on; now it
+checks all of them. That rebuild took 15.3 s, the one of the benchmark right after the generator 37.8 s, and the step
+is a plain `SELECT` that locks no rows: ranges of IDs are not needed at this size. A second language doubles the rows. The data:
 [`cleanup-100000.json`](data/cleanup-100000.json), the script: `bin/benchmark/cleanup.php`.
 
 **The plans:** every scenario of the catalog and the map uses a key, and no key is unused.
@@ -174,7 +194,8 @@ locks no rows: ranges of IDs are not needed at this size. A second language doub
 ## Emptying Redis on a large site
 
 The first attempt with 50 thousand properties stopped at `wp cache flush`: `FLUSHDB` took 2.48 s, and the Redis plugin
-waits for an answer for one second. This concerns a real site too:
+waits for an answer for one second. The numbers of this section come from checks by hand, not from the script; their
+output is in [`redis-flush.txt`](data/redis-flush.txt). This concerns a real site too:
 
 - **Who empties Redis:** `wp cache flush`, the button of the Redis plugin, and WordPress itself, before and after it
   updates its database for a new version. The property plugin and its commands never do: `wp mbre index rebuild` and the
@@ -210,10 +231,17 @@ waits for an answer for one second. This concerns a real site too:
   IDs, and for "cheapest" without a price limit also the number of unknown prices. Both sides must return the same number
   and the same IDs, otherwise the script stops, and with 10 thousand properties or more every scenario must find
   something. The map has no code yet: its query is written in the script and has no order, so its results are not
-  compared. `WP_Query` returns IDs only and does not use the object cache.
+  compared. `WP_Query` returns IDs only and does not use the object cache. Its arguments are in the list `$scenarios` and
+  in `$args` of the script: the same filters, order, page of 12 and count.
+- **The order.** For every scenario first all runs of the index, then all runs of `WP_Query`. They do not alternate, so a
+  burst of other load can hit one side only.
+- **The keys of `wp_postmeta`** are those of WordPress: `post_id` and `meta_key`, none on the value. A key made for these
+  queries could make `WP_Query` faster; that was not tried.
 - **Pages.** One visitor, one request at a time, 21 after one warm-up request, from the same computer: HTML or JSON
   only, no images, scripts or styles. The number of queries and their time come from 11 separate requests with
-  `SAVEQUERIES`, which does not touch the timed ones. The four filters are the type, the district, two rooms and a price
+  `SAVEQUERIES`, which does not touch the timed ones. They always go to PHP's own server, also when `BENCH_URL` names
+  another one for the times. So the two numbers of a cell come from different requests to different servers, and the
+  queries can take longer than the page: the feed with 50 thousand properties has 204 ms and 231.8 ms. The four filters are the type, the district, two rooms and a price
   up to 100,000.
 - **"Empty object cache"** means that Redis is emptied before every request. The rest is warm: OPcache has the
   compiled PHP files, and the buffer pool of the database has the pages that the earlier runs have read. A server right
@@ -238,6 +266,7 @@ waits for an answer for one second. This concerns a real site too:
 
 - **The machine:** an Ubuntu 24.04 container prepared by `bin/setup-benchmark-server.sh`, limited to 7 GB of memory, with
   MariaDB, Redis, nginx and PHP-FPM of its own. The buffer pool was set to 4 GB by hand.
+- **Versions:** WordPress 7.1.4, PHP 8.3.6, MariaDB 10.11.14, Redis 7.0.15, nginx 1.24.0.
 - **The code:** commit `90c1cd1`, with the version of `bin/benchmark-scaling.sh` that came with these numbers.
 - **Without Polylang:** the site has it now, but the script activates only the property plugin, so what Polylang adds to
   a page or to a query is not in these numbers.

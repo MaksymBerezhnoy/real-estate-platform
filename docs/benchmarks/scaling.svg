@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 410" role="img" aria-label="One search by the number of properties: Apartments, 2 rooms, cheapest">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 432" role="img" aria-label="One search by the number of properties: Apartments, 2 rooms, cheapest">
 <style>
 text { font: 12px system-ui, sans-serif; fill: #666666 }
 .title { font-size: 15px; font-weight: 600 }
+.note { font-size: 11px }
 .title, .value { fill: #191919 }
 .back { fill: #ffffff }
 .grid, .axis { stroke: #e4e4e4 }
 .axis { stroke: #9c9c9c }
 .meta, .index { fill: none; stroke-width: 2; stroke-linejoin: round }
 .meta { stroke: #f47230 }
+line.meta, polyline.meta { stroke-dasharray: 7 4 }
 .index { stroke: #257de0 }
 circle.meta { fill: #f47230; stroke: #ffffff }
 circle.index { fill: #257de0; stroke: #ffffff }
@@ -23,7 +25,7 @@ circle.meta { fill: #e76624; stroke: #191919 }
 circle.index { fill: #338ced; stroke: #191919 }
 }
 </style>
-<rect class="back" width="660" height="410" rx="6"/>
+<rect class="back" width="660" height="432" rx="6"/>
 <text class="title" x="20" y="26">One search by the number of properties: Apartments, 2 rooms, cheapest</text>
 <line class="axis" x1="70" x2="610" y1="340.0" y2="340.0"/>
 <text x="60" y="340.0" dy="4" text-anchor="end">0</text>
@@ -57,5 +59,6 @@ circle.index { fill: #338ced; stroke: #191919 }
 <line class="index" x1="250" x2="270" y1="46" y2="46"/>
 <text x="278" y="50">Index table</text>
 <text x="340" y="398" text-anchor="middle">Properties in the database</text>
+<text class="note" x="330" y="420" text-anchor="middle">Ubuntu 24.04 container on the laptop of the owner (Apple M4 Pro, 14 CPUs), not a server; warm database</text>
 <text transform="translate(18 205) rotate(-90)" text-anchor="middle">Median time, ms</text>
 </svg>

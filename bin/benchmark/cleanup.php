@@ -31,20 +31,22 @@ $run     = static function () use ( $index, $table ): void {
 		WP_CLI::error( 'The query failed.' );
 	}
 };
+// The counter of the server. Counting the rows before the first run would read the index into memory.
+$deleted = static fn (): int => (int) $wpdb->get_var( "SHOW SESSION STATUS LIKE 'Handler_delete'", 1 );
+$before  = $deleted();
 $started = hrtime( true );
 $run();
-$first  = round( ( hrtime( true ) - $started ) / 1e6, 3 );
-$before = $count();
+$first = round( ( hrtime( true ) - $started ) / 1e6, 3 );
 
 $queries = mbre_bench_queries( $run, $table );
 $result  = array(
-	'rows'  => $before,
+	'rows'  => $count(),
 	'first' => $first,
 	'next'  => mbre_bench_measure( $run, (int) ( getenv( 'MBRE_BENCH_RUNS' ) ?: 21 ) ),
 	'plan'  => $wpdb->get_results( "EXPLAIN $queries[0]", ARRAY_A ),
 );
 
-if ( $count() !== $before ) {
+if ( $deleted() !== $before ) {
 	WP_CLI::error( 'Rows were deleted while the time was taken.' );
 }
 
