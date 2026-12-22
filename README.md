@@ -121,6 +121,13 @@ later in the same process would keep its old copy in the shared cache.
 
 [Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
 
+Deleting the plugin removes this derived data: the index tables, the plugin's options and its cron
+event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
+media stay. Bedrock forbids file changes from the admin (`DISALLOW_FILE_MODS`) everywhere except in the
+`development` environment, so on a server only `wp plugin uninstall mb-real-estate --deactivate`
+runs it; `--skip-delete` keeps the plugin files. It works without the plugin's `vendor/` directory
+too. On Multisite only the current site is cleaned.
+
 ### Searching from PHP
 
 ```php
@@ -333,14 +340,34 @@ pattern of the theme, not a block, because their photos belong to fixed district
 
 ## Translations
 
-Strings in code are English and wrapped in translation functions with the `mb-real-estate` text domain.
-The Ukrainian translation lives in `web/app/plugins/mb-real-estate/languages/`:
+Strings in code are English and wrapped in translation functions, with the text domain `mb-real-estate`
+in the plugin and `mb-real-estate-theme` in the theme. The Ukrainian translation of the plugin lives in
+`web/app/plugins/mb-real-estate/languages/`:
 
 - `mb-real-estate.pot`: the template, extracted from PHP, `block.json` and the built scripts;
 - `mb-real-estate-uk.po`: the translation, the only file edited by hand;
 - `mb-real-estate-uk.l10n.php`: the PHP strings, which WordPress reads instead of a `.mo` file;
 - `mb-real-estate-uk-<md5>.json`: the strings of one editor script, named after the MD5 of its path,
   such as `build/property-grid/index.js`.
+
+The theme has the same files without JSON in `web/app/themes/mb-real-estate-theme/languages/`. WordPress
+names the files of a theme after the locale only, `uk.po` and `uk.l10n.php`, and finds the directory
+itself. An HTML template cannot call a translation function, so a template or a part with text takes it
+from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
+changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
+a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
+which WordPress does not make typographic.
+The names of colors and sizes in `theme.json` stay English, only the editor shows them.
+
+Change the texts of the header and the footer in their patterns, not in the site editor. The editor replaces
+a pattern with its content in the language of the administrator, so a part saved there goes to the database
+and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
+Template Parts and choose Reset in the menu of the part, or delete its copy, here of the header:
+
+```bash
+ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
+ddev wp post delete <ID> --force
+```
 
 After changing strings, build the scripts and regenerate the files, then fill in the new empty
 `msgstr` entries of the `.po` and run the last command again:
@@ -356,11 +383,11 @@ property panel passes the path itself. The front-end script modules have no stri
 from the server. A script module with strings would need `wp_set_script_module_translations()`,
 because WordPress registers block modules with the default domain.
 
-CI builds the scripts, runs the same `make-pot` with wp-cli 2.12.0 and fails when the committed
+CI builds the scripts, runs the same `make-pot` commands with wp-cli 2.12.0 and fails when a committed
 template has other strings or files than the code. It ignores line numbers, the creation date and
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
-changed or removed string does. An integration test checks that every string of the `.po` is
-translated and that the `.l10n.php` and JSON files match it.
+changed or removed string does. An integration test checks that every string of both `.po` files
+is translated and that the `.l10n.php` and JSON files match them.
 
 ## Code quality
 
@@ -376,6 +403,11 @@ ddev composer check     # all three
 
 WordPress Coding Standards apply to the project's own plugin and theme in `web/app/`. The
 Bedrock skeleton keeps its upstream PSR-12 style and is not checked.
+
+The PHPStan job also runs `composer audit` on both lock files, so a known vulnerability in a Composer
+dependency fails the pull request until the package is updated. Dependabot proposes updates of the Composer
+and npm packages and of the GitHub Actions every week. The actions are pinned to a commit, because a tag can
+be moved to other code.
 
 ## Tests
 
