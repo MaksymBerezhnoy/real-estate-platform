@@ -70,6 +70,7 @@ final class HomePageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_sections(): void {
+		$this->create_districts();
 		$this->create_property( 'Old', '2026-01-01 10:00:00' );
 		$this->create_property( 'New', '2026-01-02 10:00:00', agency: 'Agency' );
 
@@ -79,15 +80,14 @@ final class HomePageTest extends WP_UnitTestCase {
 
 			$this->assertSame(
 				array(
-					array( '1', 'Знайдіть свій дім у Києві' ),
-					// WordPress prints a typographic apostrophe.
-					array( '2', 'Нові об’єкти' ),
+					array( '1', 'Find your home in Kyiv' ),
+					array( '2', 'New properties' ),
 					array( '3', 'New' ),
 					array( '3', 'Old' ),
-					array( '2', 'Райони Києва' ),
-					array( '2', 'Агентства в каталозі' ),
+					array( '2', 'Districts of Kyiv' ),
+					array( '2', 'Agencies in the catalog' ),
 					array( '3', 'Agency' ),
-					array( '2', 'Порахуйте щомісячний платіж' ),
+					array( '2', 'Calculate your monthly payment' ),
 					array( '2', 'Mortgage calculator' ),
 				),
 				$this->headings( $this->main( $this->open_home() ) )
@@ -104,7 +104,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$html = $this->main( $this->open_home() );
 
 		$this->assertSame( 1, substr_count( $html, '<form' ) );
-		$this->assertMatchesRegularExpression( '/<h1.*<form [^>]*action="' . preg_quote( home_url( '/properties/' ), '/' ) . '".*Нові об/s', $html );
+		$this->assertMatchesRegularExpression( '/<h1.*<form [^>]*action="' . preg_quote( home_url( '/properties/' ), '/' ) . '".*New properties/s', $html );
 	}
 
 	/**
@@ -130,6 +130,7 @@ final class HomePageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_photos(): void {
+		$this->create_districts();
 		$html = $this->main( $this->open_home() );
 		$tags = new WP_HTML_Tag_Processor( $html );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'img' ) ) );
@@ -178,14 +179,68 @@ final class HomePageTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_district_tiles(): void {
+		$this->create_districts();
 		$html = $this->main( $this->open_home() );
 		$this->assertSame( 4, preg_match_all( '/<div class="[^"]*mbre-tile.*?<\/p>/s', $html, $tiles ) );
 
 		$this->assertSame(
-			array( '/location/kyiv/podilskyi/', '/location/kyiv/pecherskyi/', '/location/kyiv/dniprovskyi/', '/properties/' ),
+			array_map( 'home_url', array( '/location/kyiv/podilskyi/', '/location/kyiv/pecherskyi/', '/location/kyiv/dniprovskyi/', '/properties/' ) ),
 			$this->attributes( implode( '', $tiles[0] ), 'href' )
 		);
 		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
+	}
+
+	/**
+	 * The hero follows the language of the request and links to the terms of the site.
+	 *
+	 * @dataProvider data_hero
+	 *
+	 * @param string $locale   Locale.
+	 * @param string $title    Main heading.
+	 * @param string $district Name of the first district.
+	 * @return void
+	 */
+	public function test_hero( string $locale, string $title, string $district ): void {
+		$this->create_districts();
+		ProjectTheme::deactivate();
+		ProjectTheme::activate( $locale );
+
+		$html = do_blocks( '<!-- wp:pattern {"slug":"mb-real-estate-theme/hero"} /-->' );
+
+		$this->assertSame( array( array( '1', $title ) ), $this->headings( $html ) );
+		$this->assertMatchesRegularExpression( '/<a [^>]*href="' . preg_quote( home_url( '/location/kyiv/podilskyi/' ), '/' ) . "\"[^>]*>$district<\/a>/", $html );
+	}
+
+	/**
+	 * Data for test_hero().
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function data_hero(): array {
+		return array(
+			'English'   => array( 'en_US', 'Find your home in Kyiv', 'Podilskyi' ),
+			'Ukrainian' => array( 'uk', 'Знайдіть свій дім у Києві', 'Подільський' ),
+		);
+	}
+
+	/**
+	 * A district that does not exist has no link, and without districts there are no titles above empty lists.
+	 *
+	 * @return void
+	 */
+	public function test_missing_districts(): void {
+		$this->create_terms( Location::TAXONOMY, array( 'pecherskyi' ) );
+		$html = $this->main( $this->open_home() );
+
+		$this->assertSame( 2, substr_count( $html, 'mbre-tile' ), 'The district and the whole catalog.' );
+		$this->assertStringContainsString( '>Districts:<', $html );
+		$this->assertStringNotContainsString( 'odilskyi', $html );
+
+		wp_delete_term( get_term_by( 'slug', 'pecherskyi', Location::TAXONOMY )->term_id, Location::TAXONOMY );
+		ProjectTheme::deactivate();
+		ProjectTheme::activate();
+
+		$this->assertStringNotContainsString( 'District', $this->main( $this->open_home() ) );
 	}
 
 	/**
@@ -204,7 +259,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$links = str_replace( home_url(), '', $this->attributes( $html, 'href' ) );
 		$ids   = $this->attributes( $html, 'id' );
 
-		$this->assertContains( '/properties/', $this->attributes( $this->main( $html ), 'href' ) );
+		$this->assertContains( home_url( '/properties/' ), $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
 		$this->assertContains( '/#agencies', $links );
 		$this->assertCount( 11, preg_grep( '/^\/location\/kyiv\/[a-z]+\/$/', $links ), 'Quick links, tiles and the footer.' );
@@ -310,6 +365,16 @@ final class HomePageTest extends WP_UnitTestCase {
 		}
 
 		return $values;
+	}
+
+	/**
+	 * Creates the districts that the page links to.
+	 *
+	 * @return void
+	 */
+	private function create_districts(): void {
+		$city = $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0];
+		$this->create_terms( Location::TAXONOMY, array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi', 'dniprovskyi' ), $city );
 	}
 
 	/**

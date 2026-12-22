@@ -73,6 +73,7 @@ msgid "Houses"
 msgstr "Будинки"
 
 #: patterns/footer.php:27
+#: patterns/new-properties.php:22
 msgid "All properties"
 msgstr "Усі об'єкти"
 
@@ -81,18 +82,22 @@ msgid "Districts"
 msgstr "Райони"
 
 #: patterns/footer.php:35
+#: patterns/hero.php:19
 msgid "Podilskyi"
 msgstr "Подільський"
 
 #: patterns/footer.php:36
+#: patterns/hero.php:20
 msgid "Pecherskyi"
 msgstr "Печерський"
 
 #: patterns/footer.php:37
+#: patterns/hero.php:21
 msgid "Obolonskyi"
 msgstr "Оболонський"
 
 #: patterns/footer.php:38
+#: patterns/hero.php:22
 msgid "Holosiivskyi"
 msgstr "Голосіївський"
 
@@ -147,3 +152,161 @@ msgstr "Перший екран головної"
 msgctxt "Pattern description"
 msgid "Photo of Kyiv with the page title and the property search."
 msgstr "Фото Києва із заголовком сторінки та пошуком нерухомості."
+
+#: patterns/agencies.php
+msgctxt "Pattern title"
+msgid "Agencies"
+msgstr "Агентства"
+
+#: patterns/agencies.php
+msgctxt "Pattern description"
+msgid "Agencies with links to their properties."
+msgstr "Агентства з посиланнями на їхні об'єкти."
+
+#: patterns/agencies.php:18
+msgid "Agencies in the catalog"
+msgstr "Агентства в каталозі"
+
+#: patterns/agencies.php:22
+msgid "Choose an agency to see its properties in the catalog."
+msgstr "Оберіть агентство, щоб переглянути його об'єкти в каталозі."
+
+#: patterns/catalog-title.php
+msgctxt "Pattern title"
+msgid "Catalog title"
+msgstr "Заголовок каталогу"
+
+#: patterns/catalog-title.php
+msgctxt "Pattern description"
+msgid "Main heading of the catalog."
+msgstr "Головний заголовок каталогу."
+
+#: patterns/catalog-title.php:16
+msgid "Real estate for sale in Kyiv"
+msgstr "Нерухомість на продаж у Києві"
+
+#: patterns/description-title.php
+msgctxt "Pattern title"
+msgid "Property description title"
+msgstr "Заголовок опису об'єкта"
+
+#: patterns/description-title.php
+msgctxt "Pattern description"
+msgid "Heading above the description of a property."
+msgstr "Заголовок над описом об'єкта."
+
+#: patterns/description-title.php:16
+msgid "About the property"
+msgstr "Про об'єкт"
+
+#: patterns/districts.php:18
+msgid "Podilskyi district"
+msgstr "Подільський район"
+
+#: patterns/districts.php:19
+msgid "Pecherskyi district"
+msgstr "Печерський район"
+
+#: patterns/districts.php:20
+msgid "Dniprovskyi district"
+msgstr "Дніпровський район"
+
+#: patterns/districts.php:28
+msgid "All districts"
+msgstr "Усі райони"
+
+#: patterns/districts.php:32
+msgid "Districts of Kyiv"
+msgstr "Райони Києва"
+
+#: patterns/hero.php:29
+msgid "Find your home in Kyiv"
+msgstr "Знайдіть свій дім у Києві"
+
+#: patterns/hero.php:33
+msgid "Apartments and houses from the city agencies in one catalog."
+msgstr "Квартири та будинки від агентств міста в одному каталозі."
+
+#: patterns/hero.php:41
+msgid "Districts:"
+msgstr "Райони:"
+
+#: patterns/mortgage.php
+msgctxt "Pattern title"
+msgid "Mortgage calculator"
+msgstr "Іпотечний калькулятор"
+
+#: patterns/mortgage.php
+msgctxt "Pattern description"
+msgid "Mortgage calculator with a price field."
+msgstr "Іпотечний калькулятор із полем ціни."
+
+#: patterns/mortgage.php:19
+msgid "Calculate your monthly payment"
+msgstr "Порахуйте щомісячний платіж"
+
+#: patterns/mortgage.php:23
+msgid "Enter the price of the home, then change the down payment, the term and the rate."
+msgstr "Введіть ціну житла, а потім змініть перший внесок, строк і ставку."
+
+#: patterns/new-properties.php
+msgctxt "Pattern title"
+msgid "New properties"
+msgstr "Нові об'єкти"
+
+#: patterns/new-properties.php
+msgctxt "Pattern description"
+msgid "The newest properties with a link to the catalog."
+msgstr "Найновіші об'єкти з посиланням на каталог."
+
+#: patterns/new-properties.php:18
+msgid "New properties"
+msgstr "Нові об'єкти"
+
+#: patterns/page-not-found.php
+msgctxt "Pattern title"
+msgid "Page not found"
+msgstr "Сторінку не знайдено"
+
+#: patterns/page-not-found.php
+msgctxt "Pattern description"
+msgid "Text of the 404 page with a link to the home page."
+msgstr "Текст сторінки 404 з посиланням на головну."
+
+#: patterns/page-not-found.php:16
+msgid "Page not found"
+msgstr "Сторінку не знайдено"
+
+#: patterns/page-not-found.php:20
+msgid "It may have been deleted, or the link is outdated. Start from the home page."
+msgstr "Можливо, її видалили або посилання застаріло. Почніть з головної сторінки."
+
+#: patterns/page-not-found.php:25
+msgid "Go to the home page"
+msgstr "На головну"
+
+#: patterns/posts.php
+msgctxt "Pattern title"
+msgid "List of posts"
+msgstr "Список публікацій"
+
+#: patterns/posts.php
+msgctxt "Pattern description"
+msgid "Posts of the current page with the pagination."
+msgstr "Публікації поточної сторінки з посторінковою навігацією."
+
+#: patterns/posts.php:16
+msgid "Latest posts"
+msgstr "Останні публікації"
+
+#: patterns/posts.php:29
+msgid "Newer"
+msgstr "Новіші"
+
+#: patterns/posts.php:33
+msgid "Older"
+msgstr "Старіші"
+
+#: patterns/posts.php:38
+msgid "There are no posts yet."
+msgstr "Публікацій поки немає."

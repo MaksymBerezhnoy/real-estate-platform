@@ -75,7 +75,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 
 		$this->assertSame( 200, $status );
 		$this->assertSame( 1, preg_match_all( '/<h1[^>]*>([^<]+)<\/h1>/', $html, $headings ) );
-		$this->assertSame( array( 'Нерухомість на продаж у Києві' ), $headings[1] );
+		$this->assertSame( array( 'Real estate for sale in Kyiv' ), $headings[1] );
 		$this->assertStringContainsString( '<form', $html );
 		$this->assertSame( 20, substr_count( $html, '<article' ) );
 		$this->assertStringContainsString( 'Properties found: 21', $html );

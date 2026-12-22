@@ -349,12 +349,13 @@ itself. An HTML template cannot call a translation function, so a template or a 
 from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
 changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
 a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
-which WordPress does not make typographic.
+which WordPress does not make typographic. A test fails on Ukrainian text and on links from the root of the
+domain in the files of the theme.
 The names of colors and sizes in `theme.json` stay English, only the editor shows them.
 
-Change the texts of the header and the footer in their patterns, not in the site editor. The editor replaces
-a pattern with its content in the language of the administrator, so a part saved there goes to the database
-and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
+Change the texts of the header, the footer and the templates in their patterns, not in the site editor. The
+editor replaces a pattern with its content in the language of the administrator, so a part or a template saved
+there goes to the database and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
 Template Parts and choose Reset in the menu of the part, or delete its copy, here of the header:
 
 ```bash
