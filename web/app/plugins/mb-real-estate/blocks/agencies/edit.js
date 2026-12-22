@@ -11,8 +11,8 @@ import { ServerSideRender } from '@wordpress/server-side-render';
 
 import metadata from './block.json';
 
-// The same limit as in render.php, which the server enforces.
-const MAX_COUNT = 12;
+// Printed by MB\RealEstate\Editor\BlockSettings before this script.
+const { maxCount } = window.mbreAgenciesSettings ?? {};
 
 const NoAgencies = () => (
 	<Placeholder
@@ -35,7 +35,7 @@ export default function Edit( { attributes: { count }, setAttributes } ) {
 						__nextHasNoMarginBottom
 						label={ __( 'Number of agencies', 'mb-real-estate' ) }
 						min={ 1 }
-						max={ MAX_COUNT }
+						max={ maxCount }
 						value={ count }
 						onChange={ (
 							// RangeControl passes undefined on reset.
