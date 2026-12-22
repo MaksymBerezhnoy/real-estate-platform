@@ -166,6 +166,18 @@ final class ProtectedTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress itself refuses a negative ID in the term routes.
+	 *
+	 * @return void
+	 */
+	public function test_term_route_refuses_a_negative_id(): void {
+		$request = new WP_REST_Request( 'GET', '/wp/v2/locations' );
+		$request->set_query_params( array( 'post' => -$this->property_id ) );
+
+		$this->assertSame( 400, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	/**
 	 * Embedded terms follow the same rule: only the password of the outer request opens them.
 	 *
 	 * @return void
@@ -208,6 +220,21 @@ final class ProtectedTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A negative ID in "include" is the same property for WordPress, so it must not find it either.
+	 *
+	 * @return void
+	 */
+	public function test_negative_id_does_not_reveal_a_term(): void {
+		$other = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+
+		foreach ( self::FIELDS as $taxonomy => $field ) {
+			$this->assert_not_found( array( $field => array( $this->terms[ $taxonomy ] ) ) );
+		}
+
+		$this->assert_not_found( array( 'locations_exclude' => array( $other ) ) );
+	}
+
+	/**
 	 * The post classes in the markup have no terms: search results and the embed page print them.
 	 *
 	 * @return void
@@ -215,6 +242,27 @@ final class ProtectedTermsTest extends WP_UnitTestCase {
 	public function test_post_classes(): void {
 		$this->assertStringNotContainsString( 'secret-', implode( ' ', get_post_class( 'wp-block-post', $this->property_id ) ) );
 		$this->assertStringContainsString( 'secret-', implode( ' ', get_post_class( 'wp-block-post', $this->create_property( '' ) ) ) );
+	}
+
+	/**
+	 * Checks that a filter does not find the property by its ID, however the ID is written.
+	 *
+	 * @param array<string, mixed> $filter Filter by terms.
+	 * @return void
+	 */
+	private function assert_not_found( array $filter ): void {
+		foreach ( array( -$this->property_id, "{$this->property_id},-{$this->property_id}", "-{$this->property_id}.0" ) as $include ) {
+			$response = $this->get(
+				'/wp/v2/properties',
+				array(
+					...$filter,
+					'include' => $include,
+				)
+			);
+
+			$this->assertSame( array(), $response->get_data() );
+			$this->assertSame( 0, $response->get_headers()['X-WP-Total'] );
+		}
 	}
 
 	/**

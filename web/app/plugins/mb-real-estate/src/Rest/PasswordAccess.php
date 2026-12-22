@@ -29,6 +29,15 @@ final class PasswordAccess implements Service {
 	private array $opened = array();
 
 	/**
+	 * Passwords that the cookie of the visitor does not match, by cookie and password.
+	 *
+	 * A check costs thousands of hash rounds, and only refusals are kept, so sharing them cannot open anything.
+	 *
+	 * @var array<string, true>
+	 */
+	private array $refused = array();
+
+	/**
 	 * Registers the service's hooks.
 	 *
 	 * @return void
@@ -66,8 +75,7 @@ final class PasswordAccess implements Service {
 			&& ! isset( $this->opened[ $post->ID ] )
 			&& ! $this->has_password( $post, $request )
 			&& ! current_user_can( 'edit_post', $post->ID )
-			// The cookie of a visitor who entered the password on the site.
-			&& post_password_required( $post );
+			&& ! $this->has_cookie( $post );
 	}
 
 	/**
@@ -81,6 +89,30 @@ final class PasswordAccess implements Service {
 		$password = $request['password'];
 
 		return '' !== $post->post_password && is_string( $password ) && hash_equals( $post->post_password, $password );
+	}
+
+	/**
+	 * Checks whether the visitor has entered the password of a protected property on the site.
+	 *
+	 * @param WP_Post $post Property.
+	 * @return bool
+	 */
+	private function has_cookie( WP_Post $post ): bool {
+		// Defined at run time by wp_cookie_constants(), so static analysis cannot see the constant.
+		$cookie = sanitize_text_field( wp_unslash( $_COOKIE[ 'wp-postpass_' . constant( 'COOKIEHASH' ) ] ?? '' ) );
+		$key    = $cookie . ' ' . $post->post_password;
+
+		if ( isset( $this->refused[ $key ] ) ) {
+			return false;
+		}
+
+		if ( post_password_required( $post ) ) {
+			$this->refused[ $key ] = true;
+
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
@@ -105,7 +137,8 @@ final class PasswordAccess implements Service {
 			return $args;
 		}
 
-		$args[ $field . '__in' ] = array_diff( $args[ $field . '__in' ], $hidden );
+		// WP_Query makes the IDs absolute after this filter: "-5" would pass here and find 5 there.
+		$args[ $field . '__in' ] = array_diff( wp_parse_id_list( $args[ $field . '__in' ] ), $hidden );
 
 		// An empty list would mean "any".
 		if ( array() === $args[ $field . '__in' ] ) {
@@ -118,27 +151,35 @@ final class PasswordAccess implements Service {
 	/**
 	 * Returns the IDs of the published properties that the request may not look into.
 	 *
-	 * One query, which WordPress keeps in the object cache until a post changes. Protected properties are few.
-	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return list<int>
 	 */
 	private function hidden_ids( WP_REST_Request $request ): array {
-		$ids = get_posts(
-			array(
-				'post_type'    => Property::POST_TYPE,
-				'post_status'  => 'publish',
-				'has_password' => true,
-				'numberposts'  => -1,
-				'orderby'      => 'none',
-				'fields'       => 'ids',
-				// Polylang would add the current language.
-				'lang'         => '',
-			)
-		);
+		$ids = $this->protected_ids();
 
 		_prime_post_caches( $ids, false, false );
 
 		return array_values( array_filter( $ids, fn ( int $id ): bool => $this->is_hidden( get_post( $id ), $request ) ) );
+	}
+
+	/**
+	 * Returns the IDs of the published properties with a password, kept in the object cache until a post changes.
+	 *
+	 * @return list<int>
+	 */
+	private function protected_ids(): array {
+		global $wpdb;
+
+		$key = 'mbre_protected_ids:' . wp_cache_get_last_changed( 'posts' );
+		$ids = wp_cache_get( $key, 'post-queries' );
+
+		if ( ! is_array( $ids ) ) {
+			// LENGTH(), as in Property::public_sql(): the "has_password" of WP_Query takes a password of spaces for none.
+			$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND LENGTH(post_password) > 0", Property::POST_TYPE ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- WP_Query cannot compare the length.
+
+			wp_cache_set( $key, $ids, 'post-queries', DAY_IN_SECONDS );
+		}
+
+		return $ids;
 	}
 }

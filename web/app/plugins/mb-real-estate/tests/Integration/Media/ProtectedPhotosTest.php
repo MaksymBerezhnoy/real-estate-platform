@@ -10,6 +10,8 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Media;
 
 use MB\RealEstate\PostTypes\Property;
+use PasswordHash;
+use WP_Post;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
@@ -79,6 +81,101 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress makes the IDs of the request absolute only after the filter, so "-5" must not pass for another ID.
+	 *
+	 * @dataProvider data_spellings_of_an_id
+	 *
+	 * @param string $format Format of the ID in the request.
+	 * @return void
+	 */
+	public function test_other_spellings_of_the_id_find_nothing( string $format ): void {
+		$parent = array( 'parent' => sprintf( $format, $this->property_id ) );
+
+		$this->assert_found( array(), $parent );
+		$this->assert_found( array(), array( 'include' => sprintf( $format, $this->hidden_id ) ) );
+		$this->assertSame( 0, $this->request( '/wp/v2/media', $parent, 'HEAD' )->get_headers()['X-WP-Total'] );
+	}
+
+	/**
+	 * Data provider for the spellings of an ID.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_spellings_of_an_id(): array {
+		return array(
+			'plain'               => array( '%d' ),
+			'negative'            => array( '-%d' ),
+			'repeated, with zero' => array( '%1$d,-%1$d,0' ),
+			'fraction'            => array( '-%d.0' ),
+			'next to a large one' => array( '-%d,99999999999999999999' ),
+		);
+	}
+
+	/**
+	 * The password of one property does not open another one.
+	 *
+	 * @return void
+	 */
+	public function test_password_opens_only_its_property(): void {
+		$other_id    = $this->create_photo( $this->create_property( 'another' ) );
+		$params      = array( 'password' => self::PASSWORD );
+		$cookie_name = $this->set_password_cookie();
+
+		try {
+			$this->assert_found( array( $this->hidden_id, $this->public_id ), array() );
+			$this->assertSame( 401, $this->request( '/wp/v2/media/' . $other_id )->get_status() );
+		} finally {
+			unset( $_COOKIE[ $cookie_name ] );
+		}
+
+		$this->assert_found( array( $this->hidden_id, $this->public_id ), $params );
+		$this->assertSame( 403, $this->request( '/wp/v2/media/' . $other_id, $params )->get_status() );
+	}
+
+	/**
+	 * A wrong password cookie is compared once with a password that many properties share.
+	 *
+	 * @return void
+	 */
+	public function test_cookie_is_checked_once_per_password(): void {
+		$this->create_property( self::PASSWORD );
+		$this->create_property( self::PASSWORD );
+
+		$checks      = 0;
+		$cookie_name = $this->set_password_cookie( 'wrong' );
+
+		add_filter(
+			'post_password_required',
+			static function ( bool $is_required, WP_Post $post ) use ( &$checks ): bool {
+				$checks += (int) ( '' !== $post->post_password );
+
+				return $is_required;
+			},
+			10,
+			2
+		);
+
+		try {
+			$this->assert_found( array( $this->public_id ), array() );
+		} finally {
+			unset( $_COOKIE[ $cookie_name ] );
+		}
+
+		$this->assertSame( 1, $checks );
+	}
+
+	/**
+	 * A password of spaces is a password, although the database compares it as an empty one.
+	 *
+	 * @return void
+	 */
+	public function test_password_of_spaces(): void {
+		$this->create_photo( $this->create_property( '  ' ) );
+
+		$this->assert_found( array( $this->public_id ), array() );
+	}
+
+	/**
 	 * The number of protected properties does not change the number of queries.
 	 *
 	 * @return void
@@ -107,8 +204,23 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_single_route_hides_the_photo(): void {
-		$this->assertSame( 401, $this->request( '/wp/v2/media/' . $this->hidden_id )->get_status() );
-		$this->assertSame( 401, $this->request( '/wp/v2/media/' . $this->hidden_id, array( 'password' => 'wrong' ) )->get_status() );
+		$draft    = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'draft',
+			)
+		);
+		$draft_id = $this->create_photo( $draft );
+
+		// The answers do not tell a protected property from a draft.
+		foreach ( array( array(), array( 'password' => 'wrong' ), array( 'context' => 'edit' ) ) as $params ) {
+			$hidden = $this->request( '/wp/v2/media/' . $this->hidden_id, $params );
+
+			$this->assertContains( $hidden->get_status(), array( 401, 403 ) );
+			$this->assertSame( $this->request( '/wp/v2/media/' . $draft_id, $params )->get_data(), $hidden->get_data() );
+		}
+
+		$this->assertSame( 401, $this->request( '/wp/v2/media/' . $this->hidden_id, array(), 'HEAD' )->get_status() );
 		$this->assertSame( 200, $this->request( '/wp/v2/media/' . $this->public_id )->get_status() );
 	}
 
@@ -153,6 +265,7 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 		return array(
 			'visitor with the password' => array( null, array( 'password' => self::PASSWORD ) ),
 			'editor'                    => array( 'editor', array() ),
+			'block editor'              => array( 'editor', array( 'context' => 'edit' ) ),
 			'author of the property'    => array( 'author', array() ),
 		);
 	}
@@ -163,18 +276,13 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_password_cookie_shows_the_photo(): void {
-		require_once ABSPATH . 'wp-includes/class-phpass.php';
-
-		// Defined at run time by wp_cookie_constants(), so static analysis cannot see the constant.
-		$cookie = 'wp-postpass_' . constant( 'COOKIEHASH' );
-
-		$_COOKIE[ $cookie ] = ( new \PasswordHash( 8, true ) )->HashPassword( self::PASSWORD );
+		$cookie_name = $this->set_password_cookie();
 
 		try {
 			$this->assertSame( 200, $this->request( '/wp/v2/media/' . $this->hidden_id )->get_status() );
 			$this->assert_found( array( $this->hidden_id, $this->public_id ), array() );
 		} finally {
-			unset( $_COOKIE[ $cookie ] );
+			unset( $_COOKIE[ $cookie_name ] );
 		}
 	}
 
@@ -191,16 +299,29 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The oEmbed response and the embed page have no featured photo until the password is entered.
+	 * The oEmbed data of the property has no featured photo until the password is entered.
 	 *
 	 * @return void
 	 */
-	public function test_embed_hides_the_featured_photo(): void {
+	public function test_oembed_hides_the_featured_photo(): void {
 		set_post_thumbnail( $this->property_id, $this->hidden_id );
 		set_post_thumbnail( $this->public_property_id, $this->public_id );
 
 		$this->assertArrayNotHasKey( 'thumbnail_url', (array) get_oembed_response_data( $this->property_id, 600 ) );
 		$this->assertArrayHasKey( 'thumbnail_url', (array) get_oembed_response_data( $this->public_property_id, 600 ) );
+	}
+
+	/**
+	 * The photo itself has no oEmbed data: its address by ID is easy to guess.
+	 *
+	 * @return void
+	 */
+	public function test_photo_has_no_oembed(): void {
+		$request = fn ( int $id ): WP_REST_Response => $this->request( '/oembed/1.0/embed', array( 'url' => home_url( '/?attachment_id=' . $id ) ) );
+
+		$this->assertSame( 404, $request( $this->hidden_id )->get_status() );
+		$this->assertSame( 200, $request( $this->public_id )->get_status() );
+		$this->assertSame( 200, $request( $this->create_photo( 0 ) )->get_status() );
 	}
 
 	/**
@@ -250,14 +371,32 @@ final class ProtectedPhotosTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Sends a GET request.
+	 * Sets the cookie of a visitor who entered a password on the site.
+	 *
+	 * @param string $password Password.
+	 * @return string Name of the cookie: the test has to remove it.
+	 */
+	private function set_password_cookie( string $password = self::PASSWORD ): string {
+		require_once ABSPATH . 'wp-includes/class-phpass.php';
+
+		// Defined at run time by wp_cookie_constants(), so static analysis cannot see the constant.
+		$cookie_name = 'wp-postpass_' . constant( 'COOKIEHASH' );
+
+		$_COOKIE[ $cookie_name ] = ( new PasswordHash( 8, true ) )->HashPassword( $password );
+
+		return $cookie_name;
+	}
+
+	/**
+	 * Sends a request.
 	 *
 	 * @param string               $route  Route.
 	 * @param array<string, mixed> $params Query parameters.
+	 * @param string               $method Method.
 	 * @return WP_REST_Response
 	 */
-	private function request( string $route, array $params = array() ): WP_REST_Response {
-		$request = new WP_REST_Request( 'GET', $route );
+	private function request( string $route, array $params = array(), string $method = 'GET' ): WP_REST_Response {
+		$request = new WP_REST_Request( $method, $route );
 		$request->set_query_params( $params );
 
 		return rest_get_server()->dispatch( $request );
