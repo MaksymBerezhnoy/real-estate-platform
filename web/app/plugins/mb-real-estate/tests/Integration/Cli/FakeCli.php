@@ -72,7 +72,8 @@ final class FakeCli {
 	 * @throws CommandStopped Always.
 	 */
 	public static function error( string $message ): never {
-		throw new CommandStopped( esc_html( $message ) );
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: a terminal gets the message as it is.
+		throw new CommandStopped( $message );
 	}
 
 	/**

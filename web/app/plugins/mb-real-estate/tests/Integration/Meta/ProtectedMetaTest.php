@@ -23,6 +23,11 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 	private const PASSWORD = 'open-sesame';
 
 	/**
+	 * Text of a footnote. WordPress keeps footnotes in a meta key of its own.
+	 */
+	private const FOOTNOTE = 'Keys at the concierge';
+
+	/**
 	 * Registers the meta again: the test library unregisters all meta keys after every test.
 	 *
 	 * @return void
@@ -31,6 +36,7 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 		parent::set_up();
 
 		( new PropertyMeta() )->register_meta();
+		register_block_core_footnotes_post_meta();
 	}
 
 	/**
@@ -67,6 +73,38 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * No meta key is left, because WordPress and other plugins can keep parts of the content there.
+	 *
+	 * @return void
+	 */
+	public function test_visitor_without_password_gets_no_footnotes(): void {
+		$property_id = $this->create_property( self::PASSWORD );
+		$route       = '/wp/v2/properties/' . $property_id;
+
+		$responses = array(
+			$this->get( $route ),
+			$this->get( $route, array( '_fields' => 'meta' ) ),
+			$this->get( $route, array( '_fields' => 'meta.footnotes' ) ),
+			$this->get( '/wp/v2/properties', array( 'include' => array( $property_id ) ) )[0],
+		);
+
+		foreach ( $responses as $data ) {
+			$this->assertSame( '{}', wp_json_encode( $data['meta'] ) );
+		}
+
+		$search = $this->get(
+			'/wp/v2/search',
+			array(
+				'subtype' => Property::POST_TYPE,
+				'include' => array( $property_id ),
+				'_embed'  => 'self',
+			)
+		);
+		$this->assertSame( '{}', wp_json_encode( $search[0]['_embedded']['self'][0]['meta'] ?? (object) array() ) );
+		$this->assertStringNotContainsString( self::FOOTNOTE, (string) wp_json_encode( $search ) );
+	}
+
+	/**
 	 * The right password, the edit context of an editor and a property without a password show the meta.
 	 *
 	 * @dataProvider data_meta_is_shown
@@ -86,6 +124,7 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 		$item = $this->get( '/wp/v2/properties/' . $property_id, $params );
 
 		$this->assertSame( 118000, $item['meta'][ MetaKey::Price->value ] );
+		$this->assertStringContainsString( self::FOOTNOTE, $item['meta']['footnotes'] );
 	}
 
 	/**
@@ -158,6 +197,12 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 			)
 		);
 		update_post_meta( $property_id, MetaKey::Price->value, 118000 );
+
+		$footnote = array(
+			'content' => self::FOOTNOTE,
+			'id'      => 'note',
+		);
+		update_post_meta( $property_id, 'footnotes', wp_json_encode( array( $footnote ) ) );
 
 		return $property_id;
 	}

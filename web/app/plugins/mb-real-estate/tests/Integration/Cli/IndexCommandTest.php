@@ -167,6 +167,33 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A rebuild that cannot read the properties stops with an error and leaves the old index in place.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_stops_when_properties_cannot_be_read(): void {
+		global $wpdb;
+
+		$this->command->rebuild( array(), array() );
+
+		$breaker    = static fn ( string $query ): string => str_contains( $query, 'ORDER BY ID LIMIT' ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $breaker );
+
+		try {
+			$this->command->rebuild( array(), array() );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( CommandStopped $exception ) {
+			$this->assertSame( 'The next properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $breaker );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( 3, $this->table->count() );
+	}
+
+	/**
 	 * The status shows a running rebuild, the known problem and a wrong number of rows.
 	 *
 	 * @return void

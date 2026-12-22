@@ -76,6 +76,21 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A render callback replaces the template of its block only.
+	 *
+	 * @return void
+	 */
+	public function test_render_callback(): void {
+		$render = static fn (): string => 'From the callback';
+
+		( new BlockRegistrar( new BlockFinder( self::FIXTURES ), array( 'sample-one' => $render ) ) )->register_blocks();
+
+		$registry = WP_Block_Type_Registry::get_instance();
+		$this->assertSame( $render, $registry->get_registered( 'mbre/sample-one' )->render_callback );
+		$this->assertNotSame( $render, $registry->get_registered( 'mbre/sample-two' )->render_callback );
+	}
+
+	/**
 	 * A missing build directory registers nothing and raises no errors.
 	 *
 	 * @return void
