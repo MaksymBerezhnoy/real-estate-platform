@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:70
+#: mb-real-estate.php:77
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1100,3 +1100,7 @@ msgstr "Рівень заголовка"
 #: build/mortgage-calculator/index.js:1
 msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
+
+#: src/I18n/TranslationAccess.php:116
+msgid "Sorry, you are not allowed to translate a closed property that you cannot edit."
+msgstr "На жаль, ви не можете перекладати закритий об'єкт, який не маєте права редагувати."

@@ -539,7 +539,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_closed
 	 *
-	 * @param array<string, string> $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
 	 * @return void
 	 */
 	public function test_closed_property_is_not_translated_without_the_right_to_edit_it( array $closed ): void {
@@ -558,7 +558,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_closed
 	 *
-	 * @param array<string, string> $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
 	 * @return void
 	 */
 	public function test_closed_property_is_not_linked_without_the_right_to_edit_it( array $closed ): void {
@@ -609,7 +609,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_closed
 	 *
-	 * @param array<string, string> $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
 	 * @return void
 	 */
 	public function test_closed_property_is_not_changed_through_its_translation( array $closed ): void {
@@ -631,7 +631,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 				'post_author' => $author,
 			)
 		);
-		PLL()->model->options->set( 'sync', array( 'taxonomies' ) );
+		// As with the setting "Taxonomies" of the synchronization.
+		add_filter( 'pll_copy_taxonomies', static fn (): array => array( Location::TAXONOMY ) );
 		$district = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
 		pll_set_term_language( $district, 'en' );
 		pll_save_term_translations(
@@ -659,7 +660,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Data for the tests of a closed property.
 	 *
-	 * @return array<string, array{array<string, string>}>
+	 * @return array<string, array{array{post_password?: string, post_status?: string}}>
 	 */
 	public static function data_closed(): array {
 		return array(
@@ -859,7 +860,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Closes the existing property, with values and a district, for everybody who cannot edit it.
 	 *
-	 * @param array<string, string> $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
 	 * @return int Property ID.
 	 */
 	private function create_closed( array $closed ): int {
