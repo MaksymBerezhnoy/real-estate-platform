@@ -119,6 +119,11 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   fail. To repair it at once, run `wp mbre index rebuild`. A property that is not public any more
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
+- **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
+  does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
+  failing. It shows the last problem and its age, like `wp mbre index status`; its JSON has the
+  time as `last_problem` (`Y-m-d H:i:s` UTC, or null). The test does not count rows: that reads every
+  property. When the database does not answer, neither of them advises a rebuild.
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must
@@ -134,6 +139,23 @@ A rebuild goes in batches into a second table, which then replaces the live one 
 created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
+
+The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
+and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
+checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+
+- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
+  repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
+- A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
+  409, and with `force` the command ends with an error.
+- A client that stops in the middle leaves the live index as it was. Five minutes later the rebuild counts as
+  abandoned.
+- After a failure (500) the next rebuild can start at once, unless another process was changing the tables at
+  that moment: then the failed one counts as running for up to five minutes, and only `force` starts sooner.
+  `data.details` holds the technical message, and the PHP error log gets it too.
+- 409 for a step means that this rebuild is not running any more: finished, replaced, or its table is lost. It
+  also comes when the new index is in place but its state could not be saved: check `wp mbre index status`.
 
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these

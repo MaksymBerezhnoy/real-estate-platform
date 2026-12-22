@@ -40,10 +40,12 @@ use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Rest\PasswordAccess;
 use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Rest\ProtectedTerms;
 use MB\RealEstate\Search\BackgroundFill;
+use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
@@ -129,9 +131,11 @@ function boot(): void {
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
+		new IndexHealth( $index_table, $index_state ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
+		new IndexController( $rebuilder, $schema ),
 	);
 
 	$plugin->boot();

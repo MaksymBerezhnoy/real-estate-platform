@@ -102,6 +102,26 @@ final class IndexState {
 	}
 
 	/**
+	 * Checks whether the background runs could not rebuild the index.
+	 *
+	 * @return bool
+	 */
+	public function has_given_up(): bool {
+		return str_starts_with( (string) $this->problem(), self::GAVE_UP );
+	}
+
+	/**
+	 * Returns the time when the last problem was reported.
+	 *
+	 * @return int|null Null when there is none or its time is not known.
+	 */
+	public function problem_timestamp(): ?int {
+		$problem = get_option( self::OPTION );
+
+		return is_array( $problem ) && is_numeric( $problem['since'] ?? null ) ? (int) $problem['since'] : null;
+	}
+
+	/**
 	 * Marks the table as new and empty: the search must not answer from it.
 	 *
 	 * @return void
@@ -126,13 +146,16 @@ final class IndexState {
 			$this->save_filled( false );
 		}
 
-		update_option(
-			self::OPTION,
-			array(
-				'reason' => $reason,
-				'since'  => microtime( true ),
-			)
+		$problem = array(
+			'reason' => $reason,
+			'since'  => microtime( true ),
 		);
+
+		// A rebuild that ends right now may delete the old problem before it is replaced: then no row is updated.
+		if ( ! update_option( self::OPTION, $problem ) ) {
+			$this->forget_cached();
+			update_option( self::OPTION, $problem );
+		}
 	}
 
 	/**
@@ -142,16 +165,31 @@ final class IndexState {
 	 * @return bool Whether the search may answer now. False when the options cannot be saved.
 	 */
 	public function mark_complete( float $rebuild_started ): bool {
+		global $wpdb;
+
 		if ( ! $this->save_filled( true ) ) {
 			return false;
 		}
 
-		$problem = get_option( self::OPTION );
+		// Not delete_option(): it would also delete a problem that another process reports after this one was read.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- See above. The cached copies are removed below.
+		// Not get_var() either: an empty value looks like a missing row there.
+		$row     = $wpdb->get_row( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION ) );
+		$problem = maybe_unserialize( $row->option_value ?? '' );
 		$since   = is_array( $problem ) ? (float) ( $problem['since'] ?? 0 ) : 0.0;
 
-		if ( $since <= $rebuild_started ) {
-			delete_option( self::OPTION );
+		if ( null !== $row && $since <= $rebuild_started ) {
+			$wpdb->delete(
+				$wpdb->options,
+				array(
+					'option_name'  => self::OPTION,
+					'option_value' => $row->option_value,
+				)
+			);
 		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+
+		$this->forget_cached();
 
 		return $this->is_filled();
 	}
@@ -181,11 +219,13 @@ final class IndexState {
 	}
 
 	/**
-	 * Makes the next read see the autoloaded options as other processes left them.
+	 * Makes the next read see the options as other processes left them.
+	 *
+	 * The problem is autoloaded, but a request with an old list may have cached it under its own key.
 	 *
 	 * @return void
 	 */
 	private function forget_cached(): void {
-		wp_cache_delete_multiple( array( 'alloptions', 'notoptions' ), 'options' );
+		wp_cache_delete_multiple( array( 'alloptions', 'notoptions', self::OPTION ), 'options' );
 	}
 }
