@@ -34,6 +34,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\GalleryWriter;
+use MB\RealEstate\Media\PhotoComments;
 use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
@@ -118,6 +119,7 @@ function boot(): void {
 		new ProtectedTerms( $access ),
 		new ProtectedPhotos( $access ),
 		new SharedPhotos(),
+		new PhotoComments(),
 		new GalleryCleanup(),
 		new PhotosField( new GalleryWriter() ),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ), array( 'property-grid' => array( $property_grid, 'render' ) ) ),
