@@ -89,6 +89,7 @@ export class CatalogPage {
 		this.strings = strings;
 		this.heading = page.getByRole( 'heading', { level: 1 } );
 		this.form = form;
+		this.results = results;
 		this.twoRooms = this.rooms( '2' );
 		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
@@ -104,10 +105,6 @@ export class CatalogPage {
 			name: strings.floorTo,
 		} );
 		this.wrongFloor = form.getByText( strings.wrongFloor );
-		// What a screen reader says. It has a copy of the text outside the form.
-		this.announcement = page
-			.locator( '[aria-live]' )
-			.filter( { hasText: strings.wrongFloor } );
 		this.sort = form.getByRole( 'combobox', { name: strings.sort } );
 		this.removeAgency = form.getByRole( 'link', {
 			name: strings.removeAgency,
@@ -158,6 +155,66 @@ export class CatalogPage {
 		} );
 
 		return searches;
+	}
+
+	/*
+	 * Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	 * The text of the live region is not enough: it looks the same after the second time.
+	 */
+	async recordWrongFloorAnnouncements() {
+		const texts = await this.page.evaluateHandle( () => {
+			const list = [];
+			new window.MutationObserver( ( changes ) => {
+				for ( const { target, addedNodes } of changes ) {
+					if ( target.closest( '[aria-live]' ) ) {
+						list.push(
+							...[ ...addedNodes ].map( ( node ) =>
+								// WordPress adds a space to a text that repeats the previous one.
+								node.textContent.trim()
+							)
+						);
+					}
+				}
+			} ).observe( document.body, { childList: true, subtree: true } );
+			return list;
+		} );
+
+		return async () =>
+			( await texts.jsonValue() ).filter(
+				( text ) => text === this.strings.wrongFloor
+			).length;
+	}
+
+	// Reads the choice in every list of the panel.
+	async readLists() {
+		return {
+			type: await this.type.inputValue(),
+			district: await this.district.inputValue(),
+			price: await this.price.inputValue(),
+			sort: await this.sort.inputValue(),
+		};
+	}
+
+	// The script has compared the panel with the answer when the results are not busy any more.
+	async waitForAnswer() {
+		await expect( this.results ).toHaveAttribute( 'aria-busy', 'false' );
+	}
+
+	// Holds the answers of the catalog back until the returned function is called.
+	async holdAnswers() {
+		let release;
+		const isReleased = new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		await this.page.route(
+			( url ) => url.pathname === '/properties/',
+			async ( route ) => {
+				await isReleased;
+				await route.continue();
+			}
+		);
+
+		return release;
 	}
 
 	// Returns a function that counts the fields the browser has refused: it shows a bubble next to them.
@@ -254,16 +311,22 @@ export class CatalogPage {
 		return texts.map( toNumber );
 	}
 
+	pageLink( number ) {
+		return this.pages.getByRole( 'link', {
+			name: `${ number }`,
+			exact: true,
+		} );
+	}
+
 	async openPage( number ) {
-		await this.pages
-			.getByRole( 'link', { name: `${ number }`, exact: true } )
-			.click();
+		await this.pageLink( number ).click();
 		await this.expectPage( number );
 	}
 
 	async expectPage( number ) {
-		await expect(
-			this.pages.getByRole( 'link', { name: `${ number }`, exact: true } )
-		).toHaveAttribute( 'aria-current', 'page' );
+		await expect( this.pageLink( number ) ).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
 	}
 }
