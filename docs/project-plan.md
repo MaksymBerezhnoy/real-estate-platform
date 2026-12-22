@@ -82,7 +82,7 @@
 | Карта (этап 2) | Leaflet, тайлы OpenStreetMap, плагин рисования полигона, пространственный индекс MySQL | Поиск по нарисованной области |
 | AI-поиск (этап 2) | API языковой модели, WP HTTP API, transients | Превращение текста запроса в фильтры каталога |
 | Процесс | Git feature-branch workflow, pull requests, GitHub Actions | История проекта и автопроверки |
-| Качество | PHPCS / WPCS, PHPStan level 5 | Проверки на каждый PR |
+| Качество | PHPCS / WPCS, PHPStan level 6 | Проверки на каждый PR |
 | Тесты | PHPUnit, Playwright | Юнит-тесты поиска и E2E-сценарии |
 | Нагрузка и метрики | k6, Lighthouse CI | Короткий нагрузочный тест поиска с порогами и проверка Core Web Vitals в CI |
 | Переводы | Polylang (бесплатная версия) | Двуязычный каталог: украинский без префикса, английский в `/en/`. Переводятся объекты, типы, локации и удобства; агентства общие для обоих языков, их названия - имена собственные |
@@ -278,7 +278,7 @@ real-estate-platform/            # Bedrock
 | День | Задача | Результат |
 | --- | --- | --- |
 | 1 | Репозиторий, Bedrock, локальное окружение, branch protection для `main` | Сайт открывается локально, прямые пуши в `main` закрыты |
-| 2 | GitHub Actions: PHPCS (WPCS) и PHPStan level 5 | Проверки запускаются на каждый PR |
+| 2 | GitHub Actions: PHPCS (WPCS) и PHPStan level 5 | Проверки запускаются на каждый PR. На неделе 5 уровень PHPStan поднят до 6 |
 | 3 | Скелет плагина: `composer.json`, PSR-4, точка входа, сервис-классы | Плагин активируется, автозагрузка работает |
 | 4 | CPT, таксономии, мета, включая координаты | Объект создаётся в админке и виден в REST |
 | 5 | Каркас блочной темы: `theme.json` с палитрой, шрифтами и отступами, шапка и футер | Сайт выглядит как прототип |
@@ -359,7 +359,7 @@ real-estate-platform/            # Bedrock
 - [ ] Плагин на Composer с PSR-4 автозагрузкой и классами PHP 8
 - [ ] 7 Gutenberg-блоков: динамический рендер, InnerBlocks, InspectorControls
 - [ ] REST endpoint поиска со схемой и `permission_callback`; nonce публичному GET не нужен, для запросов с cookie его проверяет ядро
-- [ ] PHPCS (WPCS) и PHPStan level 5 в GitHub Actions на каждый PR
+- [ ] PHPCS (WPCS) и PHPStan level 5 в GitHub Actions на каждый PR (с недели 5 - level 6)
 - [ ] PHPUnit-тесты и один Playwright-тест в CI
 - [ ] Пересборка индекса из WP-CLI и со страницы в админке
 - [ ] k6-тест поиска с порогами и Lighthouse CI в GitHub Actions
