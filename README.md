@@ -362,12 +362,30 @@ without a language in its settings: the search then looks for English rows.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
   files of the media library.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
-  coordinates and the sold flag. A change in one language is copied to the other. An empty translation linked to
-  a filled property does not erase its values; save the filled one to copy them. A new translation starts with
-  the address of the original, and after that each language keeps its own address, also with the setting
-  "Custom fields" of Polylang on.
+  coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
+  below. A new translation starts with the address of the original, and after that each language keeps its own
+  address, also with the setting "Custom fields" of Polylang on.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
+
+An empty value (0, or the sold flag turned off) never replaces a filled one when a property is saved.
+Otherwise an empty translation, linked to a filled property, would erase its price and coordinates. This rule
+and the way the editor saves leave some cases where the languages differ or an old value comes back:
+
+- **A new translation, before its first save.** It starts with the values of the original. A value cleared
+  before the first save stays in the original, because the editor stores the fields before Polylang links the
+  two. The next save of the original brings the value back. Clear it in the original, or after the first save
+  of the translation.
+- **Two filled properties linked later.** The values of the one saved first win, except its empty ones. Where it
+  has an empty value and the other does not, the two differ until the other one is saved. The same save copies
+  the values of a filled property to an empty translation: reload the tab of that translation before you
+  edit it.
+- **Two languages open in two tabs.** The editor sends all fields together, so a tab opened before the other
+  language was saved writes its old numbers to both. WordPress does not warn: these are two different posts.
+  After saving one language, reload the tab of the other.
+- **A value added outside the editor**, for example with `wp post meta update`, to a translation that was linked
+  later and had no such value. If the other language has one, only the next save of this translation copies
+  the new value, and a save of the other language replaces it.
 
 ## Translations
 
@@ -479,7 +497,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
-- `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section.
+- `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
+  `/en/` opens in English.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.

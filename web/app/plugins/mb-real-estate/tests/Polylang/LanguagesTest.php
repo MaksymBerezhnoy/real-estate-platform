@@ -23,6 +23,8 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use PLL_Admin;
+use PLL_Admin_Filters_Post;
+use PLL_Admin_Links;
 use PLL_Frontend_Links;
 use PLL_Model;
 use PLL_Sync_Post_Metas;
@@ -329,6 +331,43 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A value cleared in a new translation before its first save does not reach the original.
+	 *
+	 * @return void
+	 */
+	public function test_value_cleared_before_the_first_save_stays_in_the_original(): void {
+		// A known limit, see "Languages" in the README: change this test when the first save shares cleared values.
+		$original = $this->existing['property'];
+		$this->fill( $original );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$english = $this->open_new_translation( $original );
+		$this->assertTrue( (bool) get_post_meta( $english, MetaKey::Sold->value, true ), 'The form starts with the values of the original.' );
+
+		// The editor sends the fields first, and then the form of Polylang with the link.
+		$request = new WP_REST_Request( 'POST', rest_get_route_for_post( $english ) );
+		$request->set_param( 'status', 'publish' );
+		$request->set_param(
+			'meta',
+			array(
+				MetaKey::Sold->value  => false,
+				MetaKey::Price->value => 99,
+			)
+		);
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertSame( array( 'en' => $english ), pll_get_post_translations( $english ) );
+		$this->submit_languages( $english, $original );
+		wp_update_post( array( 'ID' => $english ) );
+
+		$this->assertTrue( (bool) get_post_meta( $original, MetaKey::Sold->value, true ) );
+		$this->assertFalse( (bool) get_post_meta( $english, MetaKey::Sold->value, true ) );
+		$this->assertEquals( 99, get_post_meta( $original, MetaKey::Price->value, true ), 'A filled value is shared.' );
+
+		wp_update_post( array( 'ID' => $original ) );
+		$this->assertTrue( (bool) get_post_meta( $english, MetaKey::Sold->value, true ) );
+	}
+
+	/**
 	 * The catalog links to its other language only when that one has properties, and never counts them all.
 	 *
 	 * @return void
@@ -359,23 +398,32 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A language with another code stops the command before it changes anything.
+	 * A language and a code that do not match stop the command before it changes anything.
 	 *
+	 * @dataProvider data_mismatched_languages
+	 *
+	 * @param string $code    Language that gets other data.
+	 * @param string $slug    Its new code.
+	 * @param string $locale  Its new locale.
+	 * @param string $message Part of the message.
 	 * @return void
 	 */
-	public function test_language_with_another_code(): void {
-		$language = PLL()->model->get_language( 'uk' );
+	public function test_mismatched_language( string $code, string $slug, string $locale, string $message ): void {
+		$language = PLL()->model->get_language( $code );
 		PLL()->model->update_language(
 			array(
 				'lang_id'    => $language->term_id,
 				'name'       => $language->name,
-				'slug'       => 'ua',
-				'locale'     => 'uk',
+				'slug'       => $slug,
+				'locale'     => $locale,
 				'rtl'        => 0,
 				'term_group' => 0,
 			)
 		);
-		PLL()->model->delete_language( PLL()->model->get_language( 'en' )->term_id );
+		$other = 'uk' === $code ? 'en' : 'uk';
+		PLL()->model->delete_language( PLL()->model->get_language( $other )->term_id );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		wp_delete_object_term_relationships( $post_id, 'language' );
 		$this->start_polylang();
 		$options = get_option( 'polylang' );
 
@@ -383,11 +431,48 @@ final class LanguagesTest extends WP_UnitTestCase {
 			$this->command->setup();
 			$this->fail( 'The command has to stop.' );
 		} catch ( CommandStopped $exception ) {
-			$this->assertStringContainsString( 'uk has the code "ua" in Polylang, and the site needs "uk"', html_entity_decode( $exception->getMessage(), ENT_QUOTES ) );
+			$this->assertStringContainsString( $message, html_entity_decode( $exception->getMessage(), ENT_QUOTES ) );
 		}
 
-		$this->assertSame( array( 'ua' ), pll_languages_list() );
+		$this->assertSame( array( $slug ), pll_languages_list() );
 		$this->assertSame( $options, get_option( 'polylang' ) );
+		$this->assertFalse( pll_get_post_language( $post_id ) );
+	}
+
+	/**
+	 * Data for test_mismatched_language().
+	 *
+	 * @return array<string, array{string, string, string, string}>
+	 */
+	public static function data_mismatched_languages(): array {
+		return array(
+			'Ukrainian with another code'     => array( 'uk', 'ua', 'uk', 'uk has the code "ua" in Polylang, and the site needs "uk"' ),
+			'British English with code "uk"'  => array( 'uk', 'uk', 'en_GB', 'The code "uk" belongs to the language en_GB in Polylang, and the site needs it for uk' ),
+			'another language with code "en"' => array( 'en', 'en', 'de_DE', 'The code "en" belongs to the language de_DE in Polylang, and the site needs it for en_US' ),
+		);
+	}
+
+	/**
+	 * English of another country is English: the command keeps it.
+	 *
+	 * @return void
+	 */
+	public function test_other_english(): void {
+		$language = PLL()->model->get_language( 'en' );
+		PLL()->model->update_language(
+			array(
+				'lang_id'    => $language->term_id,
+				'name'       => $language->name,
+				'slug'       => 'en',
+				'locale'     => 'en_GB',
+				'rtl'        => 0,
+				'term_group' => 1,
+			)
+		);
+		$this->start_polylang();
+		$this->command->setup();
+
+		$this->assertSame( array( 'uk', 'en_GB' ), pll_languages_list( array( 'fields' => 'locale' ) ) );
 	}
 
 	/**
@@ -411,6 +496,64 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->link( $english );
 
 		return $english;
+	}
+
+	/**
+	 * Opens the editor with a new English translation, as the "+" of Polylang does.
+	 *
+	 * @param int $original Property ID.
+	 * @return int Post ID.
+	 */
+	private function open_new_translation( int $original ): int {
+		$polylang             = $GLOBALS['polylang'];
+		$polylang->links      = new PLL_Admin_Links( $polylang );
+		$GLOBALS['pagenow']   = 'post-new.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page of a new post.
+		$GLOBALS['post_type'] = Property::POST_TYPE; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page of a new post.
+		$_GET                 = array(
+			'post_type' => Property::POST_TYPE,
+			'from_post' => (string) $original,
+			'new_lang'  => 'en',
+			'_wpnonce'  => wp_create_nonce( 'new-post-translation' ),
+		);
+		$_REQUEST             = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Set above.
+
+		$english         = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'auto-draft',
+			)
+		);
+		$GLOBALS['post'] = get_post( $english ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page of a new post.
+		use_block_editor_for_post( $english );
+
+		$_GET               = array();
+		$_REQUEST           = array();
+		$GLOBALS['pagenow'] = 'index.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As before.
+		unset( $GLOBALS['post'], $GLOBALS['post_type'] );
+
+		return $english;
+	}
+
+	/**
+	 * Sends the "Languages" form of the editor, which links the translations.
+	 *
+	 * @param int $english  Post ID.
+	 * @param int $original Post ID of the original.
+	 * @return void
+	 */
+	private function submit_languages( int $english, int $original ): void {
+		$_POST    = array(
+			'post_ID'          => (string) $english,
+			'post_lang_choice' => 'en',
+			'post_tr_lang'     => array( 'uk' => (string) $original ),
+			'_pll_nonce'       => wp_create_nonce( 'pll_language' ),
+		);
+		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Set above.
+
+		( new PLL_Admin_Filters_Post( $GLOBALS['polylang'] ) )->edit_post();
+
+		$_POST    = array();
+		$_REQUEST = array();
 	}
 
 	/**

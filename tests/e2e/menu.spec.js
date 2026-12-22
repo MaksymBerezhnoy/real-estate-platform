@@ -48,3 +48,13 @@ test( 'the links of the header and the footer lead to Ukrainian pages', async ( 
 		}
 	}
 } );
+
+test( 'the English home page opens under its own address', async ( {
+	page,
+} ) => {
+	const response = await page.goto( '/en/' );
+
+	expect( response.status() ).toBe( 200 );
+	expect( new URL( page.url() ).pathname ).toBe( '/en/' );
+	await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', /^en\b/ );
+} );

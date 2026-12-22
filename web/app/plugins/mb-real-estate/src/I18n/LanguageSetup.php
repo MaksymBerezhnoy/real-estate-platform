@@ -58,7 +58,7 @@ final class LanguageSetup {
 	 *
 	 * @return array{languages: list<string>, posts: int, terms: int} Created languages, and content that got the default one.
 	 *
-	 * @throws RuntimeException When Polylang refuses a language or an option, or has a language with another code.
+	 * @throws RuntimeException When Polylang refuses a language or an option, or a language and its code do not match.
 	 */
 	public function run(): array {
 		$model   = PLL()->model;
@@ -131,11 +131,18 @@ final class LanguageSetup {
 	 *
 	 * @return list<string> Codes.
 	 *
-	 * @throws RuntimeException When a language has another code: the addresses and the search index need this one.
+	 * @throws RuntimeException When a language has another code, or its code belongs to another language.
 	 */
 	private function find_missing(): array {
 		$codes   = array_column( PLL()->model->get_languages_list(), 'slug', 'locale' );
 		$missing = array_values( array_diff( array_keys( self::LOCALES ), $codes ) );
+
+		foreach ( $codes as $locale => $code ) {
+			// Another country is fine: en_GB is English too. Both codes are also the first part of their locales.
+			if ( isset( self::LOCALES[ $code ] ) && strtok( $locale, '_' ) !== $code ) {
+				throw new RuntimeException( esc_html( sprintf( 'The code "%1$s" belongs to the language %2$s in Polylang, and the site needs it for %3$s. Change the code in Languages and run the command again.', $code, $locale, self::LOCALES[ $code ] ) ) );
+			}
+		}
 
 		foreach ( $missing as $code ) {
 			$locale = self::LOCALES[ $code ];
