@@ -143,7 +143,7 @@ final class IndexController extends WP_REST_Controller implements Service {
 				return $this->error( 409, 'mbre_index_rebuild_running', __( 'Another rebuild of the index is running.', 'mb-real-estate' ), $exception->getMessage() );
 			}
 
-			return $this->failure( $exception->getMessage() );
+			return $this->failure( $exception->getMessage(), $exception );
 		}
 	}
 
@@ -154,6 +154,8 @@ final class IndexController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function step( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		global $wpdb;
+
 		$token    = (string) $request->get_param( 'token' );
 		$deadline = microtime( true ) + $this->limit;
 
@@ -162,14 +164,18 @@ final class IndexController extends WP_REST_Controller implements Service {
 				$progress = $this->rebuilder->step( $token );
 			} while ( ! $progress->is_done && microtime( true ) < $deadline );
 		} catch ( Throwable $exception ) { // WordPress throws an Error when it cannot read a term.
-			if ( $token !== $this->rebuilder->progress()?->token ) {
+			$running = $this->rebuilder->progress();
+			// When the options cannot be read, it looks as if no rebuild were running.
+			$error = null === $running ? $wpdb->last_error : '';
+
+			if ( '' === $error && $token !== $running?->token ) {
 				return $this->error( 409, 'mbre_index_rebuild_replaced', __( 'This rebuild was finished or replaced by another one.', 'mb-real-estate' ), $exception->getMessage() );
 			}
 
 			// Otherwise the next rebuild would have to wait until this one counts as abandoned.
 			$this->rebuilder->discard( $token );
 
-			return $this->failure( $exception->getMessage() );
+			return $this->failure( '' === $error ? $exception->getMessage() : $error, $exception );
 		}
 
 		return $this->respond( $progress );
@@ -225,12 +231,16 @@ final class IndexController extends WP_REST_Controller implements Service {
 	}
 
 	/**
-	 * Builds the error of a rebuild that has failed.
+	 * Logs a failure, which may be a mistake in code, and builds its error.
 	 *
-	 * @param string $details Technical message in English.
+	 * @param string         $details   Technical message in English.
+	 * @param Throwable|null $exception What has failed.
 	 * @return WP_Error
 	 */
-	private function failure( string $details ): WP_Error {
+	private function failure( string $details, ?Throwable $exception = null ): WP_Error {
+		$place = null === $exception ? '' : sprintf( ' (%s in %s:%d)', get_class( $exception ), $exception->getFile(), $exception->getLine() );
+		error_log( "MB Real Estate index, not rebuilt: {$details}{$place}" ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The answer is seen only once.
+
 		return $this->error( 500, 'mbre_index_rebuild_failed', __( 'The index could not be rebuilt.', 'mb-real-estate' ), $details );
 	}
 

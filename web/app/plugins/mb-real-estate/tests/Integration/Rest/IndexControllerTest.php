@@ -75,6 +75,20 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	private int $term_id = 0;
 
 	/**
+	 * Path of the error log during a test.
+	 *
+	 * @var string
+	 */
+	private string $log;
+
+	/**
+	 * Error log of PHP to put back.
+	 *
+	 * @var string
+	 */
+	private string $old_log;
+
+	/**
 	 * Creates the users once: a new table commits the transaction, so they are deleted by hand.
 	 *
 	 * @param WP_UnitTest_Factory $factory Factory.
@@ -105,6 +119,8 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->use_real_tables();
 		$this->detach_sync();
 
+		$this->log       = (string) tempnam( get_temp_dir(), 'mbre' );
+		$this->old_log   = (string) ini_set( 'error_log', $this->log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The tests read the log.
 		$this->table     = new IndexTable();
 		$this->rebuilder = new IndexRebuilder( $this->table, new IndexState(), new RowBuilder(), 2 );
 		$this->post_ids  = self::factory()->post->create_many( 5, array( 'post_type' => Property::POST_TYPE ) );
@@ -120,6 +136,9 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
+		ini_set( 'error_log', $this->old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- See set_up().
+		wp_delete_file( $this->log );
+
 		foreach ( $this->post_ids as $post_id ) {
 			wp_delete_post( $post_id, true );
 		}
@@ -260,19 +279,26 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * After a failure of the database the next rebuild starts at once.
+	 * After a failed read or write the next rebuild starts at once.
 	 *
+	 * @testWith ["ORDER BY ID LIMIT", "The next properties cannot be read."]
+	 *           ["_mbre_property_index_build` (", "A batch of the new index cannot be written."]
+	 *
+	 * @param string $part    Part of the queries that fail.
+	 * @param string $details Expected technical message.
 	 * @return void
 	 */
-	public function test_failed_step_ends_the_rebuild(): void {
+	public function test_failed_step_ends_the_rebuild( string $part, string $details ): void {
 		$token = $this->rebuilder->start()->token;
 
 		$this->with_broken_queries(
-			'ORDER BY ID LIMIT',
-			function () use ( $token ): void {
-				$this->assert_error( 500, 'mbre_index_rebuild_failed', 'The next properties cannot be read.', $this->post( self::STEP, array( 'token' => $token ) ) );
+			$part,
+			function () use ( $token, $details ): void {
+				$this->assert_error( 500, 'mbre_index_rebuild_failed', $details, $this->post( self::STEP, array( 'token' => $token ) ) );
 			}
 		);
+
+		$this->assertStringContainsString( "MB Real Estate index, not rebuilt: {$details} (RuntimeException in ", (string) file_get_contents( $this->log ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 
 		$this->assertNull( $this->rebuilder->progress() );
 		$this->assertSame( array( 999999 ), $this->indexed() );
@@ -302,6 +328,48 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		);
 
 		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertMatchesRegularExpression( '~on null \(Error in \S+class-wp-term-query\.php:\d+\)~', (string) file_get_contents( $this->log ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+	}
+
+	/**
+	 * When the options cannot be read, nobody has replaced the rebuild: the database has failed.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_options_are_a_failure(): void {
+		$token = $this->rebuilder->start()->token;
+
+		$this->with_broken_queries(
+			"option_name = 'mbre_index_rebuild'",
+			function () use ( $token ): void {
+				$response = $this->post( self::STEP, array( 'token' => $token ) );
+
+				$this->assertSame( 500, $response->get_status() );
+				$this->assertSame( 'mbre_index_rebuild_failed', $response->get_data()['code'] );
+				$this->assertStringContainsString( 'mbre_missing', $response->get_data()['data']['details'] );
+			}
+		);
+
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+	}
+
+	/**
+	 * The new index may be in place although the step answers 409: a client has to read the state again.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_state_after_the_last_step(): void {
+		update_option( IndexState::FILLED_OPTION, 0 );
+		$token = $this->rebuilder->start()->token;
+
+		$this->with_broken_queries(
+			"`option_name` = 'mbre_index_filled'",
+			function () use ( $token ): void {
+				$this->assert_error( 409, 'mbre_index_rebuild_replaced', 'The index is rebuilt, but its state cannot be saved.', $this->post( self::STEP, array( 'token' => $token ) ) );
+			}
+		);
+
+		$this->assertSame( $this->post_ids, $this->indexed() );
 	}
 
 	/**
