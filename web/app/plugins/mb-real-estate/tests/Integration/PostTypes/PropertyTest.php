@@ -83,7 +83,12 @@ final class PropertyTest extends WP_UnitTestCase {
 
 		$this->assertCount( 1, $expected );
 
-		foreach ( array( 'p' => "{$wpdb->posts} p", $wpdb->posts => $wpdb->posts ) as $name => $table ) {
+		$tables = array(
+			'p'          => "{$wpdb->posts} p",
+			$wpdb->posts => $wpdb->posts,
+		);
+
+		foreach ( $tables as $name => $table ) {
 			// phpcs:ignore WordPress.DB -- Created IDs and a prepared condition.
 			$found = $wpdb->get_col( "SELECT ID FROM $table WHERE ID IN ($ids) AND " . Property::public_sql( $name ) );
 
