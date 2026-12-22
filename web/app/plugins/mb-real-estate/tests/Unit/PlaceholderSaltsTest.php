@@ -91,15 +91,29 @@ final class PlaceholderSaltsTest extends TestCase {
 	/**
 	 * A visitor learns nothing about the server, even where PHP shows errors; the log gets the message.
 	 *
+	 * @dataProvider provide_server_options
+	 *
+	 * @param array<int, string> $options Options of PHP.
 	 * @return void
 	 */
-	public function test_the_web_response_does_not_show_the_reason(): void {
-		$message  = 'Replace the placeholder in NONCE_SALT.';
-		$response = $this->request_home_page( 'production', array( 'NONCE_SALT' => 'generateme' ) );
+	public function test_the_web_response_does_not_show_the_reason( array $options ): void {
+		$response = $this->request_home_page( $options, 'production', array( 'NONCE_SALT' => 'generateme' ) );
 
-		$this->assertStringContainsString( ' 500 ', $response['status'] );
+		$this->assertStringContainsString( ' 500 ', $response['status'], $response['log'] );
 		$this->assertSame( '', $response['body'] );
-		$this->assertStringContainsString( $message, $response['log'] );
+		$this->assertStringContainsString( 'Replace the placeholder in NONCE_SALT.', $response['log'] );
+	}
+
+	/**
+	 * Servers that show errors.
+	 *
+	 * @return array<string, array{array<int, string>}>
+	 */
+	public function provide_server_options(): array {
+		return array(
+			'errors are shown'                      => array( array() ),
+			'and a script cannot change the option' => array( array( '-d', 'disable_functions=ini_set' ) ),
+		);
 	}
 
 	/**
@@ -122,44 +136,71 @@ final class PlaceholderSaltsTest extends TestCase {
 	/**
 	 * Opens the home page on the web server of PHP.
 	 *
+	 * @param array<int, string>    $options     Options of PHP.
 	 * @param string                $environment Value of WP_ENV.
 	 * @param array<string, string> $salts       Keys and salts that differ from the real ones.
 	 * @return array{status: string, body: string, log: string}
 	 */
-	private function request_home_page( string $environment, array $salts ): array {
+	private function request_home_page( array $options, string $environment, array $salts ): array {
 		// The system picks a free port.
 		$socket = stream_socket_server( 'tcp://127.0.0.1:0' );
 		$this->assertIsResource( $socket );
 		$address = (string) stream_socket_get_name( $socket, false );
 		fclose( $socket ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- A socket.
 
-		$options = array( '-d', 'log_errors=1', '-d', 'error_log=/dev/stderr', '-S', $address, '-t', 'web' );
+		array_push( $options, '-d', 'log_errors=1', '-d', 'error_log=/dev/stderr', '-S', $address, '-t', 'web' );
 
 		list( $process, $pipes ) = $this->start_php( $options, $environment, $salts );
 
-		for ( $attempt = 0; $attempt < 50; $attempt++ ) {
-			$connection = @stream_socket_client( "tcp://$address" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Fails until the server is up.
+		$status = '';
+		$body   = '';
 
-			if ( is_resource( $connection ) ) {
-				break;
+		try {
+			$is_ready = $this->wait_for_server( $process, $address );
+
+			if ( $is_ready ) {
+				$context = stream_context_create( array( 'http' => array( 'ignore_errors' => true ) ) );
+				$body    = (string) file_get_contents( "http://$address/index.php", false, $context ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- WordPress is not loaded.
+				$status  = $http_response_header[0] ?? '';
 			}
-
-			usleep( 100000 );
+		} finally {
+			proc_terminate( $process );
+			$log = (string) stream_get_contents( $pipes[2] );
+			proc_close( $process );
 		}
 
-		$context = stream_context_create( array( 'http' => array( 'ignore_errors' => true ) ) );
-		$body    = file_get_contents( "http://$address/index.php", false, $context ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- WordPress is not loaded.
-		$status  = $http_response_header[0] ?? '';
-
-		proc_terminate( $process );
-		$log = (string) stream_get_contents( $pipes[2] );
-		proc_close( $process );
+		$this->assertTrue( $is_ready, "The web server has not started on $address: $log" );
 
 		return array(
 			'status' => $status,
-			'body'   => (string) $body,
+			'body'   => $body,
 			'log'    => $log,
 		);
+	}
+
+	/**
+	 * Waits until the web server answers, up to 5 seconds.
+	 *
+	 * @param resource $process Process of the server.
+	 * @param string   $address Host and port.
+	 * @return bool False if the process has ended, even when another one answers on its port.
+	 */
+	private function wait_for_server( $process, string $address ): bool {
+		for ( $attempt = 0; $attempt < 50; $attempt++ ) {
+			usleep( 100000 );
+
+			if ( ! proc_get_status( $process )['running'] ) {
+				return false;
+			}
+
+			$connection = @stream_socket_client( "tcp://$address" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Fails until the server is up.
+
+			if ( is_resource( $connection ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

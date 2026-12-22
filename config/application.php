@@ -155,15 +155,19 @@ if (WP_ENV !== 'development') {
     );
 
     if ($placeholder_salts) {
-        // A visitor gets an empty 500 response, the message goes to the log
-        if (PHP_SAPI !== 'cli') {
-            ini_set('display_errors', '0');
-        }
-
-        throw new RuntimeException(sprintf(
+        $message = sprintf(
             'Replace the placeholder in %s. Generate values at https://roots.io/salts.html',
             implode(', ', $placeholder_salts)
-        ));
+        );
+
+        if (PHP_SAPI === 'cli') {
+            throw new RuntimeException($message);
+        }
+
+        // Not an exception: the server may be set up to show it to visitors
+        error_log($message);
+        http_response_code(500);
+        exit;
     }
 }
 
