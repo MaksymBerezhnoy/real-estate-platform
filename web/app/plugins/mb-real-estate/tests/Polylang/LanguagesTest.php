@@ -39,6 +39,7 @@ use Polylang;
 use RuntimeException;
 use Throwable;
 use WP_REST_Request;
+use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 use WPDieException;
@@ -1364,8 +1365,15 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assertFalse( pll_get_post_language( $post_id ) );
 		$this->assertSame( 'uk', $language->of_property( $post_id ) );
 
-		foreach ( PLL()->model->get_languages_list() as $item ) {
-			PLL()->model->languages->delete( $item->term_id );
+		/**
+		 * The stubs of Polylang lose the namespace of the class.
+		 *
+		 * @var Languages $languages
+		 */
+		$languages = PLL()->model->languages;
+
+		foreach ( $languages->get_list() as $item ) {
+			$languages->delete( $item->term_id );
 		}
 
 		$this->assertSame( array(), pll_languages_list() );

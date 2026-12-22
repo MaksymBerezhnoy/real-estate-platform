@@ -284,31 +284,43 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * The answer depends on the arguments alone, because a cache keeps it by them. Polylang may have chosen another
 	 * language: it does not recognize an encoded address of the REST API and takes the request for a page.
 	 *
+	 * @dataProvider data_languages_of_polylang
+	 *
+	 * @param string $chosen Language chosen by Polylang, empty when it recognizes the REST API.
+	 * @param string $lang   Argument, empty when it is missing.
+	 * @param string $term   Language of the district in the arguments, empty for none.
 	 * @return void
 	 */
-	public function test_search_does_not_follow_the_language_of_polylang(): void {
-		$properties = $this->fill_index();
+	public function test_search_does_not_follow_the_language_of_polylang( string $chosen, string $lang, string $term ): void {
+		$properties              = $this->fill_index();
+		$_COOKIE['pll_language'] = 'en';
+		$arguments               = array_filter(
+			array(
+				'lang'     => $lang,
+				'district' => $this->terms['podilskyi'][ $term ] ?? 0,
+			)
+		);
 
-		foreach ( array( 'uk', 'en' ) as $page ) {
-			$_COOKIE['pll_language'] = $page;
+		$this->assertSame( array( $properties[ '' === $lang ? 'uk' : $lang ] ), $this->search( $arguments, $chosen ) );
+	}
 
-			foreach ( array( '', $page ) as $chosen ) {
-				$this->assertSame( array( $properties['uk'] ), $this->search( array(), $chosen ), "No argument, \"$chosen\"" );
-				$this->assertSame( array( $properties['uk'] ), $this->search( array( 'district' => $this->terms['podilskyi']['en'] ), $chosen ), "A district in English, \"$chosen\"" );
-				$this->assertSame( array( $properties['en'] ), $this->search( array( 'lang' => 'en' ), $chosen ), "English, \"$chosen\"" );
-				$this->assertSame(
-					array( $properties['uk'] ),
-					$this->search(
-						array(
-							'lang' => 'uk',
-							'type' => $this->terms['apartment']['en'],
-						),
-						$chosen
-					),
-					"Ukrainian, \"$chosen\""
-				);
+	/**
+	 * Provides every combination.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function data_languages_of_polylang(): array {
+		$cases = array();
+
+		foreach ( array( '', 'uk', 'en' ) as $chosen ) {
+			foreach ( array( '', 'uk', 'en' ) as $lang ) {
+				foreach ( array( '', 'uk', 'en' ) as $term ) {
+					$cases[ "Polylang: \"$chosen\", argument: \"$lang\", district: \"$term\"" ] = array( $chosen, $lang, $term );
+				}
 			}
 		}
+
+		return $cases;
 	}
 
 	/**
@@ -331,7 +343,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Similar properties are in the language of the property. A page without the list of languages has no such block.
+	 * Similar properties are in the language of the property.
 	 *
 	 * @return void
 	 */
@@ -345,9 +357,19 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			$this->visit( $page, '/' );
 			$this->assertSame( array( $other ), $similar->find( $english, 3 )['ids'] ?? null, $page );
 		}
+	}
 
+	/**
+	 * A page without the list of languages has no similar properties, but it is a page.
+	 *
+	 * @return void
+	 */
+	public function test_similar_properties_without_the_languages(): void {
+		$english = $this->fill_index()['en'];
+		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) );
 		$this->lose_languages();
 		$this->start_polylang( PLL_Frontend::class );
+
 		$this->assertNull( $similar->find( $english, 3 ) );
 	}
 
@@ -485,7 +507,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @phpstan-return T
 	 */
 	private function start_polylang( string $context ): PLL_Base {
-		$model = new PLL_Model( new Options() );
+		$options = new Options();
+		$model   = new PLL_Model( $options );
 
 		if ( $this->are_languages_lost ) {
 			$this->are_languages_lost = false;
