@@ -22,7 +22,7 @@ final class BackgroundFill implements Service {
 	public const HOOK = 'mbre_fill_index';
 
 	/**
-	 * Failed cron runs until the index is rebuilt. Then one run per hour goes on.
+	 * Failed cron runs until the rebuild is given up. An hour later it starts again with as many attempts.
 	 */
 	public const MAX_ATTEMPTS = 5;
 
@@ -192,7 +192,7 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
-	 * Plans the next attempt. After the last one the database may need a repair: it is tried again once an hour.
+	 * Plans the next attempt. After the last one the database may need a repair: the attempts start again in an hour.
 	 *
 	 * @param int $attempt Number of the attempt that fails.
 	 * @return void
@@ -201,7 +201,7 @@ final class BackgroundFill implements Service {
 		if ( $attempt < self::MAX_ATTEMPTS ) {
 			$this->schedule( $attempt + 1 );
 		} else {
-			$this->schedule( self::MAX_ATTEMPTS, HOUR_IN_SECONDS );
+			$this->schedule( 1, HOUR_IN_SECONDS );
 		}
 	}
 

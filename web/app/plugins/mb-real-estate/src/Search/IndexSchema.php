@@ -93,7 +93,7 @@ final class IndexSchema implements Service {
 		}
 
 		// A repair may be an hour away. A property that is not public any more must not wait for it in the search.
-		$this->table->delete_all_unpublished();
+		$this->table->delete_all_unpublished( $this->table->name() );
 
 		/**
 		 * Fires on the regular check when the table is in place, but not filled or with outdated rows.

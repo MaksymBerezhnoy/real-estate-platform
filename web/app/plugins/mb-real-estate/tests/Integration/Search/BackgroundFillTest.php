@@ -376,10 +376,28 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	public function test_filling_continues_after_it_gave_up(): void {
 		$this->fail_until_no_run_is_planned();
 
-		$planned = wp_next_scheduled( BackgroundFill::HOOK, array( BackgroundFill::MAX_ATTEMPTS ) );
+		$planned = wp_next_scheduled( BackgroundFill::HOOK, array( 1 ) );
 		$this->assertEqualsWithDelta( time() + HOUR_IN_SECONDS, $planned, 10 );
 
 		$this->run_planned( DAY_IN_SECONDS );
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The filling that starts again has all its attempts: one failed batch does not throw the others away.
+	 *
+	 * @return void
+	 */
+	public function test_filling_after_it_gave_up_survives_a_failed_batch(): void {
+		$this->fail_until_no_run_is_planned();
+
+		$this->fill()->run( $this->planned_attempts()[0] );
+		$this->with_broken_queries( 'INSERT INTO `' . $this->table->name(), fn () => $this->fill()->run( $this->planned_attempts()[0] ) );
+		$this->assertSame( 1, $this->rebuilder->progress()?->processed );
+
+		$this->run_planned();
 
 		$this->assertSame( 3, $this->search()?->total );
 		$this->assertTrue( $this->state->is_complete() );
@@ -547,13 +565,13 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider provide_hidden_properties
 	 *
-	 * @param array{post_password?: string, post_status?: string} $change Changed fields of the post.
+	 * @param callable(int): mixed $hide Hides the property with the given ID.
 	 * @return void
 	 */
-	public function test_hidden_property_does_not_wait_for_the_repair( array $change ): void {
+	public function test_hidden_property_does_not_wait_for_the_repair( callable $hide ): void {
 		$this->fill_and_forget( MINUTE_IN_SECONDS );
 
-		wp_update_post( array( 'ID' => $this->post_ids[0] ) + $change );
+		$hide( $this->post_ids[0] );
 		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
 		$this->assertSame( 3, $this->search()?->total );
 
@@ -567,14 +585,80 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	/**
 	 * Provides the ways to hide a property.
 	 *
-	 * @return array<string, array{array{post_password?: string, post_status?: string}}>
+	 * @return array<string, array{callable(int): mixed}>
 	 */
 	public static function provide_hidden_properties(): array {
 		return array(
-			'password' => array( array( 'post_password' => 'secret' ) ),
-			'draft'    => array( array( 'post_status' => 'draft' ) ),
-			'trash'    => array( array( 'post_status' => 'trash' ) ),
+			'password' => array( array( self::class, 'protect' ) ),
+			'draft'    => array(
+				static fn ( int $post_id ) => wp_update_post(
+					array(
+						'ID'          => $post_id,
+						'post_status' => 'draft',
+					)
+				),
+			),
+			'trash'    => array( static fn ( int $post_id ) => wp_trash_post( $post_id ) ),
+			'deletion' => array( static fn ( int $post_id ) => wp_delete_post( $post_id, true ) ),
 		);
+	}
+
+	/**
+	 * A check that cannot look for the hidden rows or delete them leaves that to the next one.
+	 *
+	 * @dataProvider provide_cleanup_queries
+	 *
+	 * @param string $part Part of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_cleanup_is_repeated_at_the_next_check( string $part ): void {
+		$this->fill_and_forget( MINUTE_IN_SECONDS );
+		self::protect( $this->post_ids[0] );
+		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
+
+		$this->assertSame( 1, $this->with_broken_queries( $part, fn () => $this->check_table( HOUR_IN_SECONDS ) ) );
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertFalse( $this->state->is_complete() );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( 2, $this->search()?->total );
+	}
+
+	/**
+	 * Provides the queries of the cleanup.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function provide_cleanup_queries(): array {
+		return array(
+			'search'   => array( 'SELECT i.post_id' ),
+			'deletion' => array( 'DELETE i FROM' ),
+		);
+	}
+
+	/**
+	 * A property hidden after the rebuild has passed it does not come back to the search with the new rows.
+	 *
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $is_filled Whether this is a repair, not the first filling.
+	 * @return void
+	 */
+	public function test_hidden_property_does_not_return_with_the_rebuild( bool $is_filled ): void {
+		if ( $is_filled ) {
+			$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+			$this->lose_price( $this->post_ids[1], 77 );
+			$this->check_table( HOUR_IN_SECONDS );
+		}
+
+		$this->fill()->run( 1 );
+		self::protect( $this->post_ids[0] );
+		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
+		$this->run_planned();
+
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertEqualsCanonicalizing( array_slice( $this->post_ids, 1 ), $this->search()?->ids );
 	}
 
 	/**
@@ -593,7 +677,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->check_table( HOUR_IN_SECONDS );
 		$this->assertSame( array(), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
-		$this->assertSame( array( BackgroundFill::MAX_ATTEMPTS ), $this->planned_attempts() );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**
@@ -616,7 +700,8 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		// Three batches of one property and an empty one, every time.
 		$this->assertSame( 4 * BackgroundFill::MAX_ATTEMPTS, $runs );
 		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
-		$this->assertSame( array( BackgroundFill::MAX_ATTEMPTS ), $this->planned_attempts() );
+		$this->assertSame( array(), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**
@@ -703,6 +788,21 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->rebuilder->run();
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		update_option( IndexRebuilder::REBUILT_OPTION, time() - $age );
+	}
+
+	/**
+	 * Gives a property a password.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	public static function protect( int $post_id ): void {
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_password' => 'secret',
+			)
+		);
 	}
 
 	/**

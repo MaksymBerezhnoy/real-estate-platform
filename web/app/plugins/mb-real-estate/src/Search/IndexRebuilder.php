@@ -224,9 +224,14 @@ final class IndexRebuilder {
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the tables cannot be swapped or the new state cannot be saved.
+	 * @throws RuntimeException When the tables cannot be cleaned or swapped, or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
+		// The synchronization may have failed to delete a property hidden after its batch: the search must not get it back.
+		if ( ! $this->table->delete_all_unpublished( $run['is_direct'] ? $this->table->name() : $this->table->build_name() ) ) {
+			throw new RuntimeException( 'The new index cannot be cleaned of hidden properties.' );
+		}
+
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
 			throw new RuntimeException( 'The new index cannot replace the old one.' );
 		}

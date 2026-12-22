@@ -212,21 +212,22 @@ final class IndexTable {
 	}
 
 	/**
-	 * Deletes every row of the live table whose property is not published any more or has a password.
+	 * Deletes every row whose property is not published any more or has a password.
 	 *
 	 * They are found first without a lock: a DELETE over the whole table would hold up every save.
 	 *
-	 * @return void
+	 * @param string $name Table name.
+	 * @return bool Whether both statements succeeded.
 	 */
-	public function delete_all_unpublished(): void {
+	public function delete_all_unpublished( string $name ): bool {
 		global $wpdb;
 
 		$is_public = Property::public_sql( 'p' );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The posts table name and a prepared condition.
-		if ( false !== $wpdb->query( $wpdb->prepare( "SELECT i.post_id FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND $is_public WHERE p.ID IS NULL", $this->name() ) ) ) {
-			$this->delete_unpublished( $this->name(), array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'post_id' ) ) );
-		}
+		$found = $wpdb->query( $wpdb->prepare( "SELECT i.post_id FROM %i i LEFT JOIN {$wpdb->posts} p ON p.ID = i.post_id AND $is_public WHERE p.ID IS NULL", $name ) );
+
+		return false !== $found && $this->delete_unpublished( $name, array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'post_id' ) ) );
 	}
 
 	/**
