@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:79
+#: mb-real-estate.php:80
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1097,7 +1097,7 @@ msgstr "Рівень заголовка"
 msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
 
-#: src/I18n/TranslationAccess.php:133
+#: src/I18n/TranslationAccess.php:213
 msgid "Sorry, you are not allowed to translate or link a property that you cannot edit."
 msgstr "На жаль, ви не можете перекладати або пов'язувати об'єкт, який не маєте права редагувати."
 
@@ -1112,3 +1112,7 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 #, php-format
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
+
+#: src/I18n/TranslationAccess.php:132
+msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
+msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."

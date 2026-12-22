@@ -28,6 +28,7 @@ use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use PLL_Admin;
+use PLL_Admin_Classic_Editor;
 use PLL_Admin_Filters_Post;
 use PLL_Admin_Links;
 use PLL_Frontend_Links;
@@ -680,9 +681,125 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->submit_languages( $english, $linked );
 		$this->submit_languages( $english, $original );
 
-		$this->assertEqualsCanonicalizing( $linked, pll_get_post_translations( $english ) );
+		$this->assertSame( $original, pll_get_post( $english, 'uk' ) );
+		$this->assertSame( $english, pll_get_post( $original, 'en' ) );
 		$this->assertSame( array( 'en' => $other ), pll_get_post_translations( $other ) );
 		$this->assertSame( $before, $this->state( $other ) );
+	}
+
+	/**
+	 * A draft that an editor replaced among the translations does not come back through a change of languages.
+	 *
+	 * Polylang leaves such a draft in the group and removes it only from the list.
+	 *
+	 * @return void
+	 */
+	public function test_replaced_translation_leaves_the_group(): void {
+		$original = $this->create_closed( array( 'post_status' => 'draft' ) );
+		$english  = $this->create_own( 'contributor', 'en' );
+		$replaced = $this->create_own( 'contributor', 'uk' );
+		$person   = get_current_user_id();
+		$before   = $this->state( $replaced );
+		$this->submit_languages( $english, $replaced );
+
+		$this->log_in( 'editor' );
+		$this->submit_languages( $english, $original );
+		$this->assertSame( array( 'uk' => $replaced ), pll_get_post_translations( $replaced ) );
+
+		// A change of the group itself takes nobody else out of it.
+		$group = get_term( wp_get_object_terms( $english, 'post_translations', array( 'fields' => 'ids' ) )[0] );
+		wp_update_term( $group->term_id, 'post_translations' );
+		// Nor does a list that cannot be read.
+		wp_update_term( $group->term_id, 'post_translations', array( 'description' => '' ) );
+		wp_update_term( $group->term_id, 'post_translations', array( 'description' => $group->description ) );
+		$this->assertSame( $original, pll_get_post( $english, 'uk' ) );
+		$this->assertSame( $english, pll_get_post( $original, 'en' ) );
+
+		wp_set_current_user( $person );
+		$this->assert_refused( fn () => $this->change_post_language( 'quick edit', $english, 'uk' ) );
+		$this->change_post_language( 'quick edit', $replaced, 'en' );
+		$this->assertSame( array( 'en' => $replaced ), pll_get_post_translations( $replaced ) );
+		$this->assertSame( $english, pll_get_post( $original, 'en' ) );
+
+		$this->log_in();
+		wp_update_post(
+			array(
+				'ID'            => $original,
+				'post_status'   => 'publish',
+				'post_password' => 'secret',
+			)
+		);
+		$this->assertSame( 'secret', get_post( $english )->post_password );
+		$this->assertSame( $before, $this->state( $replaced ) );
+	}
+
+	/**
+	 * The owner of a property that an editor replaced saves its form without a change.
+	 *
+	 * @return void
+	 */
+	public function test_form_of_a_replaced_translation_is_saved(): void {
+		$original = $this->existing['property'];
+		$english  = $this->create_own( 'editor', 'en' );
+		$other    = $this->create_own( 'editor', 'uk' );
+		$this->submit_languages( $english, $original );
+		$this->submit_languages( $english, $other );
+		wp_update_post(
+			array(
+				'ID'          => $original,
+				'post_status' => 'draft',
+				'post_author' => $this->log_in( 'contributor' ),
+			)
+		);
+
+		// The form shows the translation that Polylang finds.
+		$this->submit_languages( $original, (int) pll_get_post( $original, 'en' ), 'uk' );
+
+		$this->assertSame( array( 'uk' => $original ), pll_get_post_translations( $original ) );
+		$this->assertSame( $other, pll_get_post( $english, 'uk' ) );
+	}
+
+	/**
+	 * Nobody changes the language of a property next to a translation that they cannot edit. Without one it is free.
+	 *
+	 * @dataProvider data_language_requests
+	 *
+	 * @param string $request Request that changes the language.
+	 * @return void
+	 */
+	public function test_language_needs_the_right_to_edit_every_translation( string $request ): void {
+		$original = $this->create_closed( array() );
+		$english  = $this->create_own( 'contributor', 'en' );
+		$free     = $this->create_own( 'contributor', 'en' );
+		$this->link( $english );
+
+		$this->assert_refused( fn () => $this->change_post_language( $request, array( $free, $english ), 'uk' ) );
+		$this->assertSame( 'en', pll_get_post_language( $english ) );
+		$this->assertSame( $english, pll_get_post( $original, 'en' ) );
+		$this->assertSame( 'bulk edit' === $request ? 'en' : 'uk', pll_get_post_language( $free ) );
+
+		// The language that the property already has is not a change.
+		$this->change_post_language( $request, $english, 'en' );
+		$this->assertSame( $original, pll_get_post( $english, 'uk' ) );
+
+		$this->log_in( 'editor' );
+		$this->change_post_language( $request, $english, 'uk' );
+		$this->assertSame( array( 'uk' => $english ), pll_get_post_translations( $english ) );
+	}
+
+	/**
+	 * Data for test_language_needs_the_right_to_edit_every_translation().
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_language_requests(): array {
+		return array(
+			'quick edit'                     => array( 'quick edit' ),
+			'bulk edit'                      => array( 'bulk edit' ),
+			'language field of the editor'   => array( 'ajax' ),
+			'form of the editor'             => array( 'form' ),
+			'code that acts for this person' => array( 'function' ),
+		);
 	}
 
 	/**
@@ -1304,6 +1421,93 @@ final class LanguagesTest extends WP_UnitTestCase {
 		} finally {
 			$_POST    = array();
 			$_REQUEST = array();
+		}
+	}
+
+	/**
+	 * Changes the language of properties with one of the requests of the admin.
+	 *
+	 * @param string    $request  Request: "quick edit", "bulk edit", "ajax", "form" or "function".
+	 * @param int|int[] $post_ids Post IDs. Only the bulk edit sends them together.
+	 * @param string    $language Language.
+	 * @return void
+	 * @throws WPDieException When the request is refused.
+	 */
+	private function change_post_language( string $request, int|array $post_ids, string $language ): void {
+		// Their constructors register the handlers.
+		new PLL_Admin_Filters_Post( $GLOBALS['polylang'] );
+		new PLL_Admin_Classic_Editor( $GLOBALS['polylang'] );
+
+		// Without these an answer to an AJAX request would end the process.
+		$is_ajax = static fn (): bool => 'ajax' === $request;
+		add_filter( 'wp_doing_ajax', $is_ajax );
+		add_filter( 'wp_die_ajax_handler', array( $this, 'get_wp_die_handler' ) );
+
+		foreach ( 'bulk edit' === $request ? array( (array) $post_ids ) : (array) $post_ids as $post_id ) {
+			if ( 'function' === $request ) {
+				pll_set_post_language( $post_id, $language );
+				continue;
+			}
+
+			list( $hook, $fields ) = match ( $request ) {
+				'quick edit' => array(
+					'wp_ajax_inline-save',
+					array(
+						'post_ID'            => $post_id,
+						'inline_lang_choice' => $language,
+						'_inline_edit'       => wp_create_nonce( 'inlineeditnonce' ),
+					),
+				),
+				'bulk edit'  => array(
+					'load-edit.php',
+					array(
+						'bulk_edit'          => 'Update',
+						'inline_lang_choice' => $language,
+						'post'               => $post_id,
+						'_wpnonce'           => wp_create_nonce( 'bulk-posts' ),
+					),
+				),
+				'ajax'       => array(
+					'wp_ajax_post_lang_choice',
+					array(
+						'action'     => 'post_lang_choice',
+						'post_id'    => $post_id,
+						'lang'       => $language,
+						'post_type'  => Property::POST_TYPE,
+						'_pll_nonce' => wp_create_nonce( 'pll_language' ),
+					),
+				),
+				default      => array(
+					'load-post.php',
+					array(
+						'post_ID'          => $post_id,
+						'post_lang_choice' => $language,
+						'_pll_nonce'       => wp_create_nonce( 'pll_language' ),
+					),
+				),
+			};
+
+			$_GET     = 'bulk edit' === $request ? $fields : array();
+			$_POST    = 'bulk edit' === $request ? array() : $fields;
+			$_REQUEST = $fields;
+			ob_start();
+			// As in the AJAX tests of WordPress: the answer sends a header, and PHPUnit has already printed.
+			$level = error_reporting( E_ALL & ~E_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting -- Restored below.
+
+			try {
+				do_action( $hook ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hooks of WordPress.
+			} catch ( WPDieException $exception ) {
+				// An answer to an AJAX request ends this way too.
+				if ( 403 === $exception->getCode() ) {
+					throw $exception;
+				}
+			} finally {
+				error_reporting( $level ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting -- Restores it.
+				ob_end_clean();
+				$_GET     = array();
+				$_POST    = array();
+				$_REQUEST = array();
+			}
 		}
 	}
 

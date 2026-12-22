@@ -7,10 +7,9 @@ development machine, for example the index against `WP_Query`, and not the times
 ## What to rent
 
 - **Ubuntu 24.04, 4 vCPUs, 8 GB of memory, 40 GB of disk**, billed by the hour. Take dedicated vCPUs: shared ones
-  depend on the neighbours, so two runs can differ. The database gets
-  half of the memory, and the tables with 100 thousand properties take about 3 GB. With 4 GB of memory the largest
-  volume would read from the disk.
-- Any provider. Write down its name of the plan and the processor: they belong in the report.
+  depend on the neighbours, so two runs can differ. The database gets half of the memory, and the tables with 100
+  thousand properties take about 3 GB. With 4 GB of memory the largest volume would read from the disk.
+- Any provider. Write down the name of the plan and the processor: they belong in the report.
 - **Cost: about 1 to 5 US dollars for a day, an estimate.** Look at the price per hour before you order, and at the
   separate price of a public IPv4 address.
 - It needs an SSH key and no domain. The site listens only to the server itself, so the firewall of the provider can
@@ -29,8 +28,10 @@ Start it and come back later. The server costs money until it is deleted, not un
 ## Preparing
 
 On the server, as root. The script takes the whole server over, so it wants to be told that the server is a throwaway
-one. It also stops when it finds nginx, Apache, MySQL, MariaDB, PostgreSQL or Redis, or when something listens to one of
-their ports.
+one. It also stops when it finds nginx, Apache, MySQL, MariaDB, PostgreSQL or Redis, when something listens to one of
+their ports, or when the checkout already has an `.env`. A second run is allowed: `/etc/mbre-benchmark-server` marks a
+server that this script has prepared, and these checks are skipped there. The mark never expires, so do not use the
+server for anything else afterwards.
 
 ```bash
 apt-get update && apt-get install -y git tmux

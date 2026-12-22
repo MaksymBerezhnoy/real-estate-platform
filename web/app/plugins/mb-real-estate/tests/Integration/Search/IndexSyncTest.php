@@ -210,23 +210,24 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 *
 	 * @param string $part     Part of the query that fails.
 	 * @param int    $failures Number of reads that fail.
+	 * @param int    $expected Number of reads in all.
 	 * @param string $price    Expected price in the row.
 	 * @return void
 	 */
-	public function test_failed_read_does_not_spoil_the_row( string $part, int $failures, string $price ): void {
+	public function test_failed_read_does_not_spoil_the_row( string $part, int $failures, int $expected, string $price ): void {
 		$post_id = $this->create_indexed();
 		update_post_meta( $post_id, MetaKey::Price->value, 90000 );
 		update_post_meta( $post_id, MetaKey::Rooms->value, 3 );
 		$this->sync->flush();
-		$expected = array( 'price' => $price ) + (array) $this->row( $post_id );
+		$row = array( 'price' => $price ) + (array) $this->row( $post_id );
 
 		( new IndexState() )->mark_complete( microtime( true ) );
 		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
 		clean_post_cache( $post_id );
 		list( $reads, $log ) = $this->flush_with_broken( $part, $failures );
 
-		$this->assertGreaterThanOrEqual( 2, $reads );
-		$this->assertEquals( $expected, (array) $this->row( $post_id ) );
+		$this->assertSame( $expected, $reads );
+		$this->assertEquals( $row, (array) $this->row( $post_id ) );
 		$this->assertSame( 1 === $failures, ( new IndexState() )->is_complete() );
 		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
 		$this->assertSame( 1 === $failures ? '' : "not updated: $post_id\n", (string) strstr( $log, 'not updated' ) );
@@ -235,17 +236,17 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	/**
 	 * Provides a failure that passes and one that stays.
 	 *
-	 * @return array<string, array{string, int, string}>
+	 * @return array<string, array{string, int, int, string}>
 	 */
 	public static function provide_failed_reads(): array {
 		$posts = "FROM {$GLOBALS['wpdb']->posts} WHERE ID";
 		$meta  = "FROM {$GLOBALS['wpdb']->postmeta}";
 
 		return array(
-			'posts, one failure'  => array( $posts, 1, '80000' ),
-			'posts, all failures' => array( $posts, PHP_INT_MAX, '90000' ),
-			'meta, one failure'   => array( $meta, 1, '80000' ),
-			'meta, two failures'  => array( $meta, 2, '90000' ),
+			'posts, one failure'  => array( $posts, 1, 2, '80000' ),
+			'posts, all failures' => array( $posts, PHP_INT_MAX, 3, '90000' ),
+			'meta, one failure'   => array( $meta, 1, 2, '80000' ),
+			'meta, two failures'  => array( $meta, 2, 2, '90000' ),
 		);
 	}
 

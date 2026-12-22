@@ -31,12 +31,14 @@ if ( array() === $volumes || ! preg_match( '/<!-- results -->.*<!-- \/results --
 ksort( $volumes );
 $last = $volumes[ array_key_last( $volumes ) ];
 
-$ms    = static fn ( array $time ): string => sprintf( $time['median'] < 10 ? '%.1f (%.1f)' : '%.0f (%.0f)', $time['median'], $time['p95'] );
+$ms    = static fn ( ?array $time ): string => null === $time ? '-' : sprintf( $time['median'] < 10 ? '%.1f (%.1f)' : '%.0f (%.0f)', $time['median'], $time['p95'] );
 $table = static function ( array $head, array $rows ): string {
 	$lines = array( $head, array( '---', ...array_fill( 0, count( $head ) - 1, '---:' ) ), ...$rows );
 
 	return implode( "\n", array_map( static fn ( array $cells ): string => '| ' . implode( ' | ', $cells ) . ' |', $lines ) ) . "\n\n";
 };
+// The names of every volume: a file of an older version may have other ones.
+$names = static fn ( string ...$path ): array => array_keys( array_merge( ...array_map( static fn ( array $volume ): array => array_reduce( $path, static fn ( array $part, string $key ): array => $part[ $key ], $volume ), array_values( $volumes ) ) ) );
 // One row per name, one group of columns per volume.
 $compare = static function ( string $title, array $names, array $columns, callable $cells ) use ( $volumes, $table ): string {
 	$head = array( $title );
@@ -72,8 +74,7 @@ foreach ( $volumes as $count => $volume ) {
 $out .= "\n### Search, ms: median (p95)\n\n";
 $out .= $compare(
 	'Scenario',
-	// A file of an older version may have other scenarios.
-	array_keys( array_merge( ...array_map( static fn ( array $volume ): array => $volume['search']['scenarios'], array_values( $volumes ) ) ) ),
+	$names( 'search', 'scenarios' ),
 	array( 'found', '`WP_Query`', 'index' ),
 	static function ( array $volume, string $name ) use ( $ms ): array {
 		$row = $volume['search']['scenarios'][ $name ] ?? null;
@@ -92,7 +93,7 @@ foreach ( array_keys( current( $last['pages']['pages'] ) ) as $state ) {
 	)[ $state ];
 	$out  .= $compare(
 		$title,
-		array_keys( $last['pages']['pages'] ),
+		$names( 'pages', 'pages' ),
 		array( 'time', 'queries' ),
 		static function ( array $volume, string $name ) use ( $ms, $state ): array {
 			$page = $volume['pages']['pages'][ $name ][ $state ] ?? null;
@@ -103,9 +104,9 @@ foreach ( array_keys( current( $last['pages']['pages'] ) ) as $state ) {
 }
 
 $out .= "### The grid of the home page, ms: median (p95)\n\n";
-$out .= $compare( 'Query', array_keys( $last['grid'] ), array( '' ), static fn ( array $volume, string $name ): array => array( $ms( $volume['grid'][ $name ] ) ) );
+$out .= $compare( 'Query', $names( 'grid' ), array( '' ), static fn ( array $volume, string $name ): array => array( $ms( $volume['grid'][ $name ] ?? null ) ) );
 $out .= "### The password condition in the feed and in the sitemap, ms: median (p95)\n\n";
-$out .= $compare( 'Query', array_keys( $last['listings'] ), array( 'without', 'with' ), static fn ( array $volume, string $name ): array => array( $ms( $volume['listings'][ $name ]['without'] ), $ms( $volume['listings'][ $name ]['with'] ) ) );
+$out .= $compare( 'Query', $names( 'listings' ), array( 'without', 'with' ), static fn ( array $volume, string $name ): array => array( $ms( $volume['listings'][ $name ]['without'] ?? null ), $ms( $volume['listings'][ $name ]['with'] ?? null ) ) );
 
 $plans = array();
 

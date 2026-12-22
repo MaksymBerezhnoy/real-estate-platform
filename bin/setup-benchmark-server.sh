@@ -29,6 +29,9 @@ grep -q '^VERSION_ID="24.04"' /etc/os-release || fail 'It needs Ubuntu 24.04.'
 
 # The marker is left by an earlier run of this script.
 if [ ! -e "$marker" ]; then
+	for file in .env .env.local; do
+		[ ! -e "$root/$file" ] || fail "This checkout already has $file, so it is a site: clone the repository into a new directory."
+	done
 	for path in /etc/{nginx,apache2,mysql,postgresql,redis} /var/lib/{mysql,postgresql,redis}; do
 		[ ! -e "$path" ] || fail "There is $path: use a new, empty server."
 	done
