@@ -9,6 +9,11 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests;
 
+// The file is inside the web root, and the test library reinstalls the tables of the test database.
+if ( PHP_SAPI !== 'cli' ) {
+	exit;
+}
+
 // Repository root: tests -> mb-real-estate -> plugins -> app -> web -> root.
 require_once dirname( __DIR__, 5 ) . '/vendor/autoload.php';
 require_once dirname( __DIR__ ) . '/vendor/autoload.php';
