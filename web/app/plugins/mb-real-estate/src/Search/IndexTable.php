@@ -237,13 +237,15 @@ final class IndexTable {
 	 *
 	 * It reads every published property: for WP-CLI and the start of a rebuild, not for a web request.
 	 *
-	 * @return int
+	 * @return int|null Null when they cannot be counted.
 	 */
-	public function expected_count(): int {
+	public function expected_count(): ?int {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The condition is prepared.
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE " . Property::public_sql( $wpdb->posts ) );
+		$count = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE " . Property::public_sql( $wpdb->posts ) );
+
+		return null === $count ? null : (int) $count;
 	}
 
 	/**

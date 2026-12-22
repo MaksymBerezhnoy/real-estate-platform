@@ -26,7 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:154
+#: blocks/property-summary/render.php:156
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr "Продано"
@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:75
+#: mb-real-estate.php:76
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -838,7 +838,7 @@ msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
 #: blocks/agencies/render.php:38
-#: blocks/property-summary/render.php:187
+#: blocks/property-summary/render.php:189
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
 
@@ -876,12 +876,12 @@ msgid "Floors"
 msgstr "Поверхів"
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:142
+#: blocks/property-summary/render.php:144
 #, php-format
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:183
+#: blocks/property-summary/render.php:185
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
@@ -1109,38 +1109,108 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
 
-#: src/Rest/IndexController.php:82
+#: src/Rest/IndexController.php:83
 msgid "Whether to take over from a rebuild that is still running."
 msgstr "Чи перервати перебудову, яка ще триває, і почати нову."
 
-#: src/Rest/IndexController.php:102
+#: src/Rest/IndexController.php:103
 msgid "Token of the rebuild from its start."
 msgstr "Токен перебудови, отриманий на її початку."
 
-#: src/Rest/IndexController.php:142
+#: src/Rest/IndexController.php:143
 msgid "Another rebuild of the index is running."
 msgstr "Вже триває інша перебудова індексу."
 
-#: src/Rest/IndexController.php:165
+#: src/Rest/IndexController.php:172
 msgid "This rebuild was finished or replaced by another one."
 msgstr "Цю перебудову завершено або замінено іншою."
 
-#: src/Rest/IndexController.php:189
+#: src/Rest/IndexController.php:196
 msgid "Token for the next step."
 msgstr "Токен для наступного кроку."
 
-#: src/Rest/IndexController.php:194
+#: src/Rest/IndexController.php:201
 msgid "Number of properties processed so far."
 msgstr "Скільки об'єктів уже оброблено."
 
-#: src/Rest/IndexController.php:198
+#: src/Rest/IndexController.php:205
 msgid "Number of properties to process."
 msgstr "Скільки об'єктів треба обробити."
 
-#: src/Rest/IndexController.php:202
+#: src/Rest/IndexController.php:209
 msgid "Whether the new index is in place."
 msgstr "Чи новий індекс уже працює."
 
-#: src/Rest/IndexController.php:233
+#: src/Rest/IndexController.php:244
 msgid "The index could not be rebuilt."
 msgstr "Не вдалося перебудувати індекс."
+
+#: src/Search/IndexHealth.php:56
+msgid "Property search index"
+msgstr "Індекс пошуку нерухомості"
+
+#: src/Search/IndexHealth.php:75
+msgid "The property search index cannot be checked"
+msgstr "Не вдалося перевірити індекс пошуку нерухомості"
+
+#: src/Search/IndexHealth.php:76
+msgid "The database did not answer. Open this page again later."
+msgstr "База даних не відповіла. Відкрийте цю сторінку пізніше."
+
+#: src/Search/IndexHealth.php:83
+msgid "The property search is not available"
+msgstr "Пошук нерухомості недоступний"
+
+#: src/Search/IndexHealth.php:85
+msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
+msgstr "Індекс пошуку відсутній або ще не заповнений, тому відвідувачі не можуть шукати нерухомість."
+
+#: src/Search/IndexHealth.php:86
+msgid "It is filled automatically within a few minutes if WP-Cron works."
+msgstr "Він заповниться автоматично за кілька хвилин, якщо працює WP-Cron."
+
+#: src/Search/IndexHealth.php:95
+msgid "Some properties in the search may be outdated"
+msgstr "Деякі дані про нерухомість у пошуку можуть бути застарілими"
+
+#: src/Search/IndexHealth.php:97
+msgid "The search works, but some changes of properties could not be written to its index."
+msgstr "Пошук працює, але деякі зміни не вдалося записати до його індексу."
+
+#: src/Search/IndexHealth.php:98
+msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
+msgstr "Індекс виправиться автоматично, зазвичай протягом години, якщо працює WP-Cron."
+
+#: src/Search/IndexHealth.php:106
+msgid "The property search index is up to date"
+msgstr "Індекс пошуку нерухомості актуальний"
+
+#: src/Search/IndexHealth.php:107
+msgid "The search answers from an index of all published properties."
+msgstr "Пошук використовує індекс усієї опублікованої нерухомості."
+
+#: src/Search/IndexHealth.php:117
+msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
+msgstr "Автоматична перебудова індексу не вдається й повторюється щогодини. Перевірте базу даних і журнал помилок PHP."
+
+#. translators: 1: time difference, for example "2 hours". 2: technical message in English.
+#: src/Search/IndexHealth.php:132
+#, php-format
+msgid "Last problem, %1$s ago: %2$s"
+msgstr "Остання проблема, %1$s тому: %2$s"
+
+#. translators: %s: technical message in English.
+#: src/Search/IndexHealth.php:135
+#, php-format
+msgid "Last problem: %s"
+msgstr "Остання проблема: %s"
+
+#. translators: %s: WP-CLI command.
+#: src/Search/IndexHealth.php:139
+#, php-format
+msgid "To rebuild the index at once, run %s in WP-CLI."
+msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
+
+#: src/Search/IndexHealth.php:158
+msgid "Property search"
+msgstr "Пошук нерухомості"

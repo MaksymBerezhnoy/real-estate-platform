@@ -732,6 +732,58 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Nor when another process has finished a rebuild and a save has failed after it: the next repair waits for the hour.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_finished_by_another_process_is_no_failure(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		$this->rebuilder->start( false, true );
+
+		$this->run_last_attempt_after(
+			function (): void {
+				$this->rebuilder->run();
+				$this->lose_price( $this->post_ids[0], 88 );
+			}
+		);
+
+		$this->assertStringStartsNotWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
+	 * An own failure is not taken for a rebuild finished by another process, also when the time of the last one cannot be read.
+	 *
+	 * @testWith [7200, 1, 1]
+	 *           [7200, 2, 2]
+	 *           [0, 1, 0]
+	 *
+	 * @param int $age   Age of the last rebuild in seconds.
+	 * @param int $first Number of the first read of its time that fails.
+	 * @param int $last  Number of the last one that fails.
+	 * @return void
+	 */
+	public function test_own_failure_is_counted( int $age, int $first, int $last ): void {
+		$this->fill_and_forget( $age );
+		$this->lose_price( $this->post_ids[0], 77 );
+
+		$reads = $this->with_broken_queries(
+			"option_name = '" . IndexRebuilder::REBUILT_OPTION . "'",
+			fn () => $this->with_broken_queries( 'INSERT INTO `' . $this->table->name(), fn () => $this->fill()->run( BackgroundFill::MAX_ATTEMPTS ) ),
+			$first,
+			$last
+		);
+
+		$this->assertSame( 2, $reads );
+		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
 	 * A rebuild whose second table was lost starts again instead of failing until it gives up.
 	 *
 	 * @return void
