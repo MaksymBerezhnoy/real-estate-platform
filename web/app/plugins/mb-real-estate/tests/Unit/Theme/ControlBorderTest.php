@@ -37,16 +37,50 @@ final class ControlBorderTest extends TestCase {
 	 * @return void
 	 */
 	public function test_contrast( string $background ): void {
+		$this->assertGreaterThanOrEqual( self::MIN_CONTRAST, self::contrast( 'control-border', $background ) );
+	}
+
+	/**
+	 * The message about a wrong value is text, so WCAG 1.4.3 asks for 4.5:1. The border of its field needs less.
+	 *
+	 * @dataProvider data_error_backgrounds
+	 *
+	 * @param string $background Palette slug of the background.
+	 * @return void
+	 */
+	public function test_error_contrast( string $background ): void {
+		$this->assertGreaterThanOrEqual( 4.5, self::contrast( 'error', $background ) );
+	}
+
+	/**
+	 * Data provider for the backgrounds of an error.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_error_backgrounds(): array {
+		return array(
+			'field and page' => array( 'base' ),
+			'light panel'    => array( 'surface' ),
+		);
+	}
+
+	/**
+	 * Returns the contrast of two colors of the palette.
+	 *
+	 * @param string $color      Palette slug.
+	 * @param string $background Palette slug.
+	 * @return float
+	 */
+	private static function contrast( string $color, string $background ): float {
 		// Repository root: Theme -> Unit -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$theme = json_decode( (string) file_get_contents( dirname( __DIR__, 7 ) . '/web/app/themes/mb-real-estate-theme/theme.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 
 		$palette = array_column( $theme['settings']['color']['palette'], 'color', 'slug' );
-		$this->assertArrayHasKey( 'control-border', $palette );
+		self::assertArrayHasKey( $color, $palette );
 
-		$luminance = array( self::luminance( $palette['control-border'] ), self::luminance( $palette[ $background ] ) );
-		$contrast  = ( max( $luminance ) + 0.05 ) / ( min( $luminance ) + 0.05 );
+		$luminance = array( self::luminance( $palette[ $color ] ), self::luminance( $palette[ $background ] ) );
 
-		$this->assertGreaterThanOrEqual( self::MIN_CONTRAST, $contrast );
+		return ( max( $luminance ) + 0.05 ) / ( min( $luminance ) + 0.05 );
 	}
 
 	/**

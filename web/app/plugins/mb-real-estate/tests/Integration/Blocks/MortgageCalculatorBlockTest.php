@@ -83,6 +83,30 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Without the script the controls would change nothing, so they wait for it; the figures are there.
+	 *
+	 * @return void
+	 */
+	public function test_controls_wait_for_the_script(): void {
+		foreach ( array(
+			'{"price":118000}'                  => 4,
+			'{"price":118000,"headingLevel":3}' => 4,
+		) as $attributes => $count ) {
+			$html = $this->render( $attributes );
+			$tags = new WP_HTML_Tag_Processor( $html );
+
+			while ( $tags->next_tag( array( 'tag_name' => 'input' ) ) ) {
+				$this->assertTrue( $tags->get_attribute( 'disabled' ), (string) $tags->get_attribute( 'id' ) );
+				--$count;
+			}
+
+			$this->assertSame( 0, $count );
+			$this->assertFalse( $this->contexts( $html )[0]['isLive'] );
+			$this->assertStringContainsString( ">\$1\u{00A0}156</span>", $html );
+		}
+	}
+
+	/**
 	 * The heading names the section.
 	 *
 	 * @return void

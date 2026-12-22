@@ -345,7 +345,53 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			$html = $this->render_panel( $query );
 
 			$this->assertStringNotContainsString( 'Houses are not shown', $html );
-			$this->assertStringNotContainsString( 'aria-describedby', $html );
+			$this->assertStringNotContainsString( 'floor-hint', $html );
+		}
+	}
+
+	/**
+	 * A floor that the server refuses stays in its field with a message, and does not filter.
+	 *
+	 * @return void
+	 */
+	public function test_panel_wrong_floor(): void {
+		$this->index( $this->create_properties( 2 ) );
+
+		$right = $this->floor_fields( $this->render_panel( array( 'mbre_floor_max' => '9' ) ) );
+		$this->assertSame( array( '', null, 'Houses are not shown: they have no floor.' ), $right['mbre_floor_min'] );
+		$this->assertSame( array( '9', null, 'Houses are not shown: they have no floor.' ), $right['mbre_floor_max'] );
+
+		$html   = $this->render_panel( array( 'mbre_floor_min' => '500' ), '{"showFilters":true,"count":1}' );
+		$fields = $this->floor_fields( $html );
+		$this->assertSame( array( '500', 'true', 'Floor “from”: enter a whole number from 1 to 200.' ), $fields['mbre_floor_min'] );
+		$this->assertSame( array( '', null, '' ), $fields['mbre_floor_max'] );
+		$this->assertStringContainsString( 'Properties found: 2', $html );
+		$this->assertStringContainsString( 'href="?mbre_page=2"', $html );
+		$this->assertStringNotContainsString( 'Reset', $html );
+
+		$both = $this->floor_fields(
+			$this->render_panel(
+				array(
+					'mbre_floor_min' => '3',
+					'mbre_floor_max' => 'abc',
+				)
+			)
+		);
+		$this->assertSame( array( '3', null, 'Houses are not shown: they have no floor.' ), $both['mbre_floor_min'] );
+		$this->assertSame( array( '', 'true', 'Houses are not shown: they have no floor. Floor “to”: enter a whole number from 1 to 200.' ), $both['mbre_floor_max'] );
+	}
+
+	/**
+	 * What is not a number leaves the field empty with the same message, and is not printed anywhere.
+	 *
+	 * @return void
+	 */
+	public function test_panel_floor_is_not_a_number(): void {
+		foreach ( array( array( 'zzz' ), '"><script>zzz', '-5', str_repeat( '9', 100 ) ) as $value ) {
+			$html = $this->render_panel( array( 'mbre_floor_min' => $value ) );
+
+			$this->assertSame( array( '', 'true', 'Floor “from”: enter a whole number from 1 to 200.' ), $this->floor_fields( $html )['mbre_floor_min'] );
+			$this->assertDoesNotMatchRegularExpression( '/<script|zzz|99999/', $html );
 		}
 	}
 
@@ -701,6 +747,34 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Returns what a visitor gets from the floor fields: the value, "aria-invalid" and the text of the description.
+	 *
+	 * @param string $html Grid markup.
+	 * @return array<string, array{string, string|null, string}> By field name.
+	 */
+	private function floor_fields( string $html ): array {
+		$tags   = new WP_HTML_Tag_Processor( $html );
+		$fields = array();
+
+		while ( $tags->next_tag( array( 'class_name' => 'mbre-property-grid__floor' ) ) ) {
+			$texts = array();
+
+			foreach ( explode( ' ', (string) $tags->get_attribute( 'aria-describedby' ) ) as $id ) {
+				$this->assertSame( 1, preg_match( '/<p [^>]*id="' . preg_quote( $id, '/' ) . '"[^>]*>([^<]*)</', $html, $matches ), $id );
+				$texts[] = html_entity_decode( $matches[1] );
+			}
+
+			$fields[ (string) $tags->get_attribute( 'name' ) ] = array(
+				(string) $tags->get_attribute( 'value' ),
+				$tags->get_attribute( 'aria-invalid' ),
+				implode( ' ', array_filter( $texts ) ),
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
 	 * Returns the names of the fields described by an element.
 	 *
 	 * @param string $html Grid markup.
@@ -712,7 +786,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$names = array();
 
 		while ( $tags->next_tag() ) {
-			if ( $id === $tags->get_attribute( 'aria-describedby' ) ) {
+			if ( in_array( $id, explode( ' ', (string) $tags->get_attribute( 'aria-describedby' ) ), true ) ) {
 				$names[] = (string) $tags->get_attribute( 'name' );
 			}
 		}
