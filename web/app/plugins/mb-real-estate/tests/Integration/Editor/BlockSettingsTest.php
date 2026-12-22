@@ -115,6 +115,11 @@ final class BlockSettingsTest extends WP_UnitTestCase {
 		foreach ( $counts as $count ) {
 			$this->assertSame( $count, PropertyGridQuery::clamp_count( $count ) );
 		}
+
+		$count = wp_json_file_decode( self::BLOCKS . 'agencies/block.json', array( 'associative' => true ) )['attributes']['count']['default'];
+
+		$this->assertGreaterThanOrEqual( 1, $count );
+		$this->assertLessThanOrEqual( AgencyList::MAX_COUNT, $count );
 	}
 
 	/**

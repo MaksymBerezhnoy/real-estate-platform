@@ -215,7 +215,7 @@ final class GridFilters {
 			$query[ self::name( $field ) ] = $value;
 		}
 
-		return '?' . http_build_query( $query );
+		return '?' . http_build_query( RouteParameters::all() + $query );
 	}
 
 	/**

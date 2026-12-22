@@ -16,7 +16,6 @@ use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyTerms;
 use WP_Post;
-use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -105,10 +104,9 @@ final class PropertyCardFactory {
 	 * @return string
 	 */
 	private function district( int $post_id ): string {
-		$locations = PropertyTerms::find( $post_id, Location::TAXONOMY );
-		$districts = array_values( array_filter( $locations, static fn ( WP_Term $term ): bool => $term->parent > 0 ) );
+		$location = PropertyTerms::district( $post_id ) ?? PropertyTerms::find( $post_id, Location::TAXONOMY )[0] ?? null;
 
-		return $this->plain_text( ( $districts[0] ?? $locations[0] ?? null )->name ?? '' );
+		return $this->plain_text( $location->name ?? '' );
 	}
 
 	/**
