@@ -23,7 +23,7 @@ final class BackgroundFill implements Service {
 	public const HOOK = 'mbre_fill_index';
 
 	/**
-	 * Cron runs in a row that may end without a single processed batch.
+	 * Cron runs in a row that may end without a single processed batch. Then one run per hour goes on.
 	 */
 	public const MAX_ATTEMPTS = 5;
 
@@ -31,14 +31,12 @@ final class BackgroundFill implements Service {
 	 * Constructor.
 	 *
 	 * @param IndexRebuilder $rebuilder Rebuild service.
-	 * @param IndexTable     $table     Index table.
 	 * @param IndexState     $state     Index completeness.
 	 * @param bool           $is_cli    Whether this is a WP-CLI process.
 	 * @param int            $limit     Seconds that one cron run may take.
 	 */
 	public function __construct(
 		private readonly IndexRebuilder $rebuilder,
-		private readonly IndexTable $table,
 		private readonly IndexState $state,
 		private readonly bool $is_cli,
 		private readonly int $limit = 20,
@@ -52,6 +50,7 @@ final class BackgroundFill implements Service {
 	 */
 	public function register(): void {
 		add_action( 'mbre_index_recreated', array( $this, 'start' ) );
+		add_action( 'mbre_index_unfilled', array( $this, 'resume' ) );
 		add_action( 'mbre_index_rebuilt', array( $this, 'cancel' ), 10, 0 );
 		add_action( self::HOOK, array( $this, 'run' ) );
 	}
@@ -71,6 +70,25 @@ final class BackgroundFill implements Service {
 	}
 
 	/**
+	 * Plans the filling again when the planned run was lost and nobody is rebuilding the index.
+	 *
+	 * @return void
+	 */
+	public function resume(): void {
+		for ( $attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++ ) {
+			if ( false !== wp_next_scheduled( self::HOOK, array( $attempt ) ) ) {
+				return;
+			}
+		}
+
+		$progress = $this->rebuilder->progress();
+
+		if ( null === $progress || $progress->is_background || $progress->is_abandoned ) {
+			$this->schedule( 1, 0 );
+		}
+	}
+
+	/**
 	 * Cancels the planned runs: the index was rebuilt.
 	 *
 	 * @return void
@@ -86,13 +104,6 @@ final class BackgroundFill implements Service {
 	 */
 	public function fill_now(): void {
 		if ( $this->state->is_complete() ) {
-			return;
-		}
-
-		// The generator on a new site: the synchronization has written every property.
-		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === $this->table->expected_count() ) {
-			$this->state->mark_complete( microtime( true ) );
-			$this->cancel();
 			return;
 		}
 
@@ -125,9 +136,11 @@ final class BackgroundFill implements Service {
 			return;
 		}
 
-		// Planned before the work, in case this process is killed.
+		// Planned before the work, in case this process is killed. After the last attempt the database may need a repair.
 		if ( $attempt < self::MAX_ATTEMPTS ) {
 			$this->schedule( $attempt + 1 );
+		} else {
+			$this->schedule( self::MAX_ATTEMPTS, HOUR_IN_SECONDS );
 		}
 
 		try {
@@ -149,7 +162,12 @@ final class BackgroundFill implements Service {
 			$this->log( $exception );
 
 			if ( $attempt >= self::MAX_ATTEMPTS ) {
-				$this->state->mark_incomplete( 'The background filling gave up: ' . $exception->getMessage() );
+				// The next run starts from the beginning: writes of the synchronization may have failed meanwhile too.
+				if ( null !== $progress ) {
+					$this->rebuilder->discard( $progress->token );
+				}
+
+				$this->state->mark_incomplete( IndexState::GAVE_UP . $exception->getMessage() );
 			}
 		}
 	}

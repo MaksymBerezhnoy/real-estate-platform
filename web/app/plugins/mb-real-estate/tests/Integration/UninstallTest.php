@@ -40,6 +40,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		'_transient_mbre_index_error',
 		'_transient_timeout_mbre_index_error',
 		'mbre_index_checked_at',
+		'mbre_index_filled',
 		'mbre_index_incomplete',
 		'mbre_index_rebuild',
 		'mbre_index_rebuilt_at',
@@ -155,17 +156,17 @@ final class UninstallTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A step of a rebuild in another process ends before the removal starts, and the cron event that it
-	 * may have planned is removed after it.
+	 * Everything is removed under the lock, which is given time to become free, and the cron event that
+	 * the last step may have planned goes after it.
 	 *
 	 * @return void
 	 */
-	public function test_removal_waits_for_a_running_step(): void {
+	public function test_removal_order_and_lock_timeout(): void {
 		$this->create_derived_data();
 
 		$order    = array();
 		$patterns = array(
-			'lock'    => '/GET_LOCK/',
+			'lock'    => '/GET_LOCK\(.*, 30\)/',
 			'tables'  => '/^DROP TABLE/',
 			'options' => '/^DELETE FROM .*mbre_/',
 			'unlock'  => '/RELEASE_LOCK/',

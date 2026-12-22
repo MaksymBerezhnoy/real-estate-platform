@@ -74,11 +74,11 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	);
 
 	/**
-	 * Index problem before the test, null if there was none.
+	 * Whether the index was filled before the test.
 	 *
-	 * @var mixed
+	 * @var bool
 	 */
-	private mixed $problem;
+	private bool $was_filled;
 
 	/**
 	 * Index completeness.
@@ -106,8 +106,8 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		$this->state  = new IndexState();
 		$this->search = new PropertySearch( $table, $this->state, new IndexLanguage() );
 		$this->write_rows( self::ROWS );
-		$this->problem = get_option( 'mbre_index_incomplete', null );
-		delete_option( 'mbre_index_incomplete' );
+		$this->was_filled = $this->state->is_filled();
+		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
 	}
 
@@ -150,7 +150,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Deletes the rows and restores the index problem.
+	 * Deletes the rows and restores the index state.
 	 *
 	 * @return void
 	 */
@@ -158,10 +158,9 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		unset( $GLOBALS['mbre_test_current_language'], $GLOBALS['mbre_test_default_language'] );
 		$table = new IndexTable();
 		$table->delete( $table->name(), array( ...array_keys( self::ROWS ), ...array_keys( self::MORE_ROWS ) ) );
-		delete_option( 'mbre_index_incomplete' );
 
-		if ( null !== $this->problem ) {
-			update_option( 'mbre_index_incomplete', $this->problem );
+		if ( ! $this->was_filled ) {
+			$this->state->mark_not_filled();
 		}
 
 		self::commit_transaction();
@@ -420,7 +419,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		$this->state->mark_incomplete( 'A failed write.' );
 		$this->assertFalse( $this->run_search( array() )->is_complete );
 
-		$this->state->mark_incomplete( IndexState::NOT_FILLED );
+		$this->state->mark_not_filled();
 		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ) ) );
 	}
 

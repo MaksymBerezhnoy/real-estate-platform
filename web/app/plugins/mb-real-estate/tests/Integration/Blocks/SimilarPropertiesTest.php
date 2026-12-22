@@ -237,7 +237,7 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 		$state->mark_incomplete( 'A failed write.' );
 		$this->assertNotSame( '', $this->render( $current ) );
 
-		$state->mark_incomplete( IndexState::NOT_FILLED );
+		$state->mark_not_filled();
 		$this->assertSame( '', $this->render( $current ) );
 	}
 

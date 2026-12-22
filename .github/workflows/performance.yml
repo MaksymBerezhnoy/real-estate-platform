@@ -16,23 +16,10 @@ jobs:
     name: Lighthouse
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mariadb:
-        image: public.ecr.aws/docker/library/mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: db
-          MARIADB_USER: db
-          MARIADB_PASSWORD: db
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
 
       - uses: ./.github/actions/site
         id: site
@@ -63,23 +50,10 @@ jobs:
     name: k6
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mariadb:
-        image: public.ecr.aws/docker/library/mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: db
-          MARIADB_USER: db
-          MARIADB_PASSWORD: db
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
 
       - uses: ./.github/actions/site
         id: site

@@ -279,7 +279,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_condition_stays_in_its_query(): void {
-		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		( new IndexState() )->mark_not_filled();
 		$requests = array();
 		$filters  = $GLOBALS['wp_filter']['posts_where']->callbacks ?? array();
 
@@ -316,7 +316,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 		if ( $is_indexed ) {
 			$this->index();
 		} else {
-			( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+			( new IndexState() )->mark_not_filled();
 		}
 
 		$before = did_action( 'pre_get_posts' );
