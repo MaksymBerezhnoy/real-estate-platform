@@ -10,14 +10,19 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use PLL_Admin;
 use PLL_Base;
@@ -28,6 +33,7 @@ use Polylang;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
+use WP_REST_Response;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -35,6 +41,8 @@ use WP_UnitTestCase;
  * Tests of the theme and the filters with the real Polylang, as a visitor sees them.
  */
 final class SiteLanguagesTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
 
 	private const SWITCHER = 'polylang/language-switcher';
 
@@ -44,6 +52,13 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @var array<string, array<string, int>>
 	 */
 	private array $terms = array();
+
+	/**
+	 * Whether the next start of Polylang cannot read its languages.
+	 *
+	 * @var bool
+	 */
+	private bool $are_languages_lost = false;
 
 	/**
 	 * Creates the languages, terms in both and a property in Ukrainian.
@@ -80,6 +95,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			unregister_block_type( self::SWITCHER );
 		}
 
+		unset( $_COOKIE['pll_language'] );
 		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
@@ -223,17 +239,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_search_endpoint(): void {
-		$properties = array();
-
-		foreach ( array( 'uk', 'en' ) as $language ) {
-			$properties[ $language ] = $this->create_property( $language );
-			wp_set_object_terms( $properties[ $language ], $this->terms['apartment'][ $language ], PropertyType::TAXONOMY );
-			wp_set_object_terms( $properties[ $language ], $this->terms['podilskyi'][ $language ], Location::TAXONOMY );
-		}
-
-		$table = new IndexTable();
-		$table->write( $table->name(), ( new RowBuilder() )->build_many( array_values( $properties ) ) );
-		( new IndexState() )->mark_complete( microtime( true ) );
+		$properties = $this->fill_index();
 
 		$this->assertSame( array( $properties['uk'] ), $this->search( array() ) );
 
@@ -270,23 +276,169 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		foreach ( array( 'xx', '', 'EN' ) as $unknown ) {
 			$this->assertSame( 400, $this->search( array( 'lang' => $unknown ) ), "Language \"$unknown\"" );
 		}
+
+		$this->assertSame( 400, $this->search( array( 'lang' => array( 'en' ) ) ) );
+	}
+
+	/**
+	 * The answer depends on the arguments alone, because a cache keeps it by them. Polylang may have chosen another
+	 * language: it does not recognize an encoded address of the REST API and takes the request for a page.
+	 *
+	 * @return void
+	 */
+	public function test_search_does_not_follow_the_language_of_polylang(): void {
+		$properties = $this->fill_index();
+
+		foreach ( array( 'uk', 'en' ) as $page ) {
+			$_COOKIE['pll_language'] = $page;
+
+			foreach ( array( '', $page ) as $chosen ) {
+				$this->assertSame( array( $properties['uk'] ), $this->search( array(), $chosen ), "No argument, \"$chosen\"" );
+				$this->assertSame( array( $properties['uk'] ), $this->search( array( 'district' => $this->terms['podilskyi']['en'] ), $chosen ), "A district in English, \"$chosen\"" );
+				$this->assertSame( array( $properties['en'] ), $this->search( array( 'lang' => 'en' ), $chosen ), "English, \"$chosen\"" );
+				$this->assertSame(
+					array( $properties['uk'] ),
+					$this->search(
+						array(
+							'lang' => 'uk',
+							'type' => $this->terms['apartment']['en'],
+						),
+						$chosen
+					),
+					"Ukrainian, \"$chosen\""
+				);
+			}
+		}
+	}
+
+	/**
+	 * Without the list of languages the endpoint does not know the argument: a cache must not keep a wrong answer.
+	 *
+	 * @return void
+	 */
+	public function test_search_without_the_languages(): void {
+		$this->fill_index();
+		$this->assertStringStartsWith( 'public', $this->request( array( 'lang' => 'en' ) )->get_headers()['Cache-Control'] );
+
+		foreach ( array( array(), array( 'lang' => 'en' ) ) as $arguments ) {
+			$this->lose_languages();
+			$response = $this->request( $arguments );
+
+			$this->assertSame( array(), pll_languages_list() );
+			$this->assertSame( 503, $response->get_status() );
+			$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		}
+	}
+
+	/**
+	 * Similar properties are in the language of the property. A page without the list of languages has no such block.
+	 *
+	 * @return void
+	 */
+	public function test_similar_properties(): void {
+		$english = $this->create_listing( 'en' );
+		$other   = $this->create_listing( 'en' );
+		$this->write_index( array( $english, $other, $this->create_listing( 'uk' ) ) );
+		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) );
+
+		foreach ( array( 'en', 'uk' ) as $page ) {
+			$this->visit( $page, '/' );
+			$this->assertSame( array( $other ), $similar->find( $english, 3 )['ids'] ?? null, $page );
+		}
+
+		$this->lose_languages();
+		$this->start_polylang( PLL_Frontend::class );
+		$this->assertNull( $similar->find( $english, 3 ) );
+	}
+
+	/**
+	 * Creates a property in each language and writes them to the index.
+	 *
+	 * @return array<string, int> Property IDs by language.
+	 */
+	private function fill_index(): array {
+		$properties = array(
+			'uk' => $this->create_listing( 'uk' ),
+			'en' => $this->create_listing( 'en' ),
+		);
+		$this->write_index( array_values( $properties ) );
+
+		return $properties;
+	}
+
+	/**
+	 * Creates an apartment with a price in the Podilskyi district.
+	 *
+	 * @param string $language Language.
+	 * @return int Property ID.
+	 */
+	private function create_listing( string $language ): int {
+		$post_id = $this->create_property( $language );
+		wp_set_object_terms( $post_id, $this->terms['apartment'][ $language ], PropertyType::TAXONOMY );
+		wp_set_object_terms( $post_id, $this->terms['podilskyi'][ $language ], Location::TAXONOMY );
+		update_post_meta( $post_id, MetaKey::Price->value, 100000 );
+
+		return $post_id;
+	}
+
+	/**
+	 * Writes the rows of properties.
+	 *
+	 * @param int[] $post_ids Property IDs.
+	 * @return void
+	 */
+	private function write_index( array $post_ids ): void {
+		$table = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( $post_ids ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+	}
+
+	/**
+	 * Makes the next start of Polylang fail to read its languages.
+	 *
+	 * @return void
+	 */
+	private function lose_languages(): void {
+		PLL()->model->clean_languages_cache();
+		wp_cache_flush();
+		wp_load_alloptions();
+		$this->are_languages_lost = true;
+	}
+
+	/**
+	 * Sends a request to the search endpoint and returns what a client needs of the answer.
+	 *
+	 * @param array<string, int|string|string[]> $arguments Arguments.
+	 * @param string                             $page      Language in which Polylang takes the request for a page.
+	 * @return int[]|int Property IDs, or the status of an error.
+	 */
+	private function search( array $arguments, string $page = '' ): array|int {
+		$response = $this->request( $arguments, $page );
+
+		return 200 === $response->get_status() ? array_column( $response->get_data(), 'id' ) : $response->get_status();
 	}
 
 	/**
 	 * Sends a request to the search endpoint, as a new process of the site would answer it.
 	 *
-	 * @param array<string, int|string> $arguments Arguments.
-	 * @return int[]|int Property IDs, or the status of an error.
+	 * @param array<string, int|string|string[]> $arguments Arguments.
+	 * @param string                             $page      Language in which Polylang takes the request for a page.
+	 * @return WP_REST_Response
 	 */
-	private function search( array $arguments ): array|int {
-		$this->start_polylang( PLL_REST_Request::class );
+	private function request( array $arguments, string $page = '' ): WP_REST_Response {
+		if ( '' === $page ) {
+			$this->start_polylang( PLL_REST_Request::class );
+		} else {
+			$polylang          = $this->start_polylang( PLL_Frontend::class );
+			$polylang->curlang = $polylang->model->get_language( $page );
+		}
+
 		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- The routes are registered for the languages of this test.
 
 		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
 		$request->set_query_params( $arguments );
-		$response = rest_do_request( $request );
 
-		return 200 === $response->get_status() ? array_column( $response->get_data(), 'id' ) : $response->get_status();
+		return rest_do_request( $request );
 	}
 
 	/**
@@ -333,9 +485,16 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @phpstan-return T
 	 */
 	private function start_polylang( string $context ): PLL_Base {
-		$options = new Options();
+		$model = new PLL_Model( new Options() );
 
-		return ( new Polylang() )->init_context( $context, new PLL_Model( $options ) );
+		if ( $this->are_languages_lost ) {
+			$this->are_languages_lost = false;
+			$model->set_languages_ready();
+			// The model keeps the empty list until the end of the process.
+			$this->with_broken_queries( "'term_language'", static fn (): array => $model->get_languages_list() );
+		}
+
+		return ( new Polylang() )->init_context( $context, $model );
 	}
 
 	/**

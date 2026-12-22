@@ -1328,23 +1328,65 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A row that cannot be rebuilt without the languages stays, and the index is not complete any more.
+	 *
+	 * @return void
+	 */
+	public function test_lost_languages_keep_the_row(): void {
+		$sync    = $this->start_index();
+		$state   = new IndexState();
+		$english = $this->create_translation();
+		wp_update_post( array( 'ID' => $english ) );
+		$sync->flush();
+		$state->mark_complete( microtime( true ) );
+		$this->assertSame( 'en', $this->indexed_language( $english ) );
+		$this->assertTrue( $state->is_complete() );
+
+		update_post_meta( $english, MetaKey::Price->value, 77 );
+		$this->forget_languages();
+		$log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- The expected error is not for the console.
+		$this->with_broken_queries( "'term_language'", array( $sync, 'flush' ) );
+		ini_set( 'error_log', (string) $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored.
+
+		$this->assertSame( 'en', $this->indexed_language( $english ) );
+		$this->assertFalse( $state->is_complete() );
+	}
+
+	/**
+	 * Only a failure stops the rows: neither a property without a language nor a site without languages does.
+	 *
+	 * @return void
+	 */
+	public function test_property_without_a_language(): void {
+		$language = new IndexLanguage();
+		$post_id  = $this->existing['property'];
+		wp_delete_object_term_relationships( $post_id, IndexLanguage::TAXONOMY );
+		$this->assertFalse( pll_get_post_language( $post_id ) );
+		$this->assertSame( 'uk', $language->of_property( $post_id ) );
+
+		foreach ( PLL()->model->get_languages_list() as $item ) {
+			PLL()->model->languages->delete( $item->term_id );
+		}
+
+		$this->assertSame( array(), pll_languages_list() );
+		$this->assertSame( 'en', $language->of_property( $post_id ) );
+	}
+
+	/**
 	 * A row gets the new language of a property in the same request, without a save.
 	 *
 	 * @return void
 	 */
 	public function test_row_follows_the_language(): void {
-		global $wpdb;
-
-		$sync     = $this->start_index();
-		$post_id  = $this->existing['property'];
-		$language = static fn (): ?string => $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
+		$sync    = $this->start_index();
+		$post_id = $this->existing['property'];
 		wp_update_post( array( 'ID' => $post_id ) );
 		$sync->flush();
-		$this->assertSame( 'uk', $language() );
+		$this->assertSame( 'uk', $this->indexed_language( $post_id ) );
 
 		pll_set_post_language( $post_id, 'en' );
 		$sync->flush();
-		$this->assertSame( 'en', $language() );
+		$this->assertSame( 'en', $this->indexed_language( $post_id ) );
 	}
 
 	/**
@@ -1594,6 +1636,18 @@ final class LanguagesTest extends WP_UnitTestCase {
 		global $wpdb;
 
 		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT post_id FROM %i ORDER BY post_id', ( new IndexTable() )->name() ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
+	}
+
+	/**
+	 * Returns the language in the row of a property.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return string|null
+	 */
+	private function indexed_language( int $post_id ): ?string {
+		global $wpdb;
+
+		return $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
 	}
 
 	/**
