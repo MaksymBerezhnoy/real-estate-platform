@@ -280,6 +280,31 @@ test( 'a late page does not take back a choice that a wrong floor has stopped', 
 	await expect( catalog.floorFrom ).toBeFocused();
 } );
 
+test( 'a late page does not take back the rooms when only the wrong floor is typed again', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+
+	await catalog.floorFrom.fill( '500' );
+	await catalog.twoRooms.check();
+	await catalog.expectWrongFloor();
+	await catalog.pageLink( 2 ).click();
+	await catalog.floorFrom.fill( '501' );
+
+	sendAnswer();
+	await catalog.expectPage( 2 );
+	await catalog.waitForAnswer();
+	await expect( catalog.floorFrom ).toHaveValue( '501' );
+	await expect( catalog.twoRooms ).toBeChecked();
+
+	await catalog.floorFrom.fill( '3' );
+	await expect( page ).toHaveURL(
+		( { search } ) => search === '?mbre_floor_min=3&mbre_rooms=2'
+	);
+} );
+
 test( 'a wrong floor in the address is explained once and can be corrected', async ( {
 	page,
 } ) => {
