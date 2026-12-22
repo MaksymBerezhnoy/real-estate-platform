@@ -6,6 +6,7 @@ import { useServerSideRender } from '@wordpress/server-side-render';
 
 import { usePreviewQueryArgs } from '../../editor/server-preview/use-preview-query-args';
 import metadata from './block.json';
+import { hasCards } from './has-cards.mjs';
 
 const GridPlaceholder = ( props ) => (
 	<Placeholder
@@ -51,10 +52,7 @@ export function Preview( {
 	}
 
 	// Without the filters an empty grid is only a wrapper; with them the server explains it itself.
-	if (
-		! attributes.showFilters &&
-		! html.includes( 'mbre-property-grid__list' )
-	) {
+	if ( ! attributes.showFilters && ! hasCards( html ) ) {
 		return <GridPlaceholder instructions={ emptyText } />;
 	}
 
