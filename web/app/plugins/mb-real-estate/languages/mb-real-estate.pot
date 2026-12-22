@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T22:08:18+00:00\n"
+"POT-Creation-Date: 2026-12-22T22:14:18+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -324,7 +324,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:81
+#: mb-real-estate.php:82
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -727,6 +727,76 @@ msgstr ""
 
 #: src/Rest/PropertiesController.php:323
 msgid "Properties per page."
+msgstr ""
+
+#: src/Search/IndexHealth.php:56
+msgid "Property search index"
+msgstr ""
+
+#: src/Search/IndexHealth.php:75
+msgid "The property search index cannot be checked"
+msgstr ""
+
+#: src/Search/IndexHealth.php:76
+msgid "The database did not answer. Open this page again later."
+msgstr ""
+
+#: src/Search/IndexHealth.php:83
+msgid "The property search is not available"
+msgstr ""
+
+#: src/Search/IndexHealth.php:85
+msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
+msgstr ""
+
+#: src/Search/IndexHealth.php:86
+msgid "It is filled automatically within a few minutes if WP-Cron works."
+msgstr ""
+
+#: src/Search/IndexHealth.php:95
+msgid "Some properties in the search may be outdated"
+msgstr ""
+
+#: src/Search/IndexHealth.php:97
+msgid "The search works, but some changes of properties could not be written to its index."
+msgstr ""
+
+#: src/Search/IndexHealth.php:98
+msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
+msgstr ""
+
+#: src/Search/IndexHealth.php:106
+msgid "The property search index is up to date"
+msgstr ""
+
+#: src/Search/IndexHealth.php:107
+msgid "The search answers from an index of all published properties."
+msgstr ""
+
+#: src/Search/IndexHealth.php:117
+msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
+msgstr ""
+
+#. translators: 1: time difference, for example "2 hours". 2: technical message in English.
+#: src/Search/IndexHealth.php:132
+#, php-format
+msgid "Last problem, %1$s ago: %2$s"
+msgstr ""
+
+#. translators: %s: technical message in English.
+#: src/Search/IndexHealth.php:135
+#, php-format
+msgid "Last problem: %s"
+msgstr ""
+
+#. translators: %s: WP-CLI command.
+#: src/Search/IndexHealth.php:139
+#, php-format
+msgid "To rebuild the index at once, run %s in WP-CLI."
+msgstr ""
+
+#: src/Search/IndexHealth.php:158
+msgid "Property search"
 msgstr ""
 
 #: src/Search/SearchSort.php:41

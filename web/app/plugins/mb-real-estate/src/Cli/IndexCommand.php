@@ -65,7 +65,7 @@ final class IndexCommand {
 			WP_CLI::error( $this->schema->error() ?? 'The table of the index cannot be checked, or another process is changing it.' );
 		}
 
-		$progress_bar = make_progress_bar( 'Rebuilding the index', $this->published() );
+		$progress_bar = make_progress_bar( 'Rebuilding the index', (int) $this->table->expected_count() );
 
 		try {
 			$progress = $this->rebuilder->run( array( $progress_bar, 'tick' ), isset( $assoc_args['force'] ) );
@@ -121,10 +121,14 @@ final class IndexCommand {
 		}
 
 		WP_CLI::log( sprintf( 'Schema version: %d, expected %d', $status['schema_version'], $status['expected_schema_version'] ) );
-		WP_CLI::log( sprintf( 'Published properties without a password: %d', $status['published'] ) );
+		WP_CLI::log( sprintf( 'Published properties without a password: %s', $status['published'] ?? 'unknown' ) );
 		WP_CLI::log( sprintf( 'Index rows: %s', $status['rows'] ?? ( false === $status['has_table'] ? 'the table does not exist' : 'unknown' ) ) );
 		WP_CLI::log( sprintf( 'Filled: %s', $status['is_filled'] ? 'yes' : 'no, the search is unavailable' ) );
 		WP_CLI::log( sprintf( 'Last rebuild: %s', $status['last_rebuild'] ?? 'never' ) );
+
+		if ( null !== $status['last_problem'] ) {
+			WP_CLI::log( sprintf( 'Last problem: %s, %s ago', $status['last_problem'], human_time_diff( (int) $this->state->problem_timestamp() ) ) );
+		}
 
 		if ( null !== $status['running'] ) {
 			WP_CLI::log( sprintf( '%s rebuild: %d of %d', $status['running']['is_abandoned'] ? 'Abandoned' : 'Running', $status['running']['processed'], $status['running']['total'] ) );
@@ -138,12 +142,13 @@ final class IndexCommand {
 	/**
 	 * Collects the status.
 	 *
-	 * @return array{schema_version: int, expected_schema_version: int, published: int, has_table: bool|null, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, problems: list<string>}
+	 * @return array{schema_version: int, expected_schema_version: int, published: int|null, has_table: bool|null, rows: int|null, is_filled: bool, is_complete: bool, running: array{processed: int, total: int, is_abandoned: bool}|null, last_rebuild: string|null, last_problem: string|null, problems: list<string>}
 	 */
 	private function collect(): array {
-		$rebuilt_timestamp = (int) get_option( IndexRebuilder::REBUILT_OPTION );
+		$rebuilt_timestamp = $this->rebuilder->rebuilt_timestamp();
+		$problem_timestamp = $this->state->problem_timestamp();
 		$progress          = $this->rebuilder->progress();
-		$published         = $this->published();
+		$published         = $this->table->expected_count();
 		$has_table         = $this->table->exists( $this->table->name() );
 		$rows              = false === $has_table ? null : $this->table->count();
 		$is_filled         = false !== $has_table && $this->state->is_filled();
@@ -151,6 +156,8 @@ final class IndexCommand {
 
 		if ( false !== $has_table && null === $rows ) {
 			$problems[] = 'The rows of the index cannot be counted.';
+		} elseif ( null === $published ) {
+			$problems[] = 'The published properties cannot be counted.';
 		} elseif ( $rows !== $published ) {
 			$is_running = null !== $progress && ! $progress->is_abandoned;
 			$problems[] = 'The index does not match the published properties without a password.' . ( $is_running ? ' A rebuild is running.' : ' Run "wp mbre index rebuild".' );
@@ -170,16 +177,8 @@ final class IndexCommand {
 				'is_abandoned' => $progress->is_abandoned,
 			),
 			'last_rebuild'            => $rebuilt_timestamp > 0 ? gmdate( 'Y-m-d H:i:s', $rebuilt_timestamp ) . ' UTC' : null,
+			'last_problem'            => null === $problem_timestamp ? null : gmdate( 'Y-m-d H:i:s', $problem_timestamp ) . ' UTC',
 			'problems'                => array_values( array_filter( $problems ) ),
 		);
-	}
-
-	/**
-	 * Returns the number of properties that belong in the index.
-	 *
-	 * @return int
-	 */
-	private function published(): int {
-		return $this->table->expected_count();
 	}
 }
