@@ -181,12 +181,17 @@ jobs:
         run: |
           npm ci
           download() {
-            sudo env "PATH=$PATH" "APT_CONFIG=$APT_CONFIG_FILE" timeout "$1" npx playwright install-deps chromium webkit
+            sudo env "PATH=$PATH" "APT_CONFIG=$APT_CONFIG_FILE" timeout -k 10 "$1" npx playwright install-deps chromium webkit
           }
           echo 'APT::Get::Download-Only "true";' > "$APT_CONFIG_FILE"
-          if ! download 60; then
-            echo '::warning::The first mirror did not give the packages in a minute. Trying archive.ubuntu.com.'
-            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+          status=0
+          download 60 || status=$?
+          if [ "$status" != 0 ]; then
+            # The image of the runner lists the mirrors as "<address> <tab> priority:1".
+            sudo sed -i '/priority:1$/d' /etc/apt/apt-mirrors.txt
+            grep -q '^http' /etc/apt/apt-mirrors.txt || { echo '::error::There is no second mirror in /etc/apt/apt-mirrors.txt.'; exit 1; }
+            echo "::warning::The packages did not come from the first mirror, exit code $status (124: not in a minute). Trying the next one."
+            cat /etc/apt/apt-mirrors.txt
             download 180
           fi
           npx playwright install-deps chromium webkit
