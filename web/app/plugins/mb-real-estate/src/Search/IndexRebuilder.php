@@ -194,7 +194,7 @@ final class IndexRebuilder {
 			 * @param int   $rows    Number of rows in the index.
 			 * @param float $seconds Duration of the rebuild.
 			 */
-			do_action( 'mbre_index_rebuilt', $this->table->count(), microtime( true ) - $progress->started );
+			do_action( 'mbre_index_rebuilt', $this->table->count() ?? $progress->processed, microtime( true ) - $progress->started );
 		}
 
 		return $progress;

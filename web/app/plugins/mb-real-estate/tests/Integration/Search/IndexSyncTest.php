@@ -27,6 +27,7 @@ use WP_UnitTestCase;
  */
 final class IndexSyncTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use DetachSync;
 
 	/**
@@ -204,7 +205,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 
 		$this->assertNotNull( $this->row( $good ) );
 		$this->assertNull( $this->row( $bad ) );
-		$this->assertStringEndsWith( "not written: $bad\n", implode( '', (array) file( $log ) ) );
+		$this->assertStringEndsWith( "not updated: $bad\n", implode( '', (array) file( $log ) ) );
 		$this->assertFalse( ( new IndexState() )->is_complete() );
 		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
 
@@ -221,35 +222,21 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_failed_read_does_not_spoil_the_row( int $failures, string $price ): void {
-		global $wpdb;
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 90000 );
+		update_post_meta( $post_id, MetaKey::Rooms->value, 3 );
+		$this->sync->flush();
+		$expected = array( 'price' => $price ) + (array) $this->row( $post_id );
 
 		( new IndexState() )->mark_complete( microtime( true ) );
-		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
-		update_post_meta( $post_id, MetaKey::Price->value, 90000 );
-		$this->sync->flush();
 		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
-
-		$reads      = 0;
-		$breaker    = static function ( string $query ) use ( &$reads, $failures ): string {
-			return str_contains( $query, "FROM {$GLOBALS['wpdb']->postmeta}" ) && ++$reads <= $failures ? 'SELECT ID FROM mbre_missing' : $query;
-		};
-		$suppressed = $wpdb->suppress_errors( true );
-		$log        = wp_tempnam();
-		$old_log    = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
-
-		add_filter( 'query', $breaker );
-		$this->sync->flush();
-		remove_filter( 'query', $breaker );
-		ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
-		$wpdb->suppress_errors( $suppressed );
+		list( $reads, $log ) = $this->flush_without_meta( $failures );
 
 		$this->assertSame( 2, $reads );
-		$this->assertSame( $price, $this->row( $post_id )->price );
+		$this->assertEquals( $expected, (array) $this->row( $post_id ) );
 		$this->assertSame( 1 === $failures, ( new IndexState() )->is_complete() );
 		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
-		$this->assertSame( 1 === $failures ? 0 : 1, substr_count( implode( '', (array) file( $log ) ), "not written: $post_id\n" ) );
-
-		wp_delete_file( $log );
+		$this->assertSame( 1 === $failures ? '' : "not updated: $post_id\n", (string) strstr( $log, 'not updated' ) );
 	}
 
 	/**
@@ -270,19 +257,66 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_unpublished_property_is_removed_without_its_meta(): void {
-		global $wpdb;
-
 		$post_id = $this->create_indexed();
 		wp_trash_post( $post_id );
-
-		$breaker    = static fn ( string $query ): string => str_contains( $query, "FROM {$GLOBALS['wpdb']->postmeta}" ) ? 'SELECT ID FROM mbre_missing' : $query;
-		$suppressed = $wpdb->suppress_errors( true );
-		add_filter( 'query', $breaker );
-		$this->sync->flush();
-		remove_filter( 'query', $breaker );
-		$wpdb->suppress_errors( $suppressed );
+		$this->flush_without_meta();
 
 		$this->assertNull( $this->row( $post_id ) );
+	}
+
+	/**
+	 * The same when the meta of another property in the batch cannot be read: only that one is not updated.
+	 *
+	 * @return void
+	 */
+	public function test_protected_property_is_removed_when_another_one_cannot_be_read(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
+		$protected = $this->create_indexed();
+		$edited    = $this->create_indexed();
+		$before    = $this->row( $edited );
+
+		wp_update_post(
+			array(
+				'ID'            => $protected,
+				'post_password' => 'secret',
+			)
+		);
+		update_post_meta( $edited, MetaKey::Price->value, 80000 );
+		$log = $this->flush_without_meta()[1];
+
+		$this->assertNull( $this->row( $protected ) );
+		$this->assertEquals( $before, $this->row( $edited ) );
+		$this->assertTrue( ( new IndexState() )->is_filled() );
+		$this->assertStringEndsWith( "not updated: $edited\n", $log );
+	}
+
+	/**
+	 * Without the posts nobody knows which properties are public: no row is deleted.
+	 *
+	 * @return void
+	 */
+	public function test_nothing_is_removed_when_the_posts_cannot_be_read_either(): void {
+		$protected = $this->create_indexed();
+		$edited    = $this->create_indexed();
+
+		wp_update_post(
+			array(
+				'ID'            => $protected,
+				'post_password' => 'secret',
+			)
+		);
+		update_post_meta( $edited, MetaKey::Price->value, 80000 );
+		$log = '';
+		$this->with_broken_queries(
+			'DELETE i FROM',
+			function () use ( &$log ): void {
+				$log = $this->flush_without_meta()[1];
+			}
+		);
+
+		$this->assertNotNull( $this->row( $protected ) );
+		$this->assertNotNull( $this->row( $edited ) );
+		$this->assertStringEndsWith( "not updated: $protected, $edited\n", $log );
 	}
 
 	/**
@@ -413,6 +447,28 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		$this->sync->flush();
 
 		return $post_id;
+	}
+
+	/**
+	 * Flushes the synchronization while reads of post meta fail.
+	 *
+	 * @param int $failures Number of reads that fail.
+	 * @return array{int, string} Number of reads and the PHP error log.
+	 */
+	private function flush_without_meta( int $failures = PHP_INT_MAX ): array {
+		global $wpdb;
+
+		$file    = wp_tempnam();
+		$old_log = ini_set( 'error_log', $file ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
+
+		try {
+			$reads = $this->with_broken_queries( "FROM $wpdb->postmeta", array( $this->sync, 'flush' ), 1, $failures );
+
+			return array( $reads, implode( '', (array) file( $file ) ) );
+		} finally {
+			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+			wp_delete_file( $file );
+		}
 	}
 
 	/**

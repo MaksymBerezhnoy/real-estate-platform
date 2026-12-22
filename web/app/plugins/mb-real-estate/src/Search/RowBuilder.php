@@ -42,13 +42,21 @@ final class RowBuilder {
 	 * @throws RuntimeException When the meta or the terms cannot be read.
 	 */
 	public function build_many( array $post_ids ): array {
-		_prime_post_caches( $post_ids, false, false );
+		// An import may suspend it: every value would then be read again, past the check in load().
+		$is_suspended = wp_suspend_cache_addition();
+		wp_suspend_cache_addition( false );
 
-		$posts = array_filter( array_filter( array_map( 'get_post', $post_ids ) ), array( Property::class, 'is_public' ) );
+		try {
+			_prime_post_caches( $post_ids, false, false );
 
-		$this->load( array_column( $posts, 'ID' ) );
+			$posts = array_filter( array_filter( array_map( 'get_post', $post_ids ) ), array( Property::class, 'is_public' ) );
 
-		return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
+			$this->load( array_column( $posts, 'ID' ) );
+
+			return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
+		} finally {
+			wp_suspend_cache_addition( $is_suspended );
+		}
 	}
 
 	/**

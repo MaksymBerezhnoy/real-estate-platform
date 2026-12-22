@@ -188,15 +188,15 @@ final class IndexSync implements Service {
 		$failed = $this->rewrite( $post_ids );
 
 		if ( array() !== $failed ) {
-			$message = 'Some changed properties could not be written. Their IDs are in the PHP error log.';
+			$message = 'Some changed properties could not be updated. Their IDs are in the PHP error log.';
 
 			$this->state->mark_incomplete( $message );
-			error_log( 'MB Real Estate index, not written: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+			error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
 		}
 	}
 
 	/**
-	 * Builds and stores the rows. A failed read is repeated once; after a second failure the old rows stay.
+	 * Builds and stores the rows. A failed read is repeated once; after a second failure rows are only deleted.
 	 *
 	 * @param array<int, int> $post_ids Property IDs.
 	 * @return array<int, int> IDs of the properties that could not be updated.
@@ -208,23 +208,51 @@ final class IndexSync implements Service {
 			try {
 				$rows = $this->builder->build_many( $post_ids );
 			} catch ( RuntimeException ) {
-				return $post_ids;
+				$update = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
+
+				return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
 			}
 		}
 
 		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
+		$update  = fn ( string $name ): array => $this->store( $name, $rows, $removed );
 
-		return array( ...$this->update_running_rebuild( $rows, $removed ), ...$this->store( $this->table->name(), $rows, $removed ) );
+		return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
+	}
+
+	/**
+	 * Deletes the rows of the properties that are not public any more: that needs no meta. The other rows stay.
+	 *
+	 * @param string          $name     Table name.
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function remove_unpublished( string $name, array $post_ids ): array {
+		// The statement reads the posts itself: when it cannot, it deletes nothing.
+		if ( ! $this->table->delete_unpublished( $name, $post_ids ) && ! $this->table->delete_unpublished( $name, $post_ids ) ) {
+			return $post_ids;
+		}
+
+		return array_values(
+			array_filter(
+				$post_ids,
+				static function ( int $post_id ): bool {
+					$post = get_post( $post_id );
+
+					return ! $post instanceof WP_Post || Property::is_public( $post );
+				}
+			)
+		);
 	}
 
 	/**
 	 * Repeats the changes in the table that a running rebuild fills: it may have passed these properties.
 	 *
-	 * @param array<int, array<string, int|float|string>> $rows    Changed rows.
-	 * @param array<int, int>                             $removed IDs of properties without a row.
+	 * @param callable $update Changes the table with the given name and returns the failed IDs.
+	 * @phpstan-param callable(string): array<int, int> $update
 	 * @return array<int, int> IDs of the properties that could not be updated.
 	 */
-	private function update_running_rebuild( array $rows, array $removed ): array {
+	private function update_running_rebuild( callable $update ): array {
 		global $wpdb;
 
 		$name = $this->table->build_name();
@@ -235,7 +263,7 @@ final class IndexSync implements Service {
 
 		// The rebuild may rename the table right now. That is no failure: the live table is written next.
 		$suppressed = $wpdb->suppress_errors( true );
-		$failed     = $this->store( $name, $rows, $removed );
+		$failed     = $update( $name );
 		$wpdb->suppress_errors( $suppressed );
 
 		return array() !== $failed && $this->table->exists( $name ) ? $failed : array();

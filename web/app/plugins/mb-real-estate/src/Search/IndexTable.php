@@ -188,6 +188,8 @@ final class IndexTable {
 	 *
 	 * One statement, so that a property published again meanwhile cannot lose its new row.
 	 *
+	 * @phpstan-impure
+	 *
 	 * @param string          $name     Table name.
 	 * @param array<int, int> $post_ids Property IDs.
 	 * @return bool Whether the statement succeeded.
@@ -224,12 +226,14 @@ final class IndexTable {
 	/**
 	 * Returns the number of rows that the search sees.
 	 *
-	 * @return int
+	 * @return int|null Null when they cannot be counted.
 	 */
-	public function count(): int {
+	public function count(): ?int {
 		global $wpdb;
 
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->name() ) );
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->name() ) );
+
+		return null === $count ? null : (int) $count;
 	}
 
 	/**

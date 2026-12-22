@@ -24,6 +24,8 @@ use WP_UnitTestCase;
  */
 final class RowBuilderTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
+
 	/**
 	 * Forgets the languages of the Polylang fixture.
 	 *
@@ -231,20 +233,15 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		);
 		wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
 
-		$breaker    = static fn ( string $query ): string => str_contains( $query, $part ) ? 'SELECT ID FROM mbre_missing' : $query;
-		$suppressed = $wpdb->suppress_errors( true );
-		$suspended  = wp_suspend_cache_invalidation( true );
-		add_filter( 'query', $breaker );
+		$suspended = wp_suspend_cache_invalidation( true );
 
 		try {
-			( new RowBuilder() )->build_many( array( $post_id ) );
+			$this->with_broken_queries( $part, static fn () => ( new RowBuilder() )->build_many( array( $post_id ) ) );
 			$this->fail( 'The failure is hidden.' );
 		} catch ( RuntimeException $exception ) {
 			$this->assertSame( 'The meta or the terms of the properties cannot be read.', $exception->getMessage() );
 		} finally {
-			remove_filter( 'query', $breaker );
 			wp_suspend_cache_invalidation( $suspended );
-			$wpdb->suppress_errors( $suppressed );
 		}
 
 		// Everything is cached after the first call: the error of another query must not count.
@@ -253,6 +250,41 @@ final class RowBuilderTest extends WP_UnitTestCase {
 			$rows             = ( new RowBuilder() )->build_many( array( $post_id ) );
 			$this->assertSame( array( array( 85000, $agency ) ), array_map( static fn ( array $row ): array => array( $row['price'], $row['agency_id'] ), $rows ) );
 		}
+	}
+
+	/**
+	 * An import may suspend additions to the cache. The meta is read once all the same: a later read could fail unseen.
+	 *
+	 * @return void
+	 */
+	public function test_meta_is_read_once_when_cache_additions_are_suspended(): void {
+		global $wpdb;
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Price->value => 85000 ),
+			)
+		);
+		$rows    = array();
+		wp_suspend_cache_addition( true );
+
+		try {
+			$reads        = $this->with_broken_queries(
+				"FROM $wpdb->postmeta",
+				static function () use ( &$rows, $post_id ): void {
+					$rows = ( new RowBuilder() )->build_many( array( $post_id ) );
+				},
+				2
+			);
+			$is_suspended = wp_suspend_cache_addition();
+		} finally {
+			wp_suspend_cache_addition( false );
+		}
+
+		$this->assertSame( array( 85000 ), array_column( $rows, 'price' ) );
+		$this->assertSame( 1, $reads );
+		$this->assertTrue( $is_suspended );
 	}
 
 	/**
