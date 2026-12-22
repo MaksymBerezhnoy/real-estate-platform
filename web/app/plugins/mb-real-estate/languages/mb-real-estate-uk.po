@@ -1097,6 +1097,6 @@ msgstr "Рівень заголовка"
 msgid "One level below the heading of the section with the calculator."
 msgstr "На один рівень нижче за заголовок секції з калькулятором."
 
-#: src/I18n/TranslationAccess.php:116
-msgid "Sorry, you are not allowed to translate a closed property that you cannot edit."
-msgstr "На жаль, ви не можете перекладати закритий об'єкт, який не маєте права редагувати."
+#: src/I18n/TranslationAccess.php:126
+msgid "Sorry, you are not allowed to translate or link a property that you cannot edit."
+msgstr "На жаль, ви не можете перекладати або пов'язувати об'єкт, який не маєте права редагувати."

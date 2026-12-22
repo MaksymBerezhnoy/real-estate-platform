@@ -414,11 +414,16 @@ without a language in its settings: the search then looks for English rows.
   removing it in one language does the same in the other, and linking an open property to a protected one
   protects both. Translations linked by code get it with the next save. The status is not shared: after making
   one language `private`, do the same with the other.
-- **Closed properties and people with fewer rights.** Without the right to edit a property with a password or a
-  private one, a person cannot start its translation, link a property to it or remove such a link (the answer is
-  403), and an existing translation does not change it. Whoever can edit one language of a protected property
-  knows the shared password. A password set by somebody who cannot edit the other language closes only their own;
-  the other one stays open and still gets the numbers.
+- **Only properties that a person can edit.** Starting a translation, linking a property to another one and
+  removing the link need the right to edit both, whatever their status is; otherwise the answer is 403. So authors
+  and contributors translate only their own properties, and a contributor cannot start the translation of an own
+  property after it is published: an editor does it. Polylang checks less, and a password set later would reach the
+  linked draft of a stranger.
+- **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
+  person saves the translation as usual and knows the shared password. Their changes do not reach the other
+  language while it has a password or is private. A password that they set closes only their own language; the
+  other one stays open and still gets the numbers. The language of a property can still be changed in the list of
+  properties, and that removes it from its translations without a check of the others.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
