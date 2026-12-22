@@ -67,8 +67,8 @@ $key_sets = array(
 	'sold-narrow' => $sold + array( 'price_area' => 'lang, is_sold, price, area' ),
 );
 
-// English versions are not generated yet: the second language is a copy of every row with a
-// neutral text, so that a text search finds one language only.
+// The benchmark runs without Polylang, so there are no English versions: the second language is a copy of every
+// row with a neutral text, so that a text search finds one language only.
 $language = ( new IndexLanguage() )->current();
 $other    = 'en' === $language ? 'uk' : 'en';
 

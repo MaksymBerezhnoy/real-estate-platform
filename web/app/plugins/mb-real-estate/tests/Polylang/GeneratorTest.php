@@ -1,0 +1,341 @@
+<?php
+/**
+ * Tests for the English versions of generated properties.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Polylang;
+
+use DateTimeImmutable;
+use MB\RealEstate\Generator\Descriptions;
+use MB\RealEstate\Generator\EnglishVersions;
+use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\Purger;
+use MB\RealEstate\Generator\Reference;
+use MB\RealEstate\Generator\StreetMap;
+use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use PLL_Admin;
+use PLL_Model;
+use Polylang;
+use RuntimeException;
+use WP_Error;
+use WP_Post;
+use WP_Syntex\Polylang\Options\Options;
+use WP_UnitTestCase;
+
+/**
+ * Generator tests with the real Polylang and the reference data in the repository.
+ */
+final class GeneratorTest extends WP_UnitTestCase {
+
+	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY );
+
+	/**
+	 * Sets up the languages.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		if ( ! class_exists( Polylang::class ) ) {
+			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:polylang".' );
+		}
+
+		$this->start_polylang();
+		$this->assertFalse( EnglishVersions::are_possible() );
+		( new LanguageSetup() )->run();
+		$this->start_polylang();
+		// Polylang adds its taxonomies to a post type that is registered after it, as on the site.
+		( new Property() )->register_post_type();
+		$this->assertTrue( EnglishVersions::are_possible() );
+	}
+
+	/**
+	 * Both versions have the same numbers, flags and dates, and texts and terms of their own language.
+	 *
+	 * @return void
+	 */
+	public function test_english_versions(): void {
+		$this->generate( 6 );
+		$ukrainian = $this->properties( 'uk' );
+		$this->assertCount( 6, $ukrainian );
+		$this->assertCount( 6, $this->properties( 'en' ) );
+
+		foreach ( $ukrainian as $original ) {
+			$english = get_post( (int) pll_get_post( $original->ID, 'en' ) );
+			$this->assertInstanceOf( WP_Post::class, $english );
+			$this->assertSame( "$original->post_name-en", $english->post_name );
+
+			foreach ( array( 'post_type', 'post_status', 'post_date', 'post_author' ) as $field ) {
+				$this->assertSame( $original->$field, $english->$field, $field );
+			}
+
+			foreach ( MetaKey::cases() as $key ) {
+				if ( MetaKey::Address !== $key ) {
+					$this->assertSame( get_post_meta( $original->ID, $key->value, false ), get_post_meta( $english->ID, $key->value, false ), $key->value );
+				}
+			}
+
+			$address = get_post_meta( $english->ID, MetaKey::Address->value, true );
+			$this->assertMatchesRegularExpression( '/^(\d-room apartment|House [\d.]+ m²), /', $english->post_title );
+			$this->assertStringEndsWith( ", $address", $english->post_title );
+			$this->assertGreaterThan( 200, strlen( wp_strip_all_tags( $english->post_content ) ) );
+			$this->assertDoesNotMatchRegularExpression( '/\p{Cyrillic}/u', $english->post_title . $english->post_content );
+			$this->assertMatchesRegularExpression( '/\p{Cyrillic}/u', $original->post_title );
+
+			foreach ( self::TAXONOMIES as $taxonomy ) {
+				$terms      = $this->term_ids( $original->ID, $taxonomy );
+				$translated = Agency::TAXONOMY === $taxonomy ? $terms : array_map( static fn ( int $term_id ): int => (int) pll_get_term( $term_id, 'en' ), $terms );
+				$this->assertNotEmpty( $terms );
+				$this->assertEqualsCanonicalizing( $translated, $this->term_ids( $english->ID, $taxonomy ), $taxonomy );
+			}
+		}
+	}
+
+	/**
+	 * The Ukrainian properties are the same as without the English versions.
+	 *
+	 * @return void
+	 */
+	public function test_ukrainian_properties_do_not_change(): void {
+		$snapshot = fn (): array => array_map(
+			fn ( WP_Post $post ): array => array(
+				$post->post_name,
+				$post->post_title,
+				$post->post_content,
+				$post->post_date,
+				$post->post_status,
+				array_intersect_key( get_post_meta( $post->ID ), array_flip( array_column( MetaKey::cases(), 'value' ) ) ),
+				array_map( fn ( string $taxonomy ): array => $this->term_ids( $post->ID, $taxonomy ), self::TAXONOMIES ),
+			),
+			$this->properties( 'uk' )
+		);
+
+		$this->generator( false )->run( 4, 7, new DateTimeImmutable( '2026-12-01' ) );
+		$expected = $snapshot();
+		$this->assertCount( 4, $expected );
+		$this->assertSame( array(), $this->properties( 'en' ) );
+		( new Purger() )->purge();
+
+		$this->generate( 4 );
+		$this->assertSame( $expected, $snapshot() );
+	}
+
+	/**
+	 * A second run finds the terms and their English versions.
+	 *
+	 * @return void
+	 */
+	public function test_terms_are_translated_once(): void {
+		$count = fn (): array => array_map( array( $this, 'count_terms' ), array( ...self::TAXONOMIES, 'term_translations' ) );
+
+		$this->generate( 1 );
+		$terms = $count();
+		$kyiv  = get_term_by( 'slug', 'kyiv-en', Location::TAXONOMY );
+		$this->assertSame( array( 'Kyiv', $kyiv->term_id ), array( $kyiv->name, get_term_by( 'slug', 'pecherskyi-en', Location::TAXONOMY )->parent ) );
+		// Two types, the city with ten districts and the features, each twice.
+		$this->assertSame( array( 4, 22, 66 ), array( $terms[0], $terms[1], $terms[3] ) );
+
+		$this->generate( 1 );
+		$this->assertSame( $terms, $count() );
+
+		// As after a run that was stopped between the term and its link.
+		wp_delete_object_term_relationships( $kyiv->term_id, 'term_translations' );
+		wp_delete_object_term_relationships( get_term_by( 'slug', 'kyiv', Location::TAXONOMY )->term_id, 'term_translations' );
+		$this->generate( 1 );
+		$this->assertSame( array_slice( $terms, 0, 4 ), array_slice( $count(), 0, 4 ) );
+	}
+
+	/**
+	 * A run that stops in the middle leaves complete properties without a link.
+	 *
+	 * @dataProvider data_failures
+	 *
+	 * @param string $hook     Filter that makes WordPress refuse.
+	 * @param int    $expected Number of properties left.
+	 * @return void
+	 */
+	public function test_failure_leaves_no_half_of_a_pair( string $hook, int $expected ): void {
+		$refuse = array(
+			'wp_insert_post_empty_content' => static fn ( bool $is_empty, array $postarr ): bool => $is_empty || str_ends_with( $postarr['post_name'], '-en' ),
+			'pre_insert_term'              => static fn ( mixed $term, string $taxonomy ): mixed => 'post_translations' === $taxonomy ? new WP_Error( 'mbre_test', 'No group.' ) : $term,
+		);
+		add_filter( $hook, $refuse[ $hook ], 10, 2 );
+
+		try {
+			$this->generate( 2 );
+			$this->fail( 'The run has not stopped.' );
+		} catch ( RuntimeException ) {
+			$properties = array( ...$this->properties( 'uk' ), ...$this->properties( 'en' ) );
+		}
+
+		$this->assertCount( $expected, $properties );
+
+		foreach ( $properties as $property ) {
+			$this->assertSame( array( $property->ID ), array_values( pll_get_post_translations( $property->ID ) ) );
+			$this->assertGreaterThan( 0, get_post_meta( $property->ID, MetaKey::Price->value, true ) );
+
+			foreach ( self::TAXONOMIES as $taxonomy ) {
+				$this->assertNotEmpty( $this->term_ids( $property->ID, $taxonomy ), $taxonomy );
+			}
+		}
+	}
+
+	/**
+	 * Provides the step that fails.
+	 *
+	 * @return array<string, array{string, int}>
+	 */
+	public static function data_failures(): array {
+		return array(
+			'the English version' => array( 'wp_insert_post_empty_content', 1 ),
+			'the link'            => array( 'pre_insert_term', 2 ),
+		);
+	}
+
+	/**
+	 * Linking changes neither the properties nor a post of another type with the same slug, and shares no password.
+	 *
+	 * @return void
+	 */
+	public function test_only_new_properties_are_linked(): void {
+		$this->generate( 1 );
+		$slug = $this->properties( 'en' )[0]->post_name;
+		( new Purger() )->purge();
+
+		$other = self::factory()->post->create(
+			array(
+				'post_name'     => $slug,
+				'post_password' => 'secret',
+			)
+		);
+		pll_set_post_language( $other, 'en' );
+
+		$updates = did_action( 'pre_post_update' );
+		$this->generate( 3 );
+		$this->assertSame( $updates, did_action( 'pre_post_update' ) );
+		$this->assertSame( array( $other ), array_values( pll_get_post_translations( $other ) ) );
+		$this->assertSame( 3, $this->count_terms( 'post_translations' ) );
+
+		foreach ( $this->properties( 'uk' ) as $property ) {
+			$pair = pll_get_post_translations( $property->ID );
+			$this->assertCount( 2, $pair );
+			$this->assertSame( array( Property::POST_TYPE ), array_values( array_unique( array_map( 'get_post_type', $pair ) ) ) );
+			$this->assertSame( array( '' ), array_values( array_unique( array_map( static fn ( int $post_id ): string => get_post( $post_id )->post_password, $pair ) ) ) );
+		}
+	}
+
+	/**
+	 * A reset deletes both versions and their groups, and keeps the terms with their translations.
+	 *
+	 * @return void
+	 */
+	public function test_reset_leaves_no_groups(): void {
+		$this->generate( 3 );
+		$terms = $this->count_terms( 'term_translations' );
+		$this->assertSame( 3, $this->count_terms( 'post_translations' ) );
+		$purger = new Purger();
+		$this->assertSame( 6, $purger->count() );
+
+		$purger->purge();
+
+		$this->assertSame( 0, $purger->count() );
+		$this->assertSame( 0, $this->count_terms( 'post_translations' ) );
+		$this->assertSame( $terms, $this->count_terms( 'term_translations' ) );
+	}
+
+	/**
+	 * Generates properties in both languages.
+	 *
+	 * @param int $count Number of properties.
+	 * @return void
+	 */
+	private function generate( int $count ): void {
+		$this->generator( true )->run( $count, 7, new DateTimeImmutable( '2026-12-01' ) );
+	}
+
+	/**
+	 * Builds the generator.
+	 *
+	 * @param bool $has_english Whether to create the English versions.
+	 * @return Generator
+	 */
+	private function generator( bool $has_english ): Generator {
+		// Repository root: Polylang -> tests -> mb-real-estate -> plugins -> app -> web -> root.
+		$directory = dirname( __DIR__, 6 ) . '/data';
+
+		return new Generator(
+			Reference::from_directory( $directory ),
+			StreetMap::from_directory( $directory ),
+			Descriptions::from_directory( $directory ),
+			null,
+			$has_english ? Reference::from_directory( $directory, EnglishVersions::LANGUAGE ) : null
+		);
+	}
+
+	/**
+	 * Returns the properties of a language in creation order.
+	 *
+	 * @param string $language Language.
+	 * @return WP_Post[]
+	 */
+	private function properties( string $language ): array {
+		return get_posts(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'lang'        => $language,
+			)
+		);
+	}
+
+	/**
+	 * Returns the terms of a property.
+	 *
+	 * @param int    $post_id  Property ID.
+	 * @param string $taxonomy Taxonomy.
+	 * @return int[]
+	 */
+	private function term_ids( int $post_id, string $taxonomy ): array {
+		return wp_get_object_terms( $post_id, $taxonomy, array( 'fields' => 'ids' ) );
+	}
+
+	/**
+	 * Counts the terms of a taxonomy in all languages.
+	 *
+	 * @param string $taxonomy Taxonomy.
+	 * @return int
+	 */
+	private function count_terms( string $taxonomy ): int {
+		return (int) wp_count_terms(
+			array(
+				'taxonomy'   => $taxonomy,
+				'hide_empty' => false,
+				'lang'       => '',
+			)
+		);
+	}
+
+	/**
+	 * Starts Polylang with the stored languages, as in the admin.
+	 *
+	 * @return void
+	 */
+	private function start_polylang(): void {
+		$options = new Options();
+		( new Polylang() )->init_context( PLL_Admin::class, new PLL_Model( $options ) );
+	}
+}

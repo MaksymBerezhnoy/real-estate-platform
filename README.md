@@ -48,6 +48,12 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+When the site has both languages (see [Languages](#languages)), every property also gets an English version with the
+same numbers, so `--count=10000` creates 20,000 posts. The types, districts and features get English versions too,
+once. The English versions have no photos yet. Properties that exist already are not translated. The two versions are
+linked last: a run that stops in the middle leaves complete properties, the last one perhaps without its other
+language or without the link. The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
+
 Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
 generated again, or from an editor in the media library.
