@@ -7,7 +7,11 @@
     {
       "name": "wp-packages",
       "type": "composer",
-      "url": "https://repo.wp-packages.org"
+      "url": "https://repo.wp-packages.org",
+      "only": [
+        "wp-plugin/*",
+        "wp-theme/*"
+      ]
     }
   ],
   "require": {
@@ -33,7 +37,7 @@
     },
     "sort-packages": true
   },
-  "minimum-stability": "dev",
+  "minimum-stability": "stable",
   "prefer-stable": true,
   "extra": {
     "installer-paths": {

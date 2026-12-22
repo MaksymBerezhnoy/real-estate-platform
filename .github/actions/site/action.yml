@@ -19,15 +19,15 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: shivammathur/setup-php@v2
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
         php-version: '8.3'
         coverage: none
         tools: composer:v2
 
-    - uses: ramsey/composer-install@v4
+    - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
 
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: web/app/plugins/mb-real-estate/.nvmrc
         cache: npm
