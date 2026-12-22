@@ -219,6 +219,31 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A photo that cannot be copied is named with its quotes.
+	 *
+	 * @return void
+	 */
+	public function test_failed_copy(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$target   = $this->shared_directory() . '/apartment-building.jpg';
+
+		delete_option( PhotoLibrary::OPTION );
+		unlink( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- SharedPhotos keeps the file from wp_delete_file().
+		mkdir( $target ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- A temporary directory.
+
+		// PHPUnit would turn the warning of copy() into an exception of its own.
+		set_error_handler( static fn (): bool => true, E_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Restored below.
+
+		try {
+			$this->expectException( RuntimeException::class );
+			$this->expectExceptionMessage( 'Photo "apartment-building.jpg" cannot be copied to the uploads directory.' );
+			( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+		} finally {
+			restore_error_handler();
+		}
+	}
+
+	/**
 	 * An error of the image editor keeps its quotes.
 	 *
 	 * @return void

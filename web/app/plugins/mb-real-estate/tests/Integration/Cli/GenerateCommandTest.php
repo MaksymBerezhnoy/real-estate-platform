@@ -308,7 +308,57 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'no list'      => array( 'photos.json', '', 'photos.json" is missing' ),
 			'broken list'  => array( 'photos.json', '{', 'photos.json" is not valid JSON' ),
 			'outside file' => array( 'photos.json', '{"photos":[{"file":"../x.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "../x.jpg"' ),
+			'no photos'    => array( 'photos.json', '{"files":[]}', 'photos.json" is wrong' ),
+			'not a list'   => array( 'photos.json', '{"photos":"kitchen.jpg"}', 'photos.json" is wrong' ),
+			'not a photo'  => array( 'photos.json', '{"photos":["kitchen.jpg"]}', 'photos.json" is wrong' ),
+			'no file name' => array( 'photos.json', '{"photos":[{"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
+			'wrong type'   => array( 'photos.json', '{"photos":[{"file":7,"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 		);
+	}
+
+	/**
+	 * A directory with the name of a photo stops the command before a reset deletes anything.
+	 *
+	 * @return void
+	 */
+	public function test_directory_instead_of_a_photo(): void {
+		$existing  = $this->create_properties();
+		$directory = $this->data_directory( 'photos' );
+		$this->forbid_new_posts();
+
+		// The temporary uploads stand in for the photo set: they are deleted with their directories.
+		symlink( $this->uploads, $directory . '/photos' );
+		mkdir( $this->uploads . '/apartment-building.jpg' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- A temporary directory.
+
+		$arguments = array(
+			'data-dir'    => $directory,
+			'skip-photos' => null,
+		);
+
+		$this->assertStringContainsString( 'Photo "apartment-building.jpg" is missing', $this->error_of( $arguments + self::RESET ) );
+		$this->assertSame( array(), FakeCli::take() );
+		$this->assertSame( $existing, $this->property_ids() );
+	}
+
+	/**
+	 * An attachment that WordPress cannot save stops the command with the unchanged error.
+	 *
+	 * @return void
+	 */
+	public function test_failed_attachment(): void {
+		global $wpdb;
+
+		add_filter( 'query', static fn ( string $query ): string => str_starts_with( $query, "INSERT INTO `$wpdb->posts`" ) && str_contains( $query, "'attachment'" ) ? '' : $query );
+		add_filter( 'gettext', static fn ( string $text ): string => 'Could not insert attachment into the database.' === $text ? 'No "attachment".' : $text );
+
+		$message = $this->error_of(
+			array(
+				'data-dir'    => $this->data_directory(),
+				'skip-photos' => null,
+			)
+		);
+
+		$this->assertSame( 'No "attachment".', $message );
 	}
 
 	/**

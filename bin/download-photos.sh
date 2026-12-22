@@ -35,6 +35,15 @@ skipped=0
 failed=0
 
 while IFS=$'\t' read -r file url expected; do
+	# The name becomes a path. "read" drops an empty first field, so the URL, which has slashes, takes its place.
+	case "$file" in
+		'' | . | .. | */*)
+			echo "FAIL      $file (wrong file name: a name without a directory is expected)" >&2
+			failed=$((failed + 1))
+			continue
+			;;
+	esac
+
 	path="$TARGET_DIR/$file"
 
 	if [ -f "$path" ] && [ "$(checksum "$path")" = "$expected" ]; then

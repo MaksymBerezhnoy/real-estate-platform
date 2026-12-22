@@ -161,12 +161,20 @@ final class PhotoLibrary {
 	 *
 	 * @return array<int, array<string, string>>
 	 *
-	 * @throws RuntimeException When the manifest cannot be read, or a file name could lead out of the photo directory.
+	 * @throws RuntimeException When the manifest is wrong, or a file name could lead out of the photo directory.
 	 */
 	private function listed_photos(): array {
-		$photos = JsonFile::read( $this->manifest )['photos'];
+		$photos = JsonFile::read( $this->manifest )['photos'] ?? null;
 
-		foreach ( $photos as $photo ) {
+		// A wrong list gives one wrong photo, so both get the same error.
+		foreach ( is_array( $photos ) ? $photos : array( null ) as $photo ) {
+			foreach ( array( 'file', 'category', 'sha256' ) as $field ) {
+				if ( ! is_array( $photo ) || ! is_string( $photo[ $field ] ?? null ) ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+					throw new RuntimeException( sprintf( 'Photo list "%s" is wrong: every item of "photos" needs a "file", a "category" and a "sha256".', $this->manifest ) );
+				}
+			}
+
 			$file = $photo['file'];
 
 			// The names "", "." and ".." have no directory part, but are not files.
@@ -210,7 +218,8 @@ final class PhotoLibrary {
 	private function source_file( string $file ): string {
 		$path = $this->source . '/' . $file;
 
-		if ( ! is_readable( $path ) ) {
+		// A directory is readable too, but cannot be copied.
+		if ( ! is_file( $path ) || ! is_readable( $path ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Photo "%s" is missing: run bin/download-photos.sh.', $file ) );
 		}
