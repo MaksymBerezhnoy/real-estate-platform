@@ -142,9 +142,27 @@ final class DownloadPhotosTest extends TestCase {
 			'output pattern'      => array( '#1', self::URL, 'wrong file name' ),
 			'unfinished download' => array( 'good.jpg.part', self::URL, 'wrong file name' ),
 			'program'             => array( 'x.php', self::URL, 'wrong file name' ),
+			'program type'        => array( 'x.php.jpg', self::URL, 'wrong file name' ),
 			'short checksum'      => array( 'x.jpg', self::URL, 'wrong checksum', 'abc' ),
 			'moved fields'        => array( '', 'x.jpg', 'wrong', 'https://example.org/x' ),
 		);
+	}
+
+	/**
+	 * Two photos cannot have one file, also when only the case of the names differs, as on macOS.
+	 *
+	 * @return void
+	 */
+	public function test_repeated_file_name(): void {
+		$list = array( self::photo( 'one.jpg' ), self::photo( 'one.jpg' ), self::photo( 'ONE.jpg' ), self::photo( 'one-1.jpg' ), self::photo( 'e.jpg' ) );
+
+		list( $status, $output ) = $this->download( $list );
+
+		$this->assertSame( 1, $status, $output );
+		$this->assertStringContainsString( 'FAIL      one.jpg (repeated file name', $output );
+		$this->assertStringContainsString( 'FAIL      ONE.jpg (repeated file name', $output );
+		$this->assertStringContainsString( 'Downloaded: 3, already present: 0, failed: 2', $output );
+		$this->assertCount( 3, $this->curl_calls() );
 	}
 
 	/**

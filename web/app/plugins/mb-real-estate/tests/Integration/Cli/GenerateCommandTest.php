@@ -43,7 +43,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		'yes'   => true,
 	);
 
-	private const JPEG_START = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00";
+	private const JPEG_START = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01";
 
 	private const REFRESHED = 'Refreshed table statistics: 4 of 4 tables.';
 
@@ -318,6 +318,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'no file name' => array( 'photos.json', '{"photos":[{"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 			'control name' => array( 'photos.json', '{"photos":[{"file":"\u001b[2Jx.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "\u001b[2Jx.jpg"' ),
 			'program'      => array( 'photos.json', '{"photos":[{"file":"x.php","category":"kitchen","sha256":""}]}', 'Wrong photo file name "x.php"' ),
+			'program type' => array( 'photos.json', '{"photos":[{"file":"x.php.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "x.php.jpg"' ),
 			'wrong type'   => array( 'photos.json', '{"photos":[{"file":7,"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 		);
 	}
@@ -352,7 +353,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 * @dataProvider provide_unusable_photos
 	 *
 	 * @param string $content Content of the first photo in the photo set. The list gets its checksum when it is "zz" or has only the beginning of a JPEG.
-	 * @param string $target  What is in the way in the uploads: "directory", "read-only file", "no directory" or nothing.
+	 * @param string $target  What is in the way in the uploads: "directory", "read-only file", "no directory", "broken link", "broken link to the directory" or nothing.
 	 * @param string $message Part of the error.
 	 * @return void
 	 */
@@ -395,6 +396,11 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		} elseif ( 'no directory' === $target ) {
 			rmdir( $shared ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty temporary directory.
 			touch( $shared ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- A temporary file.
+		} elseif ( 'broken link' === $target ) {
+			symlink( '/missing/photo.jpg', $shared . $name );
+		} elseif ( 'broken link to the directory' === $target ) {
+			rmdir( $shared ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty temporary directory.
+			symlink( '/missing/storage', $shared );
 		}
 
 		$arguments = array(
@@ -402,7 +408,15 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'skip-photos' => null,
 		);
 
-		$this->assertStringContainsString( $message, $this->error_of( $arguments + self::RESET ) );
+		try {
+			$this->assertStringContainsString( $message, $this->error_of( $arguments + self::RESET ) );
+		} finally {
+			// The cleanup of the uploads does not see a broken link.
+			foreach ( array_filter( array( $shared . $name, $shared ), 'is_link' ) as $link ) {
+				unlink( $link ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- A temporary link.
+			}
+		}
+
 		$this->assertSame( array(), FakeCli::take() );
 		$this->assertSame( $existing, $this->property_ids() );
 	}
@@ -419,6 +433,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'not an image'         => array( 'zz', '', 'Photo "apartment-building.jpg" is not a JPEG image' ),
 			'cut off image'        => array( self::JPEG_START, '', 'Photo "apartment-building.jpg" is not a JPEG image' ),
 			'file as a directory'  => array( 'original', 'no directory', '/mbre-photos" is not a writable directory' ),
+			'missing storage'      => array( 'original', 'broken link to the directory', '/mbre-photos" is not a writable directory' ),
+			'missing stored photo' => array( 'original', 'broken link', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
 			'directory in uploads' => array( 'original', 'directory', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
 			'read-only copy'       => array( 'original', 'read-only file', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
 		);
@@ -449,6 +465,34 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		);
 
 		$this->assertStringContainsString( 'Photo "kitchen-150x150.jpg" has a wrong checksum in the photo list', $this->error_of( $arguments + self::RESET ) );
+		$this->assertSame( $existing, $this->property_ids() );
+	}
+
+	/**
+	 * Two photos cannot have one file, also when only the case of the names differs, as on macOS.
+	 *
+	 * @return void
+	 */
+	public function test_repeated_file_name(): void {
+		$existing  = $this->create_properties();
+		$directory = $this->data_directory();
+		$this->forbid_new_posts();
+
+		$path = $directory . '/photos.json';
+		$list = wp_json_file_decode( $path, array( 'associative' => true ) );
+
+		$list['photos'][] = array( 'file' => strtoupper( 'apartment-building' ) . '.jpg' ) + $list['photos'][0];
+
+		// A link to the fixture: writing through it would change the fixture.
+		unlink( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- A temporary link.
+		file_put_contents( $path, wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		$arguments = array(
+			'data-dir'    => $directory,
+			'skip-photos' => null,
+		);
+
+		$this->assertStringContainsString( 'Photo "APARTMENT-BUILDING.jpg" is in the photo list twice', $this->error_of( $arguments + self::RESET ) );
 		$this->assertSame( $existing, $this->property_ids() );
 	}
 

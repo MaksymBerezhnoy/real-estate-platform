@@ -58,8 +58,8 @@ final class PhotoLibrary {
 
 		$directory = $this->directory();
 
-		// The import creates the missing directories in the closest existing one.
-		while ( ! file_exists( $directory ) ) {
+		// The import creates the missing directories in the closest existing one, but not at the end of a broken link.
+		while ( ! file_exists( $directory ) && ! is_link( $directory ) ) {
 			$directory = dirname( $directory );
 		}
 
@@ -171,6 +171,7 @@ final class PhotoLibrary {
 	 */
 	private function listed_photos(): array {
 		$photos = JsonFile::read( $this->manifest )['photos'] ?? null;
+		$names  = array();
 
 		// A wrong or empty list gives one wrong photo, so all of them get the same error.
 		foreach ( is_array( $photos ) && array() !== $photos ? $photos : array( null ) as $photo ) {
@@ -183,11 +184,11 @@ final class PhotoLibrary {
 
 			$file = $photo['file'];
 
-			// The same rule as in bin/download-photos.sh.
-			if ( 1 !== preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]*\.jpg$/D', $file ) ) {
+			// The same rule as in bin/download-photos.sh. One dot: some servers run "x.php.jpg" as a program.
+			if ( 1 !== preg_match( '/^[A-Za-z0-9][A-Za-z0-9_-]*\.jpg$/D', $file ) ) {
 				// JSON, because a terminal obeys control characters.
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-				throw new RuntimeException( sprintf( 'Wrong photo file name %s in the photo list: letters, digits, ".", "_" and "-" with ".jpg" at the end are expected.', wp_json_encode( $file, JSON_UNESCAPED_SLASHES ) ) );
+				throw new RuntimeException( sprintf( 'Wrong photo file name %s in the photo list: letters, digits, "_" and "-" with ".jpg" at the end are expected.', wp_json_encode( $file, JSON_UNESCAPED_SLASHES ) ) );
 			}
 
 			// An empty one would equal the missing one of a photo that was never imported.
@@ -195,6 +196,16 @@ final class PhotoLibrary {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 				throw new RuntimeException( sprintf( 'Photo "%s" has a wrong checksum in the photo list: 64 hexadecimal digits are expected.', $file ) );
 			}
+
+			// On macOS and Windows names that differ only in case are one file.
+			$name = strtolower( $file );
+
+			if ( isset( $names[ $name ] ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Photo "%s" is in the photo list twice; upper and lower case are the same here.', $file ) );
+			}
+
+			$names[ $name ] = true;
 		}
 
 		return $photos;
@@ -233,7 +244,8 @@ final class PhotoLibrary {
 	private function check_target( string $file ): void {
 		$path = $this->directory() . '/' . $file;
 
-		if ( file_exists( $path ) && ( ! is_file( $path ) || ! wp_is_writable( $path ) ) ) {
+		// A broken link does not "exist", but the copy would follow it.
+		if ( ( file_exists( $path ) || is_link( $path ) ) && ( ! is_file( $path ) || ! wp_is_writable( $path ) ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied: "%s" is not a writable file.', $file, $path ) );
 		}
@@ -262,8 +274,8 @@ final class PhotoLibrary {
 			throw new RuntimeException( sprintf( 'Photo "%s" is not the one in the photo list: run bin/download-photos.sh.', $file ) );
 		}
 
-		// The type comes first: PHP prints a notice when it looks for the size of a file that is no image at all.
-		if ( 'image/jpeg' !== wp_get_image_mime( $path ) || false === wp_getimagesize( $path ) ) {
+		// PHP prints a notice when it looks for the type of a file under 12 bytes, or for the size of one that is no image.
+		if ( filesize( $path ) < 12 || 'image/jpeg' !== wp_get_image_mime( $path ) || false === wp_getimagesize( $path ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Photo "%s" is not a JPEG image.', $file ) );
 		}
