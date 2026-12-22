@@ -40,6 +40,7 @@ use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Rest\PasswordAccess;
 use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Rest\ProtectedTerms;
@@ -132,6 +133,7 @@ function boot(): void {
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
+		new IndexController( $rebuilder, $schema ),
 	);
 
 	$plugin->boot();
