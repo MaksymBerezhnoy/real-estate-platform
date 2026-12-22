@@ -11,6 +11,8 @@ namespace MB\RealEstate\Generator;
 
 use RuntimeException;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Picks a pre-written description whose claims match the property parameters.
  */

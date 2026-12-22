@@ -12,6 +12,8 @@ namespace MB\RealEstate\Generator;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Draws reproducible random values from a seeded stream.
  */

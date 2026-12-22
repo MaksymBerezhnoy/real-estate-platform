@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tells how far an index rebuild has got.
  */

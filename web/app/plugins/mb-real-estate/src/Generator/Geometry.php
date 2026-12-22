@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Geometry helpers. A point is a GeoJSON position: longitude, then latitude.
  */

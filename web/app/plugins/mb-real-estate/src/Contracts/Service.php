@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Contracts;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * A unit of plugin functionality that attaches itself to WordPress hooks.
  */

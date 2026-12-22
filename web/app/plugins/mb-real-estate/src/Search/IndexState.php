@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Remembers whether the table was ever filled, and whether it may lack properties or hold outdated ones.
  */

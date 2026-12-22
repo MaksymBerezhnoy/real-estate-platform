@@ -15,6 +15,8 @@ use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Loads the script that shows property fields and photos in the editor sidebar.
  */
