@@ -28,7 +28,7 @@ final class IndexSchema implements Service {
 	 */
 	public const CHECKED_OPTION = 'mbre_index_checked_at';
 
-	private const ERROR_TRANSIENT = 'mbre_index_error';
+	public const ERROR_TRANSIENT = 'mbre_index_error';
 
 	private const CHECK_INTERVAL = 5 * MINUTE_IN_SECONDS;
 
