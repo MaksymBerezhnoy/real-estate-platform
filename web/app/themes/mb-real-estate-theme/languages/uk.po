@@ -311,6 +311,6 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:159
+#: functions.php:176
 msgid "Language"
 msgstr "Мова"

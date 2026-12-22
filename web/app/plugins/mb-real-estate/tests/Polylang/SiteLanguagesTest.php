@@ -22,6 +22,7 @@ use PLL_Frontend;
 use PLL_Model;
 use Polylang;
 use WP_Block_Type_Registry;
+use WP_HTML_Tag_Processor;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -108,6 +109,32 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Links to many terms take as many queries as a link to one: the translations are read at once.
+	 *
+	 * @return void
+	 */
+	public function test_queries_of_the_links(): void {
+		$slugs = array( 'podilskyi', 'obolonskyi', 'holosiivskyi', 'darnytskyi' );
+
+		foreach ( array_slice( $slugs, 1 ) as $slug ) {
+			$this->create_term( Location::TAXONOMY, $slug, true );
+		}
+
+		$this->visit( 'en', '/en/' );
+		$queries = array();
+
+		foreach ( array( 1, 4 ) as $count ) {
+			wp_cache_flush();
+			PLL()->model->get_languages_list();
+			$before = get_num_queries();
+			$this->assertCount( $count, mbre_term_links( Location::TAXONOMY, array_fill_keys( array_slice( $slugs, 0, $count ), 'Text' ) ) );
+			$queries[ $count ] = get_num_queries() - $before;
+		}
+
+		$this->assertSame( $queries[1], $queries[4] );
+	}
+
+	/**
 	 * The switcher marks the current language and appears only when both languages have content.
 	 *
 	 * @return void
@@ -122,7 +149,15 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '~<a lang="uk" hreflang="uk" href="[^"]+/" aria-current="true"><span[^>]*>Українська<~', $html );
 		$this->assertMatchesRegularExpression( '~<a lang="en-US" hreflang="en-US" href="[^"]+/en/"><span[^>]*>English<~', $html );
-		$this->assertMatchesRegularExpression( '/ class="pll-switcher [^"]*mbre-languages[^"]*" aria-label="Language"/', $html );
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-languages' ) ) );
+		$this->assertTrue( $tags->has_class( 'pll-switcher' ) );
+		$this->assertSame( 'Language', $tags->get_attribute( 'aria-label' ) );
+
+		// The router of WordPress updates it together with the catalog. The region needs both attributes on one tag.
+		$this->assertSame( 'mbre/languages', $tags->get_attribute( 'data-wp-interactive' ) );
+		$this->assertStringStartsWith( 'mbre-languages-', $tags->get_attribute( 'data-wp-router-region' ) );
 	}
 
 	/**
@@ -136,6 +171,13 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->assertTrue( is_post_type_archive( Property::POST_TYPE ) );
 
 		$this->assertContains( '/en/properties/?mbre_rooms=2', $this->links( ProjectTheme::render_part( 'header' ) ) );
+
+		// Polylang keeps unknown parameters too.
+		$this->visit( 'uk', '/properties/?utm_source=x&other="><script>' );
+		$html = ProjectTheme::render_part( 'header' );
+
+		$this->assertStringContainsString( '/en/properties/?utm_source=x&#038;other=', $html );
+		$this->assertStringNotContainsString( '<script>', $html );
 	}
 
 	/**

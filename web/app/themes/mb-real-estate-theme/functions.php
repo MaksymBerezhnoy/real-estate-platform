@@ -21,6 +21,27 @@ function mbre_catalog_url(): string {
 }
 
 /**
+ * Finds terms in every language, all at once: a search for one term is a query, and Polylang adds another one.
+ *
+ * @param string               $taxonomy Taxonomy.
+ * @param array<string, mixed> $query    Slugs or IDs to look for.
+ * @return WP_Term[]
+ */
+function mbre_find_terms( string $taxonomy, array $query ): array {
+	$terms = get_terms(
+		$query + array(
+			'taxonomy'               => $taxonomy,
+			'hide_empty'             => false,
+			'update_term_meta_cache' => false,
+			// Without it Polylang looks only in the language of the page.
+			'lang'                   => '',
+		)
+	);
+
+	return is_array( $terms ) ? $terms : array();
+}
+
+/**
  * Returns links to terms in the language of the page, without the terms that do not exist in it.
  *
  * @param string                $taxonomy Taxonomy.
@@ -28,28 +49,23 @@ function mbre_catalog_url(): string {
  * @return array<string, array{string, string}> Texts and addresses by term slug.
  */
 function mbre_term_links( string $taxonomy, array $texts ): array {
-	// All at once: a search by slug is a query for every term.
-	$terms = get_terms(
-		array(
-			'taxonomy'               => $taxonomy,
-			'slug'                   => array_keys( $texts ),
-			'hide_empty'             => false,
-			'update_term_meta_cache' => false,
-			// The slugs are Ukrainian, so Polylang must not look for them in the language of the page.
-			'lang'                   => '',
-		)
-	);
-	$terms = is_array( $terms ) ? array_column( $terms, null, 'slug' ) : array();
+	$terms = array_column( mbre_find_terms( $taxonomy, array( 'slug' => array_keys( $texts ) ) ), null, 'slug' );
 	$links = array();
 
-	foreach ( array_intersect_key( $texts, $terms ) as $slug => $text ) {
-		$term = $terms[ $slug ];
+	if ( function_exists( 'pll_get_term' ) && false !== pll_current_language() ) {
+		$ids = array_filter( array_map( static fn ( WP_Term $term ): int => (int) pll_get_term( $term->term_id ), $terms ) );
 
-		if ( function_exists( 'pll_get_term' ) && false !== pll_current_language() ) {
-			$term = get_term( (int) pll_get_term( $term->term_id ) );
+		// On a Ukrainian page these are the same terms.
+		if ( wp_list_pluck( $terms, 'term_id' ) !== $ids ) {
+			// WordPress finds every term for an empty list.
+			$found = array() === $ids ? array() : mbre_find_terms( $taxonomy, array( 'include' => array_values( $ids ) ) );
+			$found = array_column( $found, null, 'term_id' );
+			$terms = array_filter( array_map( static fn ( int $id ): ?WP_Term => $found[ $id ] ?? null, $ids ) );
 		}
+	}
 
-		$url = $term instanceof WP_Term ? get_term_link( $term ) : null;
+	foreach ( array_intersect_key( $texts, $terms ) as $slug => $text ) {
+		$url = get_term_link( $terms[ $slug ] );
 
 		if ( is_string( $url ) ) {
 			$links[ $slug ] = array( $text, $url );
@@ -147,7 +163,8 @@ add_action( 'init', 'mbre_add_cover_styles' );
 /**
  * Names the language switcher, or hides it when there is only one language to choose.
  *
- * Polylang leaves out a language without content, and translates the name only with its own language pack.
+ * Polylang leaves out a language without content, and translates the name only with its own language pack. The filters
+ * of the catalog change the page without loading it, so the router of WordPress has to update the switcher as well.
  *
  * @param string $content Rendered switcher.
  * @return string
@@ -157,6 +174,9 @@ function mbre_prepare_language_switcher( string $content ): string {
 
 	if ( $tags->next_tag( array( 'class_name' => 'pll-switcher' ) ) ) {
 		$tags->set_attribute( 'aria-label', __( 'Language', 'mb-real-estate-theme' ) );
+		$tags->set_attribute( 'data-wp-interactive', 'mbre/languages' );
+		// The same on every page, and different for a second switcher.
+		$tags->set_attribute( 'data-wp-router-region', wp_unique_prefixed_id( 'mbre-languages-' ) );
 	}
 
 	return $tags->get_updated_html();

@@ -96,6 +96,8 @@ final class TemplatesTest extends WP_UnitTestCase {
 			'link built in PHP'        => array( 'esc_url( "/location/kyiv/$mbre_slug/" )', array( '"/location/kyiv/$mbre_slug/' ) ),
 			'path in an array'         => array( "array( 'Podil', '/location/kyiv/podilskyi/' )", array( "'/location/kyiv/podilskyi/" ) ),
 			'link in block attributes' => array( '<!-- wp:navigation-link {"url":"/properties/"} /-->', array( '"/properties/' ) ),
+			'link without quotes'      => array( '<a href=/properties/>', array( 'href=/properties/' ) ),
+			'path of the home address' => array( "home_url( '/location/kyiv/podilskyi/' )", array( "'/location/kyiv/podilskyi/" ) ),
 			'escaped link in JSON'     => array( '{"url":"\/properties\/"}', array( '"\/properties\/' ) ),
 			'file of the theme'        => array( "get_theme_file_uri( '/assets/x.css' ) . get_theme_file_path( '/assets/x.css' )", array() ),
 			'text'                     => array( '<h1>Page: Сторінка</h1>', array( 'Сторінка' ) ),
@@ -180,16 +182,24 @@ final class TemplatesTest extends WP_UnitTestCase {
 	/**
 	 * Finds Ukrainian text and addresses from the root of the domain.
 	 *
-	 * The check reads the source and does not run it. It does not see an address after a variable in the same string,
-	 * without quotes or in url() without quotes, and text as numeric entities or "\u{0422}". A string in PHP that starts
-	 * with a slash and is not an address would be reported: write it another way or extend the check.
+	 * The check reads the source and does not run it. It does not see an address after a variable in the same string, in
+	 * url() without quotes, with the domain of the site or with "\u002f" for a slash, and text as numeric entities or
+	 * "\u{0422}". A string in PHP that starts with a slash and is not an address would be reported: write it another way
+	 * or extend the check.
 	 *
 	 * @param string $content Content of a file.
 	 * @return string[]
 	 */
 	private function find_untranslatable( string $content ): array {
-		// The end of a tag, "/> or '/%3E, is not an address, and these functions make a correct one from a path.
-		preg_match_all( '~(?:\p{Cyrillic}|\\\\u04[0-9a-f]{2})+|(?<!home_url\( |get_theme_file_uri\( |get_theme_file_path\( )["\']\\\\?/(?!>|%3E)[^"\'\s]*~iu', $content, $matches );
+		$patterns = array(
+			// The home page is the only path that Polylang moves to the other language.
+			'home_url\( ["\']/["\'](*SKIP)(*FAIL)',
+			'(?:\p{Cyrillic}|\\\\u04[0-9a-f]{2})+',
+			// The end of a tag, "/> or '/%3E, is not an address, and these functions make a correct one from a path.
+			'(?<!get_theme_file_uri\( |get_theme_file_path\( )["\']\\\\?/(?!>|%3E)[^"\'\s]*',
+			'(?:href|src|action)=/[^"\'\s>]*',
+		);
+		preg_match_all( '~' . implode( '|', $patterns ) . '~iu', $content, $matches );
 
 		return $matches[0];
 	}
