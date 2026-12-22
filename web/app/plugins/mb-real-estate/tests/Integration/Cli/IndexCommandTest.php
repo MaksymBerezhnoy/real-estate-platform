@@ -19,6 +19,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use MB\RealEstate\Tests\Integration\Search\RealTables;
+use TypeError;
 use WP_UnitTestCase;
 
 /**
@@ -160,7 +161,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 			$this->command->rebuild( array(), array() );
 			$this->fail( 'The second rebuild has started.' );
 		} catch ( CommandStopped $exception ) {
-			$this->assertSame( 'Another index rebuild is running.', $exception->getMessage() );
+			$this->assertSame( 'Another index rebuild is running. Use --force to take over.', $exception->getMessage() );
 		}
 
 		$output = FakeCli::take();
@@ -168,6 +169,32 @@ final class IndexCommandTest extends WP_UnitTestCase {
 
 		$this->command->rebuild( array(), array( 'force' => true ) );
 		$this->assertSame( 3, $this->table->count() );
+	}
+
+	/**
+	 * An Error, for example from a filter, stops the command like any other failure and ends the rebuild.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the command catches it.
+	 */
+	public function test_rebuild_reports_an_error_in_code(): void {
+		$bad   = $this->post_ids[0];
+		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+
+		try {
+			$this->command->rebuild( array(), array() );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( CommandStopped $exception ) {
+			$this->assertStringStartsWith( 'Wrong type. (TypeError in ' . __FILE__, $exception->getMessage() );
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+		}
+
+		$output = FakeCli::take();
+		$this->assertSame( 'finish', end( $output ) );
+		$this->assertNull( $this->rebuilder->progress() );
 	}
 
 	/**

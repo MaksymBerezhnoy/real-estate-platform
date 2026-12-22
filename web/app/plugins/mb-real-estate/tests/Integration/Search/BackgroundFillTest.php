@@ -25,6 +25,7 @@ use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchResult;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use RuntimeException;
+use TypeError;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -753,34 +754,77 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->check_table( HOUR_IN_SECONDS );
 		$this->assertSame( array(), $this->planned_attempts() );
+
+		update_option( IndexRebuilder::REBUILT_OPTION, time() - HOUR_IN_SECONDS );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**
-	 * An own failure is not taken for a rebuild finished by another process, also when the time of the last one cannot be read.
+	 * Nor when another process has ended this rebuild without filling the index: the filling starts again at once.
 	 *
-	 * @testWith [7200, 1, 1]
-	 *           [7200, 2, 2]
-	 *           [0, 1, 0]
-	 *
-	 * @param int $age   Age of the last rebuild in seconds.
-	 * @param int $first Number of the first read of its time that fails.
-	 * @param int $last  Number of the last one that fails.
 	 * @return void
 	 */
-	public function test_own_failure_is_counted( int $age, int $first, int $last ): void {
+	public function test_rebuild_ended_by_another_process_starts_again(): void {
+		$token = $this->rebuilder->start( false, true )->token;
+		$this->run_last_attempt_after( fn () => $this->rebuilder->discard( $token ) );
+
+		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertSame( array( 1 ), $this->planned_attempts( MINUTE_IN_SECONDS / 2 ) );
+	}
+
+	/**
+	 * An own failure is counted, whenever the last rebuild was and also when the running one cannot be read.
+	 *
+	 * @testWith [7200, "INSERT INTO `%s"]
+	 *           [0, "INSERT INTO `%s"]
+	 *           [7200, "option_name = 'mbre_index_rebuild'"]
+	 *
+	 * @param int    $age  Age of the last rebuild in seconds.
+	 * @param string $part Part of the queries that fail, with a placeholder for the table.
+	 * @return void
+	 */
+	public function test_own_failure_is_counted( int $age, string $part ): void {
 		$this->fill_and_forget( $age );
 		$this->lose_price( $this->post_ids[0], 77 );
 
-		$reads = $this->with_broken_queries(
-			"option_name = '" . IndexRebuilder::REBUILT_OPTION . "'",
-			fn () => $this->with_broken_queries( 'INSERT INTO `' . $this->table->name(), fn () => $this->fill()->run( BackgroundFill::MAX_ATTEMPTS ) ),
-			$first,
-			$last
-		);
+		$this->with_broken_queries( sprintf( $part, $this->table->name() ), fn () => $this->fill()->run( BackgroundFill::MAX_ATTEMPTS ) );
 
-		$this->assertSame( 2, $reads );
 		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
 		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * An Error counts like an exception: WordPress throws one for an unreadable term, a filter may do so for one property.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the background run catches it.
+	 */
+	public function test_error_in_one_property_is_limited(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$bad   = $this->post_ids[1];
+		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		$log   = wp_tempnam();
+		ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored after the test.
+		FakeCli::take();
+		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
+
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+		$runs    = $this->run_planned();
+		$problem = (string) $this->state->problem();
+		( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
+		remove_filter( 'get_post_metadata', $break );
+
+		$messages = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		wp_delete_file( $log );
+
+		// The first property is written, then every attempt fails.
+		$this->assertSame( 1 + BackgroundFill::MAX_ATTEMPTS, $runs );
+		$this->assertSame( IndexState::GAVE_UP . 'Wrong type.', $problem );
+		$this->assertStringContainsString( 'not rebuilt: Wrong type. (TypeError in ' . __FILE__, $messages );
+		$this->assertStringContainsString( 'Wrong type.', FakeCli::take()[0] );
 	}
 
 	/**
