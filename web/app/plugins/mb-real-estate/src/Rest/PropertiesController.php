@@ -130,7 +130,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		// The terms are for the permalink filter of Polylang.
 		_prime_post_caches( $result->ids );
 
-		$posts    = array_filter( array_map( 'get_post', $result->ids ), array( $this, 'is_public' ) );
+		$posts    = array_filter( array_map( 'get_post', $result->ids ), static fn ( ?WP_Post $post ): bool => null !== $post && Property::is_public( $post ) );
 		$prepare  = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
 		$response = new WP_REST_Response( array_values( array_map( $prepare, $posts ) ) );
 
@@ -307,15 +307,5 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 				'default'     => SearchCriteria::PER_PAGE,
 			),
 		);
-	}
-
-	/**
-	 * Checks that the index row is not outdated and that no password hides the property.
-	 *
-	 * @param WP_Post|null $post Post.
-	 * @return bool
-	 */
-	private function is_public( ?WP_Post $post ): bool {
-		return null !== $post && Property::POST_TYPE === $post->post_type && 'publish' === $post->post_status && '' === $post->post_password;
 	}
 }
