@@ -68,19 +68,7 @@ final class IndexHealth implements Service {
 	 * @phpstan-return Result
 	 */
 	public function check(): array {
-		$summary = $this->describe( true );
-
-		return array(
-			'label'       => $summary['label'],
-			'status'      => $summary['status'],
-			'badge'       => array(
-				'label' => __( 'Property search', 'mb-real-estate' ),
-				'color' => 'blue',
-			),
-			'description' => '<p>' . implode( '</p><p>', array_map( 'esc_html', $summary['paragraphs'] ) ) . '</p>',
-			'actions'     => '',
-			'test'        => self::TEST,
-		);
+		return $this->result( $this->describe( true ) );
 	}
 
 	/**
@@ -176,5 +164,27 @@ final class IndexHealth implements Service {
 		}
 
 		return $details;
+	}
+
+	/**
+	 * Builds the result in the format of Site Health.
+	 *
+	 * @param array{status: string, label: string, paragraphs: list<string>} $summary State of the index.
+	 * @phpstan-param Summary $summary
+	 * @return array<string, mixed>
+	 * @phpstan-return Result
+	 */
+	private function result( array $summary ): array {
+		return array(
+			'label'       => $summary['label'],
+			'status'      => $summary['status'],
+			'badge'       => array(
+				'label' => __( 'Property search', 'mb-real-estate' ),
+				'color' => 'blue',
+			),
+			'description' => '<p>' . implode( '</p><p>', array_map( 'esc_html', $summary['paragraphs'] ) ) . '</p>',
+			'actions'     => '',
+			'test'        => self::TEST,
+		);
 	}
 }

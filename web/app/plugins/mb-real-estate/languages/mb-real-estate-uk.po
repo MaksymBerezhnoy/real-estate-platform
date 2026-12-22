@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:77
+#: mb-real-estate.php:76
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1145,72 +1145,72 @@ msgstr "Чи новий індекс уже працює."
 msgid "The index could not be rebuilt."
 msgstr "Не вдалося перебудувати індекс."
 
-#: src/Search/IndexHealth.php:57
+#: src/Search/IndexHealth.php:56
 msgid "Property search index"
 msgstr "Індекс пошуку нерухомості"
 
-#: src/Search/IndexHealth.php:109
+#: src/Search/IndexHealth.php:75
 msgid "The property search index cannot be checked"
 msgstr "Не вдалося перевірити індекс пошуку нерухомості"
 
-#: src/Search/IndexHealth.php:110
+#: src/Search/IndexHealth.php:76
 msgid "The database did not answer. Open this page again later."
 msgstr "База даних не відповіла. Відкрийте цю сторінку пізніше."
 
-#: src/Search/IndexHealth.php:117
+#: src/Search/IndexHealth.php:83
 msgid "The property search is not available"
 msgstr "Пошук нерухомості недоступний"
 
-#: src/Search/IndexHealth.php:119
+#: src/Search/IndexHealth.php:85
 msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
 msgstr "Індекс пошуку відсутній або ще не заповнений, тому відвідувачі не можуть шукати нерухомість."
 
-#: src/Search/IndexHealth.php:120
+#: src/Search/IndexHealth.php:86
 msgid "It is filled automatically within a few minutes if WP-Cron works."
 msgstr "Він заповниться автоматично за кілька хвилин, якщо працює WP-Cron."
 
-#: src/Search/IndexHealth.php:129
+#: src/Search/IndexHealth.php:95
 msgid "Some properties in the search may be outdated"
 msgstr "Деякі дані про нерухомість у пошуку можуть бути застарілими"
 
-#: src/Search/IndexHealth.php:131
+#: src/Search/IndexHealth.php:97
 msgid "The search works, but some changes of properties could not be written to its index."
 msgstr "Пошук працює, але деякі зміни не вдалося записати до його індексу."
 
-#: src/Search/IndexHealth.php:132
+#: src/Search/IndexHealth.php:98
 msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
 msgstr "Індекс виправиться автоматично, зазвичай протягом години, якщо працює WP-Cron."
 
-#: src/Search/IndexHealth.php:140
+#: src/Search/IndexHealth.php:106
 msgid "The property search index is up to date"
 msgstr "Індекс пошуку нерухомості актуальний"
 
-#: src/Search/IndexHealth.php:141
+#: src/Search/IndexHealth.php:107
 msgid "The search answers from an index of all published properties."
 msgstr "Пошук використовує індекс усієї опублікованої нерухомості."
 
-#: src/Search/IndexHealth.php:151
+#: src/Search/IndexHealth.php:117
 msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
 msgstr "Автоматична перебудова індексу не вдається й повторюється щогодини. Перевірте базу даних і журнал помилок PHP."
 
 #. translators: 1: time difference, for example "2 hours". 2: technical message in English.
-#: src/Search/IndexHealth.php:167
+#: src/Search/IndexHealth.php:132
 #, php-format
 msgid "Last problem, %1$s ago: %2$s"
 msgstr "Остання проблема, %1$s тому: %2$s"
 
 #. translators: %s: technical message in English.
-#: src/Search/IndexHealth.php:170
+#: src/Search/IndexHealth.php:135
 #, php-format
 msgid "Last problem: %s"
 msgstr "Остання проблема: %s"
 
 #. translators: %s: WP-CLI command.
-#: src/Search/IndexHealth.php:175
+#: src/Search/IndexHealth.php:139
 #, php-format
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
 
-#: src/Search/IndexHealth.php:77
+#: src/Search/IndexHealth.php:158
 msgid "Property search"
 msgstr "Пошук нерухомості"
