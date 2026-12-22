@@ -98,6 +98,22 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The heading has the chosen level, the second one by default and instead of a wrong one.
+	 *
+	 * @return void
+	 */
+	public function test_heading_level(): void {
+		foreach ( array(
+			''                   => 'h2',
+			'{"headingLevel":3}' => 'h3',
+			'{"headingLevel":1}' => 'h2',
+			'{"headingLevel":7}' => 'h2',
+		) as $attributes => $tag ) {
+			$this->assertMatchesRegularExpression( "/<$tag [^>]+>Mortgage calculator<\/$tag>/", $this->render( $attributes ) );
+		}
+	}
+
+	/**
 	 * Nothing is printed for a property that is not for sale or whose price is unknown or hidden.
 	 *
 	 * @return void
