@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\PostTypes\Property;
-use MB\RealEstate\Search\SearchSort;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,16 +21,15 @@ if ( ! $mbre_url ) {
 // With plain permalinks the archive is ?post_type=..., and a GET form replaces the query string of its address.
 wp_parse_str( (string) wp_parse_url( $mbre_url, PHP_URL_QUERY ), $mbre_hidden );
 
-$mbre_options = ( new GridFilters( array(), SearchSort::Newest ) )->options;
 $mbre_selects = array(
 	'type'  => array(
 		'label'   => __( 'Property type', 'mb-real-estate' ),
-		'options' => $mbre_options['type'],
+		'options' => GridFilters::types(),
 	),
 	'rooms' => array(
 		'label'   => __( 'Number of rooms', 'mb-real-estate' ),
 		// The label is hidden here: the "All" of the catalog would not say what it is about.
-		'options' => array( '' => __( 'Rooms: all', 'mb-real-estate' ) ) + $mbre_options['rooms'],
+		'options' => array( '' => __( 'Rooms: all', 'mb-real-estate' ) ) + GridFilters::rooms(),
 	),
 );
 

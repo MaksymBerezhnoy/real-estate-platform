@@ -45,17 +45,17 @@ msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
 #: blocks/property-grid/filters.php:35
-#: blocks/property-search/render.php:50
+#: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
 #: blocks/property-grid/filters.php:36
-#: blocks/property-search/render.php:51
+#: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:38
-#: blocks/property-search/render.php:28
+#: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:97
 msgid "Property type"
 msgstr "Тип нерухомості"
@@ -86,7 +86,7 @@ msgid "to"
 msgstr "до"
 
 #: blocks/property-grid/filters.php:55
-#: blocks/property-search/render.php:32
+#: blocks/property-search/render.php:30
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
@@ -143,21 +143,21 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: blocks/property-grid/render.php:54
+#: src/Grid/GridPanel.php:52
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: blocks/property-grid/render.php:58
+#: src/Grid/GridPanel.php:56
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:121
+#: blocks/property-grid/render.php:60
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:65
+#: mb-real-estate.php:71
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -267,7 +267,7 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:61
+#: src/Grid/GridFilters.php:105
 msgid "All types"
 msgstr "Усі типи"
 
@@ -275,16 +275,16 @@ msgstr "Усі типи"
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:66
+#: src/Grid/GridFilters.php:115
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:242
+#: src/Grid/GridFilters.php:260
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:246
+#: src/Grid/GridFilters.php:264
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -703,23 +703,23 @@ msgstr "Строк"
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:98
+#: blocks/mortgage-calculator/render.php:100
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:101
+#: blocks/mortgage-calculator/render.php:103
 msgid "Property price, $"
 msgstr "Ціна об'єкта, $"
 
-#: blocks/mortgage-calculator/render.php:115
+#: blocks/mortgage-calculator/render.php:117
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:117
+#: blocks/mortgage-calculator/render.php:119
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:121
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 
@@ -751,15 +751,15 @@ msgctxt "block description"
 msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
 msgstr "Оцінює щомісячний платіж за іпотекою для поточного об'єкта або для ціни, яку вводить відвідувач."
 
-#: blocks/property-search/render.php:34
+#: blocks/property-search/render.php:32
 msgid "Rooms: all"
 msgstr "Кімнат: усі"
 
-#: blocks/property-search/render.php:45
+#: blocks/property-search/render.php:43
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:60
+#: blocks/property-search/render.php:58
 msgid "Search"
 msgstr "Знайти"
 
@@ -1072,3 +1072,11 @@ msgid_plural "%d images belong to other posts and were not added."
 msgstr[0] "%d зображення належить іншому запису, його не додано."
 msgstr[1] "%d зображення належать іншим записам, їх не додано."
 msgstr[2] "%d зображень належать іншим записам, їх не додано."
+
+#: build/mortgage-calculator/index.js:1
+msgid "Heading level"
+msgstr "Рівень заголовка"
+
+#: build/mortgage-calculator/index.js:1
+msgid "One level below the heading of the section with the calculator."
+msgstr "На один рівень нижче за заголовок секції з калькулятором."

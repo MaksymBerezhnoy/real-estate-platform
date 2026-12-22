@@ -58,17 +58,11 @@ final class GridFilters {
 	 */
 	public function __construct( private readonly array $query, private readonly SearchSort $default_sort ) {
 		$this->options = array(
-			'type'      => array( '' => __( 'All types', 'mb-real-estate' ) ) + $this->terms( PropertyType::TAXONOMY ) + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
-			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + $this->terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
+			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
+			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
 			'agency'    => $this->chosen_term( Agency::TAXONOMY, 'agency' ),
 			'price_max' => $this->prices(),
-			'rooms'     => array(
-				''  => __( 'All', 'mb-real-estate' ),
-				'1' => '1',
-				'2' => '2',
-				'3' => '3',
-				'4' => '4+',
-			),
+			'rooms'     => self::rooms(),
 			'sort'      => $this->sorts(),
 		);
 
@@ -100,6 +94,30 @@ final class GridFilters {
 	 */
 	public static function name( string $field ): string {
 		return self::PREFIX . ( 'agency' === $field ? 'agency_id' : $field );
+	}
+
+	/**
+	 * Returns the property types in use, an empty value for any type.
+	 *
+	 * @return array<array-key, string> Names by term ID.
+	 */
+	public static function types(): array {
+		return array( '' => __( 'All types', 'mb-real-estate' ) ) + self::terms( PropertyType::TAXONOMY );
+	}
+
+	/**
+	 * Returns the numbers of rooms, an empty value for any number.
+	 *
+	 * @return array<array-key, string> Labels by value.
+	 */
+	public static function rooms(): array {
+		return array(
+			''  => __( 'All', 'mb-real-estate' ),
+			'1' => '1',
+			'2' => '2',
+			'3' => '3',
+			'4' => '4+',
+		);
 	}
 
 	/**
@@ -201,9 +219,9 @@ final class GridFilters {
 	 * @param string $taxonomy Taxonomy.
 	 * @return array<int, string>
 	 */
-	private function terms( string $taxonomy ): array {
+	private static function terms( string $taxonomy ): array {
 		$terms = get_terms( array( 'taxonomy' => $taxonomy ) );
-		$terms = is_array( $terms ) ? array_filter( $terms, array( $this, 'is_filter' ) ) : array();
+		$terms = is_array( $terms ) ? array_filter( $terms, array( self::class, 'is_filter' ) ) : array();
 
 		return wp_list_pluck( $terms, 'name', 'term_id' );
 	}
@@ -220,7 +238,7 @@ final class GridFilters {
 		$value = $this->query[ self::name( $field ) ] ?? '';
 		$term  = is_string( $value ) && (string) (int) $value === $value ? get_term( (int) $value, $taxonomy ) : null;
 
-		return $term instanceof WP_Term && $this->is_filter( $term ) ? array( $term->term_id => $term->name ) : array();
+		return $term instanceof WP_Term && self::is_filter( $term ) ? array( $term->term_id => $term->name ) : array();
 	}
 
 	/**
@@ -229,7 +247,7 @@ final class GridFilters {
 	 * @param WP_Term $term Term.
 	 * @return bool
 	 */
-	private function is_filter( WP_Term $term ): bool {
+	private static function is_filter( WP_Term $term ): bool {
 		return Location::TAXONOMY !== $term->taxonomy || 1 === count( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) );
 	}
 

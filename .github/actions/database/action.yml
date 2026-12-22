@@ -1,0 +1,47 @@
+name: Database
+description: Starts MariaDB on port 3306 with an empty database, user and password "db".
+
+inputs:
+  name:
+    description: Name of the database.
+    default: db
+
+runs:
+  using: composite
+  steps:
+    # Not a service of the job: a service has one image address, and three tries of the runner within
+    # 20 seconds do not help against a limit that is counted for a month. The same official image is in all
+    # three registries. The first one is a cache of Docker Hub without a stated limit, but it does not promise
+    # to keep an image. Amazon has answered "Data limit exceeded" here, Docker Hub "authentication required"
+    # and 429.
+    - name: Start MariaDB
+      shell: bash
+      env:
+        DATABASE: ${{ inputs.name }}
+        # Same major version as the DDEV database in .ddev/config.yaml.
+        IMAGE: library/mariadb:10.11
+        REGISTRIES: mirror.gcr.io public.ecr.aws/docker docker.io
+      run: |
+        image=
+        for registry in $REGISTRIES; do
+          if timeout 60 docker pull "$registry/$IMAGE"; then
+            image="$registry/$IMAGE"
+            break
+          fi
+          echo "::warning::$registry did not give the image $IMAGE."
+        done
+        [ -n "$image" ] || { echo "::error::No registry gave the image $IMAGE."; exit 1; }
+        echo "The database runs from $image"
+
+        docker run --detach --name mariadb --publish 127.0.0.1:3306:3306 \
+          --env MARIADB_ROOT_PASSWORD=root --env MARIADB_DATABASE="$DATABASE" \
+          --env MARIADB_USER=db --env MARIADB_PASSWORD=db "$image"
+        for _ in {1..60}; do
+          if docker exec mariadb healthcheck.sh --connect --innodb_initialized 2> /dev/null; then
+            exit 0
+          fi
+          sleep 1
+        done
+        docker logs mariadb
+        echo '::error::MariaDB did not start in a minute.'
+        exit 1

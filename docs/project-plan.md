@@ -135,7 +135,7 @@ real-estate-platform/            # Bedrock
     │   │   ├── Blocks/          # block registration
     │   │   ├── Editor/          # property fields panel, settings of the grid for its editor script
     │   │   ├── Card/            # property card data: badge, listing age, figures
-    │   │   ├── Grid/            # property grid: query and filters
+    │   │   ├── Grid/            # property grid: data of the block, query, filters
     │   │   ├── Mortgage/        # mortgage calculation for the calculator block and the property page
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
@@ -338,6 +338,7 @@ real-estate-platform/            # Bedrock
 | Задача | Результат |
 | --- | --- |
 | Bedrock в режиме Multisite, сетевая активация плагина | 2-3 сайта агентств в одной установке |
+| `uninstall.php` обходит все сайты сети: сейчас он чистит только текущий | После удаления плагина в сети не остаётся его таблиц и опций |
 | Колонка `blog_id` в индексной таблице, таблица становится общей для сети | Объекты всех сайтов в одном индексе |
 | Агрегатор на главном сайте, блок «Агентства сети» берёт данные из сети | Поиск по сети без `switch_to_blog()` в цикле |
 | Раздел в README | Почему индекс, а не обход сайтов |

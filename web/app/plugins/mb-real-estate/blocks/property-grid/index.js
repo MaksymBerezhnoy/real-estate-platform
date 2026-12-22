@@ -7,6 +7,6 @@ import './style.scss';
 
 registerBlockType( metadata.name, {
 	edit: Edit,
-	// Only the card template is saved in the post: render.php repeats it for every property.
+	// Only the card template is saved in the post: PropertyGrid::cards() repeats it for every property.
 	save: () => <InnerBlocks.Content />,
 } );
