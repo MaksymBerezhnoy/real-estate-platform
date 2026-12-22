@@ -11,6 +11,9 @@ namespace MB\RealEstate\Tests\Integration\Grid;
 
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
 
@@ -29,6 +32,7 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->use_permalinks( '/%postname%/' );
+		ProjectTheme::activate();
 	}
 
 	/**
@@ -37,8 +41,12 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
+		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
+
+		// The theme is switched back with the database, so WordPress does not clear its theme.json cache.
+		wp_clean_theme_json_cache();
 	}
 
 	/**
@@ -50,7 +58,7 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 		foreach ( array( '/properties/', '/properties/?mbre_rooms=2&mbre_floor_min=3', '/properties/?mbre_page=2' ) as $url ) {
 			$this->go_to( home_url( $url ) );
 
-			$html = $this->render_part( 'header' );
+			$html = ProjectTheme::render_part( 'header' );
 			$this->assertSame( array( self::CATALOG ), $this->current_links( $html ), $url );
 			$this->assertSame( 1, substr_count( $html, 'current-menu-item' ), $url );
 		}
@@ -62,13 +70,30 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_footer_on_the_catalog(): void {
+		foreach ( array( 'apartment', 'house' ) as $slug ) {
+			self::factory()->term->create(
+				array(
+					'taxonomy' => PropertyType::TAXONOMY,
+					'slug'     => $slug,
+				)
+			);
+		}
+		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
+			self::factory()->term->create(
+				array(
+					'taxonomy' => Location::TAXONOMY,
+					'slug'     => $slug,
+				)
+			);
+		}
+
 		$this->go_to( home_url( '/properties/' ) );
 
-		$this->assertSame( array( self::CATALOG ), $this->current_links( $this->render_part( 'footer' ) ) );
+		$this->assertSame( array( self::CATALOG ), $this->current_links( ProjectTheme::render_part( 'footer' ) ) );
 	}
 
 	/**
-	 * Other pages mark nothing and keep the address of the template.
+	 * Other pages mark nothing.
 	 *
 	 * @return void
 	 */
@@ -82,9 +107,9 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 			$this->go_to( $url );
 			$this->assertFalse( is_404(), $url );
 
-			$html = $this->render_part( 'header' );
+			$html = ProjectTheme::render_part( 'header' );
 			$this->assertSame( array(), $this->current_links( $html ), $url );
-			$this->assertStringContainsString( 'href="/properties/"', $html, $url );
+			$this->assertStringContainsString( 'href="' . self::CATALOG . '"', $html, $url );
 		}
 	}
 
@@ -165,17 +190,9 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( $structure );
 		( new Property() )->register_post_type();
 		( new Agency() )->register_taxonomy();
+		( new PropertyType() )->register_taxonomy();
+		( new Location() )->register_taxonomy();
 		flush_rewrite_rules( false );
-	}
-
-	/**
-	 * Renders a template part of the project's theme.
-	 *
-	 * @param string $name File name without the extension.
-	 * @return string
-	 */
-	private function render_part( string $name ): string {
-		return do_blocks( (string) file_get_contents( get_theme_root() . "/mb-real-estate-theme/parts/$name.html" ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file.
 	}
 
 	/**

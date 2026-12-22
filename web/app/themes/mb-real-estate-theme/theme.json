@@ -39,6 +39,11 @@
 					"color": "#C9D2DC"
 				},
 				{
+					"slug": "control-border",
+					"name": "Border of form fields and buttons",
+					"color": "#788899"
+				},
+				{
 					"slug": "muted",
 					"name": "Secondary text",
 					"color": "#4B5868"
