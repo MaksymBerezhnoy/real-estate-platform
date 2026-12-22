@@ -122,7 +122,7 @@ function boot(): void {
 		new PropertyBreadcrumbs(),
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
-		new BackgroundFill( $rebuilder, $index_table, $index_state, $is_cli ),
+		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new GridSettings(),
 		new PropertiesController( $search ),

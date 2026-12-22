@@ -12,6 +12,9 @@ outputs:
   url:
     description: Address of the site.
     value: ${{ steps.install.outputs.url }}
+  admin-password:
+    description: Password of the user "admin". Masked in the log.
+    value: ${{ steps.install.outputs.admin-password }}
   log:
     description: Log file of the web server, relative to the workspace.
     value: ${{ steps.serve.outputs.log }}
@@ -43,7 +46,7 @@ runs:
 
     - uses: ./.github/actions/wp-cli
 
-    # The password and the salts are new in every run and are never printed.
+    # The password and the salts are new in every run and are never printed in the log.
     - name: Install WordPress
       id: install
       shell: bash
@@ -61,8 +64,11 @@ runs:
             echo "$key='$(openssl rand -hex 32)'"
           done
         } > .env
+        password="$(openssl rand -hex 32)"
+        echo "::add-mask::$password"
+        echo "admin-password=$password" >> "$GITHUB_OUTPUT"
         wp core install --url="$URL" --title='Real Estate Platform' --skip-email \
-          --admin_user=admin --admin_email=admin@example.com --admin_password="$(openssl rand -hex 32)"
+          --admin_user=admin --admin_email=admin@example.com --admin_password="$password"
         wp plugin activate mb-real-estate
         wp theme activate mb-real-estate-theme
         wp rewrite structure '/%postname%/'

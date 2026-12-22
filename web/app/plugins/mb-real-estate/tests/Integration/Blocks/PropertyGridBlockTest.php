@@ -76,7 +76,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$html = $this->render( '', self::CARD );
 
-		$this->assertMatchesRegularExpression( '/^<div [^>]*class="[^"]*mbre-property-grid[ "][^>]*>\s*<ul class="mbre-property-grid__list" role="list">/', $html );
+		$this->assertMatchesRegularExpression( '/^<div [^>]*class="[^"]*mbre-property-grid[ "][^>]*>\s*<ul class="mbre-property-grid__list" role="list" data-mbre-cards>/', $html );
 		$this->assertSame( 2, substr_count( $html, '<li class="mbre-property-grid__item"><article class="mbre-property-card custom' ) );
 		$this->assertMatchesRegularExpression( '/>Property 2<.*>Property 1</s', $html );
 	}
@@ -93,6 +93,8 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( 2, substr_count( $html, '<article' ) );
 		$this->assertStringNotContainsString( 'custom', $html );
+		// The editor looks for the attribute to tell a grid with cards from an empty one, see has-cards.mjs.
+		$this->assertSame( 1, preg_match_all( '/<ul [^>]*\bdata-mbre-cards\b/', $html ) );
 	}
 
 	/**
@@ -204,10 +206,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'Property 2', 'Property 1' ), $this->titles( $html ) );
 
-		foreach ( array( 'A failed write.', IndexState::NOT_FILLED ) as $problem ) {
-			$state->mark_incomplete( $problem );
-			$this->assertSame( $html, $this->render( '', self::CARD ) );
-		}
+		$state->mark_incomplete( 'A failed write.' );
+		$outdated = $this->render( '', self::CARD );
+		$state->mark_not_filled();
+
+		$this->assertSame( array( $html, $html ), array( $outdated, $this->render( '', self::CARD ) ) );
 	}
 
 	/**
@@ -421,12 +424,20 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/aria-current="page"[^>]*>\s*3\s*</', $last );
 		$this->assertStringContainsString( 'href="?mbre_price_max=60000&#038;mbre_page=2"', $last );
 		$this->assertStringNotContainsString( 'Next', $last );
+		$this->assertMatchesRegularExpression( '/<a [^>]*data-wp-on--click="actions.changePage" href="\?mbre_price_max=60000&#038;mbre_page=2" aria-label="Previous, page 2">Previous</', $last );
+
+		$second = $this->render_panel( $query + array( 'mbre_page' => '2' ), $attributes );
+		// The first page has one address, the one without a number.
+		$this->assertStringContainsString( 'href="?mbre_price_max=60000" aria-label="Previous, page 1"', $second );
+		$this->assertStringContainsString( 'href="?mbre_price_max=60000&#038;mbre_page=3" aria-label="Next, page 3"', $second );
 
 		$after = $this->render_panel( $query + array( 'mbre_page' => '9' ), $attributes );
 		$this->assertSame( array(), $this->titles( $after ) );
 		$this->assertStringContainsString( 'This page does not exist', $after );
 		$this->assertStringContainsString( 'Properties found: 5', $after );
 		$this->assertStringNotContainsString( 'aria-current', $after );
+		// From a page after the last one, "Previous" leads to the last one.
+		$this->assertStringContainsString( 'mbre_page=3" aria-label="Previous, page 3"', $after );
 
 		$this->assertSame( array( 'Property 5', 'Property 4' ), $this->titles( $this->render_panel( $query + array( 'mbre_page' => 'abc' ), $attributes ) ) );
 	}
@@ -441,8 +452,8 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		foreach ( array(
 			1 => '1 2 … 7 Next',
-			4 => '1 … 3 4 5 … 7 Next',
-			7 => '1 … 6 7',
+			4 => 'Previous 1 … 3 4 5 … 7 Next',
+			7 => 'Previous 1 … 6 7',
 		) as $page => $expected ) {
 			$html = $this->render_panel( array( 'mbre_page' => (string) $page ), '{"showFilters":true,"count":1}' );
 
@@ -565,7 +576,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 				)
 			)
 		);
-		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
+		( new IndexState() )->mark_not_filled();
 		$this->render_panel();
 		// A grid without the panel does not need the index.
 		$this->render();
@@ -602,7 +613,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$state->mark_incomplete( 'A failed write.' );
 		$this->assertSame( array( 'Property 1' ), $this->titles( $this->render_panel() ) );
 
-		$state->mark_incomplete( IndexState::NOT_FILLED );
+		$state->mark_not_filled();
 		$html = $this->render_panel();
 		$this->assertSame( array(), $this->titles( $html ) );
 		$this->assertStringContainsString( 'The search is not available', $html );

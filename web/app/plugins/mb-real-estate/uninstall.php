@@ -34,6 +34,8 @@ spl_autoload_register(
 $mbre_table = new IndexTable();
 
 // Lets a running step of a rebuild end: it would store its options again. After the timeout the data goes anyway.
+// A process that has loaded the plugin earlier, such as a cron busy with another event, may still start a filling
+// afterwards and leave the build table and the option of the run. The content is not at risk.
 $mbre_is_locked = $mbre_table->lock( 30 );
 
 // The last one is left when a process is killed while the tables are swapped.
@@ -45,6 +47,7 @@ $mbre_options = array(
 	IndexSchema::VERSION_OPTION,
 	IndexSchema::CHECKED_OPTION,
 	IndexState::OPTION,
+	IndexState::FILLED_OPTION,
 	IndexRebuilder::REBUILT_OPTION,
 	IndexRebuilder::RUN_OPTION,
 	PhotoLibrary::OPTION,

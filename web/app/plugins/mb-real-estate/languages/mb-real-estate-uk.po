@@ -135,11 +135,11 @@ msgstr "Скинути фільтри"
 msgid "There are no properties yet"
 msgstr "Об'єктів поки немає"
 
-#: blocks/property-grid/pagination.php:27
+#: blocks/property-grid/pagination.php:33
 msgid "Pages"
 msgstr "Сторінки"
 
-#: blocks/property-grid/pagination.php:36
+#: blocks/property-grid/pagination.php:45
 msgid "Next"
 msgstr "Далі"
 
@@ -1072,6 +1072,22 @@ msgid_plural "%d images belong to other posts and were not added."
 msgstr[0] "%d зображення належить іншому запису, його не додано."
 msgstr[1] "%d зображення належать іншим записам, їх не додано."
 msgstr[2] "%d зображень належать іншим записам, їх не додано."
+
+#. translators: %s: page number. Begin with the translation of "Previous".
+#: blocks/property-grid/pagination.php:29
+#, php-format
+msgid "Previous, page %s"
+msgstr "Назад, сторінка %s"
+
+#: blocks/property-grid/pagination.php:35
+msgid "Previous"
+msgstr "Назад"
+
+#. translators: %s: page number. Begin with the translation of "Next".
+#: blocks/property-grid/pagination.php:31
+#, php-format
+msgid "Next, page %s"
+msgstr "Далі, сторінка %s"
 
 #: build/mortgage-calculator/index.js:1
 msgid "Heading level"
