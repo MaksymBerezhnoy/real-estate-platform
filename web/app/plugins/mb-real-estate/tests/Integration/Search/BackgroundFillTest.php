@@ -33,6 +33,7 @@ use WP_UnitTestCase;
  */
 final class BackgroundFillTest extends WP_UnitTestCase {
 
+	use BreaksQueries;
 	use DetachSync;
 	use RealTables;
 
@@ -375,10 +376,28 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	public function test_filling_continues_after_it_gave_up(): void {
 		$this->fail_until_no_run_is_planned();
 
-		$planned = wp_next_scheduled( BackgroundFill::HOOK, array( BackgroundFill::MAX_ATTEMPTS ) );
+		$planned = wp_next_scheduled( BackgroundFill::HOOK, array( 1 ) );
 		$this->assertEqualsWithDelta( time() + HOUR_IN_SECONDS, $planned, 10 );
 
 		$this->run_planned( DAY_IN_SECONDS );
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The filling that starts again has all its attempts: one failed batch does not throw the others away.
+	 *
+	 * @return void
+	 */
+	public function test_filling_after_it_gave_up_survives_a_failed_batch(): void {
+		$this->fail_until_no_run_is_planned();
+
+		$this->fill()->run( $this->planned_attempts()[0] );
+		$this->with_broken_queries( 'INSERT INTO `' . $this->table->name(), fn () => $this->fill()->run( $this->planned_attempts()[0] ) );
+		$this->assertSame( 1, $this->rebuilder->progress()?->processed );
+
+		$this->run_planned();
 
 		$this->assertSame( 3, $this->search()?->total );
 		$this->assertTrue( $this->state->is_complete() );
@@ -413,6 +432,8 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_lost_run_is_planned_again( callable $lose ): void {
+		// The table was lost after this rebuild: it does not delay the filling.
+		update_option( IndexRebuilder::REBUILT_OPTION, time() );
 		$lose( $this );
 		$this->assertSame( array(), $this->planned_attempts() );
 		$this->assertNull( $this->search() );
@@ -483,6 +504,252 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A row that could not be written is repaired without anybody's help, and the search answers meanwhile.
+	 *
+	 * @return void
+	 */
+	public function test_failed_write_is_repaired(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+
+		$this->assertSame( array(), $this->planned_attempts() );
+		$this->check_table( HOUR_IN_SECONDS );
+
+		// An hour has passed since the last rebuild, not since the failure: the repair starts at once.
+		$this->assertSame( array( 1 ), $this->planned_attempts( 0 ) );
+
+		foreach ( array( 1, 2, 3 ) as $batch ) {
+			$this->fill()->run( 1 );
+			$this->assertSame( $batch, $this->rebuilder->progress()?->processed );
+			$this->assertSame( 3, $this->search()?->total );
+		}
+
+		$this->fill()->run( 1 );
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( array( $this->post_ids[0] ), $this->search( array( 'price_min' => 77 ) )?->ids );
+	}
+
+	/**
+	 * A write that fails while the repair runs is not forgotten at its end: another repair follows an hour later.
+	 *
+	 * @return void
+	 */
+	public function test_failure_during_the_repair_needs_another_one(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		$this->check_table( HOUR_IN_SECONDS );
+
+		// The repair has passed this property when its next row is lost.
+		$this->fill()->run( 1 );
+		$this->lose_price( $this->post_ids[0], 88 );
+		$this->run_planned();
+
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertFalse( $this->state->is_complete() );
+		$this->assertSame( 3, $this->search()?->total );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		update_option( IndexRebuilder::REBUILT_OPTION, time() - HOUR_IN_SECONDS );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->run_planned();
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( array( $this->post_ids[0] ), $this->search( array( 'price_min' => 88 ) )?->ids );
+	}
+
+	/**
+	 * A property that is not public any more leaves the search at the next check, without waiting for a repair.
+	 *
+	 * @dataProvider provide_hidden_properties
+	 *
+	 * @param callable(int): mixed $hide Hides the property with the given ID.
+	 * @return void
+	 */
+	public function test_hidden_property_does_not_wait_for_the_repair( callable $hide ): void {
+		$this->fill_and_forget( MINUTE_IN_SECONDS );
+
+		$hide( $this->post_ids[0] );
+		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
+		$this->assertSame( 3, $this->search()?->total );
+
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertEqualsCanonicalizing( array_slice( $this->post_ids, 1 ), $this->search()?->ids );
+		$this->assertSame( array(), $this->planned_attempts() );
+		$this->assertFalse( $this->state->is_complete(), 'Other rows may be outdated.' );
+	}
+
+	/**
+	 * Provides the ways to hide a property.
+	 *
+	 * @return array<string, array{callable(int): mixed}>
+	 */
+	public static function provide_hidden_properties(): array {
+		return array(
+			'password' => array( array( self::class, 'protect' ) ),
+			'draft'    => array(
+				static fn ( int $post_id ) => wp_update_post(
+					array(
+						'ID'          => $post_id,
+						'post_status' => 'draft',
+					)
+				),
+			),
+			'trash'    => array( static fn ( int $post_id ) => wp_trash_post( $post_id ) ),
+			'deletion' => array( static fn ( int $post_id ) => wp_delete_post( $post_id, true ) ),
+		);
+	}
+
+	/**
+	 * A check that cannot look for the hidden rows or delete them leaves that to the next one.
+	 *
+	 * @dataProvider provide_cleanup_queries
+	 *
+	 * @param string $part Part of the query that fails.
+	 * @return void
+	 */
+	public function test_failed_cleanup_is_repeated_at_the_next_check( string $part ): void {
+		$this->fill_and_forget( MINUTE_IN_SECONDS );
+		self::protect( $this->post_ids[0] );
+		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
+
+		$this->assertSame( 1, $this->with_broken_queries( $part, fn () => $this->check_table( HOUR_IN_SECONDS ) ) );
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertFalse( $this->state->is_complete() );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( 2, $this->search()?->total );
+	}
+
+	/**
+	 * Provides the queries of the cleanup.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function provide_cleanup_queries(): array {
+		return array(
+			'search'   => array( 'SELECT i.post_id' ),
+			'deletion' => array( 'DELETE i FROM' ),
+		);
+	}
+
+	/**
+	 * A property hidden after the rebuild has passed it does not come back to the search with the new rows.
+	 *
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $is_filled Whether this is a repair, not the first filling.
+	 * @return void
+	 */
+	public function test_hidden_property_does_not_return_with_the_rebuild( bool $is_filled ): void {
+		if ( $is_filled ) {
+			$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+			$this->lose_price( $this->post_ids[1], 77 );
+			$this->check_table( HOUR_IN_SECONDS );
+		}
+
+		$this->fill()->run( 1 );
+		self::protect( $this->post_ids[0] );
+		$this->sync_with_broken( 'DELETE', $this->post_ids[0] );
+		$this->run_planned();
+
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertEqualsCanonicalizing( array_slice( $this->post_ids, 1 ), $this->search()?->ids );
+	}
+
+	/**
+	 * A repair that keeps failing is limited, tells that it gave up, and the search answers from the old rows.
+	 *
+	 * @return void
+	 */
+	public function test_failing_repair_gives_up(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertSame( BackgroundFill::MAX_ATTEMPTS, $this->fail_until_no_run_is_planned() );
+		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( 3, $this->search()?->total );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * A rebuild whose end cannot be stored starts from the beginning: that is limited too.
+	 *
+	 * @return void
+	 */
+	public function test_failing_end_is_limited(): void {
+		$breaker = $this->break_option( IndexState::FILLED_OPTION );
+
+		// With enough time one run gets from the first batch to the end.
+		( new BackgroundFill( $this->rebuilder, $this->state, false ) )->run( 1 );
+		$this->assertSame( array( 2 ), $this->planned_attempts() );
+
+		wp_unschedule_hook( BackgroundFill::HOOK );
+		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
+		$runs = $this->run_planned();
+		remove_filter( 'query', $breaker );
+
+		// Three batches of one property and an empty one, every time.
+		$this->assertSame( 4 * BackgroundFill::MAX_ATTEMPTS, $runs );
+		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( array(), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * The last attempt does not report a failure when another process has filled the index meanwhile.
+	 *
+	 * @return void
+	 */
+	public function test_index_filled_by_another_process_is_no_failure(): void {
+		$this->rebuilder->start( false, true );
+		$this->run_last_attempt_after( fn () => $this->rebuilder->run() );
+
+		$this->assertNull( $this->state->problem() );
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
+	 * Nor when another rebuild has replaced this one: it looks again later.
+	 *
+	 * @return void
+	 */
+	public function test_replaced_rebuild_is_no_failure(): void {
+		$this->rebuilder->start( false, true );
+		$this->run_last_attempt_after( fn () => $this->rebuilder->start() );
+
+		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertFalse( $this->rebuilder->progress()?->is_background );
+		$this->assertSame( array( BackgroundFill::MAX_ATTEMPTS ), $this->planned_attempts( 5 * MINUTE_IN_SECONDS ) );
+	}
+
+	/**
+	 * A rebuild whose second table was lost starts again instead of failing until it gives up.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_without_its_table_starts_again(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->fill()->run( 1 );
+		$this->table->drop( $this->table->build_name() );
+
+		$this->run_planned();
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertSame( array( $this->post_ids[0] ), $this->search( array( 'price_min' => 77 ) )?->ids );
+	}
+
+	/**
 	 * The usual request makes no query for an index that is not filled.
 	 *
 	 * @return void
@@ -511,6 +778,82 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Fills the index and moves the end of the rebuild to the past.
+	 *
+	 * @param int $age Seconds since the end of the rebuild.
+	 * @return void
+	 */
+	private function fill_and_forget( int $age ): void {
+		( new PropertyMeta() )->register_meta();
+		$this->rebuilder->run();
+		wp_unschedule_hook( BackgroundFill::HOOK );
+		update_option( IndexRebuilder::REBUILT_OPTION, time() - $age );
+	}
+
+	/**
+	 * Gives a property a password.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return void
+	 */
+	public static function protect( int $post_id ): void {
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_password' => 'secret',
+			)
+		);
+	}
+
+	/**
+	 * Changes the price of a property and loses its new row.
+	 *
+	 * @param int $post_id Property ID.
+	 * @param int $price   New price.
+	 * @return void
+	 */
+	private function lose_price( int $post_id, int $price ): void {
+		update_post_meta( $post_id, MetaKey::Price->value, $price );
+		$this->sync_with_broken( 'REPLACE', $post_id );
+	}
+
+	/**
+	 * Synchronizes a property while queries with a given part fail.
+	 *
+	 * @param string $part    Part of the queries.
+	 * @param int    $post_id Property ID.
+	 * @return void
+	 */
+	private function sync_with_broken( string $part, int $post_id ): void {
+		$sync = new IndexSync( $this->table, $this->state, new RowBuilder() );
+		$sync->mark( $post_id );
+
+		$this->assertGreaterThan( 0, $this->with_broken_queries( $part, array( $sync, 'flush' ) ) );
+		$this->assertFalse( $this->state->is_complete() );
+	}
+
+	/**
+	 * Makes the last attempt while another process changes the rebuild right before its first batch.
+	 *
+	 * @param callable $change Work of the other process.
+	 * @return void
+	 */
+	private function run_last_attempt_after( callable $change ): void {
+		$once = static function ( string $query ) use ( &$once, $change ): string {
+			if ( str_contains( $query, 'GET_LOCK' ) ) {
+				remove_filter( 'query', $once );
+				$change();
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $once );
+		$this->fill()->run( BackgroundFill::MAX_ATTEMPTS );
+		$this->assertFalse( has_filter( 'query', $once ) );
+	}
+
+	/**
 	 * Executes the planned runs while no row can be written, until the filling gives up.
 	 *
 	 * @return int Number of runs.
@@ -534,7 +877,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	private function run_planned( int $horizon = 5 * MINUTE_IN_SECONDS ): int {
 		$runs = 0;
 
-		while ( array() !== $this->planned_attempts( $horizon ) && $runs < 20 ) {
+		while ( array() !== $this->planned_attempts( $horizon ) && $runs < 30 ) {
 			$attempt = $this->planned_attempts( $horizon )[0];
 			wp_unschedule_hook( BackgroundFill::HOOK );
 			$this->fill()->run( $attempt );
