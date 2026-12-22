@@ -66,6 +66,10 @@ final class PhotoCounter {
 		);
 		$totals  = array_count_values( $parents );
 
+		// From its query cache WordPress returns keys such as "post_parent:123" in place of the IDs.
+		$photo_ids = array_map( static fn ( int|string $key ): int => (int) str_replace( 'post_parent:', '', (string) $key ), array_keys( $parents ) );
+		$parents   = array_combine( $photo_ids, $parents );
+
 		foreach ( $missing as $post_id ) {
 			$count    = $totals[ $post_id ] ?? 0;
 			$cover_id = (int) get_post_thumbnail_id( $post_id );

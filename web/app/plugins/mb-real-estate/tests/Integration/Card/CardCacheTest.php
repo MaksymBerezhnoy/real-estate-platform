@@ -57,7 +57,8 @@ final class CardCacheTest extends WP_UnitTestCase {
 	public function test_priming_cost_is_constant(): void {
 		$ids = array_map( fn (): int => $this->create_property( 2 ), range( 1, 6 ) );
 
-		$this->assertSame( $this->priming_queries( array_slice( $ids, 0, 1 ) ), $this->priming_queries( $ids ) );
+		$this->assertSame( 7, $this->priming_queries( array_slice( $ids, 0, 1 ) ) );
+		$this->assertSame( 7, $this->priming_queries( $ids ) );
 	}
 
 	/**
@@ -99,6 +100,7 @@ final class CardCacheTest extends WP_UnitTestCase {
 		$gone_cover = $this->create_property( 2, 999_999 );
 		$no_file    = $this->create_property( 2 );
 		delete_post_meta( $this->attach( $no_file, 'image/jpeg' ), '_wp_attached_file' );
+		update_post_meta( $this->attach( $no_file, 'image/jpeg' ), '_wp_attached_file', '' );
 
 		$expected = array(
 			$other      => 2,
@@ -116,6 +118,12 @@ final class CardCacheTest extends WP_UnitTestCase {
 
 		$this->assertSame( $expected, array_combine( $ids, array_map( static fn ( int $id ): int => count( PropertyPhotos::find( $id ) ), $ids ) ) );
 		$this->assertSame( $expected, PhotoCounter::count( $ids ) );
+
+		// A persistent object cache keeps the query, but not the counts, for the next request.
+		wp_cache_flush_group( 'mbre_photo_counts' );
+		$before = get_num_queries();
+		$this->assertSame( $expected, PhotoCounter::count( $ids ) );
+		$this->assertSame( $before + 1, get_num_queries(), 'Only the featured image that does not exist needs a query.' );
 	}
 
 	/**
