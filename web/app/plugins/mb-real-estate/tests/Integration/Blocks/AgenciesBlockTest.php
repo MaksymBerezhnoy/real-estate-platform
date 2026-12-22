@@ -75,7 +75,8 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 			'{"count":-5}'    => 1,
 			'{"count":0}'     => 1,
 			'{"count":2}'     => 2,
-			'{"count":99}'    => AgencyList::MAX_COUNT,
+			// A number, not the constant: a new limit must be a decision.
+			'{"count":99}'    => 12,
 			'{"count":"bad"}' => 3,
 			'{}'              => 3,
 		) as $attributes => $expected ) {
