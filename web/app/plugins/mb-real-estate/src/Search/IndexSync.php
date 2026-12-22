@@ -200,15 +200,30 @@ final class IndexSync implements Service {
 		}
 
 		// One mistake may concern every property.
-		$causes = array_unique( array_map( static fn ( Throwable $error ): string => sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() ), $errors ) );
+		$causes = array_unique( array_map( array( $this, 'describe' ), $errors ) );
 
 		foreach ( $causes as $cause ) {
 			error_log( 'MB Real Estate index, ' . $cause ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
 		}
 
 		sort( $failed );
-		$this->state->mark_incomplete( $message );
 		error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+
+		try {
+			$this->state->mark_incomplete( $message );
+		} catch ( Throwable $error ) {
+			error_log( 'MB Real Estate index, not marked as incomplete: ' . $this->describe( $error ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
+		}
+	}
+
+	/**
+	 * Describes an error for the log.
+	 *
+	 * @param Throwable $error Error.
+	 * @return string
+	 */
+	private function describe( Throwable $error ): string {
+		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
 	}
 
 	/**
@@ -218,6 +233,8 @@ final class IndexSync implements Service {
 	 * @return array{array<int, int>, array<int, Throwable>} IDs of the properties that could not be updated, and the known causes.
 	 */
 	private function update( array $post_ids ): array {
+		$errors = array();
+
 		try {
 			list( $rows, $errors ) = $this->build( $post_ids );
 
@@ -226,7 +243,29 @@ final class IndexSync implements Service {
 
 			return array( $failed, array_intersect_key( $errors, array_flip( $failed ) ) );
 		} catch ( Throwable $error ) {
-			return array( $post_ids, array( $error ) );
+			$this->hide( $post_ids );
+
+			return array( $post_ids, array( $error, ...array_values( $errors ) ) );
+		}
+	}
+
+	/**
+	 * Deletes the rows of the properties that are not public any more after an error has stopped the update.
+	 *
+	 * The search must not find them, whatever happens to the others. An error in the table of a rebuild does not spare the live one.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return void
+	 */
+	private function hide( array $post_ids ): void {
+		$delete = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
+
+		foreach ( array( fn (): array => $this->update_running_rebuild( $delete ), fn (): array => $delete( $this->table->name() ) ) as $step ) {
+			try {
+				$step();
+			} catch ( Throwable ) {
+				continue; // The first error is reported, with every property.
+			}
 		}
 	}
 
