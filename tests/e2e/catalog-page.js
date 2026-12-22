@@ -104,10 +104,6 @@ export class CatalogPage {
 			name: strings.floorTo,
 		} );
 		this.wrongFloor = form.getByText( strings.wrongFloor );
-		// What a screen reader says. It has a copy of the text outside the form.
-		this.announcement = page
-			.locator( '[aria-live]' )
-			.filter( { hasText: strings.wrongFloor } );
 		this.sort = form.getByRole( 'combobox', { name: strings.sort } );
 		this.removeAgency = form.getByRole( 'link', {
 			name: strings.removeAgency,
@@ -158,6 +154,44 @@ export class CatalogPage {
 		} );
 
 		return searches;
+	}
+
+	/*
+	 * Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	 * The text of the live region is not enough: it looks the same after the second time.
+	 */
+	async recordWrongFloorAnnouncements() {
+		const texts = await this.page.evaluateHandle( () => {
+			const list = [];
+			new window.MutationObserver( ( changes ) => {
+				for ( const { target, addedNodes } of changes ) {
+					if ( target.closest( '[aria-live]' ) ) {
+						list.push(
+							...[ ...addedNodes ].map( ( node ) =>
+								// WordPress adds a space to a text that repeats the previous one.
+								node.textContent.trim()
+							)
+						);
+					}
+				}
+			} ).observe( document.body, { childList: true, subtree: true } );
+			return list;
+		} );
+
+		return async () =>
+			( await texts.jsonValue() ).filter(
+				( text ) => text === this.strings.wrongFloor
+			).length;
+	}
+
+	// Reads the choice in every list of the panel.
+	async readLists() {
+		return {
+			type: await this.type.inputValue(),
+			district: await this.district.inputValue(),
+			price: await this.price.inputValue(),
+			sort: await this.sort.inputValue(),
+		};
 	}
 
 	// Returns a function that counts the fields the browser has refused: it shows a bubble next to them.
