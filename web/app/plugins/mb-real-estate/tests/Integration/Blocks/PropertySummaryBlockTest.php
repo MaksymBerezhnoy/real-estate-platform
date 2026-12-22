@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Blocks;
 use MB\RealEstate\Card\Figures;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\Mortgage\Mortgage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -20,6 +21,7 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block;
 use WP_Block_Type_Registry;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -334,6 +336,39 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'per month', $html );
 		$this->assertStringNotContainsString( '#mortgage', $html );
 		$this->assertStringContainsString( '5 Main Street', $this->render( $post_id, 'facts' ) );
+	}
+
+	/**
+	 * Saving only the meta changes the date that the editor adds to the preview request, and the renderer ignores it.
+	 *
+	 * @return void
+	 */
+	public function test_editor_preview_after_saving(): void {
+		// The test library unregisters all meta keys after every test.
+		( new PropertyMeta() )->register_meta();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$post_id = $this->create_property( array(), array( 'post_date' => '2024-01-15 12:00:00' ) );
+
+		$save = new WP_REST_Request( 'POST', "/wp/v2/properties/$post_id" );
+		$save->set_param( 'meta', array( MetaKey::Price->value => 87_654 ) );
+		$saved = rest_do_request( $save );
+
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertNotSame( '2024-01-15T12:00:00', $saved->get_data()['modified'] );
+
+		$preview = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/mbre/property-summary' );
+		$preview->set_query_params(
+			array(
+				'context'       => 'edit',
+				'attributes'    => array( 'part' => 'price' ),
+				'post_id'       => $post_id,
+				'mbre_modified' => $saved->get_data()['modified'],
+			)
+		);
+		$response = rest_do_request( $preview );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringContainsString( Figures::money( 87_654 ), $response->get_data()['rendered'] );
 	}
 
 	/**
