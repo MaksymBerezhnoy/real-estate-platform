@@ -17,6 +17,7 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use MB\RealEstate\Tests\Integration\Search\RealTables;
@@ -67,6 +68,13 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	private array $post_ids;
 
 	/**
+	 * Location to delete after the test.
+	 *
+	 * @var int
+	 */
+	private int $term_id = 0;
+
+	/**
 	 * Creates the users once: a new table commits the transaction, so they are deleted by hand.
 	 *
 	 * @param WP_UnitTest_Factory $factory Factory.
@@ -114,6 +122,10 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		foreach ( $this->post_ids as $post_id ) {
 			wp_delete_post( $post_id, true );
+		}
+
+		if ( $this->term_id > 0 ) {
+			wp_delete_term( $this->term_id, Location::TAXONOMY );
 		}
 
 		delete_option( IndexSchema::VERSION_OPTION );
@@ -265,6 +277,31 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->assertNull( $this->rebuilder->progress() );
 		$this->assertSame( array( 999999 ), $this->indexed() );
 		$this->assertSame( 200, $this->post( self::START )->get_status() );
+	}
+
+	/**
+	 * WordPress throws an Error, not an exception, when it finds a term of a property and cannot read it.
+	 *
+	 * @return void
+	 */
+	public function test_unreadable_term_ends_the_rebuild(): void {
+		$this->term_id = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		wp_set_object_terms( $this->post_ids[0], $this->term_id, Location::TAXONOMY );
+		$token = $this->rebuilder->start()->token;
+		wp_cache_flush();
+
+		$this->with_broken_queries(
+			'SELECT t.*, tt.*',
+			function () use ( $token ): void {
+				$response = $this->post( self::STEP, array( 'token' => $token ) );
+
+				$this->assertSame( 500, $response->get_status() );
+				$this->assertSame( 'mbre_index_rebuild_failed', $response->get_data()['code'] );
+				$this->assertStringContainsString( 'on null', $response->get_data()['data']['details'] );
+			}
+		);
+
+		$this->assertNull( $this->rebuilder->progress() );
 	}
 
 	/**
