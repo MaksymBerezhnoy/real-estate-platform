@@ -239,6 +239,7 @@ final class IndexSync implements Service {
 				static function ( int $post_id ): bool {
 					$post = get_post( $post_id );
 
+					// A missing post counts as failed, although its row is deleted: it may be one that cannot be read.
 					return ! $post instanceof WP_Post || Property::is_public( $post );
 				}
 			)

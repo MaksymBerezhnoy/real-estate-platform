@@ -233,14 +233,18 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		);
 		wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
 
+		clean_post_cache( $post_id );
 		$suspended = wp_suspend_cache_invalidation( true );
+		wp_suspend_cache_addition( true );
 
 		try {
 			$this->with_broken_queries( $part, static fn () => ( new RowBuilder() )->build_many( array( $post_id ) ) );
 			$this->fail( 'The failure is hidden.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertSame( 'The meta or the terms of the properties cannot be read.', $exception->getMessage() );
+			$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $exception->getMessage() );
+			$this->assertTrue( wp_suspend_cache_addition(), 'The setting is restored.' );
 		} finally {
+			wp_suspend_cache_addition( false );
 			wp_suspend_cache_invalidation( $suspended );
 		}
 
@@ -294,6 +298,7 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	 */
 	public static function provide_reads(): array {
 		return array(
+			'posts' => array( "FROM {$GLOBALS['wpdb']->posts} WHERE ID" ),
 			'meta'  => array( 'FROM ' . $GLOBALS['wpdb']->postmeta ),
 			'terms' => array( 'tr.object_id' ),
 		);

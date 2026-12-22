@@ -39,19 +39,28 @@ final class RowBuilder {
 	 * @param array<int, int> $post_ids Post IDs.
 	 * @return array<int, array<string, int|float|string>> Rows of those that belong in the index.
 	 *
-	 * @throws RuntimeException When the meta or the terms cannot be read.
+	 * @throws RuntimeException When the posts, the meta or the terms cannot be read.
 	 */
 	public function build_many( array $post_ids ): array {
-		// An import may suspend it: every value would then be read again, past the check in load().
+		global $wpdb;
+
+		// An import may suspend it: every value would then be read again, past the check below.
 		$is_suspended = wp_suspend_cache_addition();
 		wp_suspend_cache_addition( false );
 
 		try {
+			// Cached data needs no query, and the error of somebody else's earlier query would still be here.
+			$wpdb->flush();
 			_prime_post_caches( $post_ids, false, false );
+			$this->check_read( $post_ids );
 
-			$posts = array_filter( array_filter( array_map( 'get_post', $post_ids ) ), array( Property::class, 'is_public' ) );
+			$posts      = array_filter( array_filter( array_map( 'get_post', $post_ids ) ), array( Property::class, 'is_public' ) );
+			$public_ids = array_column( $posts, 'ID' );
 
-			$this->load( array_column( $posts, 'ID' ) );
+			update_postmeta_cache( $public_ids );
+			$this->check_read( $public_ids );
+			update_object_term_cache( $public_ids, Property::POST_TYPE );
+			$this->check_read( $public_ids );
 
 			return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
 		} finally {
@@ -60,23 +69,15 @@ final class RowBuilder {
 	}
 
 	/**
-	 * Loads the meta and the terms. WordPress hides a failure: the values would only look missing.
+	 * Fails when the last query did. WordPress hides that: the data would only look missing.
 	 *
-	 * @param array<int, int> $post_ids Property IDs.
+	 * @param array<int, int> $post_ids Properties that were read.
 	 * @return void
 	 *
-	 * @throws RuntimeException When they cannot be read.
+	 * @throws RuntimeException When they could not be read.
 	 */
-	private function load( array $post_ids ): void {
+	private function check_read( array $post_ids ): void {
 		global $wpdb;
-
-		// Cached data needs no query, and the error of somebody else's earlier query would still be here.
-		$wpdb->flush();
-		update_postmeta_cache( $post_ids );
-
-		if ( '' === $wpdb->last_error ) {
-			update_object_term_cache( $post_ids, Property::POST_TYPE );
-		}
 
 		if ( '' === $wpdb->last_error ) {
 			return;
@@ -86,7 +87,7 @@ final class RowBuilder {
 		$this->forget_cached( $post_ids );
 		wp_cache_set_terms_last_changed();
 
-		throw new RuntimeException( 'The meta or the terms of the properties cannot be read.' );
+		throw new RuntimeException( 'The posts, the meta or the terms of the properties cannot be read.' );
 	}
 
 	/**

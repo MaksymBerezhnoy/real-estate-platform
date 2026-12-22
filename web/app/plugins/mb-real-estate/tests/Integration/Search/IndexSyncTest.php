@@ -194,22 +194,13 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		( new IndexState() )->mark_complete( microtime( true ) );
 		list( $good, $bad ) = self::factory()->post->create_many( 2, array( 'post_type' => Property::POST_TYPE ) );
 
-		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE' ) && str_contains( $query, "($bad," ) ? '' : $query;
-		$log     = wp_tempnam();
-		$old_log = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
-
-		add_filter( 'query', $breaker );
-		$this->sync->flush();
-		remove_filter( 'query', $breaker );
-		ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		$log = $this->flush_with_broken( "($bad," )[1];
 
 		$this->assertNotNull( $this->row( $good ) );
 		$this->assertNull( $this->row( $bad ) );
-		$this->assertStringEndsWith( "not updated: $bad\n", implode( '', (array) file( $log ) ) );
+		$this->assertStringEndsWith( "not updated: $bad\n", $log );
 		$this->assertFalse( ( new IndexState() )->is_complete() );
 		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
-
-		wp_delete_file( $log );
 	}
 
 	/**
@@ -217,11 +208,12 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider provide_failed_reads
 	 *
+	 * @param string $part     Part of the query that fails.
 	 * @param int    $failures Number of reads that fail.
 	 * @param string $price    Expected price in the row.
 	 * @return void
 	 */
-	public function test_failed_read_does_not_spoil_the_row( int $failures, string $price ): void {
+	public function test_failed_read_does_not_spoil_the_row( string $part, int $failures, string $price ): void {
 		$post_id = $this->create_indexed();
 		update_post_meta( $post_id, MetaKey::Price->value, 90000 );
 		update_post_meta( $post_id, MetaKey::Rooms->value, 3 );
@@ -230,9 +222,10 @@ final class IndexSyncTest extends WP_UnitTestCase {
 
 		( new IndexState() )->mark_complete( microtime( true ) );
 		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
-		list( $reads, $log ) = $this->flush_without_meta( $failures );
+		clean_post_cache( $post_id );
+		list( $reads, $log ) = $this->flush_with_broken( $part, $failures );
 
-		$this->assertSame( 2, $reads );
+		$this->assertGreaterThanOrEqual( 2, $reads );
 		$this->assertEquals( $expected, (array) $this->row( $post_id ) );
 		$this->assertSame( 1 === $failures, ( new IndexState() )->is_complete() );
 		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
@@ -242,12 +235,17 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	/**
 	 * Provides a failure that passes and one that stays.
 	 *
-	 * @return array<string, array{int, string}>
+	 * @return array<string, array{string, int, string}>
 	 */
 	public static function provide_failed_reads(): array {
+		$posts = "FROM {$GLOBALS['wpdb']->posts} WHERE ID";
+		$meta  = "FROM {$GLOBALS['wpdb']->postmeta}";
+
 		return array(
-			'one failure'  => array( 1, '80000' ),
-			'two failures' => array( 2, '90000' ),
+			'posts, one failure'  => array( $posts, 1, '80000' ),
+			'posts, all failures' => array( $posts, PHP_INT_MAX, '90000' ),
+			'meta, one failure'   => array( $meta, 1, '80000' ),
+			'meta, two failures'  => array( $meta, 2, '90000' ),
 		);
 	}
 
@@ -259,7 +257,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	public function test_unpublished_property_is_removed_without_its_meta(): void {
 		$post_id = $this->create_indexed();
 		wp_trash_post( $post_id );
-		$this->flush_without_meta();
+		$this->flush_with_broken( "FROM {$GLOBALS['wpdb']->postmeta}" );
 
 		$this->assertNull( $this->row( $post_id ) );
 	}
@@ -282,7 +280,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 			)
 		);
 		update_post_meta( $edited, MetaKey::Price->value, 80000 );
-		$log = $this->flush_without_meta()[1];
+		$log = $this->flush_with_broken( "FROM {$GLOBALS['wpdb']->postmeta}" )[1];
 
 		$this->assertNull( $this->row( $protected ) );
 		$this->assertEquals( $before, $this->row( $edited ) );
@@ -291,11 +289,11 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without the posts nobody knows which properties are public: no row is deleted.
+	 * A deletion that fails after the failed reads leaves every row, and every property is reported.
 	 *
 	 * @return void
 	 */
-	public function test_nothing_is_removed_when_the_posts_cannot_be_read_either(): void {
+	public function test_failed_deletion_after_a_failed_read_is_reported(): void {
 		$protected = $this->create_indexed();
 		$edited    = $this->create_indexed();
 
@@ -310,7 +308,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		$this->with_broken_queries(
 			'DELETE i FROM',
 			function () use ( &$log ): void {
-				$log = $this->flush_without_meta()[1];
+				$log = $this->flush_with_broken( "FROM {$GLOBALS['wpdb']->postmeta}" )[1];
 			}
 		);
 
@@ -450,19 +448,18 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Flushes the synchronization while reads of post meta fail.
+	 * Flushes the synchronization while queries with a given part fail.
 	 *
-	 * @param int $failures Number of reads that fail.
-	 * @return array{int, string} Number of reads and the PHP error log.
+	 * @param string $part     Part of the queries.
+	 * @param int    $failures Number of queries that fail.
+	 * @return array{int, string} Number of such queries and the PHP error log.
 	 */
-	private function flush_without_meta( int $failures = PHP_INT_MAX ): array {
-		global $wpdb;
-
+	private function flush_with_broken( string $part, int $failures = PHP_INT_MAX ): array {
 		$file    = wp_tempnam();
 		$old_log = ini_set( 'error_log', $file ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
 
 		try {
-			$reads = $this->with_broken_queries( "FROM $wpdb->postmeta", array( $this->sync, 'flush' ), 1, $failures );
+			$reads = $this->with_broken_queries( $part, array( $this->sync, 'flush' ), 1, $failures );
 
 			return array( $reads, implode( '', (array) file( $file ) ) );
 		} finally {

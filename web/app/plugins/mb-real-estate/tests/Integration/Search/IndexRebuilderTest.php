@@ -447,7 +447,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$old_log = ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the message out of the test output.
 
 		try {
-			$this->with_broken_queries( "FROM $wpdb->postmeta", array( $sync, 'flush' ) );
+			$this->assertSame( 2, $this->with_broken_queries( "FROM $wpdb->postmeta", array( $sync, 'flush' ) ) );
 		} finally {
 			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
 		}
@@ -551,12 +551,14 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 */
 	public static function provide_failed_reads(): array {
 		$next = array( 'ORDER BY ID LIMIT', 'The next properties cannot be read.' );
-		$rows = 'The meta or the terms of the properties cannot be read.';
+		$rows = 'The posts, the meta or the terms of the properties cannot be read.';
 
 		return array(
 			'properties, second table'     => array( false, ...$next ),
 			'properties, live table'       => array( true, ...$next ),
 			'properties, no error message' => array( false, ...$next, '' ),
+			'posts, second table'          => array( false, "FROM {$GLOBALS['wpdb']->posts} WHERE ID", $rows ),
+			'posts, live table'            => array( true, "FROM {$GLOBALS['wpdb']->posts} WHERE ID", $rows ),
 			'meta, second table'           => array( false, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
 			'meta, live table'             => array( true, 'FROM ' . $GLOBALS['wpdb']->postmeta, $rows ),
 			'terms, second table'          => array( false, 'tr.object_id', $rows ),
