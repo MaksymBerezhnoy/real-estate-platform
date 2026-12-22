@@ -238,8 +238,9 @@ waits for an answer for one second. This concerns a real site too:
 
 - **The machine:** an Ubuntu 24.04 container prepared by `bin/setup-benchmark-server.sh`, limited to 7 GB of memory, with
   MariaDB, Redis, nginx and PHP-FPM of its own. The buffer pool was set to 4 GB by hand.
-- **The code:** commit `90c1cd1`, before the site got Polylang, with the version of `bin/benchmark-scaling.sh` that came
-  with these numbers.
+- **The code:** commit `90c1cd1`, with the version of `bin/benchmark-scaling.sh` that came with these numbers.
+- **Without Polylang:** the site has it now, but the script activates only the property plugin, so what Polylang adds to
+  a page or to a query is not in these numbers.
 - **The database** was dropped and created again before every volume, so there were no old properties to delete.
 - **An earlier attempt was thrown away:** a long test suite ran on the development site next to it. All three volumes
   were measured again.
