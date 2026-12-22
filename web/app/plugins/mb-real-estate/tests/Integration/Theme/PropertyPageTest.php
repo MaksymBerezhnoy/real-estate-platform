@@ -40,8 +40,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		parent::set_up();
 		$this->register_source_blocks();
 
-		switch_theme( 'mb-real-estate-theme' );
-		add_theme_support( 'block-templates' );
+		ProjectTheme::activate();
 
 		$this->set_permalink_structure( '/%postname%/' );
 
@@ -60,7 +59,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	 */
 	public function tear_down(): void {
 		$this->restore_built_blocks();
-		remove_theme_support( 'block-templates' );
+		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 
 		parent::tear_down();
@@ -80,6 +79,26 @@ final class PropertyPageTest extends WP_UnitTestCase {
 
 		$this->open( self::factory()->post->create() );
 		$this->assertSame( 'mb-real-estate-theme//single', $GLOBALS['_wp_current_template_id'] );
+	}
+
+	/**
+	 * The styles belong to the page, not to one of its blocks: the site editor can remove any of them.
+	 *
+	 * @return void
+	 */
+	public function test_styles(): void {
+		$this->assertSame( 10, has_action( 'enqueue_block_assets', 'mbre_add_property_styles' ) );
+
+		$this->go_to( home_url( '/' ) );
+		mbre_add_property_styles();
+		$this->assertFalse( wp_style_is( 'mbre-property' ) );
+
+		$this->go_to( (string) get_permalink( $this->create_property() ) );
+		mbre_add_property_styles();
+		$this->assertTrue( wp_style_is( 'mbre-property' ) );
+		$this->assertFileExists( (string) wp_styles()->get_data( 'mbre-property', 'path' ) );
+
+		wp_deregister_style( 'mbre-property' );
 	}
 
 	/**
