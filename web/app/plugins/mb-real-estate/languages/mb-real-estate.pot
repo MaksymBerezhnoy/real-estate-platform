@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T00:13:40+02:00\n"
+"POT-Creation-Date: 2026-12-22T16:57:28+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -28,20 +28,20 @@ msgstr ""
 msgid "All properties of the agency"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:41
+#: blocks/mortgage-calculator/render.php:39
 msgid "Down payment"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:47
+#: blocks/mortgage-calculator/render.php:45
 msgid "Loan term"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:53
+#: blocks/mortgage-calculator/render.php:51
 msgid "Annual interest rate"
 msgstr ""
 
 #. translators: %d: number of years.
-#: blocks/mortgage-calculator/render.php:67
+#: blocks/mortgage-calculator/render.php:65
 #, php-format
 msgid "%d year"
 msgid_plural "%d years"
@@ -49,28 +49,28 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: monthly payment, such as $1 156. Read by screen readers.
-#: blocks/mortgage-calculator/render.php:80
+#: blocks/mortgage-calculator/render.php:78
 #, php-format
 msgid "Monthly payment: %s"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:100
+#: blocks/mortgage-calculator/render.php:98
 msgid "Mortgage calculator"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:103
+#: blocks/mortgage-calculator/render.php:101
 msgid "Property price, $"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:117
+#: blocks/mortgage-calculator/render.php:115
 msgid "Monthly payment"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:117
 msgid "Loan amount:"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:119
 msgid "This is an estimate. Check the terms with your bank."
 msgstr ""
 
@@ -237,11 +237,27 @@ msgstr ""
 msgid "There are no properties yet"
 msgstr ""
 
-#: blocks/property-grid/pagination.php:27
+#. translators: %s: page number. Begin with the translation of "Previous".
+#: blocks/property-grid/pagination.php:29
+#, php-format
+msgid "Previous, page %s"
+msgstr ""
+
+#. translators: %s: page number. Begin with the translation of "Next".
+#: blocks/property-grid/pagination.php:31
+#, php-format
+msgid "Next, page %s"
+msgstr ""
+
+#: blocks/property-grid/pagination.php:33
 msgid "Pages"
 msgstr ""
 
-#: blocks/property-grid/pagination.php:36
+#: blocks/property-grid/pagination.php:35
+msgid "Previous"
+msgstr ""
+
+#: blocks/property-grid/pagination.php:45
 msgid "Next"
 msgstr ""
 
@@ -311,75 +327,75 @@ msgid "MB Real Estate is not running: run \"composer install\" in the plugin dir
 msgstr ""
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:73
+#: src/Card/PropertyCardFactory.php:69
 #, php-format
 msgid "Photo: %s"
 msgstr ""
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:79
+#: src/Card/PropertyCardFactory.php:75
 #, php-format
 msgid "%s per m²"
 msgstr ""
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:81
+#: src/Card/PropertyCardFactory.php:77
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:136
+#: src/Card/PropertyCardFactory.php:132
 msgid "New"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:137
+#: src/Card/PropertyCardFactory.php:133
 msgid "Price reduced"
 msgstr ""
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:158
+#: src/Card/PropertyCardFactory.php:154
 #, php-format
 msgid "%s m²"
 msgstr ""
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:171
+#: src/Card/PropertyCardFactory.php:167
 #, php-format
 msgid "%s fl."
 msgstr ""
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:175
+#: src/Card/PropertyCardFactory.php:171
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:192
+#: src/Card/PropertyCardFactory.php:188
 msgid "Today"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:192
+#: src/Card/PropertyCardFactory.php:188
 msgid "Yesterday"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:193
+#: src/Card/PropertyCardFactory.php:189
 msgid "A week ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:194
+#: src/Card/PropertyCardFactory.php:190
 msgid "A month ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:195
+#: src/Card/PropertyCardFactory.php:191
 msgid "A year ago"
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:201
+#: src/Card/PropertyCardFactory.php:197
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -387,7 +403,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:203
+#: src/Card/PropertyCardFactory.php:199
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -395,7 +411,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:205
+#: src/Card/PropertyCardFactory.php:201
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -403,7 +419,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:207
+#: src/Card/PropertyCardFactory.php:203
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -544,44 +560,44 @@ msgstr ""
 msgid "Whether the property is sold."
 msgstr ""
 
-#: src/PostTypes/Property.php:40
+#: src/PostTypes/Property.php:84
 #: build/property-grid/index.js:1
 msgid "Properties"
 msgstr ""
 
-#: src/PostTypes/Property.php:41
+#: src/PostTypes/Property.php:85
 msgid "Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:42
+#: src/PostTypes/Property.php:86
 msgid "Add New Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:43
+#: src/PostTypes/Property.php:87
 msgid "Edit Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:44
+#: src/PostTypes/Property.php:88
 msgid "New Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:45
+#: src/PostTypes/Property.php:89
 msgid "View Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:46
+#: src/PostTypes/Property.php:90
 msgid "Search Properties"
 msgstr ""
 
-#: src/PostTypes/Property.php:47
+#: src/PostTypes/Property.php:91
 msgid "No properties found."
 msgstr ""
 
-#: src/PostTypes/Property.php:48
+#: src/PostTypes/Property.php:92
 msgid "No properties found in Trash."
 msgstr ""
 
-#: src/PostTypes/Property.php:49
+#: src/PostTypes/Property.php:93
 msgid "All Properties"
 msgstr ""
 

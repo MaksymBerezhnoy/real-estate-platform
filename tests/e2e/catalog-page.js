@@ -22,6 +22,7 @@ const STRINGS = {
 		results: 'Found properties',
 		total: /^Properties found: /,
 		pages: 'Pages',
+		previous: 'Previous, page 1',
 		photos: /^\s*\d+ photos\s*$/,
 	},
 	uk: {
@@ -39,6 +40,7 @@ const STRINGS = {
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
 		total: /^Знайдено об['’]єктів: /,
 		pages: 'Сторінки',
+		previous: 'Назад, сторінка 1',
 		photos: /^\s*(?!1 )\d+ фото\s*$/,
 	},
 };
@@ -83,6 +85,9 @@ export class CatalogPage {
 		this.total = form.getByText( strings.total );
 		this.cards = results.getByRole( 'article' );
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
+		this.toFirstPage = this.pages.getByRole( 'link', {
+			name: strings.previous,
+		} );
 	}
 
 	rooms( name ) {
@@ -172,6 +177,13 @@ export class CatalogPage {
 		);
 
 		return texts.map( toNumber );
+	}
+
+	async openPage( number ) {
+		await this.pages
+			.getByRole( 'link', { name: `${ number }`, exact: true } )
+			.click();
+		await this.expectPage( number );
 	}
 
 	async expectPage( number ) {
