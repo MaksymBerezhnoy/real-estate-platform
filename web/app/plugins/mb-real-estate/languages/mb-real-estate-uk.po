@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:76
+#: mb-real-estate.php:82
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1214,3 +1214,15 @@ msgstr "Щоб перебудувати індекс негайно, викон�
 #: src/Search/IndexHealth.php:158
 msgid "Property search"
 msgstr "Пошук нерухомості"
+
+#: src/I18n/TranslationAccess.php:233
+msgid "Sorry, you are not allowed to translate or link a property that you cannot edit."
+msgstr "На жаль, ви не можете перекладати або пов'язувати об'єкт, який не маєте права редагувати."
+
+#: src/I18n/TranslationAccess.php:98
+msgid "The translation of a property can only be another property."
+msgstr "Перекладом об'єкта може бути лише інший об'єкт."
+
+#: src/I18n/TranslationAccess.php:137
+msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
+msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."

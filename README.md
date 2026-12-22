@@ -124,10 +124,10 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   failing. It shows the last problem and its age, like `wp mbre index status`; its JSON has the
   time as `last_problem` (`Y-m-d H:i:s` UTC, or null). The test does not count rows: that reads every
   property. When the database does not answer, neither of them advises a rebuild.
-- **Language.** Until Polylang is added every row has the site language from the settings, not
-  the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
-  without the option is ignored: the language is then `en`. Polylang language codes must
-  have two letters: the column holds no more.
+- **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
+  site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
+  changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
+  language codes must have two letters: the column holds no more.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -246,7 +246,9 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
     the page or answers 404. For a visitor too, when the password is only spaces: WordPress looks for an empty
     password then, and for most collations of MySQL the two are equal.
 
-  Make a property that must really be closed `private`: that hides the page, the fields and the photos in the
+  A password covers every language of the property, see [Languages](#languages).
+
+  Make a property that must really be closed `private`, each language on its own: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
 - **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
@@ -262,7 +264,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
   on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
-  needed. When Polylang is added, the language must come from the URL too.
+  needed. A language argument, when the search gets one, must come from the URL too.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
@@ -438,6 +440,81 @@ from `CatalogTerms::url()` to its properties in the catalog. It does not print t
 term includes sold properties, which the catalog does not show. The districts on the home page are a
 pattern of the theme, not a block, because their photos belong to fixed districts.
 
+## Languages
+
+The content is in Ukrainian, the default language without a prefix in the address, and in English under
+`/en/`. The free version of [Polylang](https://wordpress.org/plugins/polylang/) links the translations; the
+plugin works without it too, in one language. One command sets everything up:
+
+```bash
+ddev wp plugin activate polylang
+ddev wp mbre languages setup    # languages, options, and Ukrainian for content without a language
+ddev wp mbre languages status   # languages, their properties, content without one; --format=json
+```
+
+The command can be repeated: it changes only what is missing, but it always sets the default language and
+the options of the addresses. Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
+of the posts do not run. On a site whose language was not Ukrainian the index rows still have the old language,
+and the catalog stays empty until `wp mbre index rebuild`. The same happens when Polylang is turned off on a site
+without a language in its settings: the search then looks for English rows.
+
+- **Translated:** properties, property types, locations and features, besides the posts, pages, categories
+  and tags that Polylang always translates.
+- **Not translated:** agencies, because their names are proper names and both languages share one term, and
+  files of the media library.
+- **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
+  coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
+  below. A new translation starts with the address of the original, and after that each language keeps its own
+  address, also with the setting "Custom fields" of Polylang on.
+- **One password for all languages of a property.** Polylang does not copy it, so a translation of a protected
+  property would show its price and address. A new translation gets the password at once. Setting, changing or
+  removing it in one language does the same in the other, and linking an open property to a protected one
+  protects both. Translations linked by code get it with the next save. The status is not shared: after making
+  one language `private`, do the same with the other.
+- **Only properties that a person can edit.** Starting a translation, changing the links between translations and
+  changing the language of a property that has them need the right to edit every property among them, whatever their
+  status is; otherwise the answer is 403, and a bulk edit changes nothing. A property without translations changes
+  its language freely. So authors and contributors translate only their own properties, and a contributor cannot
+  start the translation of an own property after it is published: an editor does it. Polylang checks less, and a
+  password set later would reach the linked draft of a stranger. The translation of a property is always a property:
+  a link to a post of another type gets 403 from everybody. Known limits:
+  - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
+    `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there. If code links a property
+    to a post of another type and the synchronization is turned on in the settings of Polylang, it copies the date, the
+    status of comments and pings, the order, the parent and the sticky flag, and may add a new term to the linked post.
+    The password and the fields are never copied;
+  - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
+  - the rules are made for two languages, the ones that the command creates. Before a third language is added, the
+    rules must be checked again: with three, the links of a property can change without the right to edit it.
+- **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
+  person saves the translation as usual and knows the shared password. Their changes do not reach the other language
+  while it has a password or is private. A password that they set closes only their own language; the other one stays
+  open and still gets the numbers. Polylang also shows the title of a linked translation, even a draft, to everybody
+  who can edit posts.
+- **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
+  link to an empty language. The plugin only checks that there is one, and the load test guards it.
+
+A value that was already empty (0, or the sold flag turned off) never replaces a filled one. Otherwise an empty
+translation, linked to a filled property, would erase its price and coordinates. Clearing a filled value is a
+change and is copied to the other language. This rule and the way the editor saves leave some cases where the
+languages differ or an old value comes back:
+
+- **A new translation, before its first save.** It starts with the values of the original. A value cleared
+  before the first save stays in the original, because the editor stores the fields before Polylang links the
+  two. The next save of the original brings the value back. Clear it in the original, or after the first save
+  of the translation.
+- **Two filled properties linked later.** The values of the one saved first win, except its empty ones. Where it
+  has an empty value and the other does not, the two differ until the other one is saved; if only one of them had
+  a password, both are saved at once, and the filled value wins. The same save copies
+  the values of a filled property to an empty translation: reload the tab of that translation before you
+  edit it.
+- **Two languages open in two tabs.** The editor sends all fields together, so a tab opened before the other
+  language was saved writes its old numbers to both. WordPress does not warn: these are two different posts.
+  After saving one language, reload the tab of the other.
+- **A value added outside the editor**, for example with `wp post meta update`, to a translation that was linked
+  later and had no such value. If the other language has one, only the next save of this translation copies
+  the new value, and a save of the other language replaces it.
+
 ## Translations
 
 Strings in code are English and wrapped in translation functions, with the text domain `mb-real-estate`
@@ -560,19 +637,22 @@ be moved to other code.
 
 ## Tests
 
-PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in two suites:
+PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in three suites:
 
 - `unit`: plain PHP classes, WordPress is not loaded;
 - `integration`: `WP_UnitTestCase` tests on a real WordPress from `web/wp/` with the plugin
-  loaded, against a separate database.
+  loaded, against a separate database;
+- `polylang`: the same with Polylang. It runs in its own process, because a loaded plugin cannot be
+  unloaded and the integration suite tests the site without it.
 
 ```bash
-ddev composer test               # both suites
+ddev composer test               # all suites
 ddev composer test:unit          # unit suite only, no database
 ddev composer test:integration   # integration suite only
+ddev composer test:polylang      # polylang suite only
 ```
 
-The integration suite uses the `db_tests` database, which `ddev start` creates next to the
+The last two suites use the `db_tests` database, which `ddev start` creates next to the
 site's database. Every run reinstalls the WordPress tables in it, so no cleanup is needed, and
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and
@@ -594,6 +674,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history; a wrong floor is explained and not searched for.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
+- `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
+  `/en/` opens in English.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
