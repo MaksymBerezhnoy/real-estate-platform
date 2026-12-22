@@ -11,11 +11,17 @@ Not measured yet. `bin/benchmark-scaling.sh` replaces this text.
 
 ## Method
 
-- **A separate database** for every volume, `mbre_bench_<count>`, filled by
-  `wp mbre generate --count=<count> --seed=42 --today=2026-12-01 --reset`. The script stops before any change when
-  the name of the database does not contain "bench". It also uses its own Redis database.
+- **A separate database** for every volume, `mbre_bench_<count>`. The script first deletes what an earlier run left,
+  `wp mbre generate --count=0 --reset`, and then fills it, `wp mbre generate --count=<count> --seed=42
+  --today=2026-12-01`: the two are timed apart. It stops before any change when the name of the database does not
+  contain "bench".
+- **A separate Redis database,** number 1 or `BENCH_REDIS_DATABASE`: the script empties it again and again. It refuses the
+  number that the site of the same checkout uses, but it cannot know about other sites with the same Redis.
 - **The bench databases are made for this and start empty. Never use a copy of a real site:** the script deletes every
-  property with its gallery, and the photos are files in the uploads directory that all databases share.
+  property with its gallery.
+- **The photos** go to a directory of their own, `web/app/uploads/<database>`, about 100 MB. The generator copies them
+  when the database is new, and in the common directory it would write over the files of the site in the same checkout.
+  A separate checkout is still better: nobody changes its code during the hours of a run.
 - **Nothing else may use the database server meanwhile:** another load test, an import or a test suite would change the
   numbers. The query cache of the server must be off, otherwise the script stops.
 - **The production environment** of Bedrock, without `SAVEQUERIES`, `WP_DEBUG` and Query Monitor.

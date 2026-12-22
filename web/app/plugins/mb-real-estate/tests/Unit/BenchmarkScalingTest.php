@@ -24,15 +24,27 @@ final class BenchmarkScalingTest extends TestCase {
 		echo "$*" >> "$0.log"
 		case "$*" in
 			*'config get DB_NAME') [ -n "$OTHER_DATABASE" ] && echo "$OTHER_DATABASE" || exec php -r 'require "vendor/autoload.php"; require "config/application.php"; echo DB_NAME;' ;;
-			*'fill.php generate'*) exit 1 ;;
+			*'fill.php generate'*) [ -n "$GENERATOR_WORKS" ] ;;
+			*pages.php*) exit 1 ;;
 		esac
 		SH;
+
+	/**
+	 * A site with Redis.
+	 */
+	private const SITE = array(
+		'DB_NAME'           => 'db',
+		'WP_REDIS_HOST'     => 'redis',
+		'WP_REDIS_DATABASE' => '1',
+	);
 
 	/**
 	 * WordPress and WP-CLI for fill.php. The generator changes the number of properties to the first argument.
 	 */
 	private const WORDPRESS = <<<'PHP'
 		define( 'DB_NAME', $argv[1] );
+		define( 'WP_CONTENT_DIR', '/site/web/app' );
+		function content_url( string $path ): string { return "http://example.org/app$path"; }
 		final class WP_CLI {
 			public static function error( string $message ): never { echo $message; exit( 1 ); }
 			public static function run_command( array $command, array $options ): void {
@@ -48,8 +60,19 @@ final class BenchmarkScalingTest extends TestCase {
 			public function get_var(): string { return (string) $this->properties; }
 			public function get_row(): object { return (object) array( 'Value' => $this->cache ); }
 		};
+		final class Photos {
+			public function __construct( private string $manifest, private string $source ) {}
+			public function check(): void {
+				global $argv;
+				if ( '' !== $argv[4] ) { throw new RuntimeException( "$argv[4] $this->source" ); }
+			}
+		}
+		class_alias( 'Photos', 'MB\RealEstate\Generator\PhotoLibrary' );
+		$basedir = '/site/web/app/uploads';
+		function update_option( string $name, string $value ): void { global $basedir, $argv; 'upload_path' !== $name || '' !== $argv[5] || $basedir = $value; }
+		function wp_upload_dir( ?string $time, bool $create, bool $refresh ): array { return array( 'basedir' => $refresh ? $GLOBALS['basedir'] : '' ); }
 		function wp_json_encode( mixed $value ): string { return json_encode( $value ); }
-		$args = array( 'generate', '/dev/null', '200' );
+		$args = array( 'generate', '/dev/null', '200', $argv[6] );
 		require 'bin/benchmark/fill.php';
 		PHP;
 
@@ -111,7 +134,16 @@ final class BenchmarkScalingTest extends TestCase {
 			'a name with SQL'          => array( 'must contain "bench"', array( 'BENCH_DB' => 'bench; x' ), '200' ),
 			'DATABASE_URL wins'        => array( 'the database "db" instead of "mbre_bench_200"', array( 'DATABASE_URL' => 'mysql://db:db@db/db' ), '200' ),
 			'WP-CLI of another site'   => array( 'the database "live" instead of "mbre_bench_200"', array( 'OTHER_DATABASE' => 'live' ), '200' ),
-			'the cache of the site'    => array( 'BENCH_REDIS_DATABASE', array( 'BENCH_REDIS_DATABASE' => '0' ), '200' ),
+			'Redis database 0'         => array( 'BENCH_REDIS_DATABASE must be above 0', array( 'BENCH_REDIS_DATABASE' => '0' ), '200' ),
+			'the cache of the site'    => array( 'The site uses the Redis database 1', self::SITE, '200' ),
+			'the cache by number'      => array(
+				'The site uses the Redis database 3',
+				array(
+					'WP_REDIS_DATABASE'    => '3',
+					'BENCH_REDIS_DATABASE' => '3',
+				) + self::SITE,
+				'200',
+			),
 			'the second volume'        => array( 'whole number: all', array(), '200 all' ),
 			'an unreachable server'    => array( 'BENCH_URL does not answer', array( 'BENCH_URL' => 'http://127.0.0.1:1' ), '200' ),
 		);
@@ -135,6 +167,61 @@ final class BenchmarkScalingTest extends TestCase {
 	}
 
 	/**
+	 * Another number than the one of the site is fine, and so is the same one when the site is the benchmark itself.
+	 *
+	 * @dataProvider free_caches
+	 *
+	 * @param array<string, string> $environment Environment variables.
+	 * @return void
+	 */
+	public function test_free_cache( array $environment ): void {
+		$this->start( $environment + self::SITE, '200' );
+		$calls = $this->calls();
+
+		self::assertStringContainsString( 'fill.php generate', (string) end( $calls ) );
+	}
+
+	/**
+	 * Returns the sites whose cache is safe.
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public function free_caches(): array {
+		return array(
+			'another number'       => array( array( 'BENCH_REDIS_DATABASE' => '2' ) ),
+			'a benchmark server'   => array( array( 'DB_NAME' => 'mbre_bench' ) ),
+			'a site without Redis' => array( array( 'WP_REDIS_HOST' => '' ) ),
+		);
+	}
+
+	/**
+	 * The temporary files are deleted even when PHP's server is dead before the script ends.
+	 *
+	 * @return void
+	 */
+	public function test_dead_server(): void {
+		// The server cannot start on a port that is taken.
+		$socket = stream_socket_server( 'tcp://127.0.0.1:0' );
+		self::assertIsResource( $socket );
+		$port = (string) substr( (string) strrchr( (string) stream_socket_get_name( $socket, false ), ':' ), 1 );
+		mkdir( $this->directory . '/tmp' );
+		file_put_contents( $this->directory . '/wp', str_replace( '*pages.php*) exit 1', '*pages.php*) sleep 1; exit 1', self::WP ) );
+
+		list( $status, $output ) = $this->start(
+			array(
+				'GENERATOR_WORKS' => '1',
+				'BENCH_PORT'      => $port,
+				'TMPDIR'          => $this->directory . '/tmp',
+			),
+			'200'
+		);
+
+		self::assertSame( 1, $status, $output );
+		self::assertStringContainsString( 'in use', $output );
+		self::assertTrue( rmdir( $this->directory . '/tmp' ) );
+	}
+
+	/**
 	 * The step that deletes checks its own database first and the number of properties last.
 	 *
 	 * @dataProvider fills
@@ -144,10 +231,13 @@ final class BenchmarkScalingTest extends TestCase {
 	 * @param string $database Database of the process, "mbre_bench" is the expected one.
 	 * @param string $created  Number of properties that the generator creates instead of 200.
 	 * @param string $cache    State of the query cache.
+	 * @param string $photos   Problem with the photo set.
+	 * @param string $fixed    Not empty when the uploads directory cannot be changed.
+	 * @param string $flag     "skip-photos" or an empty string.
 	 * @return void
 	 */
-	public function test_fill( int $status, string $output, string $database, string $created, string $cache ): void {
-		list( $actual, $text ) = $this->run_in_root( array( 'DB_NAME' => 'mbre_bench' ), array( 'php', '-r', self::WORDPRESS, '--', $database, $created, $cache ) );
+	public function test_fill( int $status, string $output, string $database, string $created, string $cache, string $photos = '', string $fixed = '', string $flag = '' ): void {
+		list( $actual, $text ) = $this->run_in_root( array( 'DB_NAME' => 'mbre_bench' ), array( 'php', '-r', self::WORDPRESS, '--', $database, $created, $cache, $photos, $fixed, $flag ) );
 
 		self::assertSame( $output, $text );
 		self::assertSame( $status, $actual );
@@ -156,7 +246,7 @@ final class BenchmarkScalingTest extends TestCase {
 	/**
 	 * Returns the states of the database.
 	 *
-	 * @return array<string, array{0: int, 1: string, 2: string, 3: string, 4: string}>
+	 * @return array<string, array{0: int, 1: string, 2: string, 3: string, 4: string, 5?: string, 6?: string, 7?: string}>
 	 */
 	public function fills(): array {
 		$both = "mbre generate\nmbre generate";
@@ -167,6 +257,9 @@ final class BenchmarkScalingTest extends TestCase {
 			'another bench'       => array( 1, 'Nothing was changed: this is the database "bench_2", the benchmark expects "mbre_bench".', 'bench_2', '200', 'OFF' ),
 			'half of the objects' => array( 1, "$both\nThe database has 90 properties instead of 200.", 'mbre_bench', '90', 'OFF' ),
 			'query cache'         => array( 1, 'The query cache of the database is ON, it must be OFF.', 'mbre_bench', '200', 'ON' ),
+			'no photo'            => array( 1, 'Missing in /site/data/photos', 'mbre_bench', '200', 'OFF', 'Missing in' ),
+			'photos not needed'   => array( 0, $both, 'mbre_bench', '200', 'OFF', 'Missing in', '', 'skip-photos' ),
+			'photos of the site'  => array( 1, 'The photos would not go to /site/web/app/uploads/mbre_bench.', 'mbre_bench', '200', 'OFF', '', 'fixed' ),
 		);
 	}
 

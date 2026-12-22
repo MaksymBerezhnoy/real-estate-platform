@@ -11,6 +11,8 @@
 
 // No strict_types: "wp eval-file" evaluates the file after code of its own.
 
+use MB\RealEstate\Generator\PhotoLibrary;
+
 if ( ! str_contains( DB_NAME, 'bench' ) || getenv( 'DB_NAME' ) !== DB_NAME ) {
 	WP_CLI::error( sprintf( 'Nothing was changed: this is the database "%s", the benchmark expects "%s".', DB_NAME, getenv( 'DB_NAME' ) ) );
 }
@@ -35,12 +37,34 @@ $expect = static function ( int $count ) use ( $wpdb ): void {
 };
 
 if ( 'generate' === $action ) {
-	$count = (int) ( $args[2] ?? 0 );
-	$cache = $wpdb->get_row( "SHOW VARIABLES LIKE 'query_cache_type'" );
+	$count  = (int) ( $args[2] ?? 0 );
+	$photos = 'skip-photos' !== ( $args[3] ?? '' );
+	$cache  = $wpdb->get_row( "SHOW VARIABLES LIKE 'query_cache_type'" );
 
 	// It would answer a repeated query without running it. MySQL 8 does not have it any more.
 	if ( null !== $cache && 'OFF' !== $cache->Value ) {
 		WP_CLI::error( "The query cache of the database is $cache->Value, it must be OFF." );
+	}
+
+	// A new database does not know the photos that are already in uploads: the generator would copy each of them again,
+	// over the files of the site in this checkout. The second call makes WordPress forget the old directory.
+	$uploads = WP_CONTENT_DIR . '/uploads/' . DB_NAME;
+	update_option( 'upload_path', $uploads );
+	update_option( 'upload_url_path', content_url( '/uploads/' . DB_NAME ) );
+
+	if ( wp_upload_dir( null, false, true )['basedir'] !== $uploads ) {
+		WP_CLI::error( "The photos would not go to $uploads." );
+	}
+
+	// The generator checks the photo set too, but only after the old properties are gone.
+	if ( $photos ) {
+		$data = dirname( WP_CONTENT_DIR, 2 ) . '/data';
+
+		try {
+			( new PhotoLibrary( "$data/photos.json", "$data/photos" ) )->check();
+		} catch ( RuntimeException $exception ) {
+			WP_CLI::error( $exception->getMessage() );
+		}
 	}
 
 	$result = array(
@@ -63,7 +87,7 @@ if ( 'generate' === $action ) {
 			'count' => $count,
 			'seed'  => 42,
 			'today' => '2026-12-01',
-		) + ( 'skip-photos' === ( $args[3] ?? '' ) ? array( 'skip-photos' => true ) : array() )
+		) + ( $photos ? array() : array( 'skip-photos' => true ) )
 	);
 	$expect( $count );
 } else {

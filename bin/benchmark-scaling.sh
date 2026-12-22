@@ -11,7 +11,7 @@
 # The name must contain "bench", whatever .env says.
 #
 # BENCH_DB              One database for every volume instead of mbre_bench_<count>.
-# BENCH_REDIS_DATABASE  Redis database to use and empty, 1 by default. 0 is the one of the site.
+# BENCH_REDIS_DATABASE  Redis database to use and empty, 1 by default. It must not be the one of a site.
 # BENCH_URL             Time the pages of this server, for example nginx, instead of PHP's own one. It must
 #                       serve the same database.
 # BENCH_PORT            Port of PHP's own server, 8099.
@@ -45,6 +45,14 @@ photos=''
 [[ "$redis" =~ ^[1-9][0-9]*$ ]] || fail 'BENCH_REDIS_DATABASE must be above 0: the benchmark empties it.'
 [ "${BENCH_SKIP_PHOTOS:-0}" = 0 ] || photos=skip-photos
 
+# The number that the site of this checkout uses, read by its own configuration before the exports below replace it.
+# On a server made for the benchmark that site is the benchmark itself: there both must use the same number.
+configured="$(php -r 'require "vendor/autoload.php"; require "config/application.php";
+	echo "\n", DB_NAME, " ", defined( "WP_REDIS_DATABASE" ) ? WP_REDIS_DATABASE : "none";' | tail -n 1)" \
+	|| fail 'The configuration of the site cannot be read. Was "composer install" run?'
+[[ "${configured% *}" == *bench* || "${configured##* }" != "$redis" ]] \
+	|| fail "The site uses the Redis database $redis, and the benchmark would empty it: set BENCH_REDIS_DATABASE to another number."
+
 # These win over .env, also in the checks below. Production: no SAVEQUERIES and no WP_DEBUG.
 export WP_ENV=production DISABLE_WP_CRON=true WP_REDIS_DATABASE="$redis"
 export WP_HOME="http://127.0.0.1:$port" WP_SITEURL="http://127.0.0.1:$port/wp"
@@ -65,9 +73,10 @@ done
 
 mkdir -p "$out/data"
 [ -e "$out/scaling.md" ] || cp docs/benchmarks/scaling.md "$out/scaling.md"
-work="$(mktemp -d)"
+work="$(mktemp -d "${TMPDIR:-/tmp}/mbre-bench.XXXXXX")"
 server=''
-trap '[ -z "$server" ] || kill "$server"; rm -rf "$work"' EXIT
+# The server may be dead already: a failed "kill" must not skip the rest.
+trap '[ -z "$server" ] || kill "$server" 2> /dev/null || true; rm -rf "$work"' EXIT
 
 for count in "$@"; do
 	export DB_NAME="${BENCH_DB:-mbre_bench_$count}"
