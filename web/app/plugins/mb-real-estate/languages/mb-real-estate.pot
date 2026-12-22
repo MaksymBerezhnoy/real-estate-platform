@@ -460,6 +460,10 @@ msgstr ""
 msgid "Properties found: %s"
 msgstr ""
 
+#: src/I18n/TranslationAccess.php:98
+msgid "The translation of a property can only be another property."
+msgstr ""
+
 #: src/I18n/TranslationAccess.php:132
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
 msgstr ""

@@ -11,8 +11,8 @@ The project is at an early stage. The plan is in [docs/project-plan.md](docs/pro
 
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
-The plugin needs WordPress 6.9 or later and PHP 8.3; the block theme requires WordPress 7.1, and the
-project pins 7.1.4.
+The plugin and the theme need WordPress 7.0 or later, the first version with the core breadcrumbs block, and
+PHP 8.3. The project pins WordPress 7.1.4.
 
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
@@ -158,7 +158,8 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   old link still opens the catalog. `rooms` of 1-3 is exact, 4 means four or more.
 - Only unsold properties of the current language are found. A price or area of 0 is unknown and a
   floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone
-  keeps it, so the total does not change: it comes last in every order by that value. For
+  keeps it, so the total does not change: it comes last in every order by that value. A grid without the
+  filter panel leaves it out when it is sorted by that value. For
   "cheapest" with a district, an agency or a text one query sorts the matches; otherwise they are
   read in the order of the price key, the known prices from the nearer end, then the unknown ones.
   The rule is a heuristic tuned on one data volume (`docs/benchmarks/property-index.md`). Deep
@@ -339,6 +340,11 @@ finds the floors between them, and a floor bound leaves out houses, which have n
 says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
 that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
 
+With plain permalinks the page itself is in the query string, such as `?post_type=mbre_property`, so the links of
+the grid repeat this part and the form sends it in hidden fields. `RouteParameters` takes only the query vars
+that WordPress has read from the address to find the page: not `paged`, `preview` or an unknown parameter. When the
+path leads to the page, there are none.
+
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
 visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
@@ -347,9 +353,10 @@ twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests
 `tests/fixtures/floors.json`.
 
 The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
-`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog. The status
-is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
-out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
+`/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog and a part of
+a district to its district, as in the index. The status is 302, because term IDs change when the data is
+generated again, and the core sitemap leaves these archives out. `CatalogTerms::url()` returns the address
+for a term. A term without properties gives an empty result.
 
 What does not redirect - the archive of a feature, every feed, a search inside a term, `?post_type=` in the
 address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
@@ -399,6 +406,12 @@ same on every screen. Four similar properties, a grid in its similar mode, end t
 are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
 redirect to the catalog, and hides both behind a password.
 
+The card, the breadcrumbs and the search index name the same district: the second level of the locations,
+also for a property that has only a part of a district, and the one with the lowest ID when there are
+several. The index keeps the district it was built with: after a location is moved to another parent or
+deleted, run `wp mbre index rebuild`. Until then the page shows the new district, and the search finds the
+property by the old one.
+
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
 term includes sold properties, which the catalog does not show. The districts on the home page are a
@@ -440,12 +453,13 @@ without a language in its settings: the search then looks for English rows.
   status is; otherwise the answer is 403, and a bulk edit changes nothing. A property without translations changes
   its language freely. So authors and contributors translate only their own properties, and a contributor cannot
   start the translation of an own property after it is published: an editor does it. Polylang checks less, and a
-  password set later would reach the linked draft of a stranger. Known limits:
+  password set later would reach the linked draft of a stranger. The translation of a property is always a property:
+  a link to a post of another type gets 403 from everybody. Known limits:
   - links made by code are not checked: `pll_save_post_translations()`, and the translations given to
     `pll_insert_post()` and `pll_update_post()`. No request of the free version leads there;
   - Quick Edit does not show the reason of a 403: WordPress leaves its spinner there until "Cancel";
-  - all this is made for two languages. Before adding a third one, check how a replaced translation leaves its
-    group: Polylang may keep it there.
+  - the rules are made for two languages, the ones that the command creates. Before a third language is added, the
+    rules must be checked again: with three, the links of a property can change without the right to edit it.
 - **People who can edit one language only.** This happens when somebody who could edit both linked them. Such a
   person saves the translation as usual and knows the shared password. Their changes do not reach the other language
   while it has a password or is private. A password that they set closes only their own language; the other one stays

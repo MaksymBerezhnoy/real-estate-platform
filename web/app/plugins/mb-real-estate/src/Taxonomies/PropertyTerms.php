@@ -29,6 +29,7 @@ final class PropertyTerms implements Service {
 	 */
 	public function register(): void {
 		add_filter( 'get_the_terms', array( $this, 'remove_missing' ), 10, 3 );
+		add_filter( 'pre_term_link', array( $this, 'skip_missing_parents' ), 10, 2 );
 	}
 
 	/**
@@ -41,6 +42,27 @@ final class PropertyTerms implements Service {
 	 */
 	public function remove_missing( mixed $terms, int $post_id, string $taxonomy ): mixed {
 		return is_array( $terms ) && in_array( $taxonomy, self::TAXONOMIES, true ) ? array_values( array_filter( $terms ) ) : $terms;
+	}
+
+	/**
+	 * Gives a location without one of its parents a link such as ?mbre_location=podil: a pretty one needs their slugs.
+	 *
+	 * @param mixed $structure Permalink structure, false with plain permalinks.
+	 * @param mixed $term      Term, for WordPress any object.
+	 * @return mixed
+	 */
+	public function skip_missing_parents( mixed $structure, mixed $term ): mixed {
+		if ( empty( $structure ) || ! $term instanceof WP_Term || Location::TAXONOMY !== $term->taxonomy ) {
+			return $structure;
+		}
+
+		foreach ( get_ancestors( $term->term_id, Location::TAXONOMY, 'taxonomy' ) as $parent_id ) {
+			if ( ! get_term( $parent_id, Location::TAXONOMY ) instanceof WP_Term ) {
+				return '';
+			}
+		}
+
+		return $structure;
 	}
 
 	/**
@@ -74,5 +96,55 @@ final class PropertyTerms implements Service {
 		usort( $terms, static fn ( WP_Term $a, WP_Term $b ): int => $a->term_id <=> $b->term_id );
 
 		return $terms[0] ?? null;
+	}
+
+	/**
+	 * Returns the district. Of several districts the one with the lowest ID wins, as in the search index.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return WP_Term|null Null when the property has no location or only a city.
+	 */
+	public static function district( int $post_id ): ?WP_Term {
+		$district_ids = array_filter( array_map( array( self::class, 'district_id' ), self::find( $post_id, Location::TAXONOMY ) ) );
+		$district     = array() === $district_ids ? null : get_term( min( $district_ids ), Location::TAXONOMY );
+
+		return $district instanceof WP_Term ? $district : null;
+	}
+
+	/**
+	 * Returns the ID of the district a location is or belongs to: the second level of the taxonomy.
+	 *
+	 * @param WP_Term $location Location.
+	 * @return int 0 for a city.
+	 */
+	public static function district_id( WP_Term $location ): int {
+		$path = array( $location->term_id, ...get_ancestors( $location->term_id, Location::TAXONOMY, 'taxonomy' ) );
+
+		return (int) ( $path[ count( $path ) - 2 ] ?? 0 );
+	}
+
+	/**
+	 * Primes the parents of the locations, all of one level with one query.
+	 *
+	 * @param int[] $post_ids Property IDs, with their terms in the cache.
+	 * @return void
+	 */
+	public static function prime_parents( array $post_ids ): void {
+		$terms  = array_merge( ...array_map( static fn ( int $post_id ): array => self::find( $post_id, Location::TAXONOMY ), array_values( $post_ids ) ) );
+		$primed = array();
+
+		while ( true ) {
+			$parent_ids = array_map( static fn ( mixed $term ): int => $term instanceof WP_Term ? $term->parent : 0, $terms );
+			$parent_ids = array_diff( array_unique( array_filter( $parent_ids ) ), $primed );
+
+			if ( array() === $parent_ids ) {
+				return;
+			}
+
+			_prime_term_caches( $parent_ids, false );
+
+			$primed = array( ...$primed, ...$parent_ids );
+			$terms  = array_map( 'get_term', $parent_ids );
+		}
 	}
 }

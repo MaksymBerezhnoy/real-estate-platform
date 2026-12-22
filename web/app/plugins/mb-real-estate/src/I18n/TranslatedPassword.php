@@ -108,7 +108,7 @@ final class TranslatedPassword implements Service {
 
 		$others = array_filter(
 			array_map( 'get_post', array_diff( $translations, array( $post_id ) ) ),
-			static fn ( ?WP_Post $other ): bool => null !== $other && 'private' !== $other->post_status
+			static fn ( ?WP_Post $other ): bool => null !== $other && Property::POST_TYPE === $other->post_type && 'private' !== $other->post_status
 		);
 
 		$password = $post->post_password;

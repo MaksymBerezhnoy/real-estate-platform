@@ -60,7 +60,7 @@ final class TranslationAccess implements Service {
 	}
 
 	/**
-	 * Refuses to change the links of a group with a property that the user cannot edit. The same links pass.
+	 * Refuses links to a property that the user cannot edit, and between a property and another type. The same links pass.
 	 *
 	 * @return void
 	 */
@@ -91,6 +91,11 @@ final class TranslationAccess implements Service {
 
 		if ( $this->has_forbidden( $group, $post_id ) ) {
 			$this->refuse();
+		}
+
+		// Polylang does not compare the types.
+		if ( $this->is_mixed( array( $post_id, ...array_values( $new ) ) ) ) {
+			$this->refuse( __( 'The translation of a property can only be another property.', 'mb-real-estate' ) );
 		}
 	}
 
@@ -134,10 +139,10 @@ final class TranslationAccess implements Service {
 	}
 
 	/**
-	 * Takes the properties that are no longer in the list of translations out of their group.
+	 * Takes the posts that are no longer in the list of translations out of their group.
 	 *
 	 * When Polylang replaces a translation by a property of another group, it removes the old one from the list only. The
-	 * old one would still see the others and could join them again.
+	 * old one would still see the others and could join them again, also a post of another type.
 	 *
 	 * @param int $term_id Term ID of the group.
 	 * @return void
@@ -152,26 +157,41 @@ final class TranslationAccess implements Service {
 		}
 
 		foreach ( array_diff( $members, $listed ) as $post_id ) {
-			if ( Property::POST_TYPE === get_post_type( $post_id ) ) {
-				wp_remove_object_terms( $post_id, $term_id, 'post_translations' );
-			}
+			wp_remove_object_terms( $post_id, $term_id, 'post_translations' );
 		}
 	}
 
 	/**
-	 * Leaves nothing to synchronize when the target has a password or is private, and the user cannot edit it.
+	 * Leaves nothing to copy to a closed property that the user cannot edit, or between a property and another type.
 	 *
 	 * @param string[] $keys    Meta keys or taxonomies.
 	 * @param bool     $is_sync Whether an existing translation is updated, not a new one filled.
-	 * @param int|null $from    Source post ID. Unused.
+	 * @param int|null $from    Source post ID.
 	 * @param int|null $to      Target post ID.
 	 * @return string[]
 	 */
 	public function keep_closed( array $keys, bool $is_sync, ?int $from, ?int $to ): array {
+		if ( $this->is_mixed( array( (int) $from, (int) $to ) ) ) {
+			return array();
+		}
+
 		$post      = null === $to ? null : get_post( $to );
 		$is_closed = $post instanceof WP_Post && ( '' !== $post->post_password || 'private' === $post->post_status );
 
 		return $is_sync && $is_closed && $this->is_forbidden( $post->ID ) ? array() : $keys;
+	}
+
+	/**
+	 * Checks whether there are both a property and a post of another type. Deleted posts have no type.
+	 *
+	 * @param int[] $post_ids Post IDs, 0 for none.
+	 * @return bool
+	 */
+	private function is_mixed( array $post_ids ): bool {
+		// For 0 WordPress would return the type of the current post.
+		$types = array_unique( array_filter( array_map( 'get_post_type', array_filter( $post_ids ) ) ) );
+
+		return count( $types ) > 1 && in_array( Property::POST_TYPE, $types, true );
 	}
 
 	/**

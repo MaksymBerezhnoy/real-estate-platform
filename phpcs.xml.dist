@@ -23,7 +23,7 @@
 	<arg name="colors"/>
 	<arg value="sp"/>
 
-	<config name="minimum_wp_version" value="6.9"/>
+	<config name="minimum_wp_version" value="7.0"/>
 
 	<rule ref="WordPress"/>
 

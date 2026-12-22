@@ -113,7 +113,9 @@ if ( 'facts' === $mbre_part ) {
 				<?php foreach ( $mbre_facts as $mbre_fact ) { ?>
 					<div class="mbre-property-summary__fact">
 						<dt class="mbre-property-summary__label">
-							<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="<?php echo esc_attr( $mbre_fact['icon'] ); ?>"/></svg>
+							<span class="mbre-property-summary__plate">
+								<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="<?php echo esc_attr( $mbre_fact['icon'] ); ?>"/></svg>
+							</span>
 							<?php echo esc_html( $mbre_fact['label'] ); ?>
 						</dt>
 						<dd class="mbre-property-summary__value"><?php echo esc_html( $mbre_fact['value'] ); ?></dd>
