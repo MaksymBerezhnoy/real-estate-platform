@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c2a92ffd935db740a04196f70b9fa778",
+    "content-hash": "50b03766907781b658bf4a57845d3f47",
     "packages": [
         {
             "name": "composer/installers",
@@ -1049,6 +1049,38 @@
             ],
             "time": "2026-11-23T00:53:11+00:00",
             "published-time": "2026-11-23T00:53:39+00:00"
+        },
+        {
+            "name": "wp-plugin/polylang",
+            "version": "3.9.3",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/polylang/",
+                "reference": "tags/3.9.3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/polylang.3.9.3.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "Chouby"
+                }
+            ],
+            "description": "Go multilingual in a simple and efficient way. Keep writing posts and taxonomy terms as usual while defining their languages all at once.",
+            "homepage": "https://polylang.pro",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/polylang/#developers",
+                "issues": "https://wordpress.org/support/plugin/polylang",
+                "source": "https://plugins.svn.wordpress.org/polylang"
+            },
+            "time": "2026-12-08T09:55:29+00:00",
+            "published-time": "2026-12-08T09:55:29+00:00"
         },
         {
             "name": "wp-plugin/redis-cache",
@@ -3669,6 +3701,41 @@
             },
             "time": "2026-12-08T21:10:29+00:00",
             "published-time": "2026-12-08T21:10:29+00:00"
+        },
+        {
+            "name": "wpsyntex/polylang-stubs",
+            "version": "3.7.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/polylang/polylang-stubs.git",
+                "reference": "9cdf850319b71fbff44ac121d6f71ae41bc8d7d3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/polylang/polylang-stubs/zipball/9cdf850319b71fbff44ac121d6f71ae41bc8d7d3",
+                "reference": "9cdf850319b71fbff44ac121d6f71ae41bc8d7d3",
+                "shasum": ""
+            },
+            "require-dev": {
+                "php": "^7.3 || ^8.0",
+                "php-stubs/generator": "^0.8"
+            },
+            "suggest": {
+                "wpsyntex/polylang-phpstan": "Polylang extension for PHPStan"
+            },
+            "type": "library",
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "description": "Polylang and Polylang Pro function and class declaration stubs for static analysis.",
+            "homepage": "https://polylang.pro",
+            "support": {
+                "issues": "https://github.com/polylang/polylang-stubs/issues",
+                "source": "https://github.com/polylang/polylang-stubs/tree/3.7.3"
+            },
+            "time": "2025-07-17T11:36:51+00:00",
+            "published-time": "2025-07-17T11:29:50+00:00"
         },
         {
             "name": "yoast/phpunit-polyfills",

@@ -22,6 +22,7 @@ use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Cli\IndexCommand;
+use MB\RealEstate\Cli\LanguagesCommand;
 use MB\RealEstate\Editor\BlockSettings;
 use MB\RealEstate\Editor\PropertyPanel;
 use MB\RealEstate\Grid\CatalogArchive;
@@ -31,7 +32,12 @@ use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\PublicListings;
 use MB\RealEstate\Grid\SimilarProperties;
+use MB\RealEstate\I18n\CatalogTranslations;
+use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TextDomain;
+use MB\RealEstate\I18n\TranslatedContent;
+use MB\RealEstate\I18n\TranslatedPassword;
+use MB\RealEstate\I18n\TranslationAccess;
 use MB\RealEstate\Media\GalleryCleanup;
 use MB\RealEstate\Media\GalleryWriter;
 use MB\RealEstate\Media\PhotoComments;
@@ -108,6 +114,10 @@ function boot(): void {
 	$schema = new IndexSchema( $index_table, $index_state );
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
+		new TranslatedContent(),
+		new TranslatedPassword(),
+		new TranslationAccess(),
+		new CatalogTranslations(),
 		new PropertyType(),
 		new Location(),
 		new Agency(),
@@ -155,6 +165,7 @@ add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
 function register_commands( IndexCommand $index_command ): void {
 	\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
 	\WP_CLI::add_command( 'mbre index', $index_command );
+	\WP_CLI::add_command( 'mbre languages', new LanguagesCommand( new LanguageSetup() ) );
 }
 
 /**
