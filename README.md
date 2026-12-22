@@ -131,6 +131,20 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
+The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
+and a login cookie counts only with a nonce in `X-WP-Nonce`.
+
+- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
+  repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
+- A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
+  409, and with `force` the command ends with an error.
+- A client that stops in the middle leaves the live index as it was. Five minutes later the rebuild counts as
+  abandoned.
+- After a database error (500) the next rebuild can start at once. `data.details` holds the technical message.
+- 409 for a step means that this rebuild is not running any more: finished, replaced, or its table is lost. It
+  also comes when the new index is in place but its state could not be saved: check `wp mbre index status`.
+
 With a persistent object cache (Redis, Memcached) a rebuild loads every published property into
 it, so the cache needs an eviction policy such as `allkeys-lru`. The plugin does not make these
 cache groups non-persistent during a rebuild: WordPress cannot switch them back, and a post saved

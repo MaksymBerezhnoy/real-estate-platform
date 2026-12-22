@@ -151,8 +151,9 @@ final class IndexControllerTest extends WP_UnitTestCase {
 			$this->assertSame( array( 'status' => $status ), $response->get_data()['data'] );
 		}
 
-		$this->assertSame( $token, $this->rebuilder->progress()?->token );
-		$this->assertSame( 0, $this->rebuilder->progress()?->processed );
+		$progress = $this->rebuilder->progress();
+		$this->assertNotNull( $progress );
+		$this->assertSame( array( $token, 0 ), array( $progress->token, $progress->processed ) );
 	}
 
 	/**
