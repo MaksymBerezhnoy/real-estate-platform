@@ -24,6 +24,8 @@ final class PhotoCounter {
 	 *
 	 * @param int[] $post_ids Property IDs.
 	 * @return array<int, int>
+	 *
+	 * @phpstan-impure
 	 */
 	public static function count( array $post_ids ): array {
 		// The counts live for one request: any post change would make them useless anyway.
