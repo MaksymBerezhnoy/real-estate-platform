@@ -4,12 +4,12 @@
  *
  * @package MB\RealEstate
  *
- * @var MB\RealEstate\Grid\GridFilters $mbre_filters Filters.
- * @var string                         $mbre_found   Number of found properties as text.
- * @var string                         $mbre_id      Unique prefix of the control IDs.
- * @var int                            $mbre_max_floor     Highest floor.
- * @var array<string, array{key: string, label: string, error: string}> $mbre_floors Floor fields.
- * @var array<string, mixed>           $mbre_floor_context Values and errors of the floor fields by context key.
+ * @var MB\RealEstate\Grid\GridFilters                                  $mbre_filters       Filters.
+ * @var string                                                          $mbre_found         Number of found properties as text.
+ * @var string                                                          $mbre_id            Unique prefix of the control IDs.
+ * @var int                                                             $mbre_max_floor     Highest floor.
+ * @var array<string, array{key: string, label: string, error: string}> $mbre_floors        Floor fields.
+ * @var array<string, mixed>                                            $mbre_floor_context Values and errors of the floor fields by context key.
  */
 
 declare( strict_types=1 );
@@ -32,7 +32,7 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 $mbre_agency  = $mbre_filters->values['agency'];
 $mbre_hint_id = '' === $mbre_filters->values['floor_min'] . $mbre_filters->values['floor_max'] ? '' : "$mbre_id-floor-hint";
 ?>
-<form class="mbre-property-grid__panel" role="search" tabindex="-1" data-wp-on--submit="actions.submit" data-wp-on--change="actions.change" data-wp-watch="callbacks.focusPanel" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
+<form class="mbre-property-grid__panel" role="search" tabindex="-1" data-wp-bind--novalidate="context.isLive" data-wp-on--submit="actions.submit" data-wp-on--change="actions.change" data-wp-watch="callbacks.focusPanel" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
 	<div class="mbre-property-grid__filters">
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by street or title', 'mb-real-estate' ); ?></label>
 		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::name( 'text' ) ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>" data-mbre-context="text" data-wp-bind--value="context.text" data-wp-on--input="actions.type">

@@ -69,10 +69,20 @@ const checkFloor = ( field ) => {
 	invalid[ key ] = isWrong || null;
 };
 
-// A form with a value the server would drop is not sent, so the field keeps what was typed.
-const isReady = ( form ) =>
-	form.checkValidity() &&
-	[ ...form.elements ].filter( isFloorField ).every( isFloor );
+// While a floor is wrong, no filter is applied: the results would not match what the panel shows.
+const getWrongFloors = ( form ) =>
+	[ ...form.elements ].filter(
+		( field ) => isFloorField( field ) && ! isFloor( field )
+	);
+
+// Leads the visitor to the first wrong floor. Returns whether there is one.
+const stopAtWrongFloor = ( form ) => {
+	const fields = getWrongFloors( form );
+	fields.forEach( checkFloor );
+	fields[ 0 ]?.focus();
+
+	return fields.length > 0;
+};
 
 // Follows a link of the grid, then moves the focus: the link may be gone.
 const followLink = ( focusOn ) =>
@@ -143,7 +153,7 @@ const { actions } = store( 'mbre/property-grid', {
 			event.preventDefault();
 			const { ref } = getElement();
 
-			if ( isReady( ref ) ) {
+			if ( ! stopAtWrongFloor( ref ) ) {
 				yield actions.navigate( getUrl( ref ) );
 			}
 		} ),
@@ -167,13 +177,9 @@ const { actions } = store( 'mbre/property-grid', {
 
 			const { ref } = getElement();
 
-			// Leads to the wrong field, as a plain form does.
-			if ( ! isReady( ref ) ) {
-				ref.reportValidity();
-				return;
+			if ( ! stopAtWrongFloor( ref ) ) {
+				yield actions.navigate( getUrl( ref ), { replace: isStep } );
 			}
-
-			yield actions.navigate( getUrl( ref ), { replace: isStep } );
 		},
 		*type() {
 			const { ref } = getElement();
@@ -203,7 +209,8 @@ const { actions } = store( 'mbre/property-grid', {
 				checkFloor( ref );
 			}
 
-			if ( ! isRouterMissing && isReady( ref.form ) ) {
+			// The focus stays: the visitor may be still typing.
+			if ( ! isRouterMissing && ! getWrongFloors( ref.form ).length ) {
 				// Replaces the history entry: the back button does not walk through parts of a word or a number.
 				yield actions.navigate( getUrl( ref.form ), {
 					replace: true,
@@ -247,7 +254,7 @@ const { actions } = store( 'mbre/property-grid', {
 			}
 
 			grid.isFollowing = true;
-			// The controls work by themselves now: hides the submit button.
+			// The controls work by themselves now: hides the submit button and turns the messages of the browser off.
 			context.isLive = true;
 		},
 		focusResults() {

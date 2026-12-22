@@ -105,20 +105,14 @@ test( 'the catalog follows the typed text, and Back does not go through its lett
 	} );
 } );
 
-test( 'a wrong floor is explained, also after a quick Tab, and is not searched for', async ( {
+test( 'a wrong floor is explained and stops every filter until it is corrected', async ( {
 	page,
 } ) => {
 	const catalog = await CatalogPage.open( page );
 	const total = await catalog.readTotal();
-	const address = page.url();
-	const floors = [];
-	page.on( 'request', ( request ) => {
-		const { searchParams } = new URL( request.url() );
-		if ( searchParams.has( 'mbre_floor_min' ) ) {
-			floors.push( searchParams.get( 'mbre_floor_min' ) );
-		}
-	} );
 	await catalog.waitForScript();
+	const searches = catalog.recordSearches();
+	const bubbles = await catalog.recordBrowserMessages();
 
 	await test.step( 'the message comes when the visitor leaves the field', async () => {
 		await catalog.floorFrom.fill( '500' );
@@ -129,8 +123,8 @@ test( 'a wrong floor is explained, also after a quick Tab, and is not searched f
 	} );
 
 	await test.step( 'the message comes after a pause in typing too', async () => {
-		await catalog.floorFrom.fill( '5' );
-		await expect( catalog.wrongFloor ).toBeHidden();
+		await catalog.floorFrom.fill( '' );
+		await catalog.expectNoWrongFloor();
 		await catalog.floorFrom.fill( '501' );
 		await catalog.expectWrongFloor();
 		await expect( catalog.floorFrom ).toBeFocused();
@@ -139,36 +133,54 @@ test( 'a wrong floor is explained, also after a quick Tab, and is not searched f
 
 	await test.step( 'an unfinished number stays as typed', async () => {
 		await catalog.floorFrom.fill( '' );
+		await catalog.expectNoWrongFloor();
 		await catalog.floorFrom.pressSequentially( '12e' );
 		await catalog.expectWrongFloor();
 		// The browser gives no value for "12e". "12" would mean that the page has rewritten the field.
 		await expect( catalog.floorFrom ).toHaveValue( '' );
-		await catalog.floorFrom.press( 'Backspace' );
-		await expect( catalog.wrongFloor ).toBeHidden();
-		await catalog.floorFrom.fill( '501' );
-		await catalog.expectWrongFloor();
 	} );
 
-	await test.step( 'other filters wait for a right floor', async () => {
+	await test.step( 'Enter leads to the wrong floor', async () => {
+		await catalog.floorFrom.fill( '500' );
+		await catalog.expectWrongFloor();
+		await catalog.text.press( 'Enter' );
+		await expect( catalog.floorFrom ).toBeFocused();
+	} );
+
+	await test.step( 'another filter leads to the wrong floor, also to one that the browser accepts', async () => {
+		await catalog.floorFrom.fill( '1e2' );
 		await catalog.twoRooms.check();
+		await expect( catalog.floorFrom ).toBeFocused();
 		await catalog.expectWrongFloor();
-		await expect( page ).toHaveURL( address );
-		expect( await catalog.readTotal() ).toBe( total );
+		await expect( catalog.announcement ).toHaveCount( 1 );
 	} );
 
-	await test.step( 'a right floor removes the message and filters', async () => {
+	await test.step( 'a right floor removes the message and applies every filter', async () => {
 		await catalog.floorFrom.fill( '3' );
-		await expect( catalog.wrongFloor ).toBeHidden();
-		await expect( catalog.floorFrom ).not.toHaveAttribute( 'aria-invalid' );
+		await catalog.expectNoWrongFloor();
 		await catalog.expectTwoRooms( total );
-		await expect( page ).toHaveURL(
-			( url ) => url.searchParams.get( 'mbre_floor_min' ) === '3'
-		);
 	} );
 
-	// "5" stood there for less than the pause, unless the machine is slow.
-	expect( floors ).not.toContain( '500' );
-	expect( floors ).not.toContain( '501' );
+	// Not one search before the correction, and no message of the browser next to the one of the page.
+	expect( searches ).toEqual( [ { mbre_rooms: '2', mbre_floor_min: '3' } ] );
+	expect( await bubbles() ).toBe( 0 );
+} );
+
+test( 'a wrong floor in the address is explained once and can be corrected', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page, '?mbre_floor_min=500' );
+	await catalog.waitForScript();
+
+	await catalog.expectWrongFloor();
+	await expect( catalog.wrongFloor ).toHaveCount( 1 );
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+
+	await catalog.floorFrom.fill( '3' );
+	await catalog.expectNoWrongFloor();
+	await expect( page ).toHaveURL(
+		( url ) => url.search === '?mbre_floor_min=3'
+	);
 } );
 
 test.describe( 'without JavaScript', () => {

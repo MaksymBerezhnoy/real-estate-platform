@@ -326,7 +326,8 @@ that removes it. Its parameter is not `mbre_agency`, the query var of the taxono
 
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
-visitor leaves the field; the server prints the same one for such a floor in the address. The rule exists
+visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
+floor stops every filter until it is corrected: a change of another one leads to the field. The rule exists
 twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests read the same
 `tests/fixtures/floors.json`.
 

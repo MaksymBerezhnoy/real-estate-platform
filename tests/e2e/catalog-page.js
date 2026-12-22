@@ -140,6 +140,37 @@ export class CatalogPage {
 		await expect( this.floorTo ).not.toHaveAttribute( 'aria-invalid' );
 	}
 
+	async expectNoWrongFloor() {
+		await expect( this.wrongFloor ).toBeHidden();
+		await expect( this.floorFrom ).not.toHaveAttribute( 'aria-invalid' );
+	}
+
+	// Returns a list that gets the filters of every search from now on.
+	recordSearches() {
+		const searches = [];
+
+		this.page.on( 'request', ( request ) => {
+			const url = new URL( request.url() );
+
+			if ( url.pathname === '/properties/' ) {
+				searches.push( Object.fromEntries( url.searchParams ) );
+			}
+		} );
+
+		return searches;
+	}
+
+	// Returns a function that counts the fields the browser has refused: it shows a bubble next to them.
+	async recordBrowserMessages() {
+		const counter = await this.form.evaluateHandle( ( form ) => {
+			const count = { value: 0 };
+			form.addEventListener( 'invalid', () => count.value++, true );
+			return count;
+		} );
+
+		return () => counter.evaluate( ( { value } ) => value );
+	}
+
 	agency( name ) {
 		return this.form.getByText( this.strings.agency( name ), {
 			exact: true,
