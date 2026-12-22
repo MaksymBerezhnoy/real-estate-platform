@@ -66,11 +66,11 @@ final class PhotoCounter {
 				'fields'          => 'id=>parent',
 			)
 		);
-		$totals  = array_count_values( $parents );
 
-		// From its query cache WordPress returns keys such as "post_parent:123" in place of the IDs.
+		// From its query cache WordPress returns keys such as "post_parent:123" in place of the IDs, and Redis returns the parents as strings.
 		$photo_ids = array_map( static fn ( int|string $key ): int => (int) str_replace( 'post_parent:', '', (string) $key ), array_keys( $parents ) );
-		$parents   = array_combine( $photo_ids, $parents );
+		$parents   = array_combine( $photo_ids, array_map( 'intval', $parents ) );
+		$totals    = array_count_values( $parents );
 
 		foreach ( $missing as $post_id ) {
 			$count    = $totals[ $post_id ] ?? 0;

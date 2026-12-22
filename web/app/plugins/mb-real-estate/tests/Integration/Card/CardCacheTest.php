@@ -119,7 +119,19 @@ final class CardCacheTest extends WP_UnitTestCase {
 		$this->assertSame( $expected, array_combine( $ids, array_map( static fn ( int $id ): int => count( PropertyPhotos::find( $id ) ), $ids ) ) );
 		$this->assertSame( $expected, PhotoCounter::count( $ids ) );
 
-		// A persistent object cache keeps the query, but not the counts, for the next request.
+		// A persistent object cache keeps the query, but not the counts, for the next request. Redis returns numbers as strings.
+		$photo_ids = get_posts(
+			array(
+				'post_type'   => 'attachment',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+
+		foreach ( $photo_ids as $photo_id ) {
+			wp_cache_set( "post_parent:$photo_id", (string) wp_get_post_parent_id( $photo_id ), 'posts' );
+		}
+
 		wp_cache_flush_group( 'mbre_photo_counts' );
 		$before = get_num_queries();
 		$this->assertSame( $expected, PhotoCounter::count( $ids ) );
