@@ -111,6 +111,7 @@ export class CatalogPage {
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
 		this.toFirstPage = this.pages.getByRole( 'link', {
 			name: strings.previous,
+			exact: true,
 		} );
 	}
 

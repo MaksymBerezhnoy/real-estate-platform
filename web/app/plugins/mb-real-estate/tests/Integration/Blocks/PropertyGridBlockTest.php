@@ -425,6 +425,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Next', $last );
 		$this->assertMatchesRegularExpression( '/<a [^>]*data-wp-on--click="actions.changePage" href="\?mbre_price_max=60000&#038;mbre_page=2" aria-label="Previous, page 2">Previous</', $last );
 
+		$second = $this->render_panel( $query + array( 'mbre_page' => '2' ), $attributes );
+		// The first page has one address, the one without a number.
+		$this->assertStringContainsString( 'href="?mbre_price_max=60000" aria-label="Previous, page 1"', $second );
+		$this->assertStringContainsString( 'href="?mbre_price_max=60000&#038;mbre_page=3" aria-label="Next, page 3"', $second );
+
 		$after = $this->render_panel( $query + array( 'mbre_page' => '9' ), $attributes );
 		$this->assertSame( array(), $this->titles( $after ) );
 		$this->assertStringContainsString( 'This page does not exist', $after );
