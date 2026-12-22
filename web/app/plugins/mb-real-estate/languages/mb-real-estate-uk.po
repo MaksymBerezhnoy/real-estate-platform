@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:75
+#: mb-real-estate.php:76
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1109,6 +1109,42 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
 
+#: src/Rest/IndexController.php:83
+msgid "Whether to take over from a rebuild that is still running."
+msgstr "Чи перервати перебудову, яка ще триває, і почати нову."
+
+#: src/Rest/IndexController.php:103
+msgid "Token of the rebuild from its start."
+msgstr "Токен перебудови, отриманий на її початку."
+
+#: src/Rest/IndexController.php:143
+msgid "Another rebuild of the index is running."
+msgstr "Вже триває інша перебудова індексу."
+
+#: src/Rest/IndexController.php:172
+msgid "This rebuild was finished or replaced by another one."
+msgstr "Цю перебудову завершено або замінено іншою."
+
+#: src/Rest/IndexController.php:196
+msgid "Token for the next step."
+msgstr "Токен для наступного кроку."
+
+#: src/Rest/IndexController.php:201
+msgid "Number of properties processed so far."
+msgstr "Скільки об'єктів уже оброблено."
+
+#: src/Rest/IndexController.php:205
+msgid "Number of properties to process."
+msgstr "Скільки об'єктів треба обробити."
+
+#: src/Rest/IndexController.php:209
+msgid "Whether the new index is in place."
+msgstr "Чи новий індекс уже працює."
+
+#: src/Rest/IndexController.php:244
+msgid "The index could not be rebuilt."
+msgstr "Не вдалося перебудувати індекс."
+
 #: src/Search/IndexHealth.php:56
 msgid "Property search index"
 msgstr "Індекс пошуку нерухомості"
@@ -1163,6 +1199,12 @@ msgstr "Автоматична перебудова індексу не вдає
 msgid "Last problem, %1$s ago: %2$s"
 msgstr "Остання проблема, %1$s тому: %2$s"
 
+#. translators: %s: technical message in English.
+#: src/Search/IndexHealth.php:135
+#, php-format
+msgid "Last problem: %s"
+msgstr "Остання проблема: %s"
+
 #. translators: %s: WP-CLI command.
 #: src/Search/IndexHealth.php:139
 #, php-format
@@ -1172,9 +1214,3 @@ msgstr "Щоб перебудувати індекс негайно, викон�
 #: src/Search/IndexHealth.php:158
 msgid "Property search"
 msgstr "Пошук нерухомості"
-
-#. translators: %s: technical message in English.
-#: src/Search/IndexHealth.php:135
-#, php-format
-msgid "Last problem: %s"
-msgstr "Остання проблема: %s"

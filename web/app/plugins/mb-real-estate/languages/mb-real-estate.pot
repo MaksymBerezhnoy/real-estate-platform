@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T21:27:39+00:00\n"
+"POT-Creation-Date: 2026-12-22T21:58:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -324,7 +324,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:75
+#: mb-real-estate.php:76
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -591,6 +591,42 @@ msgstr ""
 
 #: src/PostTypes/Property.php:95
 msgid "All Properties"
+msgstr ""
+
+#: src/Rest/IndexController.php:83
+msgid "Whether to take over from a rebuild that is still running."
+msgstr ""
+
+#: src/Rest/IndexController.php:103
+msgid "Token of the rebuild from its start."
+msgstr ""
+
+#: src/Rest/IndexController.php:143
+msgid "Another rebuild of the index is running."
+msgstr ""
+
+#: src/Rest/IndexController.php:172
+msgid "This rebuild was finished or replaced by another one."
+msgstr ""
+
+#: src/Rest/IndexController.php:196
+msgid "Token for the next step."
+msgstr ""
+
+#: src/Rest/IndexController.php:201
+msgid "Number of properties processed so far."
+msgstr ""
+
+#: src/Rest/IndexController.php:205
+msgid "Number of properties to process."
+msgstr ""
+
+#: src/Rest/IndexController.php:209
+msgid "Whether the new index is in place."
+msgstr ""
+
+#: src/Rest/IndexController.php:244
+msgid "The index could not be rebuilt."
 msgstr ""
 
 #: src/Rest/PropertiesController.php:112
