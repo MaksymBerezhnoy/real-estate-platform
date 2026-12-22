@@ -394,8 +394,11 @@ same on every screen. Four similar properties, a grid in its similar mode, end t
 are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
 redirect to the catalog, and hides both behind a password.
 
-The card, the breadcrumbs and the search index name the same district: the second level of the locations, also for a
-property that has only a part of a district, and the one with the lowest ID when there are several.
+The card, the breadcrumbs and the search index name the same district: the second level of the locations,
+also for a property that has only a part of a district, and the one with the lowest ID when there are
+several. The index keeps the district it was built with: after a location is moved to another parent or
+deleted, run `wp mbre index rebuild`. Until then the page shows the new district, and the search finds the
+property by the old one.
 
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a

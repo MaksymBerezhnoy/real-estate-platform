@@ -74,14 +74,15 @@ final class CardCacheTest extends WP_UnitTestCase {
 	/**
 	 * The parents of the locations cost one query per level, and then neither the cards nor the links need any.
 	 *
-	 * @testWith [false, 8]
-	 *           [true, 9]
+	 * @testWith [1, 8]
+	 *           [2, 9]
+	 *           [3, 10]
 	 *
-	 * @param bool $is_part  Whether the locations are parts of districts.
-	 * @param int  $expected Number of queries.
+	 * @param int $levels   Levels of the locations below the city.
+	 * @param int $expected Number of queries.
 	 * @return void
 	 */
-	public function test_priming_parents_of_locations( bool $is_part, int $expected ): void {
+	public function test_priming_parents_of_locations( int $levels, int $expected ): void {
 		$this->set_permalink_structure( '/%postname%/' );
 		( new Location() )->register_taxonomy();
 
@@ -90,9 +91,13 @@ final class CardCacheTest extends WP_UnitTestCase {
 
 		foreach ( range( 1, 12 ) as $number ) {
 			$location = $this->create_location( "District of Kyiv $number", $city );
-			$location = $is_part ? $this->create_location( "Quarter $number", $location ) : $location;
-			$post_id  = $this->create_property( 1 );
-			$ids[]    = $post_id;
+
+			for ( $level = 2; $level <= $levels; $level++ ) {
+				$location = $this->create_location( "Part $level of $number", $location );
+			}
+
+			$post_id = $this->create_property( 1 );
+			$ids[]   = $post_id;
 			wp_set_object_terms( $post_id, $location, Location::TAXONOMY );
 		}
 

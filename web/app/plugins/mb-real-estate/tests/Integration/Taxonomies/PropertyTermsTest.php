@@ -192,6 +192,11 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( '' !== $expected, str_contains( $html, '>Kyiv</a>' ) );
+
+		// The parts are on the way only when the district itself is not a location of the property.
+		$this->assertSame( 'older' === $expected && ! in_array( 'older', $attached, true ), str_contains( $html, 'Quarter 2' ), $html );
+		$this->assertSame( in_array( 'block of older', $attached, true ), str_contains( $html, 'Block 3' ), $html );
+		$this->assertStringNotContainsString( 'Quarter 1', $html );
 	}
 
 	/**
@@ -206,6 +211,7 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 			'a city and a district'            => array( array( 'city', 'newer' ), 'newer' ),
 			'a district and a part of it'      => array( array( 'older', 'part of older' ), 'older' ),
 			'a part of a district'             => array( array( 'part of older' ), 'older' ),
+			'a block in a part of a district'  => array( array( 'block of older' ), 'older' ),
 			// The part of the newer district has the lower ID, but the districts are compared.
 			'parts of two districts'           => array( array( 'part of newer', 'part of older' ), 'older' ),
 			'a district and a part of another' => array( array( 'newer', 'part of older' ), 'older' ),
@@ -266,6 +272,17 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		$slugs = array_map( static fn ( string $key ): string => get_term( $ids[ $key ] )->slug, array( 'city', 'older', 'part of older' ) );
 
 		$this->assertSame( home_url( '/location/' . implode( '/', $slugs ) . '/' ), get_term_link( $ids['part of older'] ) );
+	}
+
+	/**
+	 * WordPress takes any object as a term, so the link of another taxonomy must not depend on its class.
+	 *
+	 * @return void
+	 */
+	public function test_link_of_a_term_that_is_a_plain_object(): void {
+		$term = (object) self::factory()->category->create_and_get()->to_array();
+
+		$this->assertSame( '/category/%category%', apply_filters( 'pre_term_link', '/category/%category%', $term ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 	}
 
 	/**
@@ -348,7 +365,7 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Creates a city with two districts, each with a part.
+	 * Creates a city with two districts, each with a part, and a block in one of the parts.
 	 *
 	 * @param array{string, string} $names Names of the older and the newer district.
 	 * @return array<string, int> Term IDs.
@@ -367,6 +384,8 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		$ids['newer']         = $create( $names[1], $ids['city'] );
 		$ids['part of newer'] = $create( 'Quarter 1', $ids['newer'] );
 		$ids['part of older'] = $create( 'Quarter 2', $ids['older'] );
+
+		$ids['block of older'] = $create( 'Block 3', $ids['part of older'] );
 
 		return $ids;
 	}

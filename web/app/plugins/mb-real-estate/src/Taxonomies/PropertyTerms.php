@@ -47,12 +47,12 @@ final class PropertyTerms implements Service {
 	/**
 	 * Gives a location without one of its parents a link such as ?mbre_location=podil: a pretty one needs their slugs.
 	 *
-	 * @param mixed   $structure Permalink structure, false with plain permalinks.
-	 * @param WP_Term $term      Term.
+	 * @param mixed $structure Permalink structure, false with plain permalinks.
+	 * @param mixed $term      Term, for WordPress any object.
 	 * @return mixed
 	 */
-	public function skip_missing_parents( mixed $structure, WP_Term $term ): mixed {
-		if ( empty( $structure ) || Location::TAXONOMY !== $term->taxonomy ) {
+	public function skip_missing_parents( mixed $structure, mixed $term ): mixed {
+		if ( empty( $structure ) || ! $term instanceof WP_Term || Location::TAXONOMY !== $term->taxonomy ) {
 			return $structure;
 		}
 
