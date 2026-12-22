@@ -9,6 +9,7 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Meta\MetaKey;
 
 defined( 'ABSPATH' ) || exit;

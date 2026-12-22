@@ -271,8 +271,9 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 				$lists = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['lists'];
 
 				// The script puts these values back into the lists after every navigation.
-				$this->assertSame( array( 'mbre_type', 'mbre_district', 'mbre_price_max', 'mbre_sort' ), array_keys( $lists ) );
-				$this->assertSame( array( "mbre_$field" => (string) $value ), array_filter( $lists ) );
+				foreach ( array( 'type', 'district', 'price_max', 'sort' ) as $list ) {
+					$this->assertSame( $list === $field ? (string) $value : '', $lists[ "mbre_$list" ] );
+				}
 			}
 		}
 	}

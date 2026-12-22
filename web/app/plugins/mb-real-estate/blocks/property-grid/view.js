@@ -230,7 +230,9 @@ const { actions } = store( 'mbre/property-grid', {
 			context.isBusy = false;
 
 			// A choice that a wrong floor has stopped is not in the results. The router leaves it in the list.
-			for ( const list of getElement().ref.querySelectorAll( 'select' ) ) {
+			for ( const list of getElement().ref.querySelectorAll(
+				'select'
+			) ) {
 				list.value = server.lists[ list.name ];
 			}
 
