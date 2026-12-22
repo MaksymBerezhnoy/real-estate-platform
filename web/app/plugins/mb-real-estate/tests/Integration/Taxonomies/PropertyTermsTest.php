@@ -42,12 +42,13 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Puts the built blocks back.
+	 * Puts the built blocks and plain permalinks back.
 	 *
 	 * @return void
 	 */
 	public function tear_down(): void {
 		$this->restore_built_blocks();
+		$this->set_permalink_structure( '' );
 		parent::tear_down();
 	}
 
@@ -160,6 +161,114 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The card, the breadcrumbs and the index name the same district, whatever the names are.
+	 *
+	 * @dataProvider data_locations
+	 *
+	 * @param array{string, string} $names    Names of the older and the newer district.
+	 * @param string[]              $attached Locations of the property.
+	 * @param string                $expected Location on the card.
+	 * @return void
+	 */
+	public function test_one_district_everywhere( array $names, array $attached, string $expected ): void {
+		$ids     = $this->create_locations( $names );
+		$names   = array(
+			'city'  => 'Kyiv',
+			'older' => $names[0],
+			'newer' => $names[1],
+			''      => '',
+		);
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		wp_set_object_terms( $post_id, array_map( static fn ( string $key ): int => $ids[ $key ], $attached ), Location::TAXONOMY );
+
+		$this->assertSame( $names[ $expected ], ( new PropertyCardFactory() )->create( $post_id )->address );
+		$this->assertSame( in_array( $expected, array( 'older', 'newer' ), true ) ? $ids[ $expected ] : 0, ( new RowBuilder() )->build( get_post( $post_id ) )['district_id'] );
+
+		$this->go_to( (string) get_permalink( $post_id ) );
+		$html = do_blocks( '<!-- wp:breadcrumbs /-->' );
+
+		foreach ( array( 'older', 'newer' ) as $district ) {
+			$this->assertSame( $district === $expected, str_contains( $html, ">{$names[ $district ]}</a>" ), $html );
+		}
+
+		$this->assertSame( '' !== $expected, str_contains( $html, '>Kyiv</a>' ) );
+	}
+
+	/**
+	 * Returns the locations of a property and the one on its card, with the names of the districts in both orders.
+	 *
+	 * @return iterable<string, array{array{string, string}, list<string>, string}>
+	 */
+	public static function data_locations(): iterable {
+		$cases = array(
+			'a district'                     => array( array( 'newer' ), 'newer' ),
+			'two districts'                  => array( array( 'older', 'newer' ), 'older' ),
+			'a city and a district'          => array( array( 'city', 'newer' ), 'newer' ),
+			'a district and a part of it'    => array( array( 'older', 'part of older' ), 'older' ),
+			'a part of a district'           => array( array( 'part of older' ), 'older' ),
+			// The part of the newer district has the lower ID, but the districts are compared.
+			'parts of two districts'         => array( array( 'part of newer', 'part of older' ), 'older' ),
+			'a district and a part of other' => array( array( 'newer', 'part of older' ), 'older' ),
+			'a city'                         => array( array( 'city' ), 'city' ),
+			'no location'                    => array( array(), '' ),
+		);
+
+		foreach ( self::data_names() as $order => $names ) {
+			foreach ( $cases as $name => $case ) {
+				yield "$name, $order" => array( $names, ...$case );
+			}
+		}
+	}
+
+	/**
+	 * With a missing parent the location has a working link and no PHP warning, which would fail the test.
+	 *
+	 * @testWith ["city", "older", "older"]
+	 *           ["city", "part of older", "older"]
+	 *           ["older", "part of older", "part of older"]
+	 *
+	 * @param string $lost     Location that is gone from the database.
+	 * @param string $attached Location of the property.
+	 * @param string $expected Location on the card.
+	 * @return void
+	 */
+	public function test_missing_parent( string $lost, string $attached, string $expected ): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		( new Location() )->register_taxonomy();
+
+		$ids     = $this->create_locations( array( 'Arka district', 'Zoria district' ) );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		wp_set_object_terms( $post_id, $ids[ $attached ], Location::TAXONOMY );
+		$this->delete_rows( $ids[ $lost ] );
+
+		$this->assertSame( get_term( $ids[ $expected ] )->name, ( new PropertyCardFactory() )->create( $post_id )->address );
+		$this->assertSame( $ids[ $expected ], ( new RowBuilder() )->build( get_post( $post_id ) )['district_id'] );
+
+		$link = get_term_link( $ids[ $attached ] );
+		$this->assertSame( home_url( '/?mbre_location=' . get_term( $ids[ $attached ] )->slug ), $link );
+		$this->go_to( $link );
+		$this->assertTrue( is_tax( Location::TAXONOMY, $ids[ $attached ] ) );
+
+		$this->go_to( home_url( "/?p=$post_id&post_type=" . Property::POST_TYPE ) );
+		$this->assertStringContainsString( 'href="' . esc_url( $link ) . '"', do_blocks( '<!-- wp:breadcrumbs /-->' ) );
+	}
+
+	/**
+	 * A location with all its parents keeps the pretty link.
+	 *
+	 * @return void
+	 */
+	public function test_link_of_a_location(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		( new Location() )->register_taxonomy();
+
+		$ids   = $this->create_locations( array( 'Arka district', 'Zoria district' ) );
+		$slugs = array_map( static fn ( string $key ): string => get_term( $ids[ $key ] )->slug, array( 'city', 'older', 'part of older' ) );
+
+		$this->assertSame( home_url( '/location/' . implode( '/', $slugs ) . '/' ), get_term_link( $ids['part of older'] ) );
+	}
+
+	/**
 	 * Only the lists of the plugin's taxonomies are filtered, and an error stays an error.
 	 *
 	 * @return void
@@ -239,6 +348,42 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Creates a city with two districts, each with a part.
+	 *
+	 * @param array{string, string} $names Names of the older and the newer district.
+	 * @return array<string, int> Term IDs.
+	 */
+	private function create_locations( array $names ): array {
+		$create = static fn ( string $name, int $above = 0 ): int => self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'name'     => $name,
+				'parent'   => $above,
+			)
+		);
+
+		$ids                  = array( 'city' => $create( 'Kyiv' ) );
+		$ids['older']         = $create( $names[0], $ids['city'] );
+		$ids['newer']         = $create( $names[1], $ids['city'] );
+		$ids['part of newer'] = $create( 'Quarter 1', $ids['newer'] );
+		$ids['part of older'] = $create( 'Quarter 2', $ids['older'] );
+
+		return $ids;
+	}
+
+	/**
+	 * Deletes a term past WordPress.
+	 *
+	 * @param int $term_id Term ID.
+	 * @return void
+	 */
+	private function delete_rows( int $term_id ): void {
+		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->term_taxonomy, array( 'term_id' => $term_id ) );
+		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->terms, array( 'term_id' => $term_id ) );
+		wp_cache_delete( (string) $term_id, 'terms' );
+	}
+
+	/**
 	 * Deletes a term past WordPress, so that the cache of the property still has its ID.
 	 *
 	 * @param int    $post_id  Property ID.
@@ -248,9 +393,7 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	 */
 	private function lose_term( int $post_id, int $term_id, string $taxonomy ): void {
 		get_the_terms( $post_id, $taxonomy );
-		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->term_taxonomy, array( 'term_id' => $term_id ) );
-		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->terms, array( 'term_id' => $term_id ) );
-		wp_cache_delete( (string) $term_id, 'terms' );
+		$this->delete_rows( $term_id );
 
 		$this->assertContains( null, get_object_term_cache( $post_id, $taxonomy ) );
 	}
