@@ -1,0 +1,84 @@
+import { CatalogPage } from './catalog-page.js';
+import { expect, test } from './fixtures.js';
+import { PropertyPage } from './property-page.js';
+
+test.use( {
+	viewport: { width: 390, height: 844 },
+	isMobile: true,
+	hasTouch: true,
+} );
+
+// In px: the padding and the border (34), two digits (18) and the arrows of the field (18), rounded up.
+const MIN_FLOOR_WIDTH = 72;
+
+const expectNoSideScroll = ( page ) =>
+	expect
+		.poll( () =>
+			page.evaluate( () => {
+				const { clientWidth, scrollWidth } = document.documentElement;
+				return scrollWidth - clientWidth;
+			} )
+		)
+		.toBeLessThanOrEqual( 0 );
+
+const readTop = async ( locator ) => ( await locator.boundingBox() ).y;
+
+test( 'the catalog, its filters and a property fit a phone', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	const { price } = await catalog.read( catalog.cardWithPhotos() );
+
+	await test.step( 'the cards stand one under another', async () => {
+		await expectNoSideScroll( page );
+		const first = await catalog.cards.nth( 0 ).boundingBox();
+		const second = await catalog.cards.nth( 1 ).boundingBox();
+
+		expect( second.x ).toBe( first.x );
+		expect( second.y ).toBeGreaterThanOrEqual( first.y + first.height );
+	} );
+
+	await test.step( 'every filter is on the screen and works by a tap', async () => {
+		await catalog.waitForScript();
+		for ( const control of [
+			catalog.text,
+			catalog.type,
+			catalog.district,
+			catalog.price,
+			catalog.floorFrom,
+			catalog.floorTo,
+			catalog.twoRooms,
+			catalog.sort,
+		] ) {
+			await control.scrollIntoViewIfNeeded();
+			await expect( control ).toBeInViewport( { ratio: 1 } );
+		}
+		for ( const field of [ catalog.floorFrom, catalog.floorTo ] ) {
+			const { width } = await field.boundingBox();
+			expect( width ).toBeGreaterThanOrEqual( MIN_FLOOR_WIDTH );
+		}
+
+		await catalog.twoRooms.tap();
+		await catalog.expectTwoRooms( total );
+		await expectNoSideScroll( page );
+	} );
+
+	await test.step( 'the price and the calculator come before the description', async () => {
+		await catalog.page.goBack();
+		await expect.poll( () => catalog.readTotal() ).toBe( total );
+		const property = await PropertyPage.open(
+			catalog,
+			catalog.cardWithPhotos()
+		);
+
+		await expectNoSideScroll( page );
+		const calculatorTop = await readTop( property.calculator.region );
+		expect( await readTop( property.price( price ) ) ).toBeLessThan(
+			calculatorTop
+		);
+		expect( calculatorTop ).toBeLessThan(
+			await readTop( property.description )
+		);
+	} );
+} );

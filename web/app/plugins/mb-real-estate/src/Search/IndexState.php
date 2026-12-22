@@ -17,7 +17,7 @@ final class IndexState {
 	/**
 	 * Holds the problem, absent while the index is complete. Autoloaded: the search reads it.
 	 */
-	private const OPTION = 'mbre_index_incomplete';
+	public const OPTION = 'mbre_index_incomplete';
 
 	/**
 	 * Problem of a table that was just created.
