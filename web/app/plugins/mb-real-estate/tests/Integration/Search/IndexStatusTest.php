@@ -120,7 +120,7 @@ final class IndexStatusTest extends WP_UnitTestCase {
 		$status = $this->status->collect();
 		$this->assertSame( array( null, null, null, null ), array( $status['rebuilt_timestamp'], $status['last_rebuild'], $status['problem_timestamp'], $status['running'] ) );
 
-		update_option( IndexRebuilder::REBUILT_OPTION, 1700000000 );
+		update_option( IndexRebuilder::REBUILT_OPTION, 1700000000, false );
 
 		// Such a rebuild needs no second table: a temporary one of the test library cannot have a full-text key.
 		( new IndexState() )->mark_not_filled();
