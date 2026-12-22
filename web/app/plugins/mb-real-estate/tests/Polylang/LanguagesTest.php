@@ -1179,6 +1179,26 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A row gets the new language of a property in the same request, without a save.
+	 *
+	 * @return void
+	 */
+	public function test_row_follows_the_language(): void {
+		global $wpdb;
+
+		$sync     = $this->start_index();
+		$post_id  = $this->existing['property'];
+		$language = static fn (): ?string => $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) );
+		wp_update_post( array( 'ID' => $post_id ) );
+		$sync->flush();
+		$this->assertSame( 'uk', $language() );
+
+		pll_set_post_language( $post_id, 'en' );
+		$sync->flush();
+		$this->assertSame( 'en', $language() );
+	}
+
+	/**
 	 * Empties the caches, the stored list of languages included.
 	 *
 	 * @return void
