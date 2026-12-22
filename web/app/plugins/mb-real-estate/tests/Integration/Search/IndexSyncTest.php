@@ -190,6 +190,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_failed_write_is_repeated_and_reported(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
 		list( $good, $bad ) = self::factory()->post->create_many( 2, array( 'post_type' => Property::POST_TYPE ) );
 
 		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE' ) && str_contains( $query, "($bad," ) ? '' : $query;
@@ -205,6 +206,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		$this->assertNull( $this->row( $bad ) );
 		$this->assertStringEndsWith( "not written: $bad\n", implode( '', (array) file( $log ) ) );
 		$this->assertFalse( ( new IndexState() )->is_complete() );
+		$this->assertTrue( ( new IndexState() )->is_filled(), 'The search keeps answering.' );
 
 		wp_delete_file( $log );
 	}

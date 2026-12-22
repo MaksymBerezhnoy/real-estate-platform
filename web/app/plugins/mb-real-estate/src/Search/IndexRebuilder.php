@@ -88,7 +88,7 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild. Another one is left alone.
 	 * @return void
 	 */
-	private function discard( string $token ): void {
+	public function discard( string $token ): void {
 		if ( ! $this->table->lock( 0 ) ) {
 			return;
 		}
@@ -121,8 +121,8 @@ final class IndexRebuilder {
 
 				$this->table->drop( $this->table->build_name() );
 
-				// Nobody can rely on an empty table that is known to be incomplete: no second table is needed.
-				$is_direct = ! $this->state->is_complete() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
+				// The search does not answer from a table that was never filled: no second table is needed.
+				$is_direct = ! $this->state->is_filled() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
 
 				if ( ! $is_direct && ! $this->table->create( $this->table->build_name() ) ) {
 					throw new RuntimeException( 'The table for the new index cannot be created.' );
@@ -218,7 +218,7 @@ final class IndexRebuilder {
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the tables cannot be swapped.
+	 * @throws RuntimeException When the tables cannot be swapped or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
@@ -226,9 +226,14 @@ final class IndexRebuilder {
 		}
 
 		delete_option( self::RUN_OPTION );
-		update_option( self::REBUILT_OPTION, time(), false );
 		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION );
-		$this->state->mark_complete( $run['started'] );
+
+		// The search still refuses: whoever runs the rebuild has to know, and the planned runs have to stay.
+		if ( ! $this->state->mark_complete( $run['started'] ) ) {
+			throw new RuntimeException( 'The index is rebuilt, but its state cannot be saved.' );
+		}
+
+		update_option( self::REBUILT_OPTION, time(), false );
 
 		return $this->describe( $run, true );
 	}

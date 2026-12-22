@@ -93,12 +93,20 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
   minutes before the next attempt.
 - **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
-  After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
-  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
-  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
-  cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
-  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
-  triggers cron needs the manual rebuild.
+  After a web request WP-Cron does it, 20 seconds per run; after five runs in a row without
+  progress it gives up and starts again once an hour. A lost cron event is planned again by the
+  check that runs every five minutes. Until a rebuild has filled the table, the option `mbre_index_filled` is 0 and
+  the search answers 503, also after the filling gave up or a save could not write its row. The
+  reason for the status command is in another option, `mbre_index_incomplete`; on a filled index
+  the same reason means that some rows are outdated, and the search keeps answering. Run
+  `wp mbre index rebuild` after a deployment to avoid the wait; it also cancels the background
+  work. With `DISABLE_WP_CRON` nothing changes as long as a system cron requests `wp-cron.php` or
+  runs `wp cron event run --due-now`. Only a site where nothing triggers cron needs the manual
+  rebuild. After an update from a version without `mbre_index_filled`, run it too if
+  `wp mbre index status` shows a problem: the old options do not always tell a partly filled table
+  from one with outdated rows. With Redis or Memcached, two requests that change options at the same
+  time may bring an old flag back for a while, a known race of WordPress: if the status and the site
+  disagree, run `wp cache flush`.
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must
