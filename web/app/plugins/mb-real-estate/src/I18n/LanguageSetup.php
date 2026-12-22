@@ -16,6 +16,8 @@ use WP_Error;
 use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Creates the languages of the site in Polylang and gives the existing content the default one.
  */

@@ -14,6 +14,8 @@ use MB\RealEstate\PostTypes\Property;
 use PLL_Admin_Links;
 use WP_Post;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Keeps one password for all languages of a property: they share its price, address and photos.
  */

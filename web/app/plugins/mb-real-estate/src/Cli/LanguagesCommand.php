@@ -13,6 +13,8 @@ use MB\RealEstate\I18n\LanguageSetup;
 use RuntimeException;
 use WP_CLI;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Sets up and inspects the languages of the site in Polylang.
  */
