@@ -46,7 +46,7 @@ runs:
 
     - uses: ./.github/actions/wp-cli
 
-    # The password and the salts are new in every run and are never printed.
+    # The password and the salts are new in every run and are never printed in the log.
     - name: Install WordPress
       id: install
       shell: bash

@@ -30,6 +30,7 @@ export class EditorPage {
 		} );
 
 		this.page = page;
+		this.canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
 		this.panelToggle = settings.getByRole( 'button', {
 			name: 'Property details',
 		} );
@@ -56,6 +57,10 @@ export class EditorPage {
 				.dispatch( 'core/preferences' )
 				.set( 'core/edit-post', 'welcomeGuide', false )
 		);
+		// Blocks added before the canvas has the saved content could be lost when it loads.
+		await expect(
+			this.canvas.getByRole( 'textbox', { name: 'Add title' } )
+		).toBeVisible( { timeout: 15_000 } );
 	}
 
 	// The editor remembers whether the panel is open.
@@ -73,7 +78,7 @@ export class EditorPage {
 	async save( id ) {
 		const response = this.page.waitForResponse(
 			( candidate ) =>
-				candidate.request().method() !== 'GET' &&
+				[ 'POST', 'PUT' ].includes( candidate.request().method() ) &&
 				new URL( candidate.url() ).pathname.endsWith(
 					`/wp/v2/properties/${ id }`
 				)
@@ -101,9 +106,6 @@ export class EditorPage {
 
 	// The last one: an earlier run may have left the same block in the property.
 	block( name ) {
-		return this.page
-			.frameLocator( 'iframe[name="editor-canvas"]' )
-			.locator( `[data-type="${ name }"]` )
-			.last();
+		return this.canvas.locator( `[data-type="${ name }"]` ).last();
 	}
 }

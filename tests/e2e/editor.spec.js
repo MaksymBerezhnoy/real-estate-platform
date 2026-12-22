@@ -9,12 +9,15 @@ const toPrice = ( number ) =>
 		`\\$${ number.toLocaleString( 'en-US' ).replaceAll( ',', '\\s' ) }`
 	);
 
-// Saving and drawing the previews again takes a few requests to the server.
+// Drawing the previews takes a few requests to the server, which answers other tests at the same time.
 const PREVIEW = { timeout: 15_000 };
+
+const LOCAL_HOSTS = [ '127.0.0.1', 'localhost' ];
 
 test.setTimeout( 60_000 );
 
-// In GitHub Actions a missing password is an error, not a reason to skip.
+// In GitHub Actions a missing password or another host is an error, not a reason to skip: the test itself
+// checks both.
 test.skip(
 	! password && ! process.env.CI,
 	'Changes a property, so it needs a site made for the tests and E2E_ADMIN_PASSWORD.'
@@ -22,7 +25,8 @@ test.skip(
 // The password may be left in the shell from an earlier run.
 test.skip(
 	( { baseURL } ) =>
-		! [ '127.0.0.1', 'localhost' ].includes( new URL( baseURL ).hostname ),
+		! LOCAL_HOSTS.includes( new URL( baseURL ).hostname ) &&
+		! process.env.CI,
 	'Changes a property, so it runs only on a site at 127.0.0.1 or localhost.'
 );
 test.skip(
@@ -32,8 +36,12 @@ test.skip(
 
 test( 'an editor changes the price, and the previews of the blocks follow without a page load', async ( {
 	page,
+	baseURL,
 } ) => {
 	expect( password, 'E2E_ADMIN_PASSWORD has to be set' ).toBeTruthy();
+	expect( LOCAL_HOSTS, 'E2E_BASE_URL has to be a local site' ).toContain(
+		new URL( baseURL ).hostname
+	);
 
 	// The oldest property is on the last page of the catalog, where no other test looks. Not a sold one:
 	// it has no calculator.
@@ -60,9 +68,9 @@ test( 'an editor changes the price, and the previews of the blocks follow withou
 			[ 'mbre/property-summary', { part: 'price' } ],
 			[ 'mbre/mortgage-calculator' ]
 		);
-		await expect( card ).toContainText( toPrice( oldPrice ) );
-		await expect( summary ).toContainText( toPrice( oldPrice ) );
-		await expect( payment ).toHaveText( /^\$\d/ );
+		await expect( card ).toContainText( toPrice( oldPrice ), PREVIEW );
+		await expect( summary ).toContainText( toPrice( oldPrice ), PREVIEW );
+		await expect( payment ).toHaveText( /^\$\d/, PREVIEW );
 		oldPayment = await payment.innerText();
 	} );
 
