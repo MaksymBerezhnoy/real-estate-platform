@@ -214,7 +214,7 @@ export class CatalogPage {
 		const { x, y, width, height } = await element.boundingBox();
 		await this.page.mouse.move( x + width / 2, y + height / 2 );
 		await this.page.mouse.down();
-		await this.page.waitForTimeout( 600 );
+		await this.page.waitForTimeout( 500 );
 		const pressed = await element.boundingBox();
 		await this.page.mouse.up();
 

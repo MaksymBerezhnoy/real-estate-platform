@@ -118,6 +118,8 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	await test.step( 'the message comes when the visitor leaves the field', async () => {
 		await catalog.floorFrom.fill( '500' );
 		await page.keyboard.press( 'Tab' );
+		// Sooner than the pause in typing, which would bring the message too.
+		await expect( catalog.wrongFloor ).toBeVisible( { timeout: 200 } );
 		await catalog.expectWrongFloor();
 		await expect( catalog.floorTo ).toBeFocused();
 		await expect.poll( announcements ).toBe( 1 );
@@ -346,8 +348,8 @@ test( 'a late page does not take back the rooms when only the wrong floor is typ
 	const sendAnswer = await catalog.holdAnswers();
 
 	await catalog.floorFrom.fill( '500' );
-	await catalog.expectWrongFloor();
 	await catalog.twoRooms.check();
+	await catalog.expectWrongFloor();
 	await catalog.pageLink( 2 ).click();
 	await catalog.floorFrom.fill( '501' );
 
