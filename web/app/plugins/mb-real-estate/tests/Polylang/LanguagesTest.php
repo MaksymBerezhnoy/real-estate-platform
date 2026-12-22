@@ -535,15 +535,15 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A person who cannot edit a closed property cannot start its translation, which would get its password and values.
+	 * A person who cannot edit a property cannot start its translation, whatever its status is.
 	 *
-	 * @dataProvider data_closed
+	 * @dataProvider data_foreign
 	 *
-	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $fields Fields of the original.
 	 * @return void
 	 */
-	public function test_closed_property_is_not_translated_without_the_right_to_edit_it( array $closed ): void {
-		$original    = $this->create_closed( $closed );
+	public function test_property_is_not_translated_without_the_right_to_edit_it( array $fields ): void {
+		$original    = $this->create_closed( $fields );
 		$before      = $this->state( $original );
 		$contributor = $this->log_in( 'contributor' );
 
@@ -554,15 +554,15 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A person who cannot edit a closed property cannot link a property to it, and nothing is copied either way.
+	 * A person who cannot edit a property cannot link another one to it, and nothing is copied either way.
 	 *
-	 * @dataProvider data_closed
+	 * @dataProvider data_foreign
 	 *
-	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
+	 * @param array{post_password?: string, post_status?: string} $fields Fields of the original.
 	 * @return void
 	 */
-	public function test_closed_property_is_not_linked_without_the_right_to_edit_it( array $closed ): void {
-		$original = $this->create_closed( $closed );
+	public function test_property_is_not_linked_without_the_right_to_edit_it( array $fields ): void {
+		$original = $this->create_closed( $fields );
 		$before   = $this->state( $original );
 		$author   = $this->log_in( 'author' );
 		$english  = self::factory()->post->create(
@@ -580,7 +580,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->save_in_editor( $english, array( 'title' => 'Mine' ) );
 		$this->assertSame( array( 'en' => $english ), pll_get_post_translations( $english ) );
 
-		// The closed property does not take the place of another translation either.
+		// The property does not take the place of another translation either.
 		$ukrainian = self::factory()->post->create(
 			array(
 				'post_type'   => Property::POST_TYPE,
@@ -602,6 +602,130 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( $own, $this->state( $english ) );
 		$this->assertSame( $before, $this->state( $original ) );
 		$this->assertStringNotContainsString( 'secret', (string) wp_json_encode( get_posts( $this->all_of( $author ) ) ) );
+	}
+
+	/**
+	 * A draft of somebody else is not linked, so a password that it gets later stays with those who can edit it.
+	 *
+	 * @return void
+	 */
+	public function test_password_set_later_does_not_reach_a_stranger(): void {
+		$original = $this->create_closed( array( 'post_status' => 'draft' ) );
+		$english  = $this->create_own( 'contributor', 'en' );
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, $original ) );
+
+		$this->log_in();
+		wp_update_post(
+			array(
+				'ID'            => $original,
+				'post_status'   => 'publish',
+				'post_password' => 'secret',
+			)
+		);
+
+		$this->assertSame( 'secret', get_post( $original )->post_password );
+		$this->assertSame( '', get_post( $english )->post_password );
+		$this->assertSame( 0, get_post_meta( $english, MetaKey::Price->value, true ) );
+		$this->assertSame( array(), wp_get_object_terms( $english, Location::TAXONOMY ) );
+		$this->assertSame( array( 'en' => $english ), pll_get_post_translations( $english ) );
+	}
+
+	/**
+	 * A link to an own property does not push somebody else's out of its translations.
+	 *
+	 * @return void
+	 */
+	public function test_translation_of_a_stranger_is_not_replaced(): void {
+		$english = $this->create_own( 'author', 'en' );
+		$this->link( $english );
+		$ukrainian = $this->create_own( 'author', 'uk' );
+		wp_update_post(
+			array(
+				'ID'          => $english,
+				'post_author' => get_current_user_id(),
+			)
+		);
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, $ukrainian ) );
+		$this->assert_refused( fn () => $this->submit_languages( $ukrainian, $english, 'uk' ) );
+
+		$this->assertSame( $this->existing['property'], pll_get_post( $english, 'uk' ) );
+	}
+
+	/**
+	 * Whoever can edit both properties links them, saves the form again and removes the link.
+	 *
+	 * @dataProvider data_roles
+	 *
+	 * @param string $role   Role.
+	 * @param bool   $is_own Whether both properties belong to the person.
+	 * @return void
+	 */
+	public function test_links_with_the_right_to_edit_both( string $role, bool $is_own ): void {
+		$english  = $this->create_own( $role, 'en' );
+		$original = $this->existing['property'];
+
+		if ( $is_own ) {
+			wp_update_post(
+				array(
+					'ID'          => $original,
+					'post_status' => 'contributor' === $role ? 'draft' : 'publish',
+					'post_author' => get_current_user_id(),
+				)
+			);
+		}
+
+		foreach ( array( $original, $original, 0 ) as $translation ) {
+			$this->submit_languages( $english, $translation );
+			$this->assertSame( $translation, (int) pll_get_post( $english, 'uk' ) );
+		}
+
+		$this->assertSame( 'auto-draft', get_post( $this->open_new_translation( $original ) )->post_status );
+	}
+
+	/**
+	 * Data for test_links_with_the_right_to_edit_both().
+	 *
+	 * @return array<string, array{string, bool}>
+	 */
+	public static function data_roles(): array {
+		return array(
+			'contributor' => array( 'contributor', true ),
+			'author'      => array( 'author', true ),
+			'editor'      => array( 'editor', false ),
+		);
+	}
+
+	/**
+	 * A contributor cannot edit an own property after it is published, so an editor starts the translation.
+	 *
+	 * @return void
+	 */
+	public function test_contributor_does_not_translate_a_published_property(): void {
+		$original = $this->create_own( 'contributor', 'uk' );
+		wp_publish_post( $original );
+
+		$this->assert_refused( fn () => $this->open_new_translation( $original ) );
+	}
+
+	/**
+	 * A translation linked by an editor is saved by its author, and the numbers still reach the open original.
+	 *
+	 * @return void
+	 */
+	public function test_link_made_by_an_editor_stays(): void {
+		$original = $this->existing['property'];
+		$english  = $this->create_own( 'author', 'en' );
+		$this->link( $english );
+
+		$this->submit_languages( $english, $original );
+		$this->save_in_editor( $english, array( 'meta' => array( MetaKey::Price->value => 7 ) ) );
+
+		$this->assertSame( $original, pll_get_post( $english, 'uk' ) );
+		$this->assertEquals( 7, get_post_meta( $original, MetaKey::Price->value, true ) );
+
+		$this->assert_refused( fn () => $this->submit_languages( $english, 0 ) );
 	}
 
 	/**
@@ -642,8 +766,12 @@ final class LanguagesTest extends WP_UnitTestCase {
 			)
 		);
 
+		// Another plugin adds a field of its own, as the support of wpml-config.xml does.
+		add_filter( 'pll_copy_post_metas', static fn ( array $keys ): array => array( ...$keys, 'other_field' ), 50 );
+
 		$this->submit_languages( $english, $original );
 		$this->assertCount( 2, pll_get_post_translations( $english ) );
+		update_post_meta( $english, 'other_field', 'Shared' );
 
 		$this->save_in_editor( $english, array( 'meta' => array( MetaKey::Price->value => 7 ) ) );
 		delete_post_meta( $english, MetaKey::Rooms->value );
@@ -655,6 +783,19 @@ final class LanguagesTest extends WP_UnitTestCase {
 
 		$this->assert_refused( fn () => $this->submit_languages( $english, 0 ) );
 		$this->assertCount( 2, pll_get_post_translations( $english ) );
+	}
+
+	/**
+	 * Data for the tests of somebody else's property.
+	 *
+	 * @return array<string, array{array{post_password?: string, post_status?: string}}>
+	 */
+	public static function data_foreign(): array {
+		return array(
+			...self::data_closed(),
+			'public' => array( array() ),
+			'draft'  => array( array( 'post_status' => 'draft' ) ),
+		);
 	}
 
 	/**
@@ -858,6 +999,33 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Logs a new person in and creates an own draft.
+	 *
+	 * @param string $role     Role.
+	 * @param string $language Language of the draft.
+	 * @return int Property ID.
+	 */
+	private function create_own( string $role, string $language ): int {
+		$user_id = get_current_user_id();
+
+		// One person can own several properties.
+		if ( ! in_array( $role, wp_get_current_user()->roles, true ) ) {
+			$user_id = $this->log_in( $role );
+		}
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => Property::POST_TYPE,
+				'post_status' => 'draft',
+				'post_author' => $user_id,
+			)
+		);
+		pll_set_post_language( $post_id, $language );
+
+		return $post_id;
+	}
+
+	/**
 	 * Closes the existing property, with values and a district, for everybody who cannot edit it.
 	 *
 	 * @param array{post_password?: string, post_status?: string} $closed Fields that close the property.
@@ -1053,15 +1221,16 @@ final class LanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Sends the "Languages" form of the editor, which links the translations.
 	 *
-	 * @param int $english  Post ID.
-	 * @param int $original Post ID of the original.
+	 * @param int    $post_id     Post ID.
+	 * @param int    $translation Post ID in the other language, 0 for none.
+	 * @param string $language    Language of the post.
 	 * @return void
 	 */
-	private function submit_languages( int $english, int $original ): void {
+	private function submit_languages( int $post_id, int $translation, string $language = 'en' ): void {
 		$_POST    = array(
-			'post_ID'          => (string) $english,
-			'post_lang_choice' => 'en',
-			'post_tr_lang'     => array( 'uk' => (string) $original ),
+			'post_ID'          => (string) $post_id,
+			'post_lang_choice' => $language,
+			'post_tr_lang'     => array( 'en' === $language ? 'uk' : 'en' => (string) $translation ),
 			'_pll_nonce'       => wp_create_nonce( 'pll_language' ),
 		);
 		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Set above.
