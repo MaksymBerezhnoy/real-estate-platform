@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T20:19:48+02:00\n"
+"POT-Creation-Date: 2026-12-22T22:17:06+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -24,7 +24,7 @@ msgid "Property catalog: post type, taxonomies, search index, REST search and bl
 msgstr ""
 
 #: blocks/agencies/render.php:38
-#: blocks/property-summary/render.php:191
+#: blocks/property-summary/render.php:187
 msgid "All properties of the agency"
 msgstr ""
 
@@ -76,8 +76,8 @@ msgstr ""
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:158
-#: src/Meta/MetaKey.php:63
+#: blocks/property-summary/render.php:154
+#: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr ""
 
@@ -136,7 +136,7 @@ msgstr ""
 
 #: blocks/property-grid/filters.php:40
 #: blocks/property-search/render.php:26
-#: blocks/property-summary/render.php:97
+#: blocks/property-summary/render.php:93
 msgid "Property type"
 msgstr ""
 
@@ -145,13 +145,13 @@ msgid "District"
 msgstr ""
 
 #: blocks/property-grid/filters.php:42
-#: src/Meta/MetaKey.php:54
+#: src/Meta/MetaKey.php:56
 msgid "Price"
 msgstr ""
 
 #: blocks/property-grid/filters.php:45
-#: blocks/property-summary/render.php:92
-#: src/Meta/MetaKey.php:58
+#: blocks/property-summary/render.php:88
+#: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
 
@@ -289,115 +289,115 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: blocks/property-summary/render.php:54
+#: blocks/property-summary/render.php:50
 msgctxt "property page heading"
 msgid "Features"
 msgstr ""
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:77
+#: blocks/property-summary/render.php:73
 #, php-format
 msgid "%1$d of %2$d"
 msgstr ""
 
-#: blocks/property-summary/render.php:82
-#: src/Meta/MetaKey.php:57
+#: blocks/property-summary/render.php:78
+#: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr ""
 
-#: blocks/property-summary/render.php:87
-#: src/Meta/MetaKey.php:56
+#: blocks/property-summary/render.php:83
+#: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr ""
 
-#: blocks/property-summary/render.php:92
+#: blocks/property-summary/render.php:88
 msgid "Floors"
 msgstr ""
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:146
+#: blocks/property-summary/render.php:142
 #, php-format
 msgid "from %s per month"
 msgstr ""
 
-#: blocks/property-summary/render.php:187
+#: blocks/property-summary/render.php:183
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:72
+#: mb-real-estate.php:75
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:69
+#: src/Card/PropertyCardFactory.php:72
 #, php-format
 msgid "Photo: %s"
 msgstr ""
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:75
+#: src/Card/PropertyCardFactory.php:78
 #, php-format
 msgid "%s per m²"
 msgstr ""
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:77
+#: src/Card/PropertyCardFactory.php:80
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:132
+#: src/Card/PropertyCardFactory.php:122
 msgid "New"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:133
+#: src/Card/PropertyCardFactory.php:123
 msgid "Price reduced"
 msgstr ""
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:154
+#: src/Card/PropertyCardFactory.php:144
 #, php-format
 msgid "%s m²"
 msgstr ""
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:167
+#: src/Card/PropertyCardFactory.php:157
 #, php-format
 msgid "%s fl."
 msgstr ""
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:171
+#: src/Card/PropertyCardFactory.php:161
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Card/PropertyCardFactory.php:188
+#: src/Card/PropertyCardFactory.php:178
 msgid "Today"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:188
+#: src/Card/PropertyCardFactory.php:178
 msgid "Yesterday"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:189
+#: src/Card/PropertyCardFactory.php:179
 msgid "A week ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:190
+#: src/Card/PropertyCardFactory.php:180
 msgid "A month ago"
 msgstr ""
 
-#: src/Card/PropertyCardFactory.php:191
+#: src/Card/PropertyCardFactory.php:181
 msgid "A year ago"
 msgstr ""
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:197
+#: src/Card/PropertyCardFactory.php:187
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -405,7 +405,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:199
+#: src/Card/PropertyCardFactory.php:189
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -413,7 +413,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:201
+#: src/Card/PropertyCardFactory.php:191
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -421,391 +421,455 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:203
+#: src/Card/PropertyCardFactory.php:193
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Grid/GridFilters.php:62
+#: src/Grid/GridFilters.php:64
 msgid "All districts"
 msgstr ""
 
-#: src/Grid/GridFilters.php:105
+#: src/Grid/GridFilters.php:107
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:115
+#: src/Grid/GridFilters.php:117
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:279
+#: src/Grid/GridFilters.php:281
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:283
+#: src/Grid/GridFilters.php:285
 #, php-format
 msgid "Up to %s"
 msgstr ""
 
-#: src/Grid/GridPanel.php:52
+#: src/Grid/GridPanel.php:54
 msgid "The search is not available right now"
 msgstr ""
 
 #. translators: %s: number of properties.
-#: src/Grid/GridPanel.php:56
+#: src/Grid/GridPanel.php:58
 #, php-format
 msgid "Properties found: %s"
 msgstr ""
 
-#: src/Media/GalleryWriter.php:30
+#: src/Media/GalleryWriter.php:32
 msgid "You cannot change the photos of this property."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:46
+#: src/Media/GalleryWriter.php:48
 #, php-format
 msgid "You cannot use the attachment %d."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:51
+#: src/Media/GalleryWriter.php:53
 #, php-format
 msgid "The attachment %d is not an image."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:56
+#: src/Media/GalleryWriter.php:58
 #, php-format
 msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
 msgstr ""
 
 #. translators: %d: attachment ID.
-#: src/Media/GalleryWriter.php:61
+#: src/Media/GalleryWriter.php:63
 #, php-format
 msgid "The image %d belongs to another post."
 msgstr ""
 
-#: src/Media/PhotosField.php:62
+#: src/Media/PhotosField.php:64
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
 msgstr ""
 
-#: src/Meta/MetaKey.php:55
+#: src/Meta/MetaKey.php:57
 msgid "Previous price"
 msgstr ""
 
-#: src/Meta/MetaKey.php:59
+#: src/Meta/MetaKey.php:61
 msgid "Floors in the building"
 msgstr ""
 
-#: src/Meta/MetaKey.php:60
+#: src/Meta/MetaKey.php:62
 msgid "Latitude"
 msgstr ""
 
-#: src/Meta/MetaKey.php:61
+#: src/Meta/MetaKey.php:63
 msgid "Longitude"
 msgstr ""
 
-#: src/Meta/MetaKey.php:62
+#: src/Meta/MetaKey.php:64
 msgid "Address"
 msgstr ""
 
-#: src/Meta/MetaKey.php:74
+#: src/Meta/MetaKey.php:76
 msgid "Asking price in US dollars."
 msgstr ""
 
-#: src/Meta/MetaKey.php:75
+#: src/Meta/MetaKey.php:77
 msgid "Price before the last reduction in US dollars, 0 if there was none."
 msgstr ""
 
-#: src/Meta/MetaKey.php:76
+#: src/Meta/MetaKey.php:78
 msgid "Total area in square meters."
 msgstr ""
 
-#: src/Meta/MetaKey.php:77
+#: src/Meta/MetaKey.php:79
 msgid "Number of rooms."
 msgstr ""
 
-#: src/Meta/MetaKey.php:78
+#: src/Meta/MetaKey.php:80
 msgid "Floor of the apartment, 0 for a house."
 msgstr ""
 
-#: src/Meta/MetaKey.php:79
+#: src/Meta/MetaKey.php:81
 msgid "Number of floors in the building."
 msgstr ""
 
-#: src/Meta/MetaKey.php:80
+#: src/Meta/MetaKey.php:82
 msgid "Latitude in decimal degrees."
 msgstr ""
 
-#: src/Meta/MetaKey.php:81
+#: src/Meta/MetaKey.php:83
 msgid "Longitude in decimal degrees."
 msgstr ""
 
-#: src/Meta/MetaKey.php:82
+#: src/Meta/MetaKey.php:84
 msgid "Street and house number."
 msgstr ""
 
-#: src/Meta/MetaKey.php:83
+#: src/Meta/MetaKey.php:85
 msgid "Whether the property is sold."
 msgstr ""
 
-#: src/PostTypes/Property.php:84
+#: src/PostTypes/Property.php:86
 #: build/property-grid/index.js:1
 msgid "Properties"
 msgstr ""
 
-#: src/PostTypes/Property.php:85
+#: src/PostTypes/Property.php:87
 msgid "Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:86
+#: src/PostTypes/Property.php:88
 msgid "Add New Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:87
+#: src/PostTypes/Property.php:89
 msgid "Edit Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:88
+#: src/PostTypes/Property.php:90
 msgid "New Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:89
+#: src/PostTypes/Property.php:91
 msgid "View Property"
 msgstr ""
 
-#: src/PostTypes/Property.php:90
+#: src/PostTypes/Property.php:92
 msgid "Search Properties"
 msgstr ""
 
-#: src/PostTypes/Property.php:91
+#: src/PostTypes/Property.php:93
 msgid "No properties found."
 msgstr ""
 
-#: src/PostTypes/Property.php:92
+#: src/PostTypes/Property.php:94
 msgid "No properties found in Trash."
 msgstr ""
 
-#: src/PostTypes/Property.php:93
+#: src/PostTypes/Property.php:95
 msgid "All Properties"
 msgstr ""
 
-#: src/Rest/PropertiesController.php:110
+#: src/Rest/PropertiesController.php:112
 msgid "The search takes its arguments from the URL only."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:117
+#: src/Rest/PropertiesController.php:119
 msgid "The property search is temporarily unavailable."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:127
+#: src/Rest/PropertiesController.php:129
 msgid "The page number is larger than the number of pages."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:217
+#: src/Rest/PropertiesController.php:219
 msgid "Property ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:221
+#: src/Rest/PropertiesController.php:223
 msgid "Property page URL."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:226
+#: src/Rest/PropertiesController.php:228
 msgid "Title as plain text."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:230
+#: src/Rest/PropertiesController.php:232
 msgid "Publication date in GMT."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:260
+#: src/Rest/PropertiesController.php:262
 msgid "Property type term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:261
+#: src/Rest/PropertiesController.php:263
 msgid "District term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:262
+#: src/Rest/PropertiesController.php:264
 msgid "Agency term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:264
+#: src/Rest/PropertiesController.php:266
 msgid "Number of rooms; 4 means four or more."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:267
+#: src/Rest/PropertiesController.php:269
 msgid "Lowest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:268
+#: src/Rest/PropertiesController.php:270
 msgid "Highest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:269
+#: src/Rest/PropertiesController.php:271
 msgid "Smallest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:270
+#: src/Rest/PropertiesController.php:272
 msgid "Largest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:271
+#: src/Rest/PropertiesController.php:273
 msgid "Lowest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:272
+#: src/Rest/PropertiesController.php:274
 msgid "Highest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:284
+#: src/Rest/PropertiesController.php:286
 msgid "Words from the title or the address."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:290
+#: src/Rest/PropertiesController.php:292
 msgid "Sort order."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:296
+#: src/Rest/PropertiesController.php:298
 msgid "Page number."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:303
+#: src/Rest/PropertiesController.php:305
 msgid "Properties per page."
 msgstr ""
 
-#: src/Search/SearchSort.php:39
-msgid "Newest first"
+#: src/Search/IndexHealth.php:56
+msgid "Property search index"
 msgstr ""
 
-#: src/Search/SearchSort.php:40
-msgid "Cheapest first"
+#: src/Search/IndexHealth.php:75
+msgid "The property search index cannot be checked"
+msgstr ""
+
+#: src/Search/IndexHealth.php:76
+msgid "The database did not answer. Open this page again later."
+msgstr ""
+
+#: src/Search/IndexHealth.php:83
+msgid "The property search is not available"
+msgstr ""
+
+#: src/Search/IndexHealth.php:85
+msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
+msgstr ""
+
+#: src/Search/IndexHealth.php:86
+msgid "It is filled automatically within a few minutes if WP-Cron works."
+msgstr ""
+
+#: src/Search/IndexHealth.php:95
+msgid "Some properties in the search may be outdated"
+msgstr ""
+
+#: src/Search/IndexHealth.php:97
+msgid "The search works, but some changes of properties could not be written to its index."
+msgstr ""
+
+#: src/Search/IndexHealth.php:98
+msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
+msgstr ""
+
+#: src/Search/IndexHealth.php:106
+msgid "The property search index is up to date"
+msgstr ""
+
+#: src/Search/IndexHealth.php:107
+msgid "The search answers from an index of all published properties."
+msgstr ""
+
+#: src/Search/IndexHealth.php:117
+msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
+msgstr ""
+
+#. translators: 1: time difference, for example "2 hours". 2: technical message in English.
+#: src/Search/IndexHealth.php:131
+#, php-format
+msgid "Last problem, %1$s ago: %2$s"
+msgstr ""
+
+#. translators: %s: WP-CLI command.
+#: src/Search/IndexHealth.php:135
+#, php-format
+msgid "To rebuild the index at once, run %s in WP-CLI."
+msgstr ""
+
+#: src/Search/IndexHealth.php:154
+msgid "Property search"
 msgstr ""
 
 #: src/Search/SearchSort.php:41
-msgid "Most expensive first"
+msgid "Newest first"
 msgstr ""
 
 #: src/Search/SearchSort.php:42
+msgid "Cheapest first"
+msgstr ""
+
+#: src/Search/SearchSort.php:43
+msgid "Most expensive first"
+msgstr ""
+
+#: src/Search/SearchSort.php:44
 msgid "Largest first"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:42
+#: src/Taxonomies/Agency.php:44
 msgid "Agencies"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:43
+#: src/Taxonomies/Agency.php:45
 msgid "Agency"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:44
+#: src/Taxonomies/Agency.php:46
 msgid "Search Agencies"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:45
+#: src/Taxonomies/Agency.php:47
 msgid "All Agencies"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:46
+#: src/Taxonomies/Agency.php:48
 msgid "Edit Agency"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:47
+#: src/Taxonomies/Agency.php:49
 msgid "Add New Agency"
 msgstr ""
 
-#: src/Taxonomies/Agency.php:48
+#: src/Taxonomies/Agency.php:50
 msgid "No agencies found."
 msgstr ""
 
-#: src/Taxonomies/Feature.php:42
+#: src/Taxonomies/Feature.php:44
 msgid "Features"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:43
+#: src/Taxonomies/Feature.php:45
 msgid "Feature"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:44
+#: src/Taxonomies/Feature.php:46
 msgid "Search Features"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:45
+#: src/Taxonomies/Feature.php:47
 msgid "All Features"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:46
+#: src/Taxonomies/Feature.php:48
 msgid "Edit Feature"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:47
+#: src/Taxonomies/Feature.php:49
 msgid "Add New Feature"
 msgstr ""
 
-#: src/Taxonomies/Feature.php:48
+#: src/Taxonomies/Feature.php:50
 msgid "No features found."
 msgstr ""
 
-#: src/Taxonomies/Location.php:42
+#: src/Taxonomies/Location.php:44
 msgid "Locations"
 msgstr ""
 
-#: src/Taxonomies/Location.php:43
+#: src/Taxonomies/Location.php:45
 msgid "Location"
 msgstr ""
 
-#: src/Taxonomies/Location.php:44
+#: src/Taxonomies/Location.php:46
 msgid "Search Locations"
 msgstr ""
 
-#: src/Taxonomies/Location.php:45
+#: src/Taxonomies/Location.php:47
 msgid "All Locations"
 msgstr ""
 
-#: src/Taxonomies/Location.php:46
+#: src/Taxonomies/Location.php:48
 msgid "Parent Location"
 msgstr ""
 
-#: src/Taxonomies/Location.php:47
+#: src/Taxonomies/Location.php:49
 msgid "Edit Location"
 msgstr ""
 
-#: src/Taxonomies/Location.php:48
+#: src/Taxonomies/Location.php:50
 msgid "Add New Location"
 msgstr ""
 
-#: src/Taxonomies/Location.php:49
+#: src/Taxonomies/Location.php:51
 msgid "No locations found."
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:42
+#: src/Taxonomies/PropertyType.php:44
 msgid "Property Types"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:43
+#: src/Taxonomies/PropertyType.php:45
 msgid "Property Type"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:44
+#: src/Taxonomies/PropertyType.php:46
 msgid "Search Property Types"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:45
+#: src/Taxonomies/PropertyType.php:47
 msgid "All Property Types"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:46
+#: src/Taxonomies/PropertyType.php:48
 msgid "Edit Property Type"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:47
+#: src/Taxonomies/PropertyType.php:49
 msgid "Add New Property Type"
 msgstr ""
 
-#: src/Taxonomies/PropertyType.php:48
+#: src/Taxonomies/PropertyType.php:50
 msgid "No property types found."
 msgstr ""
 

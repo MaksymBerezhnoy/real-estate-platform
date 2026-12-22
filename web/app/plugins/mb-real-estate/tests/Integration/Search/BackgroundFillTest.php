@@ -732,6 +732,30 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Nor when another process has finished a rebuild and a save has failed after it: the next repair waits for the hour.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_finished_by_another_process_is_no_failure(): void {
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		$this->rebuilder->start( false, true );
+
+		$this->run_last_attempt_after(
+			function (): void {
+				$this->rebuilder->run();
+				$this->lose_price( $this->post_ids[0], 88 );
+			}
+		);
+
+		$this->assertStringStartsNotWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( array(), $this->planned_attempts() );
+
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
 	 * A rebuild whose second table was lost starts again instead of failing until it gives up.
 	 *
 	 * @return void

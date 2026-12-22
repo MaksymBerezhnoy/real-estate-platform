@@ -88,7 +88,7 @@ final class BackgroundFill implements Service {
 		}
 
 		// The search does not answer until the index is filled: only a repair may wait.
-		if ( $this->state->is_filled() && time() - (int) get_option( IndexRebuilder::REBUILT_OPTION ) < self::REPAIR_INTERVAL ) {
+		if ( $this->state->is_filled() && time() - $this->rebuilder->rebuilt_timestamp() < self::REPAIR_INTERVAL ) {
 			return;
 		}
 
@@ -140,6 +140,7 @@ final class BackgroundFill implements Service {
 
 		$deadline = microtime( true ) + $this->limit;
 		$progress = $this->rebuilder->progress();
+		$rebuilt  = $this->rebuilder->rebuilt_timestamp();
 
 		// Somebody is rebuilding the index right now: look again later.
 		if ( null !== $progress && ! $progress->is_background && ! $progress->is_abandoned ) {
@@ -165,8 +166,8 @@ final class BackgroundFill implements Service {
 				$progress = $this->rebuilder->step( $progress->token );
 			}
 		} catch ( RuntimeException $exception ) {
-			if ( $this->state->is_complete() ) {
-				// Another process has rebuilt the index meanwhile.
+			if ( $this->state->is_complete() || $rebuilt !== $this->rebuilder->rebuilt_timestamp() ) {
+				// Another process has rebuilt the index meanwhile. If a write has failed since, that is work for the next repair.
 				$this->cancel();
 				return;
 			}

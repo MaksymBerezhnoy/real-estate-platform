@@ -1,0 +1,162 @@
+<?php
+/**
+ * Search index in Site Health.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Search;
+
+use MB\RealEstate\Contracts\Service;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Tells the administrator whether the search answers and whether its rows are up to date.
+ *
+ * The rows are not counted: that reads every property.
+ *
+ * @phpstan-type Result array{label: string, status: string, badge: array{label: string, color: string}, description: string, actions: string, test: string}
+ */
+final class IndexHealth implements Service {
+
+	private const TEST = 'mbre_property_index';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IndexTable $table Index table.
+	 * @param IndexState $state Index completeness.
+	 */
+	public function __construct(
+		private readonly IndexTable $table,
+		private readonly IndexState $state,
+	) {
+	}
+
+	/**
+	 * Registers the service's hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_filter( 'site_status_tests', array( $this, 'add_test' ) );
+	}
+
+	/**
+	 * Adds the test of the index.
+	 *
+	 * @param array<string, array<string, mixed>> $tests Tests by type.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function add_test( array $tests ): array {
+		$tests['direct'][ self::TEST ] = array(
+			'label' => __( 'Property search index', 'mb-real-estate' ),
+			'test'  => array( $this, 'check' ),
+		);
+
+		return $tests;
+	}
+
+	/**
+	 * Checks the index.
+	 *
+	 * @return array<string, mixed>
+	 * @phpstan-return Result
+	 */
+	public function check(): array {
+		$has_table = $this->table->exists( $this->table->name() );
+
+		if ( null === $has_table ) {
+			return $this->result(
+				'recommended',
+				__( 'The property search index cannot be checked', 'mb-real-estate' ),
+				array( __( 'The database did not answer. Open this page again later.', 'mb-real-estate' ) )
+			);
+		}
+
+		if ( ! $has_table || ! $this->state->is_filled() ) {
+			return $this->result(
+				'critical',
+				__( 'The property search is not available', 'mb-real-estate' ),
+				array(
+					__( 'The search index is missing or not filled yet, so visitors cannot search for properties.', 'mb-real-estate' ),
+					$this->state->has_given_up() ? $this->failing_text() : __( 'It is filled automatically within a few minutes if WP-Cron works.', 'mb-real-estate' ),
+					...$this->details(),
+				)
+			);
+		}
+
+		if ( ! $this->state->is_complete() ) {
+			return $this->result(
+				'recommended',
+				__( 'Some properties in the search may be outdated', 'mb-real-estate' ),
+				array(
+					__( 'The search works, but some changes of properties could not be written to its index.', 'mb-real-estate' ),
+					$this->state->has_given_up() ? $this->failing_text() : __( 'The index is repaired automatically, usually within an hour, if WP-Cron works.', 'mb-real-estate' ),
+					...$this->details(),
+				)
+			);
+		}
+
+		return $this->result(
+			'good',
+			__( 'The property search index is up to date', 'mb-real-estate' ),
+			array( __( 'The search answers from an index of all published properties.', 'mb-real-estate' ) )
+		);
+	}
+
+	/**
+	 * Returns the text for a rebuild that has failed several times.
+	 *
+	 * @return string
+	 */
+	private function failing_text(): string {
+		return __( 'The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log.', 'mb-real-estate' );
+	}
+
+	/**
+	 * Returns the last problem, its age and the command that repairs the index at once.
+	 *
+	 * @return array<int, string>
+	 */
+	private function details(): array {
+		$details   = array();
+		$timestamp = $this->state->problem_timestamp();
+
+		if ( null !== $timestamp ) {
+			/* translators: 1: time difference, for example "2 hours". 2: technical message in English. */
+			$details[] = sprintf( __( 'Last problem, %1$s ago: %2$s', 'mb-real-estate' ), human_time_diff( $timestamp ), $this->state->problem() );
+		}
+
+		/* translators: %s: WP-CLI command. */
+		$details[] = sprintf( __( 'To rebuild the index at once, run %s in WP-CLI.', 'mb-real-estate' ), '"wp mbre index rebuild"' );
+
+		return $details;
+	}
+
+	/**
+	 * Builds the result in the format of Site Health.
+	 *
+	 * @param string             $status     Status: good, recommended or critical.
+	 * @param string             $label      Heading.
+	 * @param array<int, string> $paragraphs Plain texts.
+	 * @return array<string, mixed>
+	 * @phpstan-return Result
+	 */
+	private function result( string $status, string $label, array $paragraphs ): array {
+		return array(
+			'label'       => $label,
+			'status'      => $status,
+			'badge'       => array(
+				'label' => __( 'Property search', 'mb-real-estate' ),
+				'color' => 'blue',
+			),
+			'description' => '<p>' . implode( '</p><p>', array_map( 'esc_html', $paragraphs ) ) . '</p>',
+			'actions'     => '',
+			'test'        => self::TEST,
+		);
+	}
+}

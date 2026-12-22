@@ -246,6 +246,58 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Properties that cannot be counted are unknown too, and a rebuild goes on without their number.
+	 *
+	 * @return void
+	 */
+	public function test_failed_count_of_properties_is_no_reason_for_a_rebuild(): void {
+		global $wpdb;
+
+		$count = "COUNT(*) FROM $wpdb->posts";
+		$this->with_broken_queries( $count, fn () => $this->command->rebuild( array(), array() ) );
+		$output = FakeCli::take();
+		$this->assertStringStartsWith( 'Success: Indexed 3 properties', (string) end( $output ) );
+
+		$this->with_broken_queries(
+			$count,
+			function (): void {
+				$this->command->status( array(), array() );
+				$this->command->status( array(), array( 'format' => 'json' ) );
+			}
+		);
+
+		$output = FakeCli::take();
+		$status = json_decode( (string) array_pop( $output ), true );
+
+		$this->assertContains( 'Published properties without a password: unknown', $output );
+		$this->assertSame( array( 'The published properties cannot be counted.' ), $status['problems'] );
+		$this->assertSame( array( null, 3, true ), array( $status['published'], $status['rows'], $status['is_complete'] ) );
+	}
+
+	/**
+	 * The status tells when the last problem was reported.
+	 *
+	 * @return void
+	 */
+	public function test_status_shows_the_age_of_the_problem(): void {
+		$this->command->rebuild( array(), array() );
+		update_option(
+			IndexState::OPTION,
+			array(
+				'reason' => 'Test.',
+				'since'  => (float) ( time() - 2 * HOUR_IN_SECONDS ),
+			)
+		);
+		FakeCli::take();
+
+		$this->command->status( array(), array() );
+		$this->assertStringContainsString( 'UTC, 2 hours ago', implode( "\n", preg_grep( '/^Last problem: /', FakeCli::take() ) ) );
+
+		$this->command->status( array(), array( 'format' => 'json' ) );
+		$this->assertSame( gmdate( 'Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS ), substr( json_decode( FakeCli::take()[0], true )['last_problem'], 0, 19 ) );
+	}
+
+	/**
 	 * A table that cannot be looked for is not reported as missing.
 	 *
 	 * @return void
