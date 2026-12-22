@@ -24,6 +24,16 @@ use WP_UnitTestCase;
 final class CardCacheTest extends WP_UnitTestCase {
 
 	/**
+	 * Puts plain permalinks back.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		$this->set_permalink_structure( '' );
+		parent::tear_down();
+	}
+
+	/**
 	 * After priming, cards and their covers are built without a single query.
 	 *
 	 * @return void
@@ -59,6 +69,49 @@ final class CardCacheTest extends WP_UnitTestCase {
 
 		$this->assertSame( 7, $this->priming_queries( array_slice( $ids, 0, 1 ) ) );
 		$this->assertSame( 7, $this->priming_queries( $ids ) );
+	}
+
+	/**
+	 * The parents of the locations cost one query per level, and then neither the cards nor the links need any.
+	 *
+	 * @testWith [1, 8]
+	 *           [2, 9]
+	 *           [3, 10]
+	 *
+	 * @param int $levels   Levels of the locations below the city.
+	 * @param int $expected Number of queries.
+	 * @return void
+	 */
+	public function test_priming_parents_of_locations( int $levels, int $expected ): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		( new Location() )->register_taxonomy();
+
+		$city = $this->create_location( 'Kyiv' );
+		$ids  = array();
+
+		foreach ( range( 1, 12 ) as $number ) {
+			$location = $this->create_location( "District of Kyiv $number", $city );
+
+			for ( $level = 2; $level <= $levels; $level++ ) {
+				$location = $this->create_location( "Part $level of $number", $location );
+			}
+
+			$post_id = $this->create_property( 1 );
+			$ids[]   = $post_id;
+			wp_set_object_terms( $post_id, $location, Location::TAXONOMY );
+		}
+
+		$this->assertSame( $expected, $this->priming_queries( array_slice( $ids, 0, 3 ) ) );
+		$this->assertSame( $expected, $this->priming_queries( $ids ) );
+
+		$before = get_num_queries();
+
+		foreach ( $ids as $number => $id ) {
+			$this->assertSame( 'District of Kyiv ' . ( $number + 1 ), ( new PropertyCardFactory() )->create( $id )->address );
+			$this->assertStringContainsString( '/location/kyiv/', (string) get_term_link( get_the_terms( $id, Location::TAXONOMY )[0] ) );
+		}
+
+		$this->assertSame( $before, get_num_queries() );
 	}
 
 	/**
@@ -216,6 +269,23 @@ final class CardCacheTest extends WP_UnitTestCase {
 		}
 
 		return $post_id;
+	}
+
+	/**
+	 * Creates a location.
+	 *
+	 * @param string $name  Name.
+	 * @param int    $above Parent term ID.
+	 * @return int Term ID.
+	 */
+	private function create_location( string $name, int $above = 0 ): int {
+		return self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'name'     => $name,
+				'parent'   => $above,
+			)
+		);
 	}
 
 	/**
