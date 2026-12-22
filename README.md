@@ -285,6 +285,12 @@ The archives of a property type, a location and an agency redirect to the catalo
 is 302, because term IDs change when the data is generated again, and the core sitemap leaves these archives
 out. `CatalogTerms::url()` returns the address for a term. A term without properties gives an empty result.
 
+What does not redirect - the archive of a feature, every feed, a search inside a term, `?post_type=` in the
+address - lists only public properties, as the catalog does: published and without a password. A list by a term
+would name the district or the agency of a property that its own page hides. `PublicListings` adds this condition
+to the main query for every visitor, so editors and those who know the password find such a property in the
+admin or by its address.
+
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
 no-cache headers, and only when the grid belongs to the requested page itself, not to a post listed in it.

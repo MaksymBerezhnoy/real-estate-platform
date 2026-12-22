@@ -281,6 +281,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 	public function test_condition_stays_in_its_query(): void {
 		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
 		$requests = array();
+		$filters  = $GLOBALS['wp_filter']['posts_where']->callbacks ?? array();
 
 		// Another query runs while the one of the grid does.
 		$other = static function ( string $selection ) use ( &$requests, &$other ): void {
@@ -300,7 +301,7 @@ final class PropertyGridQueryTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'mbre_sold', $requests[0] );
 		$this->assertStringNotContainsString( 'mbre_sold', $requests[1] );
-		$this->assertFalse( has_filter( 'posts_where' ) );
+		$this->assertSame( $filters, $GLOBALS['wp_filter']['posts_where']->callbacks ?? array() );
 	}
 
 	/**
