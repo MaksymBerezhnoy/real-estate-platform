@@ -6,9 +6,13 @@ import { expect } from '@playwright/test';
 export class EditorPage {
 	static async logIn( page, password ) {
 		await page.goto( '/wp/wp-login.php' );
-		await page
-			.getByRole( 'textbox', { name: 'Username or Email Address' } )
-			.fill( 'admin' );
+		const username = page.getByRole( 'textbox', {
+			name: 'Username or Email Address',
+		} );
+		// A script of the page moves the focus here a moment after the load. In the middle of typing it would
+		// send the password to this field.
+		await expect( username ).toBeFocused();
+		await username.fill( 'admin' );
 		await page
 			.getByRole( 'textbox', { name: 'Password' } )
 			.fill( password );
