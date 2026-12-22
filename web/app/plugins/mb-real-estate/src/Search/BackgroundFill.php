@@ -90,8 +90,7 @@ final class BackgroundFill implements Service {
 		}
 
 		// The generator on a new site: the synchronization has written every property.
-		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === $this->table->expected_count() ) {
-			$this->state->mark_complete( microtime( true ) );
+		if ( IndexState::NOT_FILLED === $this->state->problem() && $this->table->count() === $this->table->expected_count() && $this->state->mark_complete( microtime( true ) ) ) {
 			$this->cancel();
 			return;
 		}

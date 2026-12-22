@@ -96,10 +96,13 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   without progress. Until a rebuild has filled the table, the option `mbre_index_filled` is 0 and
   the search answers 503, also after the filling gave up or a save could not write its row. The
   reason for the status command is in another option, `mbre_index_incomplete`; on a filled index
-  the same reason means that some rows are outdated, and the search keeps answering. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
-  cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
-  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
-  triggers cron needs the manual rebuild.
+  the same reason means that some rows are outdated, and the search keeps answering. Run
+  `wp mbre index rebuild` after a deployment to avoid the wait; it also cancels the background
+  work. With `DISABLE_WP_CRON` nothing changes as long as a system cron requests `wp-cron.php` or
+  runs `wp cron event run --due-now`. Only a site where nothing triggers cron needs the manual
+  rebuild. After an update from a version without `mbre_index_filled`, run it too if
+  `wp mbre index status` shows a problem: the old options do not always tell a partly filled table
+  from one with outdated rows.
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must

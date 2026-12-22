@@ -80,8 +80,12 @@ final class IndexSchema implements Service {
 
 		$was_checked = time() - (int) get_option( self::CHECKED_OPTION ) < self::CHECK_INTERVAL;
 
-		if ( $was_checked && $this->has_current_version() ) {
-			return;
+		if ( $this->has_current_version() ) {
+			$this->state->save_missing_flag();
+
+			if ( $was_checked ) {
+				return;
+			}
 		}
 
 		if ( null === $this->error() ) {

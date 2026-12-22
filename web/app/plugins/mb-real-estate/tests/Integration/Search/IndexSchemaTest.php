@@ -160,6 +160,27 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->schema->maybe_upgrade();
 		$this->assertTrue( $this->table->exists( $this->table->name() ) );
 		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertFalse( $this->state->is_filled() );
+	}
+
+	/**
+	 * The first request after an update stores the flag, so that later ones do not look for it in the database.
+	 *
+	 * @return void
+	 */
+	public function test_update_stores_the_missing_flag(): void {
+		$this->state->mark_complete( microtime( true ) );
+		update_option( IndexSchema::CHECKED_OPTION, time() );
+		delete_option( 'mbre_index_filled' );
+
+		$this->schema->maybe_upgrade();
+		$this->assertSame( 1, (int) get_option( 'mbre_index_filled', -1 ) );
+
+		$this->state->mark_incomplete( IndexState::NOT_FILLED );
+		delete_option( 'mbre_index_filled' );
+
+		$this->schema->maybe_upgrade();
+		$this->assertSame( 0, (int) get_option( 'mbre_index_filled', -1 ) );
 	}
 
 	/**

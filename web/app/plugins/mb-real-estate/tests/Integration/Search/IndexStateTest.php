@@ -35,14 +35,27 @@ final class IndexStateTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_update_from_a_version_without_the_flag( ?string $problem, bool $can_answer ): void {
-		delete_option( 'mbre_index_incomplete' );
-		delete_option( self::FILLED_OPTION );
-
-		if ( null !== $problem ) {
-			( new IndexState() )->mark_incomplete( $problem );
-		}
+		$this->store_old_problem( $problem );
 
 		$this->assertSame( $can_answer, $this->can_search() );
+	}
+
+	/**
+	 * A new problem does not change whether an updated site may answer.
+	 *
+	 * @dataProvider provide_old_problems
+	 *
+	 * @param string|null $problem     Stored problem, null for a complete index.
+	 * @param bool        $can_answer Whether the search may answer.
+	 * @return void
+	 */
+	public function test_new_problem_after_an_update( ?string $problem, bool $can_answer ): void {
+		foreach ( array( 'A failed write.', IndexState::GAVE_UP . 'Test.' ) as $new_problem ) {
+			$this->store_old_problem( $problem );
+			( new IndexState() )->mark_incomplete( $new_problem );
+
+			$this->assertSame( $can_answer, $this->can_search(), $new_problem );
+		}
 	}
 
 	/**
@@ -60,18 +73,59 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A failed write right after the update does not hide that the table is still being filled.
+	 * A process that has read the options before the filling ended does not take the flag back.
 	 *
 	 * @return void
 	 */
-	public function test_failed_write_after_an_update_during_the_filling(): void {
-		$state = new IndexState();
-		$state->mark_incomplete( IndexState::NOT_FILLED );
-		delete_option( self::FILLED_OPTION );
+	public function test_outdated_problem_does_not_replace_the_flag(): void {
+		global $wpdb;
 
-		$state->mark_incomplete( 'A failed write.' );
+		$this->store_old_problem( IndexState::NOT_FILLED );
+		$this->assertFalse( $this->can_search() );
+
+		// Another process ends the filling.
+		$wpdb->delete( $wpdb->options, array( 'option_name' => 'mbre_index_incomplete' ) );
+		$wpdb->insert(
+			$wpdb->options,
+			array(
+				'option_name'  => self::FILLED_OPTION,
+				'option_value' => '1',
+				'autoload'     => 'on',
+			)
+		);
+
+		( new IndexState() )->mark_incomplete( 'A failed write.' );
+
+		$this->assertTrue( $this->can_search() );
+	}
+
+	/**
+	 * The problem of a new table is enough to refuse, whatever the flag says: it may not have been
+	 * saved, or a version without the flag has created the table.
+	 *
+	 * @return void
+	 */
+	public function test_new_table_is_never_searched(): void {
+		update_option( self::FILLED_OPTION, 1 );
+		( new IndexState() )->mark_incomplete( IndexState::NOT_FILLED );
 
 		$this->assertFalse( $this->can_search() );
+
+		( new IndexState() )->mark_incomplete( 'A failed write.' );
+		$this->assertFalse( $this->can_search(), 'The next problem does not open the table.' );
+	}
+
+	/**
+	 * An index that is not filled is never complete, also without a stored problem.
+	 *
+	 * @return void
+	 */
+	public function test_not_filled_is_a_problem(): void {
+		delete_option( 'mbre_index_incomplete' );
+		update_option( self::FILLED_OPTION, 0 );
+
+		$this->assertFalse( ( new IndexState() )->is_complete() );
+		$this->assertSame( IndexState::NOT_FILLED, ( new IndexState() )->problem() );
 	}
 
 	/**
@@ -90,6 +144,27 @@ final class IndexStateTest extends WP_UnitTestCase {
 		$state->mark_complete( microtime( true ) );
 
 		$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::FILLED_OPTION ) ) );
+	}
+
+	/**
+	 * Stores what a version without the flag would.
+	 *
+	 * @param string|null $problem Problem, null for a complete index.
+	 * @return void
+	 */
+	private function store_old_problem( ?string $problem ): void {
+		delete_option( self::FILLED_OPTION );
+		delete_option( 'mbre_index_incomplete' );
+
+		if ( null !== $problem ) {
+			update_option(
+				'mbre_index_incomplete',
+				array(
+					'reason' => $problem,
+					'since'  => 1.0,
+				)
+			);
+		}
 	}
 
 	/**

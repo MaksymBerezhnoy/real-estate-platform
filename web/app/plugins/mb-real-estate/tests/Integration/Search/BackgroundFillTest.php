@@ -22,6 +22,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchResult;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use RuntimeException;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -275,7 +276,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		remove_filter( 'query', $breaker );
 
 		$this->assertNotSame( IndexState::NOT_FILLED, $this->state->problem() );
-		$this->assertNull( $this->search() );
+		$this->assertSame( 503, rest_do_request( new WP_REST_Request( 'GET', '/mbre/v1/properties' ) )->get_status() );
 
 		foreach ( array( 2, 3, 3 ) as $rows ) {
 			$this->assertNull( $this->search() );
@@ -285,6 +286,94 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->assertSame( 3, $this->search()?->total );
 		$this->assertFalse( $this->search()->is_complete );
+	}
+
+	/**
+	 * When the end of the filling cannot be stored, the next runs stay planned and repair it.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_end_is_repaired(): void {
+		$breaker = $this->break_option( 'mbre_index_filled' );
+
+		foreach ( array( 1, 2, 3, 3 ) as $rows ) {
+			$this->fill()->run( 1 );
+			$this->assertSame( $rows, $this->table->count() );
+		}
+
+		remove_filter( 'query', $breaker );
+
+		$this->assertNull( $this->search() );
+		$this->assertFalse( $this->state->is_complete() );
+		$this->assertSame( 0, did_action( 'mbre_index_rebuilt' ) );
+		$this->assertCount( 1, $this->planned_attempts() );
+
+		$this->run_planned();
+
+		$this->assertSame( 3, $this->search()?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * When the end cannot be stored, a manual rebuild fails instead of reporting success.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_reports_an_unsaved_end(): void {
+		$breaker = $this->break_option( 'mbre_index_filled' );
+
+		try {
+			$this->rebuilder->run();
+			$this->fail( 'The rebuild has reported success.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The index is rebuilt, but its state cannot be saved.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $breaker );
+		}
+
+		$this->assertFalse( get_option( IndexRebuilder::REBUILT_OPTION ) );
+	}
+
+	/**
+	 * WP-CLI does not accept the rows of the synchronization when that cannot be stored.
+	 *
+	 * @return void
+	 */
+	public function test_cli_keeps_the_runs_when_the_state_is_not_saved(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$this->table->write( $this->table->name(), ( new RowBuilder() )->build_many( $this->post_ids ) );
+		FakeCli::take();
+
+		$breaker = $this->break_option( 'mbre_index_filled' );
+		( new BackgroundFill( $this->rebuilder, $this->table, $this->state, true ) )->fill_now();
+		remove_filter( 'query', $breaker );
+
+		$this->assertStringStartsWith( 'Warning: The property index is not filled', FakeCli::take()[0] ?? '' );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+	}
+
+	/**
+	 * A new table is filled although its problem could not be stored, also after a new activation.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_problem_of_a_new_table_is_repaired(): void {
+		$this->state->mark_complete( microtime( true ) );
+
+		$breaker = $this->break_option( 'mbre_index_incomplete' );
+		$this->recreate_table();
+		remove_filter( 'query', $breaker );
+
+		$this->assertNull( $this->search() );
+
+		wp_unschedule_hook( BackgroundFill::HOOK );
+		\MB\RealEstate\activate();
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
+
+		$this->run_planned();
+
+		$this->assertSame( 3, $this->search()?->total );
 	}
 
 	/**
@@ -307,9 +396,21 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	 */
 	private function fail_until_no_run_is_planned(): int {
 		$breaker = static fn ( string $query ): string => str_starts_with( $query, 'INSERT INTO `' . ( new IndexTable() )->name() ) ? '' : $query;
-		$runs    = 0;
 
 		add_filter( 'query', $breaker );
+		$runs = $this->run_planned();
+		remove_filter( 'query', $breaker );
+
+		return $runs;
+	}
+
+	/**
+	 * Executes the planned runs until none is left.
+	 *
+	 * @return int Number of runs.
+	 */
+	private function run_planned(): int {
+		$runs = 0;
 
 		while ( array() !== $this->planned_attempts() && $runs < 20 ) {
 			$attempt = $this->planned_attempts()[0];
@@ -318,9 +419,21 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 			++$runs;
 		}
 
-		remove_filter( 'query', $breaker );
-
 		return $runs;
+	}
+
+	/**
+	 * Makes every write of an option fail.
+	 *
+	 * @param string $option Option name.
+	 * @return callable(string): string Filter to remove.
+	 */
+	private function break_option( string $option ): callable {
+		$breaker = static fn ( string $query ): string => str_contains( $query, "'$option'" ) && preg_match( '/^(INSERT|UPDATE)/', $query ) ? '' : $query;
+
+		add_filter( 'query', $breaker );
+
+		return $breaker;
 	}
 
 	/**

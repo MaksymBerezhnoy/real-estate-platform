@@ -42,16 +42,35 @@ final class IndexState {
 	 * @return bool
 	 */
 	public function is_filled(): bool {
-		$filled = get_option( self::FILLED_OPTION, null );
-
-		if ( null !== $filled ) {
-			return 1 === (int) $filled;
-		}
-
-		// A site updated from a version without the flag: only the problem tells.
 		$problem = (string) $this->problem();
 
-		return self::NOT_FILLED !== $problem && ! str_starts_with( $problem, self::GAVE_UP );
+		// Stronger than the flag, which may not have been saved.
+		if ( self::NOT_FILLED === $problem ) {
+			return false;
+		}
+
+		$filled = $this->filled_flag();
+
+		// A site updated from a version without the flag: only the problem tells.
+		return null === $filled ? ! str_starts_with( $problem, self::GAVE_UP ) : 1 === $filled;
+	}
+
+	/**
+	 * Stores the flag on a site updated from a version without it, before the problem that it follows from changes.
+	 *
+	 * @return void
+	 */
+	public function save_missing_flag(): void {
+		if ( null !== $this->filled_flag() ) {
+			return;
+		}
+
+		// Another process may have stored it since this one has read the options.
+		$this->forget_cached();
+
+		if ( null === $this->filled_flag() ) {
+			$this->save_filled( $this->is_filled() );
+		}
 	}
 
 	/**
@@ -72,7 +91,8 @@ final class IndexState {
 		$problem = get_option( self::OPTION, null );
 
 		if ( null === $problem ) {
-			return null;
+			// The problem could not be saved, or somebody has deleted it.
+			return 0 === $this->filled_flag() ? self::NOT_FILLED : null;
 		}
 
 		// Any other value means that somebody has changed the option: better safe than sorry.
@@ -96,8 +116,10 @@ final class IndexState {
 	 * @return void
 	 */
 	public function mark_incomplete( string $reason ): void {
-		// On a site without the flag the old reason is the only sign that the table is not filled.
-		if ( null === get_option( self::FILLED_OPTION, null ) && ! $this->is_filled() ) {
+		$this->save_missing_flag();
+
+		// The old problem contradicts the flag and is about to be lost.
+		if ( 1 === $this->filled_flag() && ! $this->is_filled() ) {
 			$this->save_filled( false );
 		}
 
@@ -114,10 +136,12 @@ final class IndexState {
 	 * Marks the table as filled after a rebuild, and the index as complete unless a problem appeared meanwhile.
 	 *
 	 * @param float $rebuild_started Time when the rebuild started.
-	 * @return void
+	 * @return bool Whether the search may answer now. False when the options cannot be saved.
 	 */
-	public function mark_complete( float $rebuild_started ): void {
-		$this->save_filled( true );
+	public function mark_complete( float $rebuild_started ): bool {
+		if ( ! $this->save_filled( true ) ) {
+			return false;
+		}
 
 		$problem = get_option( self::OPTION );
 		$since   = is_array( $problem ) ? (float) ( $problem['since'] ?? 0 ) : 0.0;
@@ -125,16 +149,40 @@ final class IndexState {
 		if ( $since <= $rebuild_started ) {
 			delete_option( self::OPTION );
 		}
+
+		return $this->is_filled();
+	}
+
+	/**
+	 * Returns the stored flag.
+	 *
+	 * @return int|null Null on a site updated from a version without it.
+	 */
+	private function filled_flag(): ?int {
+		$filled = get_option( self::FILLED_OPTION, null );
+
+		return null === $filled ? null : (int) $filled;
 	}
 
 	/**
 	 * Saves the flag. update_option() skips a value equal to the cached one, which another process may have replaced.
 	 *
 	 * @param bool $is_filled Whether the table is filled.
+	 * @return bool Whether the flag has this value now.
+	 */
+	private function save_filled( bool $is_filled ): bool {
+		$this->forget_cached();
+		update_option( self::FILLED_OPTION, (int) $is_filled, true );
+
+		return (int) $is_filled === $this->filled_flag();
+	}
+
+	/**
+	 * Makes the next read see the autoloaded options as other processes left them.
+	 *
 	 * @return void
 	 */
-	private function save_filled( bool $is_filled ): void {
+	private function forget_cached(): void {
 		wp_cache_delete_multiple( array( 'alloptions', 'notoptions' ), 'options' );
-		update_option( self::FILLED_OPTION, (int) $is_filled, true );
 	}
 }

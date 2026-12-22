@@ -218,7 +218,7 @@ final class IndexRebuilder {
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the tables cannot be swapped.
+	 * @throws RuntimeException When the tables cannot be swapped or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
@@ -226,9 +226,14 @@ final class IndexRebuilder {
 		}
 
 		delete_option( self::RUN_OPTION );
-		update_option( self::REBUILT_OPTION, time(), false );
 		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION );
-		$this->state->mark_complete( $run['started'] );
+
+		// The search still refuses: whoever runs the rebuild has to know, and the planned runs have to stay.
+		if ( ! $this->state->mark_complete( $run['started'] ) ) {
+			throw new RuntimeException( 'The index is rebuilt, but its state cannot be saved.' );
+		}
+
+		update_option( self::REBUILT_OPTION, time(), false );
 
 		return $this->describe( $run, true );
 	}

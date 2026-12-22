@@ -203,6 +203,11 @@ final class IndexCommandTest extends WP_UnitTestCase {
 
 		$this->command->status( array(), array( 'format' => 'json' ) );
 		$this->assertFalse( json_decode( FakeCli::take()[0], true )['is_filled'] );
+
+		// The problem was lost: the status still names one.
+		delete_option( 'mbre_index_incomplete' );
+		$this->command->status( array(), array() );
+		$this->assertContains( 'Warning: ' . IndexState::NOT_FILLED, FakeCli::take() );
 	}
 
 	/**
