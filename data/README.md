@@ -37,7 +37,8 @@ WordPress image sizes once per file. Every property then gets its own attachment
 point to these shared files. `wp mbre generate --skip-photos` works without the set.
 
 Each manifest entry records the file name, the room category, the source page, the author, the
-license, the image size and the checksum.
+license, the image size and the checksum. `categories` says what the photos of a category show, in
+Ukrainian (`alt_uk`) and in English (`alt_en`): the alternative text of the photos.
 
 The set has 151 photos, all 1920 px wide:
 

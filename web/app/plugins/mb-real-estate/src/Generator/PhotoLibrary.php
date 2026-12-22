@@ -27,7 +27,7 @@ final class PhotoLibrary {
 	/**
 	 * Imported photos by category.
 	 *
-	 * @var array<string, array<int, array{file: string, metadata: array<string, mixed>}>>
+	 * @var array<string, array<int, array{file: string, alt: string, metadata: array<string, mixed>}>>
 	 */
 	private array $photos = array();
 
@@ -109,6 +109,7 @@ final class PhotoLibrary {
 
 			$this->photos[ $photo['category'] ][] = array(
 				'file'     => $target,
+				'alt'      => $photo['alt'],
 				'metadata' => $cache[ $file ]['metadata'],
 			);
 		}
@@ -145,6 +146,7 @@ final class PhotoLibrary {
 					'post_mime_type' => 'image/jpeg',
 					'post_parent'    => $post_id,
 					'menu_order'     => $order,
+					'meta_input'     => array( '_wp_attachment_image_alt' => $photo['alt'] ),
 				),
 				$photo['file'],
 				$post_id,
@@ -165,15 +167,17 @@ final class PhotoLibrary {
 	}
 
 	/**
-	 * Reads the photos of the manifest.
+	 * Reads the photos of the manifest, each with the alternative text of its category.
 	 *
 	 * @return array<int, array<string, string>>
 	 *
 	 * @throws RuntimeException When the manifest is wrong, or a file name could lead out of the photo directory.
 	 */
 	private function listed_photos(): array {
-		$photos = JsonFile::read( $this->manifest )['photos'] ?? null;
-		$names  = array();
+		$manifest = JsonFile::read( $this->manifest );
+		$photos   = $manifest['photos'] ?? null;
+		$names    = array();
+		$listed   = array();
 
 		// A wrong or empty list gives one wrong photo, so all of them get the same error.
 		foreach ( is_array( $photos ) && array() !== $photos ? $photos : array( null ) as $photo ) {
@@ -208,9 +212,19 @@ final class PhotoLibrary {
 			}
 
 			$names[ $name ] = true;
+
+			// The titles of the generated properties are Ukrainian too.
+			$alt = $manifest['categories'][ $photo['category'] ]['alt_uk'] ?? null;
+
+			if ( ! is_string( $alt ) || '' === trim( $alt ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Photo category %s has no "alt_uk", the text that says what its photos show, in the "categories" of the photo list.', wp_json_encode( $photo['category'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+			}
+
+			$listed[] = array( 'alt' => $alt ) + $photo;
 		}
 
-		return $photos;
+		return $listed;
 	}
 
 	/**
