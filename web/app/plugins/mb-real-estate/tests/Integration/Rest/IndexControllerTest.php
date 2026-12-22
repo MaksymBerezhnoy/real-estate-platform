@@ -459,11 +459,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->with_broken_queries(
 			"option_name = 'mbre_index_rebuild'",
 			function () use ( $token ): void {
-				$response = $this->post( self::STEP, array( 'token' => $token ) );
-
-				$this->assertSame( 500, $response->get_status() );
-				$this->assertSame( 'mbre_index_rebuild_failed', $response->get_data()['code'] );
-				$this->assertStringContainsString( 'mbre_missing', $response->get_data()['data']['details'] );
+				$this->assert_error( 500, 'mbre_index_rebuild_failed', 'The state of the index rebuild cannot be read.', $this->post( self::STEP, array( 'token' => $token ) ) );
 			}
 		);
 
@@ -471,7 +467,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The new index may be in place although the step answers 409: a client has to read the state again.
+	 * The new index may be in place although the last step has failed: a client has to read the state again.
 	 *
 	 * @return void
 	 */
@@ -482,11 +478,24 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->with_broken_queries(
 			"`option_name` = 'mbre_index_filled'",
 			function () use ( $token ): void {
-				$this->assert_error( 409, 'mbre_index_rebuild_replaced', 'The index is rebuilt, but its state cannot be saved.', $this->post( self::STEP, array( 'token' => $token ) ) );
+				$this->assert_error( 500, 'mbre_index_rebuild_failed', 'The index is rebuilt, but its state cannot be saved.', $this->post( self::STEP, array( 'token' => $token ) ) );
 			}
 		);
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * Nobody has replaced a rebuild whose table is lost, and the next one starts at once.
+	 *
+	 * @return void
+	 */
+	public function test_lost_table_is_a_failure(): void {
+		$token = $this->rebuilder->start()->token;
+		$this->table->drop( $this->table->build_name() );
+
+		$this->assert_error( 500, 'mbre_index_rebuild_failed', 'The table of this index rebuild is lost: the rebuild has to start again.', $this->post( self::STEP, array( 'token' => $token ) ) );
+		$this->assertSame( 200, $this->post( self::START )->get_status() );
 	}
 
 	/**
