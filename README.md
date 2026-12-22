@@ -246,7 +246,7 @@ cd web/app/plugins/mb-real-estate
 npm ci
 npm run build      # production build
 npm run start      # development build, rebuilds on every change
-npm run lint:js    # ESLint
+npm run lint:js    # ESLint, also for the tests in tests/
 npm run lint:css   # Stylelint
 npm run test:js    # unit tests, Node.js test runner
 ```
@@ -469,16 +469,19 @@ Redis of the site.
 
 ### Browser tests
 
-Playwright tests live in `tests/e2e/` and run in Chromium:
+Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the engine of Safari:
 
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
   opens its property; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
-  same filter works through the button.
+  same filter works through the button; the text search waits for a pause in typing and leaves no letters in
+  the browser history.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section.
+- `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
+  price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
@@ -486,7 +489,7 @@ Every test also fails when a script of the page throws an error. Node.js 24 is r
 ```bash
 cd tests/e2e
 npm ci
-npx playwright install --only-shell chromium
+npx playwright install --only-shell chromium webkit
 npm test
 ```
 
