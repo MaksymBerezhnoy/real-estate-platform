@@ -113,13 +113,14 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	await catalog.waitForScript();
 	const searches = catalog.recordSearches();
 	const bubbles = await catalog.recordBrowserMessages();
+	const announcements = await catalog.recordWrongFloorAnnouncements();
 
 	await test.step( 'the message comes when the visitor leaves the field', async () => {
 		await catalog.floorFrom.fill( '500' );
 		await page.keyboard.press( 'Tab' );
 		await catalog.expectWrongFloor();
 		await expect( catalog.floorTo ).toBeFocused();
-		await expect( catalog.announcement ).toHaveCount( 1 );
+		await expect.poll( announcements ).toBe( 1 );
 	} );
 
 	await test.step( 'the message comes after a pause in typing too', async () => {
@@ -152,7 +153,6 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 		await catalog.twoRooms.check();
 		await expect( catalog.floorFrom ).toBeFocused();
 		await catalog.expectWrongFloor();
-		await expect( catalog.announcement ).toHaveCount( 1 );
 	} );
 
 	await test.step( 'a right floor removes the message and applies every filter', async () => {
@@ -164,6 +164,145 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	// Not one search before the correction, and no message of the browser next to the one of the page.
 	expect( searches ).toEqual( [ { mbre_rooms: '2', mbre_floor_min: '3' } ] );
 	expect( await bubbles() ).toBe( 0 );
+	// Once for each of the three times that the floor became wrong, not for every key or pause.
+	expect( await announcements() ).toBe( 3 );
+} );
+
+test( 'the panel shows the filters of the results after a wrong floor has stopped a change', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	await catalog.waitForScript();
+
+	await catalog.twoRooms.check();
+	await catalog.expectTwoRooms( total );
+	const found = await catalog.readTotal();
+	const lists = await catalog.readLists();
+
+	const changeEveryFilter = async () => {
+		await catalog.floorFrom.fill( '500' );
+
+		for ( const list of [
+			catalog.type,
+			catalog.district,
+			catalog.price,
+			catalog.sort,
+		] ) {
+			await list.selectOption( { index: 1 } );
+		}
+
+		await catalog.rooms( '3' ).check();
+		await catalog.expectWrongFloor();
+	};
+	const expectAppliedFilters = async () => {
+		await expect.poll( () => catalog.readLists() ).toEqual( lists );
+		await expect( catalog.twoRooms ).toBeChecked();
+		await catalog.expectNoWrongFloor();
+		await expect( catalog.floorFrom ).toHaveValue( '' );
+		expect( await catalog.readTotal() ).toBe( found );
+	};
+
+	await test.step( 'the second page takes back what was not applied', async () => {
+		await changeEveryFilter();
+		await catalog.openPage( 2 );
+		await expectAppliedFilters();
+	} );
+
+	await test.step( 'so does Back', async () => {
+		await changeEveryFilter();
+		await page.goBack();
+		await catalog.expectPage( 1 );
+		await expectAppliedFilters();
+	} );
+
+	await test.step( 'the next filter brings nothing else with it', async () => {
+		await catalog.type.selectOption( { index: 1 } );
+		const type = await catalog.type.inputValue();
+		await expect( page ).toHaveURL(
+			( url ) => url.search === `?mbre_type=${ type }&mbre_rooms=2`
+		);
+	} );
+} );
+
+test( 'a late answer does not take back what the visitor has chosen since', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+
+	await catalog.district.selectOption( { index: 1 } );
+	await catalog.floorFrom.fill( '500' );
+	await catalog.price.selectOption( { index: 1 } );
+	await catalog.twoRooms.check();
+	await catalog.expectWrongFloor();
+	const lists = await catalog.readLists();
+
+	sendAnswer();
+	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+	await catalog.waitForAnswer();
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+	expect( await catalog.readLists() ).toEqual( lists );
+	await expect( catalog.twoRooms ).toBeChecked();
+
+	await catalog.floorFrom.fill( '3' );
+	await expect( page ).toHaveURL(
+		( { search } ) =>
+			search ===
+			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_floor_min=3&mbre_rooms=2`
+	);
+} );
+
+test( 'a late page does not take back a choice that a wrong floor has stopped', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+
+	// The link gives up the wrong floor, but the visitor goes on with the form before the page is there.
+	await catalog.floorFrom.fill( '500' );
+	await catalog.expectWrongFloor();
+	await catalog.pageLink( 2 ).click();
+	await catalog.district.selectOption( { index: 1 } );
+	const lists = await catalog.readLists();
+	await expect( catalog.floorFrom ).toBeFocused();
+
+	sendAnswer();
+	await catalog.expectPage( 2 );
+	await catalog.waitForAnswer();
+	await catalog.expectWrongFloor();
+	await expect( catalog.floorFrom ).toHaveValue( '500' );
+	expect( await catalog.readLists() ).toEqual( lists );
+	await expect( catalog.floorFrom ).toBeFocused();
+} );
+
+test( 'a late page does not take back the rooms when only the wrong floor is typed again', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+
+	await catalog.floorFrom.fill( '500' );
+	await catalog.expectWrongFloor();
+	await catalog.twoRooms.check();
+	await catalog.pageLink( 2 ).click();
+	await catalog.floorFrom.fill( '501' );
+
+	sendAnswer();
+	await catalog.expectPage( 2 );
+	await catalog.waitForAnswer();
+	await expect( catalog.floorFrom ).toHaveValue( '501' );
+	await expect( catalog.twoRooms ).toBeChecked();
+
+	await catalog.floorFrom.fill( '3' );
+	await expect( page ).toHaveURL(
+		( { search } ) => search === '?mbre_floor_min=3&mbre_rooms=2'
+	);
 } );
 
 test( 'a wrong floor in the address is explained once and can be corrected', async ( {

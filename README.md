@@ -48,6 +48,10 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
+`data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
+generated again, or from an editor in the media library.
+
 After a run that writes or deletes properties, failed runs included, the command runs
 `ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
 that join them are fast right away. A failure there is only a warning.
@@ -136,11 +140,14 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
-The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
-and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
-checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
+user 403, and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`.
+WordPress checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
 
-- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `GET /wp-json/mbre/v1/index` returns the text of Site Health, the numbers of properties and rows, the time of
+  the last rebuild, the one that is running and the technical messages. It counts all properties: do not call
+  it after every step.
+- `POST /wp-json/mbre/v1/index/rebuild` starts a rebuild and returns a `token`. `force` works like `--force`.
 - `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
   repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
 - A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
@@ -367,7 +374,9 @@ path leads to the page, there are none.
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
 visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
-floor stops every filter until it is corrected: a change of another one leads to the field. The rule exists
+floor stops every filter until it is corrected: a change of another one leads to the field. The next page of
+the results or Back takes the stopped changes back, so the panel shows what the results are filtered by. Changes
+made while a page is loading stay: they are newer than its answer. The rule exists
 twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests read the same
 `tests/fixtures/floors.json`.
 
@@ -673,7 +682,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   shows an amount for any input.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
-  the browser history; a wrong floor is explained and not searched for.
+  the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and

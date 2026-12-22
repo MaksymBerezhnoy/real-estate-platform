@@ -19,14 +19,19 @@ final class ControlBorderTest extends TestCase {
 	private const MIN_CONTRAST = 3.0;
 
 	/**
-	 * Fields, selects, chips, filter buttons and page links: "__page", but not "__pages".
+	 * Fields, selects, chips, filter buttons and page links, also with a modifier: "__page", but not "__pages" or "__page-list".
 	 */
-	private const CONTROLS = '/__(control|button|page|room|radio|price|slider)\b/';
+	private const CONTROLS = '/__(control|text|floor|button|page|room|radio|price|slider)(--[\w-]+)?(?![\w-])/';
 
 	/**
 	 * The color of a control, or the dark one of a chosen chip and the current page.
 	 */
 	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast)\)$/';
+
+	/**
+	 * The color of a field with a wrong value.
+	 */
+	private const ALLOWED_INVALID = '/ ?var\(--wp--preset--color--error\)$/';
 
 	/**
 	 * The border stands out from every background that a field or its panel has in the theme.
@@ -114,7 +119,8 @@ final class ControlBorderTest extends TestCase {
 				continue;
 			}
 
-			$this->assertMatchesRegularExpression( self::ALLOWED, $value, "{$selector} { {$property} }" );
+			$allowed = str_ends_with( $selector, '[aria-invalid="true"]' ) ? self::ALLOWED_INVALID : self::ALLOWED;
+			$this->assertMatchesRegularExpression( $allowed, $value, "{$selector} { {$property} }" );
 
 			if ( 'border' === $property && str_ends_with( $value, '--control-border)' ) ) {
 				$bordered[] = $selector;
