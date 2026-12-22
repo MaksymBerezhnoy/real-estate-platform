@@ -264,6 +264,17 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			$this->assertSame( $expected, $this->titles( $html ), $field );
 			$this->assertMatchesRegularExpression( "/value=\"$value\"\s+(selected|checked)=/", $html );
 			$this->assertSame( 'sort' !== $field, str_contains( $html, 'Reset' ) );
+
+			if ( 'rooms' !== $field ) {
+				$tags = new WP_HTML_Tag_Processor( $html );
+				$tags->next_tag();
+				$lists = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['lists'];
+
+				// The script puts these values back into the lists after every navigation.
+				foreach ( array( 'type', 'district', 'price_max', 'sort' ) as $list ) {
+					$this->assertSame( $list === $field ? (string) $value : '', $lists[ "mbre_$list" ] );
+				}
+			}
 		}
 	}
 
