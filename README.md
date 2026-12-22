@@ -474,7 +474,8 @@ The code does not cover the points below: they belong to the server, or are a de
 - **Shared caches.** Cache `/wp-json/mbre/v1/properties`, which says for how long. Do not cache `/wp-json/wp/v2/`: the answer
   for a visitor who has entered the password of a property is different, and WordPress sends no `Vary: Cookie`.
 - **Closed properties.** A logged-in user, a subscriber too, can find out whether the text of a password-protected
-  property has a word. Keep registration closed, or make such a property `private`.
+  property has a word. Keep registration closed, or make such a property `private`. Its photo files stay open to
+  whoever knows their address in both cases.
 - **A known error of WordPress.** `?password[]=x` on a core REST route of a protected property or its photo answers
   500, because the core compares the password with an array. Nothing is disclosed; it only fills the error log.
 
