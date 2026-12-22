@@ -9,7 +9,13 @@ const PRICE = /^\$[\d\s.,]+$/;
 const STRINGS = {
 	en: {
 		filters: 'Property filters',
+		text: 'Search by street or title',
 		type: 'Property type',
+		district: 'District',
+		floor: 'Floor',
+		floorFrom: 'from',
+		floorTo: 'to',
+		sort: 'Sort order',
 		price: 'Price',
 		rooms: 'Number of rooms',
 		twoRooms: '2 rooms',
@@ -26,7 +32,13 @@ const STRINGS = {
 	},
 	uk: {
 		filters: "Фільтри об'єктів",
+		text: 'Пошук за вулицею або назвою',
 		type: 'Тип нерухомості',
+		district: 'Район',
+		floor: 'Поверх',
+		floorFrom: 'від',
+		floorTo: 'до',
+		sort: 'Сортування',
 		price: 'Ціна',
 		rooms: 'Кількість кімнат',
 		twoRooms: '2 кімн.',
@@ -74,8 +86,20 @@ export class CatalogPage {
 		this.heading = page.getByRole( 'heading', { level: 1 } );
 		this.form = form;
 		this.twoRooms = this.rooms( '2' );
+		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
+		this.district = form.getByRole( 'combobox', {
+			name: strings.district,
+		} );
 		this.price = form.getByRole( 'combobox', { name: strings.price } );
+		const floor = form.getByRole( 'group', { name: strings.floor } );
+		this.floorFrom = floor.getByRole( 'spinbutton', {
+			name: strings.floorFrom,
+		} );
+		this.floorTo = floor.getByRole( 'spinbutton', {
+			name: strings.floorTo,
+		} );
+		this.sort = form.getByRole( 'combobox', { name: strings.sort } );
 		this.removeAgency = form.getByRole( 'link', {
 			name: strings.removeAgency,
 		} );
