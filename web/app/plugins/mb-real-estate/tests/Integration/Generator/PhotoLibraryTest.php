@@ -138,6 +138,29 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A photo without its text stops the command: it would report success otherwise.
+	 *
+	 * @return void
+	 */
+	public function test_text_that_is_not_saved_stops_the_import(): void {
+		add_filter(
+			'add_post_metadata',
+			static fn ( ?bool $check, int $post_id, string $key ): ?bool => '_wp_attachment_image_alt' === $key ? false : $check,
+			10,
+			3
+		);
+
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$library  = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$post_id  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$library->import();
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'The alternative text of photo "kitchen.jpg" cannot be saved.' );
+		$library->attach( $post_id, array( array( 'kitchen', 0 ) ) );
+	}
+
+	/**
 	 * A later run keeps the text that an editor has written.
 	 *
 	 * @return void
