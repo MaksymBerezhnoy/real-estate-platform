@@ -43,6 +43,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		'yes'   => true,
 	);
 
+	private const JPEG_START = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00";
+
 	private const REFRESHED = 'Refreshed table statistics: 4 of 4 tables.';
 
 	/**
@@ -314,6 +316,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			'not a list'   => array( 'photos.json', '{"photos":"kitchen.jpg"}', 'photos.json" is wrong' ),
 			'not a photo'  => array( 'photos.json', '{"photos":["kitchen.jpg"]}', 'photos.json" is wrong' ),
 			'no file name' => array( 'photos.json', '{"photos":[{"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
+			'control name' => array( 'photos.json', '{"photos":[{"file":"\u001b[2Jx.jpg","category":"kitchen","sha256":""}]}', 'Wrong photo file name "\u001b[2Jx.jpg"' ),
+			'program'      => array( 'photos.json', '{"photos":[{"file":"x.php","category":"kitchen","sha256":""}]}', 'Wrong photo file name "x.php"' ),
 			'wrong type'   => array( 'photos.json', '{"photos":[{"file":7,"category":"kitchen","sha256":""}]}', 'photos.json" is wrong' ),
 		);
 	}
@@ -347,8 +351,8 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider provide_unusable_photos
 	 *
-	 * @param string $content Content of the first photo in the photo set.
-	 * @param string $target  What already has its name in the uploads: "directory", "read-only file" or nothing.
+	 * @param string $content Content of the first photo in the photo set. The list gets its checksum when it is "zz" or has only the beginning of a JPEG.
+	 * @param string $target  What is in the way in the uploads: "directory", "read-only file", "no directory" or nothing.
 	 * @param string $message Part of the error.
 	 * @return void
 	 */
@@ -356,6 +360,10 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		$existing  = $this->create_properties();
 		$directory = $this->data_directory( 'photos' );
 		$fixtures  = dirname( __DIR__, 2 ) . '/fixtures/photos';
+
+		if ( in_array( $content, array( 'zz', self::JPEG_START ), true ) ) {
+			$this->change_list( static fn ( array $photo ): array => array( 'sha256' => hash( 'sha256', $content ) ) + $photo );
+		}
 		$this->forbid_new_posts();
 
 		// The photo set of this test is in the temporary uploads: they are deleted with their directories.
@@ -384,6 +392,9 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			if ( wp_is_writable( $shared . $name ) ) {
 				$this->markTestSkipped( 'This user may write to any file.' );
 			}
+		} elseif ( 'no directory' === $target ) {
+			rmdir( $shared ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- An empty temporary directory.
+			touch( $shared ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- A temporary file.
 		}
 
 		$arguments = array(
@@ -405,9 +416,40 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		return array(
 			'empty file'           => array( '', '', 'Photo "apartment-building.jpg" is not the one in the photo list' ),
 			'another version'      => array( 'photo', '', 'Photo "apartment-building.jpg" is not the one in the photo list' ),
+			'not an image'         => array( 'zz', '', 'Photo "apartment-building.jpg" is not a JPEG image' ),
+			'cut off image'        => array( self::JPEG_START, '', 'Photo "apartment-building.jpg" is not a JPEG image' ),
+			'file as a directory'  => array( 'original', 'no directory', '/mbre-photos" is not a writable directory' ),
 			'directory in uploads' => array( 'original', 'directory', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
 			'read-only copy'       => array( 'original', 'read-only file', 'mbre-photos/apartment-building.jpg" is not a writable file' ),
 		);
+	}
+
+	/**
+	 * Without a checksum in the list a file that is already in the uploads is not taken for an imported photo.
+	 *
+	 * @return void
+	 */
+	public function test_photo_without_a_checksum(): void {
+		$existing = $this->create_properties();
+		$shared   = $this->uploads . '/' . SharedPhotos::DIRECTORY;
+		wp_mkdir_p( $shared );
+		copy( dirname( __DIR__, 2 ) . '/fixtures/photos/kitchen.jpg', $shared . '/kitchen-150x150.jpg' );
+		$this->forbid_new_posts();
+
+		$arguments = array(
+			'data-dir'    => $this->data_directory(),
+			'skip-photos' => null,
+		);
+		$this->change_list(
+			static fn (): array => array(
+				'file'     => 'kitchen-150x150.jpg',
+				'category' => 'kitchen',
+				'sha256'   => '',
+			)
+		);
+
+		$this->assertStringContainsString( 'Photo "kitchen-150x150.jpg" has a wrong checksum in the photo list', $this->error_of( $arguments + self::RESET ) );
+		$this->assertSame( $existing, $this->property_ids() );
 	}
 
 	/**
@@ -473,7 +515,7 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 		}
 
 		try {
-			$this->assertStringContainsString( '" is not writable', $this->error_of( $arguments + self::RESET ) );
+			$this->assertStringContainsString( '" is not a writable directory', $this->error_of( $arguments + self::RESET ) );
 		} finally {
 			chmod( $this->uploads, 0755 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A temporary directory.
 		}
@@ -630,6 +672,23 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			),
 			$this->property_ids()
 		);
+	}
+
+	/**
+	 * Changes the first photo in the list of the data directory.
+	 *
+	 * @param callable $change Gets the photo and returns the new one.
+	 * @return void
+	 */
+	private function change_list( callable $change ): void {
+		$path = $this->directory . '/photos.json';
+		$list = wp_json_file_decode( $path, array( 'associative' => true ) );
+
+		$list['photos'][0] = $change( $list['photos'][0] );
+
+		// A link to the fixture: writing through it would change the fixture.
+		unlink( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- A temporary link.
+		file_put_contents( $path, wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
 	}
 
 	/**

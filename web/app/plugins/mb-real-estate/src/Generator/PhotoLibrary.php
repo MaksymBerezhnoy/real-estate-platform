@@ -63,9 +63,9 @@ final class PhotoLibrary {
 			$directory = dirname( $directory );
 		}
 
-		if ( $is_copying && ! wp_is_writable( $directory ) ) {
+		if ( $is_copying && ( ! is_dir( $directory ) || ! wp_is_writable( $directory ) ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'The photos cannot be copied: "%s" is not writable.', $directory ) );
+			throw new RuntimeException( sprintf( 'The photos cannot be copied: "%s" is not a writable directory.', $directory ) );
 		}
 	}
 
@@ -87,7 +87,13 @@ final class PhotoLibrary {
 			$target = $directory . '/' . $file;
 
 			if ( ! $this->is_imported( $photo, $cache ) ) {
-				if ( ! copy( $this->source_file( $photo ), $target ) ) {
+				$source = $this->source_file( $photo );
+
+				// If the import stops here, the old entry must not describe the new file.
+				unset( $cache[ $file ] );
+				update_option( self::OPTION, $cache, false );
+
+				if ( ! copy( $source, $target ) ) {
 					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 					throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied to the uploads directory.', $file ) );
 				}
@@ -96,6 +102,7 @@ final class PhotoLibrary {
 					'sha256'   => $photo['sha256'],
 					'metadata' => $this->create_sizes( $target, $file ),
 				);
+				update_option( self::OPTION, $cache, false );
 			}
 
 			$this->photos[ $photo['category'] ][] = array(
@@ -103,8 +110,6 @@ final class PhotoLibrary {
 				'metadata' => $cache[ $file ]['metadata'],
 			);
 		}
-
-		update_option( self::OPTION, $cache, false );
 	}
 
 	/**
@@ -178,10 +183,17 @@ final class PhotoLibrary {
 
 			$file = $photo['file'];
 
-			// The names "", "." and ".." have no directory part, but are not files.
-			if ( basename( $file ) !== $file || '' === trim( $file, '.' ) ) {
+			// The same rule as in bin/download-photos.sh.
+			if ( 1 !== preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]*\.jpg$/D', $file ) ) {
+				// JSON, because a terminal obeys control characters.
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-				throw new RuntimeException( sprintf( 'Wrong photo file name "%s" in the photo list: a name without a directory is expected.', $file ) );
+				throw new RuntimeException( sprintf( 'Wrong photo file name %s in the photo list: letters, digits, ".", "_" and "-" with ".jpg" at the end are expected.', wp_json_encode( $file, JSON_UNESCAPED_SLASHES ) ) );
+			}
+
+			// An empty one would equal the missing one of a photo that was never imported.
+			if ( 1 !== preg_match( '/^[0-9a-f]{64}$/D', $photo['sha256'] ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Photo "%s" has a wrong checksum in the photo list: 64 hexadecimal digits are expected.', $file ) );
 			}
 		}
 
@@ -233,7 +245,7 @@ final class PhotoLibrary {
 	 * @param array<string, string> $photo Photo from the manifest.
 	 * @return string
 	 *
-	 * @throws RuntimeException When the file is missing or is not the listed version.
+	 * @throws RuntimeException When the file is missing, is not the listed version or is not a JPEG image.
 	 */
 	private function source_file( array $photo ): string {
 		$file = $photo['file'];
@@ -248,6 +260,12 @@ final class PhotoLibrary {
 		if ( hash_file( 'sha256', $path ) !== $photo['sha256'] ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Photo "%s" is not the one in the photo list: run bin/download-photos.sh.', $file ) );
+		}
+
+		// The type comes first: PHP prints a notice when it looks for the size of a file that is no image at all.
+		if ( 'image/jpeg' !== wp_get_image_mime( $path ) || false === wp_getimagesize( $path ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Photo "%s" is not a JPEG image.', $file ) );
 		}
 
 		return $path;
