@@ -341,9 +341,126 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		$log   = $this->flush_with_broken( 'no such query' )[1];
 		remove_filter( 'query', $break );
 
-		$this->assertStringEndsWith( 'Cause: Wrong type.', (string) ( new IndexState() )->problem() );
-		$this->assertStringContainsString( 'TypeError: Wrong type. in ' . __FILE__, $log );
+		$this->assertStringEndsWith( 'Cause: Wrong query.', (string) ( new IndexState() )->problem() );
+		$this->assertStringContainsString( 'TypeError: Wrong query. in ' . __FILE__, $log );
 		$this->assertStringEndsWith( "not updated: $post_id\n", $log );
+	}
+
+	/**
+	 * A property that is not public any more leaves the index even when another one of the same request cannot be written.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 *
+	 * @param bool $is_running Whether a rebuild is running: then its table comes first.
+	 * @return void
+	 */
+	public function test_hidden_property_is_removed_when_writing_throws( bool $is_running ): void {
+		$edited = $this->create_indexed();
+		$hidden = $this->create_indexed();
+		update_post_meta( $edited, MetaKey::Price->value, 80000 );
+		wp_update_post(
+			array(
+				'ID'            => $hidden,
+				'post_password' => 'secret',
+			)
+		);
+
+		$cleaned = array();
+		$running = static function ( string $query ) use ( &$cleaned, $is_running ): string {
+			if ( str_starts_with( $query, 'DELETE i FROM' ) ) {
+				$cleaned[] = str_contains( $query, '_build`' );
+			}
+
+			return $is_running && str_starts_with( $query, 'SHOW TABLES' ) ? 'SELECT 1' : $query;
+		};
+		add_filter( 'query', $running );
+		$break = $this->break_writes();
+		$log   = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+		remove_filter( 'query', $running );
+
+		$this->assertNull( $this->row( $hidden ) );
+		$this->assertNotNull( $this->row( $edited ) );
+		$this->assertSame( $is_running, in_array( true, $cleaned, true ), 'The table of the rebuild is cleaned too.' );
+		$this->assertStringEndsWith( "not updated: $edited, $hidden\n", $log );
+	}
+
+	/**
+	 * An error in the table of a rebuild does not leave a hidden property in the live one.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_hidden_property_is_removed_when_the_table_of_a_rebuild_throws(): void {
+		$post_id = $this->create_indexed();
+		wp_trash_post( $post_id );
+
+		$break = static function ( string $query ): string {
+			if ( str_starts_with( $query, 'DELETE' ) && str_contains( $query, '_build`' ) ) {
+				throw new TypeError( 'Wrong query.' );
+			}
+
+			return str_starts_with( $query, 'SHOW TABLES' ) ? 'SELECT 1' : $query;
+		};
+		add_filter( 'query', $break );
+		$log = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+
+		$this->assertNull( $this->row( $post_id ) );
+		$this->assertStringContainsString( 'TypeError: Wrong query.', $log );
+	}
+
+	/**
+	 * When one property cannot be built and another one not written, both causes are in the log.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_both_causes_are_logged(): void {
+		$bad  = $this->create_indexed();
+		$good = $this->create_indexed();
+		update_post_meta( $bad, MetaKey::Price->value, 80000 );
+		update_post_meta( $good, MetaKey::Price->value, 80000 );
+
+		$break_meta = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		add_filter( 'get_post_metadata', $break_meta, 10, 2 );
+		$break      = $this->break_writes();
+		$log        = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+		remove_filter( 'get_post_metadata', $break_meta );
+
+		$this->assertStringContainsString( 'TypeError: Wrong type.', $log );
+		$this->assertStringContainsString( 'TypeError: Wrong query.', $log );
+		$this->assertStringEndsWith( "not updated: $bad, $good\n", $log );
+	}
+
+	/**
+	 * When not even the problem can be stored, the log still has the IDs, and the save goes on.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_ids_are_logged_when_the_problem_cannot_be_stored(): void {
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break_option = static fn ( string $query ): string => str_contains( $query, IndexState::OPTION ) ? throw new TypeError( 'Wrong option.' ) : $query;
+		$break        = $this->break_writes();
+		add_filter( 'query', $break_option );
+
+		try {
+			$log = $this->flush_with_broken( 'no such query' )[1];
+		} finally {
+			remove_filter( 'query', $break_option );
+			remove_filter( 'query', $break );
+		}
+
+		$this->assertStringContainsString( "not updated: $post_id\n", $log );
+		$this->assertStringContainsString( 'TypeError: Wrong option.', $log );
 	}
 
 	/**
@@ -658,7 +775,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	 * @throws TypeError Never: only the filter throws it.
 	 */
 	private function break_writes(): callable {
-		$break = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE INTO' ) ? throw new TypeError( 'Wrong type.' ) : $query;
+		$break = static fn ( string $query ): string => str_starts_with( $query, 'REPLACE INTO' ) ? throw new TypeError( 'Wrong query.' ) : $query;
 		add_filter( 'query', $break );
 
 		return $break;
