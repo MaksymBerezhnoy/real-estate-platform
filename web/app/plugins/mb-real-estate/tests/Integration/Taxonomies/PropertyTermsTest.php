@@ -201,16 +201,16 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 	 */
 	public static function data_locations(): iterable {
 		$cases = array(
-			'a district'                     => array( array( 'newer' ), 'newer' ),
-			'two districts'                  => array( array( 'older', 'newer' ), 'older' ),
-			'a city and a district'          => array( array( 'city', 'newer' ), 'newer' ),
-			'a district and a part of it'    => array( array( 'older', 'part of older' ), 'older' ),
-			'a part of a district'           => array( array( 'part of older' ), 'older' ),
+			'a district'                       => array( array( 'newer' ), 'newer' ),
+			'two districts'                    => array( array( 'older', 'newer' ), 'older' ),
+			'a city and a district'            => array( array( 'city', 'newer' ), 'newer' ),
+			'a district and a part of it'      => array( array( 'older', 'part of older' ), 'older' ),
+			'a part of a district'             => array( array( 'part of older' ), 'older' ),
 			// The part of the newer district has the lower ID, but the districts are compared.
-			'parts of two districts'         => array( array( 'part of newer', 'part of older' ), 'older' ),
-			'a district and a part of other' => array( array( 'newer', 'part of older' ), 'older' ),
-			'a city'                         => array( array( 'city' ), 'city' ),
-			'no location'                    => array( array(), '' ),
+			'parts of two districts'           => array( array( 'part of newer', 'part of older' ), 'older' ),
+			'a district and a part of another' => array( array( 'newer', 'part of older' ), 'older' ),
+			'a city'                           => array( array( 'city' ), 'city' ),
+			'no location'                      => array( array(), '' ),
 		);
 
 		foreach ( self::data_names() as $order => $names ) {
