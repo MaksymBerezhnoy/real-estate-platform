@@ -100,7 +100,7 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 				'_embed'  => 'self',
 			)
 		);
-		$this->assertSame( '{}', wp_json_encode( $search[0]['_embedded']['self'][0]['meta'] ?? (object) array() ) );
+		$this->assertArrayNotHasKey( 'meta', $search[0]['_embedded']['self'][0] );
 		$this->assertStringNotContainsString( self::FOOTNOTE, (string) wp_json_encode( $search ) );
 	}
 
@@ -139,6 +139,24 @@ final class ProtectedMetaTest extends WP_UnitTestCase {
 			'author of the property'    => array( self::PASSWORD, 'author', array( 'context' => 'edit' ) ),
 			'property without password' => array( '', null, array() ),
 		);
+	}
+
+	/**
+	 * The answer to a save has all the meta: the block editor goes on with it.
+	 *
+	 * @return void
+	 */
+	public function test_editor_gets_the_meta_after_a_save(): void {
+		$property_id = $this->create_property( self::PASSWORD );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/properties/' . $property_id );
+		$request->set_body_params( array( 'title' => 'New title' ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 118000, $response->get_data()['meta'][ MetaKey::Price->value ] );
+		$this->assertStringContainsString( self::FOOTNOTE, $response->get_data()['meta']['footnotes'] );
 	}
 
 	/**

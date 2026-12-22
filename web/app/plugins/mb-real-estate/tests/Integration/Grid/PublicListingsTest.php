@@ -78,7 +78,7 @@ final class PublicListingsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A list has only the property without a password, for a visitor and for an administrator.
+	 * A list has only the property without a password, whoever asks.
 	 *
 	 * @dataProvider data_lists
 	 *
@@ -86,11 +86,11 @@ final class PublicListingsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_list( string $url ): void {
-		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'administrator' ) ) ) as $user_id ) {
-			wp_set_current_user( $user_id );
+		foreach ( array( '', 'subscriber', 'administrator' ) as $role ) {
+			wp_set_current_user( '' === $role ? 0 : self::factory()->user->create( array( 'role' => $role ) ) );
 			$this->go_to( home_url( $url ) );
 
-			$this->assertSame( array( $this->public_id ), $this->listed_ids(), "User $user_id" );
+			$this->assertSame( array( $this->public_id ), $this->listed_ids(), "Role: $role" );
 			$this->assertSame( 1, $GLOBALS['wp_query']->found_posts );
 		}
 	}
@@ -119,7 +119,72 @@ final class PublicListingsTest extends WP_UnitTestCase {
 			'any post type, search'  => array( '/?s=title&post_type=any' ),
 			'catalog of a year'      => array( "/?post_type[]=$type&year=2024" ),
 			'any post type, a month' => array( '/?post_type=any&m=202405' ),
+			'taxonomy and term'      => array( '/?taxonomy=' . Feature::TAXONOMY . '&term=balcony' ),
+			'year, feed'             => array( "/2024/?post_type=$type&feed=rss2" ),
 		);
+	}
+
+	/**
+	 * The markup of a feed has the public property and neither the title nor the address of the other one.
+	 *
+	 * @return void
+	 */
+	public function test_feed_markup(): void {
+		wp_update_post(
+			array(
+				'ID'         => $this->protected_id,
+				'post_title' => 'Hidden',
+			)
+		);
+		$this->go_to( home_url( '/agency/agency/feed/' ) );
+
+		ob_start();
+		// The template sends a header, and PHPUnit has already printed something.
+		@require ABSPATH . 'wp-includes/feed-rss2.php'; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only the header.
+		$xml = (string) ob_get_clean();
+
+		$this->assertSame( 1, substr_count( $xml, '<item>' ) );
+		$this->assertStringContainsString( (string) get_permalink( $this->public_id ), $xml );
+		$this->assertStringNotContainsString( (string) get_permalink( $this->protected_id ), $xml );
+		$this->assertStringNotContainsString( 'Hidden', $xml );
+	}
+
+	/**
+	 * The feed of one property is a list too: it would give the title, the author and the exact date.
+	 *
+	 * @return void
+	 */
+	public function test_feed_of_a_property(): void {
+		$type = Property::POST_TYPE;
+
+		foreach ( array( $this->protected_id, $this->public_id ) as $post_id ) {
+			$feed = (string) get_post_comments_feed_link( $post_id );
+
+			foreach ( array( $feed, "$feed?withoutcomments=1", home_url( "/?post_type=$type&p=$post_id&feed=rss2&withoutcomments=1" ) ) as $url ) {
+				$this->go_to( $url );
+
+				$this->assertTrue( is_feed(), $url );
+				$this->assertSame( $post_id === $this->public_id ? array( $post_id ) : array(), $this->listed_ids(), $url );
+				$this->assertNotSame( $url, redirect_canonical( $url, false ), 'No endless redirect.' );
+			}
+		}
+	}
+
+	/**
+	 * The sitemap neither lists nor counts the properties with a password, and other types keep theirs.
+	 *
+	 * @return void
+	 */
+	public function test_sitemap(): void {
+		$sitemap = wp_get_sitemap_providers()['posts'];
+		add_filter( 'wp_sitemaps_max_urls', static fn (): int => 1 );
+
+		$this->assertSame( array( get_permalink( $this->public_id ) ), array_column( $sitemap->get_url_list( 1, Property::POST_TYPE ), 'loc' ) );
+		$this->assertSame( array(), $sitemap->get_url_list( 2, Property::POST_TYPE ) );
+		$this->assertSame( 1, $sitemap->get_max_num_pages( Property::POST_TYPE ) );
+
+		self::factory()->post->create_many( 2, array( 'post_password' => 'secret' ) );
+		$this->assertSame( 2, $sitemap->get_max_num_pages( 'post' ) );
 	}
 
 	/**
