@@ -133,9 +133,9 @@ real-estate-platform/            # Bedrock
     │   │   ├── Rest/            # search, index rebuild, AI parse (stage 2)
     │   │   ├── Admin/           # Tools page: index status and rebuild
     │   │   ├── Blocks/          # block registration
-    │   │   ├── Editor/          # property fields panel, settings of the grid for its editor script
+    │   │   ├── Editor/          # property fields panel, settings of the blocks for their editor scripts
     │   │   ├── Card/            # property card data: badge, listing age, figures
-    │   │   ├── Grid/            # property grid: data of the block, query, filters
+    │   │   ├── Grid/            # property grid: data of the block, query, filters; list of agencies
     │   │   ├── Mortgage/        # mortgage calculation for the calculator block and the property page
     │   │   ├── Cli/             # data generator, index rebuild
     │   │   └── Support/         # helpers shared by long batch runs
