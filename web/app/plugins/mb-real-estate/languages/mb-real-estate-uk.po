@@ -837,7 +837,7 @@ msgstr "Агентство: %s"
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
-#: blocks/agencies/render.php:49
+#: blocks/agencies/render.php:38
 #: blocks/property-summary/render.php:191
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
