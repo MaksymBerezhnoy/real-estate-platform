@@ -143,21 +143,21 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: blocks/property-grid/render.php:54
+#: src/Grid/GridPanel.php:52
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: blocks/property-grid/render.php:58
+#: src/Grid/GridPanel.php:56
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:121
+#: blocks/property-grid/render.php:60
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:64
+#: mb-real-estate.php:70
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 

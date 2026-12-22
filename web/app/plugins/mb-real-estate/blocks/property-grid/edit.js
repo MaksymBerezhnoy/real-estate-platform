@@ -124,7 +124,7 @@ export default function Edit( {
 								: HEADING_OPTIONS
 						}
 						value={ String(
-							// As in render.php: the block prints the heading above the cards itself.
+							// As in PropertyGrid::view(): the block prints the heading above the cards itself.
 							similar ? Math.max( 3, headingLevel ) : headingLevel
 						) }
 						onChange={ ( value ) =>

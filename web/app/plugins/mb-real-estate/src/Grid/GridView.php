@@ -1,0 +1,32 @@
+<?php
+/**
+ * Data of the property grid template.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Grid;
+
+/**
+ * Everything that the template of the property grid prints.
+ */
+final class GridView {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param array<int, string> $items         Rendered cards.
+	 * @param GridPanel|null     $panel         Filter panel, null for a grid without it.
+	 * @param string|null        $all_url       Link to all properties of the district, only for similar properties.
+	 * @param int                $heading_level Heading level of the cards, only for similar properties.
+	 */
+	public function __construct(
+		public readonly array $items,
+		public readonly ?GridPanel $panel = null,
+		public readonly ?string $all_url = null,
+		public readonly int $heading_level = 3,
+	) {
+	}
+}

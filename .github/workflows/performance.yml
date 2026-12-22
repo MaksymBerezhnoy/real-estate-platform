@@ -16,23 +16,10 @@ jobs:
     name: Lighthouse
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mariadb:
-        image: public.ecr.aws/docker/library/mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: db
-          MARIADB_USER: db
-          MARIADB_PASSWORD: db
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
 
       - uses: ./.github/actions/site
         id: site
@@ -50,7 +37,7 @@ jobs:
           LIGHTHOUSE_BASE_URL: ${{ steps.site.outputs.url }}
         run: npm test
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lighthouse-reports
@@ -63,23 +50,10 @@ jobs:
     name: k6
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      mariadb:
-        image: public.ecr.aws/docker/library/mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: db
-          MARIADB_USER: db
-          MARIADB_PASSWORD: db
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
 
       - uses: ./.github/actions/site
         id: site
@@ -108,7 +82,7 @@ jobs:
           mkdir k6-report
           tests/load/run.sh --summary-export=k6-report/summary.json 2>&1 | tee k6-report/output.txt
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: k6-report
