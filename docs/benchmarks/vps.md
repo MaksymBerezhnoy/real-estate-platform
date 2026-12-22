@@ -1,14 +1,18 @@
 # The benchmark on a server
 
 One run of [the scaling benchmark](scaling.md) on a server like a production one: nginx, PHP-FPM, MariaDB and Redis.
-**Not done yet.** Its numbers need no excuse about the hardware, unlike those of a development machine.
+**Not done yet.** It shows how the site behaves on hardware that people rent. Compare the ratios with those of a
+development machine, for example the index against `WP_Query`, and not the times: the processors differ.
 
 ## What to rent
 
-- **Ubuntu 24.04, 4 dedicated or shared vCPUs, 8 GB of memory, 40 GB of disk**, billed by the hour. The database gets
+- **Ubuntu 24.04, 4 vCPUs, 8 GB of memory, 40 GB of disk**, billed by the hour. Take dedicated vCPUs: shared ones
+  depend on the neighbours, so two runs can differ. The database gets
   half of the memory, and the tables with 100 thousand properties take about 3 GB. With 4 GB of memory the largest
   volume would read from the disk.
 - Any provider. Write down its name of the plan and the processor: they belong in the report.
+- **Cost: about 1 to 5 US dollars for a day, an estimate.** Look at the price per hour before you order, and at the
+  separate price of a public IPv4 address.
 - It needs an SSH key and no domain. The site listens only to the server itself, so the firewall of the provider can
   close everything but SSH.
 
@@ -24,7 +28,9 @@ Start it and come back later. The server costs money until it is deleted, not un
 
 ## Preparing
 
-On the server, as root. The script refuses to run where a web server or a database is already installed.
+On the server, as root. The script takes the whole server over, so it wants to be told that the server is a throwaway
+one. It also stops when it finds nginx, Apache, MySQL, MariaDB, PostgreSQL or Redis, or when something listens to one of
+their ports.
 
 ```bash
 apt-get update && apt-get install -y git tmux
@@ -35,7 +41,7 @@ git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git /var/www/m
 ```
 
 ```bash
-/var/www/mbre/bin/setup-benchmark-server.sh
+/var/www/mbre/bin/setup-benchmark-server.sh --throwaway-server
 ```
 
 It installs the packages, builds the site, downloads the photo set and makes the passwords. They stay in `.env` on the
