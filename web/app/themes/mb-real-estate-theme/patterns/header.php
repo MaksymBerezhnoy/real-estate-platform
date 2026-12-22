@@ -16,8 +16,8 @@ $mbre_menu = mbre_menu(
 	__( 'Main navigation', 'mb-real-estate-theme' ),
 	array(
 		array( __( 'Buy', 'mb-real-estate-theme' ), mbre_catalog_url() ),
-		array( __( 'Agencies', 'mb-real-estate-theme' ), home_url( '/#agencies' ) ),
-		array( __( 'Mortgage', 'mb-real-estate-theme' ), home_url( '/#mortgage' ) ),
+		array( __( 'Agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ),
+		array( __( 'Mortgage', 'mb-real-estate-theme' ), home_url( '/' ) . '#mortgage' ),
 	),
 	array(
 		'style'  => array(

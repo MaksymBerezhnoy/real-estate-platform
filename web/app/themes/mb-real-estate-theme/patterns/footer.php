@@ -17,25 +17,33 @@ $mbre_menus           = array(
 	array(
 		__( 'Buy', 'mb-real-estate-theme' ),
 		array(
-			array( __( 'Apartments', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_property_type', 'apartment' ) ),
-			array( __( 'Houses', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_property_type', 'house' ) ),
+			...mbre_term_links(
+				'mbre_property_type',
+				array(
+					'apartment' => __( 'Apartments', 'mb-real-estate-theme' ),
+					'house'     => __( 'Houses', 'mb-real-estate-theme' ),
+				)
+			),
 			array( __( 'All properties', 'mb-real-estate-theme' ), mbre_catalog_url() ),
 		),
 	),
 	array(
 		__( 'Districts', 'mb-real-estate-theme' ),
-		array(
-			array( __( 'Podilskyi', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_location', 'podilskyi' ) ),
-			array( __( 'Pecherskyi', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_location', 'pecherskyi' ) ),
-			array( __( 'Obolonskyi', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_location', 'obolonskyi' ) ),
-			array( __( 'Holosiivskyi', 'mb-real-estate-theme' ), mbre_term_url( 'mbre_location', 'holosiivskyi' ) ),
+		mbre_term_links(
+			'mbre_location',
+			array(
+				'podilskyi'    => __( 'Podilskyi', 'mb-real-estate-theme' ),
+				'pecherskyi'   => __( 'Pecherskyi', 'mb-real-estate-theme' ),
+				'obolonskyi'   => __( 'Obolonskyi', 'mb-real-estate-theme' ),
+				'holosiivskyi' => __( 'Holosiivskyi', 'mb-real-estate-theme' ),
+			)
 		),
 	),
 	array(
 		__( 'Project', 'mb-real-estate-theme' ),
 		array(
 			array( __( 'Code on GitHub', 'mb-real-estate-theme' ), 'https://github.com/MaksymBerezhnoy/real-estate-platform' ),
-			array( __( 'For agencies', 'mb-real-estate-theme' ), home_url( '/#agencies' ) ),
+			array( __( 'For agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ),
 		),
 	),
 );
@@ -55,15 +63,20 @@ $mbre_menu_attributes = array(
 
 <!-- wp:group {"layout":{"type":"constrained","contentSize":"360px","justifyContent":"left"}} -->
 <div class="wp-block-group"><!-- wp:paragraph -->
-<p><?php esc_html_e( 'A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog.', 'mb-real-estate-theme' ); ?></p>
+<p><?php echo wp_kses( __( 'A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog.', 'mb-real-estate-theme' ), array() ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column -->
 
-<?php foreach ( $mbre_menus as list( $mbre_title, $mbre_links ) ) { ?>
+<?php
+foreach ( $mbre_menus as list( $mbre_title, $mbre_links ) ) {
+	if ( array() === $mbre_links ) {
+		continue;
+	}
+	?>
 <!-- wp:column {"width":"20%","style":{"spacing":{"blockGap":"var:preset|spacing|10"}}} -->
 <div class="wp-block-column" style="flex-basis:20%"><!-- wp:heading {"style":{"typography":{"fontWeight":"600","letterSpacing":"0px","lineHeight":"1.5"}},"fontSize":"small","fontFamily":"body"} -->
-<h2 class="wp-block-heading has-body-font-family has-small-font-size" style="font-weight:600;letter-spacing:0px;line-height:1.5"><?php echo esc_html( $mbre_title ); ?></h2>
+<h2 class="wp-block-heading has-body-font-family has-small-font-size" style="font-weight:600;letter-spacing:0px;line-height:1.5"><?php echo wp_kses( $mbre_title, array() ); ?></h2>
 <!-- /wp:heading -->
 
 	<?php echo mbre_menu( $mbre_title, $mbre_links, $mbre_menu_attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Block markup, encoded by WordPress. ?></div>
@@ -73,7 +86,7 @@ $mbre_menu_attributes = array(
 
 <!-- wp:group {"style":{"border":{"top":{"color":"var:preset|color|contrast-line","style":"solid","width":"1px"}},"spacing":{"padding":{"top":"var:preset|spacing|50"}}},"fontSize":"small","layout":{"type":"default"}} -->
 <div class="wp-block-group has-small-font-size" style="border-top-color:var(--wp--preset--color--contrast-line);border-top-style:solid;border-top-width:1px;padding-top:var(--wp--preset--spacing--50)"><!-- wp:paragraph -->
-<p><?php esc_html_e( 'A demo project on WordPress. The property data is generated.', 'mb-real-estate-theme' ); ?></p>
+<p><?php echo wp_kses( __( 'A demo project on WordPress. The property data is generated.', 'mb-real-estate-theme' ), array() ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group --></div>
 <!-- /wp:group --></div>

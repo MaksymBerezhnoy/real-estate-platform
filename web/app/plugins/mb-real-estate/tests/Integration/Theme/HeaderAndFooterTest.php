@@ -59,6 +59,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_texts( string $locale, string $menu, array $header, array $footer ): void {
+		$this->create_terms();
 		ProjectTheme::activate( $locale );
 
 		$html = ProjectTheme::render_part( 'header' );
@@ -91,9 +92,24 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				'uk',
 				'Головна навігація',
 				array( 'Купити', 'Агентства', 'Іпотека' ),
-				array( '>Райони</h2>', 'aria-label="Райони"', '>Усі об’єкти<', '>Подільський<', 'Дані об’єктів згенеровані.' ),
+				array( '>Райони</h2>', 'aria-label="Райони"', ">Усі об'єкти<", '>Подільський<', "Дані об'єктів згенеровані." ),
 			),
 		);
+	}
+
+	/**
+	 * WordPress makes the apostrophes of a page typographic, which an escaped one would prevent.
+	 *
+	 * @return void
+	 */
+	public function test_apostrophes(): void {
+		ProjectTheme::activate( 'uk' );
+
+		$html = wptexturize( ProjectTheme::render_part( 'footer' ) );
+
+		foreach ( array( 'Києві. Об&#8217;єкти агентств', '>Усі об&#8217;єкти<', 'Дані об&#8217;єктів' ) as $text ) {
+			$this->assertStringContainsString( $text, $html );
+		}
 	}
 
 	/**
@@ -103,14 +119,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	 */
 	public function test_addresses(): void {
 		update_option( 'home', 'http://example.org/kyiv-homes' );
-		$city = $this->create_term( Location::TAXONOMY, 'kyiv' );
-
-		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
-			$this->create_term( Location::TAXONOMY, $slug, $city );
-		}
-
-		$this->create_term( PropertyType::TAXONOMY, 'apartment' );
-		$this->create_term( PropertyType::TAXONOMY, 'house' );
+		$this->create_terms();
 		ProjectTheme::activate();
 
 		$this->assertSame( array( '', '/properties/', '/#agencies', '/#mortgage' ), $this->paths( 'header' ) );
@@ -131,19 +140,81 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A link to a missing term leads to the catalog, and without the plugin to the home page.
+	 * A new site without terms has no links to them, and no title above an empty list.
 	 *
 	 * @return void
 	 */
-	public function test_missing_content(): void {
+	public function test_site_without_terms(): void {
 		ProjectTheme::activate();
+		$this->go_to( home_url( '/properties/' ) );
 
-		$this->assertSame( home_url( '/properties/' ), mbre_term_url( Location::TAXONOMY, 'podilskyi' ) );
-		$this->assertSame( home_url( '/properties/' ), mbre_term_url( 'missing_taxonomy', 'podilskyi' ) );
+		$html = ProjectTheme::render_part( 'footer' );
 
+		preg_match_all( '/navigation-item__label">([^<]+)/', $html, $matches );
+		$this->assertSame( array( 'All properties', 'Code on GitHub', 'For agencies' ), $matches[1] );
+		$this->assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
+		$this->assertStringNotContainsString( 'Districts', $html );
+	}
+
+	/**
+	 * Only the missing term is left out, and the others keep the order of the menu.
+	 *
+	 * @return void
+	 */
+	public function test_missing_term(): void {
+		ProjectTheme::activate();
+		$this->create_term( Location::TAXONOMY, 'pecherskyi' );
+		$this->create_term( Location::TAXONOMY, 'podilskyi' );
+
+		$texts = array(
+			'podilskyi'  => 'First',
+			'obolonskyi' => 'Missing',
+			'pecherskyi' => 'Last',
+		);
+
+		$this->assertSame( array( 'First', 'Last' ), array_column( mbre_term_links( Location::TAXONOMY, $texts ), 0 ) );
+		$this->assertSame( array(), mbre_term_links( 'missing_taxonomy', $texts ) );
+	}
+
+	/**
+	 * Without the plugin the catalog link leads to the home page.
+	 *
+	 * @return void
+	 */
+	public function test_missing_catalog(): void {
+		ProjectTheme::activate();
 		add_filter( 'post_type_archive_link', '__return_false' );
+
 		$this->assertSame( home_url( '/' ), mbre_catalog_url() );
-		$this->assertSame( home_url( '/' ), mbre_term_url( Location::TAXONOMY, 'podilskyi' ) );
+	}
+
+	/**
+	 * The footer reads the terms of a taxonomy together, not one by one.
+	 *
+	 * @return void
+	 */
+	public function test_queries(): void {
+		$term_ids = $this->create_terms();
+		ProjectTheme::activate();
+		wp_cache_delete_multiple( $term_ids, 'terms' );
+
+		$queries = array();
+		add_filter(
+			'query',
+			static function ( string $query ) use ( &$queries ): string {
+				// WordPress also looks for a saved copy of a part, by the name of the theme.
+				if ( str_contains( $query, $GLOBALS['wpdb']->terms ) && ! str_contains( $query, 'wp_theme' ) ) {
+					$queries[] = $query;
+				}
+
+				return $query;
+			}
+		);
+		// The first time: WordPress runs the file of a pattern once per request.
+		ProjectTheme::render_part( 'footer' );
+
+		// WordPress reads the IDs and then the terms, for each of the two taxonomies, and the city once.
+		$this->assertCount( 5, $queries, implode( "\n", $queries ) );
 	}
 
 	/**
@@ -156,6 +227,25 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		preg_match_all( '/ href="([^"]+)"/', ProjectTheme::render_part( $part ), $matches );
 
 		return array_map( static fn ( string $url ): string => str_replace( 'http://example.org/kyiv-homes', '', $url ), $matches[1] );
+	}
+
+	/**
+	 * Creates the terms that the footer links to.
+	 *
+	 * @return int[] Term IDs.
+	 */
+	private function create_terms(): array {
+		$city     = $this->create_term( Location::TAXONOMY, 'kyiv' );
+		$term_ids = array( $city );
+
+		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
+			$term_ids[] = $this->create_term( Location::TAXONOMY, $slug, $city );
+		}
+
+		$term_ids[] = $this->create_term( PropertyType::TAXONOMY, 'apartment' );
+		$term_ids[] = $this->create_term( PropertyType::TAXONOMY, 'house' );
+
+		return $term_ids;
 	}
 
 	/**

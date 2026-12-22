@@ -21,16 +21,34 @@ function mbre_catalog_url(): string {
 }
 
 /**
- * Returns the address of a term, or of the whole catalog when there is no such term.
+ * Returns menu links to terms, without the terms that do not exist.
  *
- * @param string $taxonomy Taxonomy.
- * @param string $slug     Term slug.
- * @return string
+ * @param string                $taxonomy Taxonomy.
+ * @param array<string, string> $texts    Texts by term slug.
+ * @return list<array{string, string}> Texts and addresses.
  */
-function mbre_term_url( string $taxonomy, string $slug ): string {
-	$url = get_term_link( $slug, $taxonomy );
+function mbre_term_links( string $taxonomy, array $texts ): array {
+	// All at once: a search by slug is a query for every term.
+	$terms = get_terms(
+		array(
+			'taxonomy'               => $taxonomy,
+			'slug'                   => array_keys( $texts ),
+			'hide_empty'             => false,
+			'update_term_meta_cache' => false,
+		)
+	);
+	$terms = is_array( $terms ) ? array_column( $terms, null, 'slug' ) : array();
+	$links = array();
 
-	return is_string( $url ) ? $url : mbre_catalog_url();
+	foreach ( array_intersect_key( $texts, $terms ) as $slug => $text ) {
+		$url = get_term_link( $terms[ $slug ] );
+
+		if ( is_string( $url ) ) {
+			$links[] = array( $text, $url );
+		}
+	}
+
+	return $links;
 }
 
 /**
@@ -46,7 +64,8 @@ function mbre_menu( string $label, array $links, array $attributes ): string {
 
 	foreach ( $links as list( $text, $url ) ) {
 		$link    = array(
-			'label' => esc_html( $text ),
+			// Not esc_html(): WordPress makes an apostrophe typographic only while it is not an entity.
+			'label' => wp_kses( $text, array() ),
 			'url'   => $url,
 			'kind'  => 'custom',
 		);

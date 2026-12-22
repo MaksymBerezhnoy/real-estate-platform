@@ -47,7 +47,7 @@ msgstr "Райони Києва"
 #: patterns/districts.php
 msgctxt "Pattern description"
 msgid "Photos of districts with links to their properties."
-msgstr "Фото районів із посиланнями на їхні об’єкти."
+msgstr "Фото районів із посиланнями на їхні об'єкти."
 
 #: patterns/footer.php
 msgctxt "Pattern title"
@@ -64,57 +64,57 @@ msgstr "Посилання на типи нерухомості, райони т
 msgid "Buy"
 msgstr "Купити"
 
-#: patterns/footer.php:20
+#: patterns/footer.php:23
 msgid "Apartments"
 msgstr "Квартири"
 
-#: patterns/footer.php:21
+#: patterns/footer.php:24
 msgid "Houses"
 msgstr "Будинки"
 
-#: patterns/footer.php:22
+#: patterns/footer.php:27
 msgid "All properties"
-msgstr "Усі об’єкти"
+msgstr "Усі об'єкти"
 
-#: patterns/footer.php:26
+#: patterns/footer.php:31
 msgid "Districts"
 msgstr "Райони"
 
-#: patterns/footer.php:28
+#: patterns/footer.php:35
 msgid "Podilskyi"
 msgstr "Подільський"
 
-#: patterns/footer.php:29
+#: patterns/footer.php:36
 msgid "Pecherskyi"
 msgstr "Печерський"
 
-#: patterns/footer.php:30
+#: patterns/footer.php:37
 msgid "Obolonskyi"
 msgstr "Оболонський"
 
-#: patterns/footer.php:31
+#: patterns/footer.php:38
 msgid "Holosiivskyi"
 msgstr "Голосіївський"
 
-#: patterns/footer.php:35
+#: patterns/footer.php:43
 msgid "Project"
 msgstr "Проєкт"
 
-#: patterns/footer.php:37
+#: patterns/footer.php:45
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:38
+#: patterns/footer.php:46
 msgid "For agencies"
 msgstr "Агентствам"
 
-#: patterns/footer.php:58
+#: patterns/footer.php:66
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
-msgstr "Платформа продажу нерухомості в Києві. Об’єкти агентств міста в одному каталозі."
+msgstr "Платформа продажу нерухомості в Києві. Об'єкти агентств міста в одному каталозі."
 
-#: patterns/footer.php:76
+#: patterns/footer.php:89
 msgid "A demo project on WordPress. The property data is generated."
-msgstr "Демо-проєкт на WordPress. Дані об’єктів згенеровані."
+msgstr "Демо-проєкт на WordPress. Дані об'єктів згенеровані."
 
 #: patterns/header.php
 msgctxt "Pattern title"

@@ -347,9 +347,20 @@ The theme has the same files without JSON in `web/app/themes/mb-real-estate-them
 names the files of a theme after the locale only, `uk.po` and `uk.l10n.php`, and finds the directory
 itself. An HTML template cannot call a translation function, so a template or a part with text takes it
 from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
-changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Write the
-Ukrainian apostrophe as `’`: escaping turns `'` into an entity, which WordPress does not make typographic.
+changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
+a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
+which WordPress does not make typographic.
 The names of colors and sizes in `theme.json` stay English, only the editor shows them.
+
+Change the texts of the header and the footer in their patterns, not in the site editor. The editor replaces
+a pattern with its content in the language of the administrator, so a part saved there goes to the database
+and is no longer translated. To return to the file of the theme, open Appearance → Editor → Patterns →
+Template Parts and choose Reset in the menu of the part, or delete its copy, here of the header:
+
+```bash
+ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
+ddev wp post delete <ID> --force
+```
 
 After changing strings, build the scripts and regenerate the files, then fill in the new empty
 `msgstr` entries of the `.po` and run the last command again:

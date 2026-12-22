@@ -70,7 +70,6 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_footer_on_the_catalog(): void {
-		// A link to a missing term would lead to the catalog.
 		foreach ( array( 'apartment', 'house' ) as $slug ) {
 			self::factory()->term->create(
 				array(
