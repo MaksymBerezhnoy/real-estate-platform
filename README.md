@@ -446,6 +446,52 @@ the `X-Generator` header, so a moved line or another wp-cli version needs no reg
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
 
+## Security
+
+The plugin and the theme follow the security chapter of the WordPress
+[Plugin Handbook](https://developer.wordpress.org/plugins/security/):
+
+- **Capabilities.** The only route of the plugin, the search, is public and reads. The fields and the photos of
+  a property are saved through the core REST API and need the right to edit that property. To attach a photo
+  from elsewhere, a user needs the right to edit that photo too. The main photo follows WordPress, which does not
+  check this: an author can show any image of the media library as the main photo of their property.
+- **Nonces.** The plugin has no form, AJAX action or settings page that changes data, so it has no nonce of its
+  own. The filters are a public search in a link.
+- **Input.** Every value from a request is checked against a type, a range or a list. The catalog ignores
+  or limits a wrong one, the endpoint answers 400.
+- **Output and SQL.** Output is escaped where it is printed, and values get into SQL through
+  `$wpdb->prepare()`. PHPCS checks both, and every exception in the code says why it is safe.
+- **Comments.** Properties take none. WordPress opens them for every attachment, so the plugin closes them for
+  the photos attached to a property. A main photo that is not attached to a property keeps its own comment setting.
+- **Removal.** Deleting the plugin removes its table, options and scheduled events; the properties stay.
+
+What a password-protected property hides and what it does not is under [Search endpoint](#search-endpoint).
+
+### Before going to production
+
+The code does not cover the points below: they belong to the server, or are a decision of the site owner.
+
+- **Request limits.** WordPress limits neither the search endpoint nor guesses of a property password or of a
+  login, `xmlrpc.php` included. Set limits by address in the web server or the CDN.
+- **PHP errors.** Set `display_errors = Off` in `php.ini`. `config/application.php` turns it off too, but only
+  for requests that go through WordPress.
+- **PHP files.** Let the web server run `index.php` and the files of `web/wp/`, and refuse direct requests to
+  `.php` files under `web/app/`, `uploads/` first of all. Deploy the plugin without its `tests/` directory.
+- **HTTPS and headers.** Redirect to HTTPS and send `Strict-Transport-Security`, `X-Content-Type-Options` and a
+  `Content-Security-Policy` with `frame-ancestors`. Only a trusted proxy may set `X-Forwarded-Proto`: the
+  configuration believes it.
+- **Roles.** Properties use the capabilities of posts: a contributor writes drafts, an author publishes and
+  edits their own properties, an editor changes all of them and the agencies. If agencies get accounts, give the
+  post type its own `capability_type` first, so that access to properties does not come with access to the blog.
+- **Shared caches.** Cache `/wp-json/mbre/v1/properties`, which says for how long. Do not cache `/wp-json/wp/v2/`: the answer
+  for a visitor who has entered the password of a property is different, and WordPress sends no `Vary: Cookie`.
+- **Closed properties.** A logged-in user, a subscriber too, can find out whether the text of a password-protected
+  property has a word. Keep registration closed, or make such a property `private`. Its photo files stay open to
+  whoever knows their address in both cases.
+- **A known error of WordPress.** An array instead of a password gives a 500 in the core REST API: on the list of
+  properties when it has a password-protected one, and on any single attachment. The core compares the array with
+  a string. Nothing is disclosed; it only fills the error log. A single property answers 400.
+
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse, k6 and the block linters, unit
