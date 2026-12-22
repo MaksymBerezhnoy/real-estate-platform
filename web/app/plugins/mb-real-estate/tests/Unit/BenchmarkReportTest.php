@@ -38,7 +38,7 @@ final class BenchmarkReportTest extends TestCase {
 	}
 
 	/**
-	 * A scenario that one volume does not have is a dash, not an error after hours of measuring.
+	 * A row that one volume does not have is a dash, not an error after hours of measuring.
 	 *
 	 * @return void
 	 */
@@ -46,7 +46,10 @@ final class BenchmarkReportTest extends TestCase {
 		$directory = sys_get_temp_dir() . '/' . uniqid( 'mbre-report-' );
 		mkdir( "$directory/data", 0777, true );
 		file_put_contents( "$directory/scaling.md", "Before\n<!-- results -->old<!-- /results -->\nAfter\n" );
-		file_put_contents( "$directory/data/scaling-1000.json", json_encode( $this->volume( 1000, array( 'Apartments, 2 rooms, cheapest' => 40 ) ) ) );
+		$small             = $this->volume( 1000, array( 'Apartments, 2 rooms, cheapest' => 40 ) );
+		$small['grid']     = array( 'Old query' => $small['grid']['Page only'] );
+		$small['listings'] = array();
+		file_put_contents( "$directory/data/scaling-1000.json", json_encode( $small ) );
 		file_put_contents(
 			"$directory/data/scaling-20000.json",
 			json_encode(
@@ -73,6 +76,9 @@ final class BenchmarkReportTest extends TestCase {
 		self::assertStringEndsWith( "<!-- /results -->\nAfter\n", $report );
 		self::assertStringContainsString( '| Apartments, 2 rooms, cheapest | 3 | 40 (80) | 4.0 (8.0) | 3 | 800 (1600) | 80 (160) |', $report );
 		self::assertStringContainsString( '| New | - | - | - | 3 | 5.0 (10.0) | 0.5 (1.0) |', $report );
+
+		self::assertStringContainsString( "| Old query | 1.0 (2.0) | - |\n| Page only | - | 1.0 (2.0) |", $report );
+		self::assertStringContainsString( '| Feed | - | - | 1.0 (2.0) | 2.0 (4.0) |', $report );
 
 		// 20,000 properties are at the right edge, 800 ms is the highest line of the grid.
 		self::assertStringContainsString( '<polyline class="meta" points="97.0,326.5 610.0,70.0"/>', $chart );

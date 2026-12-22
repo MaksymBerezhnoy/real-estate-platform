@@ -94,20 +94,27 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
   minutes before the next attempt.
 - **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
-  After a web request WP-Cron does it, 20 seconds per run; after five runs in a row without
-  progress it gives up and starts again once an hour. A lost cron event is planned again by the
-  check that runs every five minutes. Until a rebuild has filled the table, the option `mbre_index_filled` is 0 and
-  the search answers 503, also after the filling gave up or a save could not write its row. The
-  reason for the status command is in another option, `mbre_index_incomplete`; on a filled index
-  the same reason means that some rows are outdated, and the search keeps answering. Run
-  `wp mbre index rebuild` after a deployment to avoid the wait; it also cancels the background
-  work. With `DISABLE_WP_CRON` nothing changes as long as a system cron requests `wp-cron.php` or
-  runs `wp cron event run --due-now`. Only a site where nothing triggers cron needs the manual
-  rebuild. After an update from a version without `mbre_index_filled`, run it too if
-  `wp mbre index status` shows a problem: the old options do not always tell a partly filled table
-  from one with outdated rows. With Redis or Memcached, two requests that change options at the same
-  time may bring an old flag back for a while, a known race of WordPress: if the status and the site
-  disagree, run `wp cache flush`.
+  After a web request WP-Cron does it, 20 seconds per run; after five failed runs it gives up and
+  starts again an hour later, with five new attempts. A lost cron event is planned again by the
+  check that runs every five minutes. Until a rebuild has filled the table, the option
+  `mbre_index_filled` is 0 and the search answers 503, also after the filling gave up or a save
+  could not write its row. The reason for the status command is in another option,
+  `mbre_index_incomplete`; on a filled index the same reason means that some rows are outdated, and
+  the search keeps answering. Run `wp mbre index rebuild` after a deployment to avoid the wait; it
+  also cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
+  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing triggers
+  cron needs the manual rebuild. After an update from a version without `mbre_index_filled`, run it
+  too if `wp mbre index status` shows a problem: the old options do not always tell a partly filled
+  table from one with outdated rows. With Redis or Memcached, two requests that change options at
+  the same time may bring an old flag back for a while, a known race of WordPress: if the status and
+  the site disagree, run `wp cache flush`.
+- **Repair.** When a row could not be written, the check that runs every five minutes plans a
+  rebuild in WP-Cron, and the search answers from the old table meanwhile. Such a rebuild starts not
+  earlier than an hour after the last one, however many saves fail. So a row may stay outdated for an
+  hour, plus up to five minutes until the check and the wait for cron, and longer while the repairs
+  fail. To repair it at once, run `wp mbre index rebuild`. A property that is not public any more
+  does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
+  stay in the search for up to five minutes. All this needs visits to the site or a system cron.
 - **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
   site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
   changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
@@ -513,6 +520,52 @@ template has other strings or files than the code. It ignores line numbers, the 
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
+
+## Security
+
+The plugin and the theme follow the security chapter of the WordPress
+[Plugin Handbook](https://developer.wordpress.org/plugins/security/):
+
+- **Capabilities.** The only route of the plugin, the search, is public and reads. The fields and the photos of
+  a property are saved through the core REST API and need the right to edit that property. To attach a photo
+  from elsewhere, a user needs the right to edit that photo too. The main photo follows WordPress, which does not
+  check this: an author can show any image of the media library as the main photo of their property.
+- **Nonces.** The plugin has no form, AJAX action or settings page that changes data, so it has no nonce of its
+  own. The filters are a public search in a link.
+- **Input.** Every value from a request is checked against a type, a range or a list. The catalog ignores
+  or limits a wrong one, the endpoint answers 400.
+- **Output and SQL.** Output is escaped where it is printed, and values get into SQL through
+  `$wpdb->prepare()`. PHPCS checks both, and every exception in the code says why it is safe.
+- **Comments.** Properties take none. WordPress opens them for every attachment, so the plugin closes them for
+  the photos attached to a property. A main photo that is not attached to a property keeps its own comment setting.
+- **Removal.** Deleting the plugin removes its table, options and scheduled events; the properties stay.
+
+What a password-protected property hides and what it does not is under [Search endpoint](#search-endpoint).
+
+### Before going to production
+
+The code does not cover the points below: they belong to the server, or are a decision of the site owner.
+
+- **Request limits.** WordPress limits neither the search endpoint nor guesses of a property password or of a
+  login, `xmlrpc.php` included. Set limits by address in the web server or the CDN.
+- **PHP errors.** Set `display_errors = Off` in `php.ini`. `config/application.php` turns it off too, but only
+  for requests that go through WordPress.
+- **PHP files.** Let the web server run `index.php` and the files of `web/wp/`, and refuse direct requests to
+  `.php` files under `web/app/`, `uploads/` first of all. Deploy the plugin without its `tests/` directory.
+- **HTTPS and headers.** Redirect to HTTPS and send `Strict-Transport-Security`, `X-Content-Type-Options` and a
+  `Content-Security-Policy` with `frame-ancestors`. Only a trusted proxy may set `X-Forwarded-Proto`: the
+  configuration believes it.
+- **Roles.** Properties use the capabilities of posts: a contributor writes drafts, an author publishes and
+  edits their own properties, an editor changes all of them and the agencies. If agencies get accounts, give the
+  post type its own `capability_type` first, so that access to properties does not come with access to the blog.
+- **Shared caches.** Cache `/wp-json/mbre/v1/properties`, which says for how long. Do not cache `/wp-json/wp/v2/`: the answer
+  for a visitor who has entered the password of a property is different, and WordPress sends no `Vary: Cookie`.
+- **Closed properties.** A logged-in user, a subscriber too, can find out whether the text of a password-protected
+  property has a word. Keep registration closed, or make such a property `private`. Its photo files stay open to
+  whoever knows their address in both cases.
+- **A known error of WordPress.** An array instead of a password gives a 500 in the core REST API: on the list of
+  properties when it has a password-protected one, and on any single attachment. The core compares the array with
+  a string. Nothing is disclosed; it only fills the error log. A single property answers 400.
 
 ## Code quality
 
