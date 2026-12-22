@@ -215,6 +215,15 @@ test( 'the error of a floor comes when the visitor clicks beside the filters', a
 
 	await catalog.expectWrongFloor();
 	await expect( catalog.floorFrom ).not.toBeFocused();
+
+	// A button that is held, as on the scroll bar, does not keep the error back for good.
+	await catalog.floorFrom.fill( '' );
+	await catalog.expectNoWrongFloor();
+	await catalog.floorFrom.fill( '501' );
+	await catalog.heading.hover();
+	await page.mouse.down();
+	await catalog.expectWrongFloor();
+	await page.mouse.up();
 } );
 
 test( 'the panel shows the filters of the results after a wrong floor has stopped a change', async ( {

@@ -14,6 +14,9 @@ const TYPING_DELAY = 400;
 // A change of the same control within this time replaces the history entry: arrow keys step through options.
 const STEP_DELAY = 1000;
 
+// Milliseconds a mouse button may be held for a click.
+const LONGEST_CLICK = 1000;
+
 // Set when the router cannot be loaded. The form then works as a plain one.
 let isRouterMissing = false;
 
@@ -22,6 +25,27 @@ let lastChange = { name: '', timestamp: 0 };
 
 // The router is one for the page, so a navigation of any grid replaces the previous one.
 let lastNavigation = 0;
+
+/*
+ * Settles when no mouse button is held. An error moves what is below it, and a button released over another
+ * place makes no click. A longer press is not a click, and some of them, such as on a list, never end.
+ */
+let mouseRelease = Promise.resolve();
+
+window.addEventListener(
+	'mousedown',
+	() => {
+		mouseRelease = new Promise( ( resolve ) => {
+			// The click comes right after the release.
+			window.addEventListener( 'mouseup', () => setTimeout( resolve ), {
+				once: true,
+				capture: true,
+			} );
+			setTimeout( resolve, LONGEST_CLICK );
+		} );
+	},
+	{ capture: true }
+);
 
 // What nothing is drawn from, by grid ID. In the context it would run the watch callbacks again.
 const grids = new Map();
@@ -187,7 +211,8 @@ const { actions } = store( 'mbre/property-grid', {
 			}
 		} ),
 		*change( event ) {
-			const { name, dataset } = event.target;
+			const { target } = event;
+			const { name, dataset } = target;
 			const timestamp = event.timeStamp;
 			const isStep =
 				name === lastChange.name &&
@@ -195,8 +220,13 @@ const { actions } = store( 'mbre/property-grid', {
 			lastChange = { name, timestamp };
 
 			// The visitor leaves the field: the error does not wait for the end of the pause in type().
-			if ( isFloorField( event.target ) ) {
-				checkFloor( event.target );
+			if ( isFloorField( target ) ) {
+				yield mouseRelease;
+
+				// Unless the click has sent the visitor to other results.
+				if ( getGrid().isUnsent ) {
+					checkFloor( target );
+				}
 			}
 
 			// Typed fields, marked with their context key, have their own handler.
@@ -228,6 +258,7 @@ const { actions } = store( 'mbre/property-grid', {
 			yield new Promise( ( resolve ) => {
 				setTimeout( resolve, TYPING_DELAY );
 			} );
+			yield mouseRelease;
 
 			// Another filter may have sent the text already.
 			if ( ! grid.isUnsent || keystroke !== grid.lastKeystroke ) {
