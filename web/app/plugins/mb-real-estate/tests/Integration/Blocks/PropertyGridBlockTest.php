@@ -382,6 +382,20 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * What is not a number leaves the field empty with the same message, and is not printed anywhere.
+	 *
+	 * @return void
+	 */
+	public function test_panel_floor_is_not_a_number(): void {
+		foreach ( array( array( 'zzz' ), '"><script>zzz', '-5', str_repeat( '9', 100 ) ) as $value ) {
+			$html = $this->render_panel( array( 'mbre_floor_min' => $value ) );
+
+			$this->assertSame( array( '', 'true', 'Floor “from”: enter a whole number from 1 to 200.' ), $this->floor_fields( $html )['mbre_floor_min'] );
+			$this->assertDoesNotMatchRegularExpression( '/<script|zzz|99999/', $html );
+		}
+	}
+
+	/**
 	 * The chosen agency is named in the panel, kept by the form and the pages, and removed by its own link.
 	 *
 	 * @return void

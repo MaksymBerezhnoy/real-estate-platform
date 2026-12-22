@@ -24,9 +24,9 @@ final class ControlBorderTest extends TestCase {
 	private const CONTROLS = '/__(control|button|page|room|radio|price|slider)\b/';
 
 	/**
-	 * The color of a control, the dark one of a chosen chip and the current page, or the red one of a wrong value.
+	 * The color of a control, or the dark one of a chosen chip and the current page.
 	 */
-	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast|error)\)$/';
+	private const ALLOWED = '/ ?var\(--wp--preset--color--(control-border|contrast)\)$/';
 
 	/**
 	 * The border stands out from every background that a field or its panel has in the theme.
@@ -41,14 +41,27 @@ final class ControlBorderTest extends TestCase {
 	}
 
 	/**
-	 * The message about a wrong value is text, so WCAG 1.4.3 asks for 4.5:1.
+	 * The message about a wrong value is text, so WCAG 1.4.3 asks for 4.5:1. The border of its field needs less.
 	 *
+	 * @dataProvider data_error_backgrounds
+	 *
+	 * @param string $background Palette slug of the background.
 	 * @return void
 	 */
-	public function test_error_text(): void {
-		foreach ( array( 'base', 'surface' ) as $background ) {
-			$this->assertGreaterThanOrEqual( 4.5, self::contrast( 'error', $background ), $background );
-		}
+	public function test_error_contrast( string $background ): void {
+		$this->assertGreaterThanOrEqual( 4.5, self::contrast( 'error', $background ) );
+	}
+
+	/**
+	 * Data provider for the backgrounds of an error.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_error_backgrounds(): array {
+		return array(
+			'field and page' => array( 'base' ),
+			'light panel'    => array( 'surface' ),
+		);
 	}
 
 	/**

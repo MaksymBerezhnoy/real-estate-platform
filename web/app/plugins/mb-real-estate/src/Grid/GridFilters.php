@@ -144,9 +144,9 @@ final class GridFilters {
 	}
 
 	/**
-	 * Returns the floors that were given but refused, as the visitor typed them.
+	 * Returns the floors that were given but refused.
 	 *
-	 * @return array<string, string> By field. Empty when a number field cannot show the text.
+	 * @return array<string, string> By field. Empty when it is not a number of up to nine digits.
 	 */
 	public function wrong_floors(): array {
 		$wrong = array();
@@ -155,7 +155,7 @@ final class GridFilters {
 			$value = $this->query[ self::name( $field ) ] ?? '';
 
 			if ( '' !== $value && '' === $this->values[ $field ] ) {
-				$wrong[ $field ] = is_string( $value ) && 1 === preg_match( '/^-?[0-9]{1,9}(\.[0-9]{1,9})?\z/', $value ) ? $value : '';
+				$wrong[ $field ] = is_string( $value ) && 1 === preg_match( '/^[0-9]{1,9}\z/', $value ) ? $value : '';
 			}
 		}
 

@@ -230,15 +230,15 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The panel gets back what a number field can show, and nothing for other text.
+	 * The panel gets back a number of a reasonable length, and nothing for other text.
 	 *
 	 * @return void
 	 */
 	public function test_wrong_floors_as_typed(): void {
 		foreach ( array(
 			'500'                  => '500',
-			'-5'                   => '-5',
-			'2.5'                  => '2.5',
+			'-5'                   => '',
+			'2.5'                  => '',
 			'abc'                  => '',
 			'5"><script>'          => '',
 			"5\n"                  => '',
