@@ -30,10 +30,7 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 	const firstAddress = await firstLink.getAttribute( 'href' );
 
 	await test.step( 'the second page keeps the filter', async () => {
-		await catalog.pages
-			.getByRole( 'link', { name: '2', exact: true } )
-			.click();
-		await catalog.expectPage( 2 );
+		await catalog.openPage( 2 );
 		await expect( firstLink ).not.toHaveAttribute( 'href', firstAddress );
 		await catalog.expectTwoRooms( total );
 		await expectNoPageLoad();
@@ -41,6 +38,16 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 
 	await test.step( 'Back shows the first page with the filter', async () => {
 		await page.goBack();
+		await catalog.expectPage( 1 );
+		await expect( firstLink ).toHaveAttribute( 'href', firstAddress );
+		await catalog.expectTwoRooms( total );
+		await expectNoPageLoad();
+	} );
+
+	await test.step( '"Previous" leads from the second page to the first', async () => {
+		await expect( catalog.toFirstPage ).toHaveCount( 0 );
+		await catalog.openPage( 2 );
+		await catalog.toFirstPage.click();
 		await catalog.expectPage( 1 );
 		await expect( firstLink ).toHaveAttribute( 'href', firstAddress );
 		await catalog.expectTwoRooms( total );
@@ -101,12 +108,19 @@ test( 'the catalog follows the typed text, and Back does not go through its lett
 test.describe( 'without JavaScript', () => {
 	test.use( { javaScriptEnabled: false } );
 
-	test( 'the filter works through the button', async ( { page } ) => {
+	test( 'the filter works through the button and the pages through links', async ( {
+		page,
+	} ) => {
 		const catalog = await CatalogPage.open( page );
 		const total = await catalog.readTotal();
 
 		await catalog.twoRooms.check();
 		await catalog.showButton.click();
+		await catalog.expectTwoRooms( total );
+
+		await catalog.openPage( 2 );
+		await catalog.toFirstPage.click();
+		await catalog.expectPage( 1 );
 		await catalog.expectTwoRooms( total );
 	} );
 } );

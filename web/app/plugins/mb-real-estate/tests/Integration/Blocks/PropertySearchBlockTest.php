@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Blocks;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\GridSort;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
@@ -107,6 +108,42 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 				$this->assertSame( $value, ( new GridFilters( array( $name => $value ), GridSort::Newest ) )->values[ $field ] );
 			}
 		}
+	}
+
+	/**
+	 * The form reads the property types and nothing about the districts.
+	 *
+	 * @return void
+	 */
+	public function test_queries(): void {
+		$type = $this->create_type();
+		$city = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		self::factory()->term->create_many(
+			3,
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $city,
+			)
+		);
+		wp_cache_flush();
+
+		$queries = array();
+		add_filter(
+			'query',
+			static function ( string $query ) use ( &$queries ): string {
+				if ( str_contains( $query, $GLOBALS['wpdb']->term_taxonomy ) ) {
+					$queries[] = $query;
+				}
+
+				return $query;
+			}
+		);
+		$this->render();
+
+		// WordPress reads the IDs of the types first, then the types themselves.
+		$this->assertCount( 2, $queries, implode( "\n", $queries ) );
+		$this->assertStringContainsString( PropertyType::TAXONOMY, $queries[0] );
+		$this->assertStringContainsString( "t.term_id IN ($type)", $queries[1] );
 	}
 
 	/**

@@ -160,6 +160,27 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->schema->maybe_upgrade();
 		$this->assertTrue( $this->table->exists( $this->table->name() ) );
 		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
+		$this->assertFalse( $this->state->is_filled() );
+	}
+
+	/**
+	 * The first request after an update stores the flag, so that later ones do not look for it in the database.
+	 *
+	 * @return void
+	 */
+	public function test_update_stores_the_missing_flag(): void {
+		$this->state->mark_complete( microtime( true ) );
+		update_option( IndexSchema::CHECKED_OPTION, time() );
+		delete_option( 'mbre_index_filled' );
+
+		$this->schema->maybe_upgrade();
+		$this->assertSame( 1, (int) get_option( 'mbre_index_filled', -1 ) );
+
+		$this->state->mark_incomplete( IndexState::NOT_FILLED );
+		delete_option( 'mbre_index_filled' );
+
+		$this->schema->maybe_upgrade();
+		$this->assertSame( 0, (int) get_option( 'mbre_index_filled', -1 ) );
 	}
 
 	/**
@@ -205,6 +226,26 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 
 		$this->assertTrue( $this->schema->ensure(), 'An explicit call tries again.' );
 		$this->assertNull( $this->schema->error() );
+	}
+
+	/**
+	 * A table that would still count as filled is not replaced with an empty one.
+	 *
+	 * @return void
+	 */
+	public function test_table_stays_when_its_state_cannot_be_saved(): void {
+		$this->state->mark_complete( microtime( true ) );
+		$this->table->write( $this->table->name(), array( self::row( 1 ) ) );
+		delete_option( IndexSchema::VERSION_OPTION );
+
+		$breaker     = static fn ( string $query ): string => preg_match( '/^(INSERT|UPDATE).*mbre_index_(filled|incomplete)/s', $query ) ? '' : $query;
+		add_filter( 'query', $breaker );
+		$is_in_place = $this->schema->ensure();
+		remove_filter( 'query', $breaker );
+
+		$this->assertFalse( $is_in_place );
+		$this->assertSame( 1, $this->table->count() );
+		$this->assertSame( 'The state of the index cannot be saved.', $this->schema->error() );
 	}
 
 	/**

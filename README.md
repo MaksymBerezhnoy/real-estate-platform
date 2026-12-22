@@ -93,12 +93,20 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   restore; that is checked every five minutes. After a failed `CREATE TABLE` requests wait five
   minutes before the next attempt.
 - **Filling a new table.** A WP-CLI process that has created the table fills it before it ends.
-  After a web request WP-Cron does it, 20 seconds per run; it gives up after five runs in a row
-  without progress. Until the table is full, the option `mbre_index_incomplete` tells the search
-  not to rely on it. Run `wp mbre index rebuild` after a deployment to avoid the wait; it also
-  cancels the background work. With `DISABLE_WP_CRON` nothing changes as long as a system cron
-  requests `wp-cron.php` or runs `wp cron event run --due-now`. Only a site where nothing
-  triggers cron needs the manual rebuild.
+  After a web request WP-Cron does it, 20 seconds per run; after five runs in a row without
+  progress it gives up and starts again once an hour. A lost cron event is planned again by the
+  check that runs every five minutes. Until a rebuild has filled the table, the option `mbre_index_filled` is 0 and
+  the search answers 503, also after the filling gave up or a save could not write its row. The
+  reason for the status command is in another option, `mbre_index_incomplete`; on a filled index
+  the same reason means that some rows are outdated, and the search keeps answering. Run
+  `wp mbre index rebuild` after a deployment to avoid the wait; it also cancels the background
+  work. With `DISABLE_WP_CRON` nothing changes as long as a system cron requests `wp-cron.php` or
+  runs `wp cron event run --due-now`. Only a site where nothing triggers cron needs the manual
+  rebuild. After an update from a version without `mbre_index_filled`, run it too if
+  `wp mbre index status` shows a problem: the old options do not always tell a partly filled table
+  from one with outdated rows. With Redis or Memcached, two requests that change options at the same
+  time may bring an old flag back for a while, a known race of WordPress: if the status and the site
+  disagree, run `wp cache flush`.
 - **Language.** Until Polylang is added every row has the site language from the settings, not
   the one of `switch_to_locale()`. Rebuild the index after changing it. A `WPLANG` constant
   without the option is ignored: the language is then `en`. Polylang language codes must
@@ -470,6 +478,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests answers nothing over HTTP.
+- `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
+  without a page load.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
@@ -480,7 +490,7 @@ npx playwright install --only-shell chromium webkit
 npm test
 ```
 
-By default the tests open the DDEV site. They only read and expect no exact numbers, but the site needs
+By default the tests open the DDEV site. They expect no exact numbers, but the site needs
 built blocks and this data:
 
 - more than 20 unsold two-room properties;
@@ -494,6 +504,10 @@ built blocks and this data:
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
+
+The test of the editor changes the oldest unsold property and adds blocks to its text, so it needs a site
+made for the tests, with the admin in English. It is skipped unless `E2E_ADMIN_PASSWORD` has the password
+of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
 properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job

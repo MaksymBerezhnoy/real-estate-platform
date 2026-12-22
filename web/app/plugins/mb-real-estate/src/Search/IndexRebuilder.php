@@ -88,7 +88,7 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild. Another one is left alone.
 	 * @return void
 	 */
-	private function discard( string $token ): void {
+	public function discard( string $token ): void {
 		if ( ! $this->table->lock( 0 ) ) {
 			return;
 		}
@@ -121,8 +121,8 @@ final class IndexRebuilder {
 
 				$this->table->drop( $this->table->build_name() );
 
-				// Nobody can rely on an empty table that is known to be incomplete: no second table is needed.
-				$is_direct = ! $this->state->is_complete() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
+				// The search does not answer from a table that was never filled: no second table is needed.
+				$is_direct = ! $this->state->is_filled() && $this->table->exists( $this->table->name() ) && 0 === $this->table->count();
 
 				if ( ! $is_direct && ! $this->table->create( $this->table->build_name() ) ) {
 					throw new RuntimeException( 'The table for the new index cannot be created.' );
@@ -150,7 +150,7 @@ final class IndexRebuilder {
 	 * @param string $token Token of the rebuild from start().
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the rebuild was replaced by another one or a batch cannot be written.
+	 * @throws RuntimeException When the rebuild was replaced by another one, or a batch cannot be read or written.
 	 */
 	public function step( string $token ): RebuildProgress {
 		$progress = $this->with_lock(
@@ -218,7 +218,7 @@ final class IndexRebuilder {
 	 * @phpstan-param Run $run
 	 * @return RebuildProgress
 	 *
-	 * @throws RuntimeException When the tables cannot be swapped.
+	 * @throws RuntimeException When the tables cannot be swapped or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
@@ -226,9 +226,14 @@ final class IndexRebuilder {
 		}
 
 		delete_option( self::RUN_OPTION );
-		update_option( self::REBUILT_OPTION, time(), false );
 		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION );
-		$this->state->mark_complete( $run['started'] );
+
+		// The search still refuses: whoever runs the rebuild has to know, and the planned runs have to stay.
+		if ( ! $this->state->mark_complete( $run['started'] ) ) {
+			throw new RuntimeException( 'The index is rebuilt, but its state cannot be saved.' );
+		}
+
+		update_option( self::REBUILT_OPTION, time(), false );
 
 		return $this->describe( $run, true );
 	}
@@ -238,13 +243,14 @@ final class IndexRebuilder {
 	 *
 	 * @param int $last_id Last processed property ID.
 	 * @return array<int, int>
+	 * @throws RuntimeException When the properties cannot be read.
 	 */
 	private function next_ids( int $last_id ): array {
 		global $wpdb;
 
 		// Wider than Property::public_sql(): the batch also deletes old rows of properties that got a password.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP_Query cannot continue from an ID, and an offset gets slower with every batch.
-		$post_ids = $wpdb->get_col(
+		$found = $wpdb->query(
 			$wpdb->prepare(
 				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID LIMIT %d",
 				Property::POST_TYPE,
@@ -253,7 +259,12 @@ final class IndexRebuilder {
 			)
 		);
 
-		return array_map( 'intval', $post_ids );
+		// get_col() with a query returns an empty list on a failure too, which looks like the end of the catalog.
+		if ( false === $found ) {
+			throw new RuntimeException( 'The next properties cannot be read.' );
+		}
+
+		return array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'ID' ) );
 	}
 
 	/**
