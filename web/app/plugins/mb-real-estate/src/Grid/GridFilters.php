@@ -65,9 +65,10 @@ final class GridFilters {
 	 *
 	 * @param array<array-key, mixed> $query        Untrusted, unslashed query string parameters.
 	 * @param SearchSort              $default_sort Sort order when none is chosen.
+	 * @param string                  $language     Language of the page, empty for the one that Polylang knows.
 	 */
-	public function __construct( array $query, private readonly SearchSort $default_sort ) {
-		$this->query   = self::translate( $query );
+	public function __construct( array $query, private readonly SearchSort $default_sort, string $language = '' ) {
+		$this->query   = self::translate( $query, $language );
 		$this->options = array(
 			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
 			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
@@ -259,16 +260,17 @@ final class GridFilters {
 	/**
 	 * Replaces the chosen terms with their translations: the address may come from a page in another language.
 	 *
-	 * @param array<array-key, mixed> $query Query string parameters.
+	 * @param array<array-key, mixed> $query    Query string parameters.
+	 * @param string                  $language Language of the page.
 	 * @return array<array-key, mixed>
 	 */
-	private static function translate( array $query ): array {
+	private static function translate( array $query, string $language ): array {
 		foreach ( array( 'type', 'district' ) as $field ) {
 			$name  = self::name( $field );
 			$value = $query[ $name ] ?? '';
 
 			if ( is_string( $value ) && (string) (int) $value === $value ) {
-				$query[ $name ] = (string) TranslatedTerms::find( (int) $value );
+				$query[ $name ] = (string) TranslatedTerms::find( (int) $value, $language );
 			}
 		}
 

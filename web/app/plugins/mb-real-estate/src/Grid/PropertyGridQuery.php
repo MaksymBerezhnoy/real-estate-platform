@@ -11,6 +11,7 @@ namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchSort;
@@ -31,10 +32,12 @@ final class PropertyGridQuery {
 	/**
 	 * Constructor.
 	 *
-	 * @param PropertySearch $search Search in the index.
+	 * @param PropertySearch $search   Search in the index.
+	 * @param IndexLanguage  $language Language of the page.
 	 */
 	public function __construct(
 		private readonly PropertySearch $search,
+		private readonly IndexLanguage $language = new IndexLanguage(),
 	) {
 	}
 
@@ -56,7 +59,8 @@ final class PropertyGridQuery {
 					'price_min' => MetaKey::Price === $meta_key ? 1 : 0,
 					'area_min'  => MetaKey::Area === $meta_key ? 0.01 : 0,
 				)
-			)
+			),
+			$this->language->current()
 		);
 
 		return null !== $result && $result->is_complete ? array_values( $result->ids ) : $this->ids_without_the_index( $count, $sort );

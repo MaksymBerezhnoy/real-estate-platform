@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -104,7 +103,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 		$table        = new IndexTable();
 		$this->state  = new IndexState();
-		$this->search = new PropertySearch( $table, $this->state, new IndexLanguage() );
+		$this->search = new PropertySearch( $table, $this->state );
 		$this->write_rows( self::ROWS );
 		$this->was_filled = $this->state->is_filled();
 		$this->state->mark_complete( microtime( true ) );
@@ -420,7 +419,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 		$this->assertFalse( $this->run_search( array() )->is_complete );
 
 		$this->state->mark_not_filled();
-		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ) ) );
+		$this->assertNull( $this->search->search( SearchCriteria::from_input( array() ), 'en' ) );
 	}
 
 	/**
@@ -442,7 +441,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 
 		add_filter( 'query', $breaker );
 		ob_start();
-		$result = $this->search->search( SearchCriteria::from_input( array( 'sort' => $sort ) ) );
+		$result = $this->search->search( SearchCriteria::from_input( array( 'sort' => $sort ) ), 'en' );
 		$output = ob_get_clean();
 		remove_filter( 'query', $breaker );
 
@@ -476,7 +475,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	 * @return SearchResult
 	 */
 	private function run_search( array $input ): SearchResult {
-		$result = $this->search->search( SearchCriteria::from_input( $input ) );
+		$result = $this->search->search( SearchCriteria::from_input( $input ), 'en' );
 		$this->assertNotNull( $result );
 
 		return $result;

@@ -52,7 +52,6 @@ use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Rest\ProtectedTerms;
 use MB\RealEstate\Search\BackgroundFill;
 use MB\RealEstate\Search\IndexHealth;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
@@ -101,7 +100,7 @@ function boot(): void {
 	$index_state = new IndexState();
 	$row_builder = new RowBuilder();
 	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
-	$search      = new PropertySearch( $index_table, $index_state, new IndexLanguage() );
+	$search      = new PropertySearch( $index_table, $index_state );
 	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
 	$access      = new PasswordAccess();
 

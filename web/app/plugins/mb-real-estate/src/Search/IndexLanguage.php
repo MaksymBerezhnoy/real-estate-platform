@@ -50,12 +50,24 @@ final class IndexLanguage {
 	}
 
 	/**
-	 * Returns the language of the request.
+	 * Returns the language of the page.
 	 *
 	 * @return string
 	 */
 	public function current(): string {
 		return $this->code( function_exists( 'pll_current_language' ) ? pll_current_language() : '' );
+	}
+
+	/**
+	 * Returns the language asked for in a request, the default one when Polylang does not have it.
+	 *
+	 * @param mixed $language Untrusted language code.
+	 * @return string
+	 */
+	public function requested( mixed $language ): string {
+		$languages = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
+
+		return $this->code( in_array( $language, $languages, true ) ? $language : '' );
 	}
 
 	/**
@@ -65,7 +77,7 @@ final class IndexLanguage {
 	 *
 	 * @return bool
 	 */
-	private function is_list_lost(): bool {
+	public function is_list_lost(): bool {
 		if ( ! function_exists( 'PLL' ) || array() !== pll_languages_list() ) {
 			return false;
 		}

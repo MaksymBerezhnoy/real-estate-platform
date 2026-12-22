@@ -249,9 +249,11 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
 - **Language.** With Polylang the argument `lang` (`uk` or `en`) chooses the language of the properties, and an
-  unknown one gets 400. With it, the IDs of a type and a district may come from either language: they are replaced
-  with their translations, as in the catalog. Without it the answer is in the default language. Without Polylang
-  there is no such argument, and the answer is in the site language.
+  unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
+  from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
+  a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
+  address. When Polylang cannot read its languages, the answer is 503. Without Polylang there is no such argument:
+  it is ignored, like any unknown one, and the answer is in the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
@@ -498,6 +500,9 @@ without a language in its settings: the search then looks for English rows.
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
+- **Previews in the editor.** The preview of a grid always shows properties in the default language, also on an
+  English page: the editor does not send the language of the page. The page itself shows its own language. Similar
+  properties follow the language of the property in both places.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 

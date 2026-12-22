@@ -14,7 +14,6 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -351,7 +350,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$english = $this->create_listing( 'en' );
 		$other   = $this->create_listing( 'en' );
 		$this->write_index( array( $english, $other, $this->create_listing( 'uk' ) ) );
-		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) );
+		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState() ) );
 
 		foreach ( array( 'en', 'uk' ) as $page ) {
 			$this->visit( $page, '/' );
@@ -366,7 +365,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 */
 	public function test_similar_properties_without_the_languages(): void {
 		$english = $this->fill_index()['en'];
-		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) );
+		$similar = new SimilarProperties( new PropertySearch( new IndexTable(), new IndexState() ) );
 		$this->lose_languages();
 		$this->start_polylang( PLL_Frontend::class );
 

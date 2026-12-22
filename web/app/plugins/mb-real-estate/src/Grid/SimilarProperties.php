@@ -13,6 +13,7 @@ use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchSort;
+use RuntimeException;
 use WP_Post;
 use WP_Term;
 
@@ -52,7 +53,13 @@ final class SimilarProperties {
 	public function find( int $post_id, int $count ): ?array {
 		// get_post( 0 ) would return the global post. A post without a row is not public.
 		$post = $post_id > 0 ? get_post( $post_id ) : null;
-		$row  = $post instanceof WP_Post ? $this->rows->build( $post ) : null;
+
+		try {
+			$row = $post instanceof WP_Post ? $this->rows->build( $post ) : null;
+		} catch ( RuntimeException ) {
+			// Polylang cannot read its languages: the page is worth more than this block.
+			$row = null;
+		}
 
 		// 0 means "any" in the search.
 		if ( null === $row || 0 === $row['type_id'] || 0 === $row['district_id'] || 0 === $row['price'] ) {
@@ -72,7 +79,8 @@ final class SimilarProperties {
 					// The current property may be among the newest.
 					'per_page'  => $count + 1,
 				)
-			)
+			),
+			(string) $row['lang']
 		);
 
 		$ids      = array_slice( array_values( array_diff( $result->ids ?? array(), array( $post_id ) ) ), 0, $count );
