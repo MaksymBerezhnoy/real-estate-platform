@@ -45,17 +45,17 @@ msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
 #: blocks/property-grid/filters.php:35
-#: blocks/property-search/render.php:50
+#: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
 #: blocks/property-grid/filters.php:36
-#: blocks/property-search/render.php:51
+#: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:38
-#: blocks/property-search/render.php:28
+#: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:97
 msgid "Property type"
 msgstr "Тип нерухомості"
@@ -86,7 +86,7 @@ msgid "to"
 msgstr "до"
 
 #: blocks/property-grid/filters.php:55
-#: blocks/property-search/render.php:32
+#: blocks/property-search/render.php:30
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
@@ -143,38 +143,38 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: blocks/property-grid/render.php:54
+#: src/Grid/GridPanel.php:52
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: blocks/property-grid/render.php:58
+#: src/Grid/GridPanel.php:56
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:121
+#: blocks/property-grid/render.php:60
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:64
+#: mb-real-estate.php:70
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:73
+#: src/Card/PropertyCardFactory.php:69
 #, php-format
 msgid "Photo: %s"
 msgstr "Фото: %s"
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:79
+#: src/Card/PropertyCardFactory.php:75
 #, php-format
 msgid "%s per m²"
 msgstr "%s за м²"
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:81
+#: src/Card/PropertyCardFactory.php:77
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
@@ -182,28 +182,28 @@ msgstr[0] "%d кімн."
 msgstr[1] "%d кімн."
 msgstr[2] "%d кімн."
 
-#: src/Card/PropertyCardFactory.php:136
+#: src/Card/PropertyCardFactory.php:132
 msgid "New"
 msgstr "Нове"
 
-#: src/Card/PropertyCardFactory.php:137
+#: src/Card/PropertyCardFactory.php:133
 msgid "Price reduced"
 msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:158
+#: src/Card/PropertyCardFactory.php:154
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:171
+#: src/Card/PropertyCardFactory.php:167
 #, php-format
 msgid "%s fl."
 msgstr "%s пов."
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:175
+#: src/Card/PropertyCardFactory.php:171
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
@@ -211,28 +211,28 @@ msgstr[0] "%d поверх"
 msgstr[1] "%d поверхи"
 msgstr[2] "%d поверхів"
 
-#: src/Card/PropertyCardFactory.php:192
+#: src/Card/PropertyCardFactory.php:188
 msgid "Today"
 msgstr "Сьогодні"
 
-#: src/Card/PropertyCardFactory.php:192
+#: src/Card/PropertyCardFactory.php:188
 msgid "Yesterday"
 msgstr "Вчора"
 
-#: src/Card/PropertyCardFactory.php:193
+#: src/Card/PropertyCardFactory.php:189
 msgid "A week ago"
 msgstr "Тиждень тому"
 
-#: src/Card/PropertyCardFactory.php:194
+#: src/Card/PropertyCardFactory.php:190
 msgid "A month ago"
 msgstr "Місяць тому"
 
-#: src/Card/PropertyCardFactory.php:195
+#: src/Card/PropertyCardFactory.php:191
 msgid "A year ago"
 msgstr "Рік тому"
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:201
+#: src/Card/PropertyCardFactory.php:197
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -241,7 +241,7 @@ msgstr[1] "%d дні тому"
 msgstr[2] "%d днів тому"
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:203
+#: src/Card/PropertyCardFactory.php:199
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -250,7 +250,7 @@ msgstr[1] "%d тижні тому"
 msgstr[2] "%d тижнів тому"
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:205
+#: src/Card/PropertyCardFactory.php:201
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -259,7 +259,7 @@ msgstr[1] "%d місяці тому"
 msgstr[2] "%d місяців тому"
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:207
+#: src/Card/PropertyCardFactory.php:203
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -267,7 +267,7 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:60
+#: src/Grid/GridFilters.php:104
 msgid "All types"
 msgstr "Усі типи"
 
@@ -275,36 +275,36 @@ msgstr "Усі типи"
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:65
+#: src/Grid/GridFilters.php:114
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:241
+#: src/Grid/GridFilters.php:259
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:245
+#: src/Grid/GridFilters.php:263
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
 
-#: src/Grid/GridFilters.php:261
+#: src/Grid/GridFilters.php:279
 #: build/property-grid/index.js:1
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: src/Grid/GridFilters.php:262
+#: src/Grid/GridFilters.php:280
 #: build/property-grid/index.js:1
 msgid "Cheapest first"
 msgstr "Спочатку дешевші"
 
-#: src/Grid/GridFilters.php:263
+#: src/Grid/GridFilters.php:281
 #: build/property-grid/index.js:1
 msgid "Most expensive first"
 msgstr "Спочатку дорожчі"
 
-#: src/Grid/GridFilters.php:264
+#: src/Grid/GridFilters.php:282
 #: build/property-grid/index.js:1
 msgid "Largest first"
 msgstr "Спочатку більші за площею"
@@ -379,44 +379,44 @@ msgstr "Вулиця та номер будинку."
 msgid "Whether the property is sold."
 msgstr "Чи продано об'єкт."
 
-#: src/PostTypes/Property.php:40
+#: src/PostTypes/Property.php:84
 #: build/property-grid/index.js:1
 msgid "Properties"
 msgstr "Нерухомість"
 
-#: src/PostTypes/Property.php:41
+#: src/PostTypes/Property.php:85
 msgid "Property"
 msgstr "Об'єкт нерухомості"
 
-#: src/PostTypes/Property.php:42
+#: src/PostTypes/Property.php:86
 msgid "Add New Property"
 msgstr "Додати об'єкт"
 
-#: src/PostTypes/Property.php:43
+#: src/PostTypes/Property.php:87
 msgid "Edit Property"
 msgstr "Редагувати об'єкт"
 
-#: src/PostTypes/Property.php:44
+#: src/PostTypes/Property.php:88
 msgid "New Property"
 msgstr "Новий об'єкт"
 
-#: src/PostTypes/Property.php:45
+#: src/PostTypes/Property.php:89
 msgid "View Property"
 msgstr "Переглянути об'єкт"
 
-#: src/PostTypes/Property.php:46
+#: src/PostTypes/Property.php:90
 msgid "Search Properties"
 msgstr "Шукати об'єкти"
 
-#: src/PostTypes/Property.php:47
+#: src/PostTypes/Property.php:91
 msgid "No properties found."
 msgstr "Об'єктів не знайдено."
 
-#: src/PostTypes/Property.php:48
+#: src/PostTypes/Property.php:92
 msgid "No properties found in Trash."
 msgstr "У кошику об'єктів не знайдено."
 
-#: src/PostTypes/Property.php:49
+#: src/PostTypes/Property.php:93
 msgid "All Properties"
 msgstr "Усі об'єкти"
 
@@ -681,7 +681,7 @@ msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
 #. translators: %d: number of years.
-#: blocks/mortgage-calculator/render.php:67
+#: blocks/mortgage-calculator/render.php:65
 #, php-format
 msgid "%d year"
 msgid_plural "%d years"
@@ -690,20 +690,20 @@ msgstr[1] "%d роки"
 msgstr[2] "%d років"
 
 #. translators: %s: monthly payment, such as $1 156. Read by screen readers.
-#: blocks/mortgage-calculator/render.php:80
+#: blocks/mortgage-calculator/render.php:78
 #, php-format
 msgid "Monthly payment: %s"
 msgstr "Щомісячний платіж: %s"
 
-#: blocks/mortgage-calculator/render.php:41
+#: blocks/mortgage-calculator/render.php:39
 msgid "Down payment"
 msgstr "Перший внесок"
 
-#: blocks/mortgage-calculator/render.php:47
+#: blocks/mortgage-calculator/render.php:45
 msgid "Loan term"
 msgstr "Строк"
 
-#: blocks/mortgage-calculator/render.php:53
+#: blocks/mortgage-calculator/render.php:51
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
@@ -755,15 +755,15 @@ msgctxt "block description"
 msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
 msgstr "Оцінює щомісячний платіж за іпотекою для поточного об'єкта або для ціни, яку вводить відвідувач."
 
-#: blocks/property-search/render.php:34
+#: blocks/property-search/render.php:32
 msgid "Rooms: all"
 msgstr "Кімнат: усі"
 
-#: blocks/property-search/render.php:45
+#: blocks/property-search/render.php:43
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:60
+#: blocks/property-search/render.php:58
 msgid "Search"
 msgstr "Знайти"
 
@@ -1076,3 +1076,11 @@ msgid_plural "%d images belong to other posts and were not added."
 msgstr[0] "%d зображення належить іншому запису, його не додано."
 msgstr[1] "%d зображення належать іншим записам, їх не додано."
 msgstr[2] "%d зображень належать іншим записам, їх не додано."
+
+#: build/mortgage-calculator/index.js:1
+msgid "Heading level"
+msgstr "Рівень заголовка"
+
+#: build/mortgage-calculator/index.js:1
+msgid "One level below the heading of the section with the calculator."
+msgstr "На один рівень нижче за заголовок секції з калькулятором."

@@ -170,7 +170,8 @@ final class Generator {
 		);
 
 		if ( is_wp_error( $created ) ) {
-			throw new RuntimeException( esc_html( $created->get_error_message() ) );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( $created->get_error_message() );
 		}
 
 		return (int) $created['term_id'];
@@ -215,7 +216,8 @@ final class Generator {
 		);
 
 		if ( is_wp_error( $post_id ) ) {
-			throw new RuntimeException( esc_html( $post_id->get_error_message() ) );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( $post_id->get_error_message() );
 		}
 
 		wp_set_object_terms( $post_id, $terms[ PropertyType::TAXONOMY ][ $draft->type ], PropertyType::TAXONOMY );
