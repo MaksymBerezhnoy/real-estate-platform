@@ -93,7 +93,7 @@ reference data are listed in [data/README.md](data/README.md).
 | A block theme with the design in `theme.json` | Page content and layout can be changed without a developer, and blocks take colors and spacing from one place | Template changes saved in the editor live in the database, not in Git |
 | Blocks are rendered in PHP; the Interactivity API updates the page | The catalog and its filters work without JavaScript, and a search is a link | Two rules, the mortgage formula and the check of a floor, exist in PHP and JavaScript; shared fixtures keep them equal |
 | Bedrock and Composer | WordPress and plugins are pinned in the lock file and stay out of Git | Updates go through a pull request, not through the admin |
-| Search results are not cached on the server | The index answers in milliseconds, and any saved property would make a cache stale | A page still counts its matches on every view |
+| Search results are not cached on the server | The index answers most searches in milliseconds, and any saved property would make a cache stale | A page still counts its matches on every view |
 | Demo data comes from a generator with a seed | Anyone can repeat a measurement with the same data, and nothing is copied from real listings | The distributions are plausible, not real |
 
 ## Search index
@@ -696,7 +696,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
 
 The project has no public server yet, and **these commands have never been run one after another on a real one**. The
 first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu container, the others from the
-site that GitHub Actions builds for the browser tests. The last one, the rebuild, is in neither of them.
+site that GitHub Actions builds for the browser tests, with the password asked for instead of passed. The last one, the
+rebuild, is in neither of them.
 
 ```bash
 composer install --no-dev --no-interaction   # WordPress too
