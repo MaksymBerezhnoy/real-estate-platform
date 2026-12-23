@@ -26,17 +26,18 @@ final class ThemePage {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                               $name    Name for the messages.
-	 * @param string                               $pattern Pattern with the text.
-	 * @param array<string, array<string, string>> $texts   Slug, title and description by language.
+	 * @param string                               $name     Name for the messages.
+	 * @param string                               $pattern  Pattern with the text.
+	 * @param string                               $template Template of the theme, empty for the usual one.
+	 * @param array<string, array<string, string>> $texts    Slug, title and description by language.
 	 */
-	private function __construct( private readonly string $name, private readonly string $pattern, private readonly array $texts ) {
+	private function __construct( private readonly string $name, private readonly string $pattern, private readonly string $template, private readonly array $texts ) {
 	}
 
 	/**
 	 * Reads the pages from a file.
 	 *
-	 * @param string $file JSON file with the pattern, and the slug, the title and the description in each language.
+	 * @param string $file JSON file with the pattern, the template, and the slug, the title and the description in each language.
 	 * @return array<string, self> Pages by name.
 	 *
 	 * @throws RuntimeException When the file cannot be read.
@@ -45,7 +46,7 @@ final class ThemePage {
 		$pages = array();
 
 		foreach ( JsonFile::read( $file ) as $name => $page ) {
-			$pages[ $name ] = new self( $name, $page['pattern'], array_intersect_key( $page, array_flip( array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) ) ) );
+			$pages[ $name ] = new self( $name, $page['pattern'], $page['template'] ?? '', array_intersect_key( $page, array_flip( array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) ) ) );
 		}
 
 		return $pages;
@@ -224,12 +225,13 @@ final class ThemePage {
 		$page_id = wp_insert_post(
 			wp_slash(
 				array(
-					'post_type'    => 'page',
-					'post_status'  => 'publish',
-					'post_name'    => $text['slug'],
-					'post_title'   => $text['title'],
-					'post_excerpt' => $text['description'],
-					'post_content' => sprintf( '<!-- wp:pattern {"slug":"%s"} /-->', $this->pattern ),
+					'post_type'     => 'page',
+					'post_status'   => 'publish',
+					'post_name'     => $text['slug'],
+					'post_title'    => $text['title'],
+					'post_excerpt'  => $text['description'],
+					'page_template' => $this->template,
+					'post_content'  => sprintf( '<!-- wp:pattern {"slug":"%s"} /-->', $this->pattern ),
 				)
 			),
 			true

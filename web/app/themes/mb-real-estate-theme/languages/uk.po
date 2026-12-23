@@ -159,6 +159,7 @@ msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
 msgstr "Агентства з посиланнями на їхні об'єкти."
 
+#: patterns/agencies-page.php:25
 #: patterns/agencies.php:18
 msgid "Agencies in the catalog"
 msgstr "Агентства в каталозі"
@@ -241,6 +242,7 @@ msgstr "Іпотечний калькулятор із полем ціни."
 msgid "Calculate your monthly payment"
 msgstr "Порахуйте щомісячний платіж"
 
+#: patterns/mortgage-page.php:16
 #: patterns/mortgage.php:23
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr "Введіть ціну житла, а потім змініть перший внесок, строк і ставку."
@@ -449,3 +451,39 @@ msgstr "0,9"
 #: patterns/about.php:80
 msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
 msgstr "Останній рядок показує межу цього підходу: за рідкісного поєднання фільтрів таблиця не швидша. Усе виміряно в контейнері на ноутбуці, а не на сервері, як медіану 21 запуску."
+
+#: patterns/agencies-page.php
+msgctxt "Pattern title"
+msgid "Agencies page"
+msgstr "Сторінка агентств"
+
+#: patterns/agencies-page.php
+msgctxt "Pattern description"
+msgid "Text of the page of agencies: every agency of the demo catalog."
+msgstr "Текст сторінки агентств: усі агентства демонстраційного каталогу."
+
+#: patterns/agencies-page.php:17
+msgid "Agencies that sell apartments and houses in this catalog. The ones with the most properties come first."
+msgstr "Агентства, що продають квартири й будинки в цьому каталозі. Спочатку ті, у яких найбільше об'єктів."
+
+#: patterns/agencies-page.php:21
+msgid "This is a demo catalog: the agencies are invented, like the properties."
+msgstr "Це демонстраційний каталог: агентства вигадані, як і об'єкти."
+
+#: patterns/mortgage-page.php
+msgctxt "Pattern title"
+msgid "Mortgage page"
+msgstr "Сторінка іпотеки"
+
+#: patterns/mortgage-page.php
+msgctxt "Pattern description"
+msgid "Text of the page of the mortgage: the calculator and a link to the catalog."
+msgstr "Текст сторінки іпотеки: калькулятор і посилання на каталог."
+
+#: patterns/mortgage-page.php:22
+msgid "The calculator is not an offer from a bank."
+msgstr "Розрахунок не є пропозицією банку."
+
+#: patterns/mortgage-page.php:27
+msgid "Choose a home in the catalog"
+msgstr "Обрати житло в каталозі"

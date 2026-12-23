@@ -42,6 +42,10 @@ final class ProjectTheme {
 	 * @return void
 	 */
 	public static function activate( string $locale = 'en_US' ): void {
+		self::$translations ??= array( $GLOBALS['wp_textdomain_registry'], WP_Translation_Controller::get_instance()->get_locale() );
+		// A copy: WordPress keeps the folder of the translations there once it reads the templates of the theme.
+		$GLOBALS['wp_textdomain_registry'] = clone $GLOBALS['wp_textdomain_registry']; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restored in deactivate().
+
 		switch_theme( self::SLUG );
 		add_theme_support( 'block-templates' );
 		self::load_functions();
@@ -119,8 +123,6 @@ final class ProjectTheme {
 	 * @return void
 	 */
 	private static function translate( string $locale ): void {
-		self::$translations = array( $GLOBALS['wp_textdomain_registry'], WP_Translation_Controller::get_instance()->get_locale() );
-
 		$registry = new WP_Textdomain_Registry();
 		$registry->init();
 		$GLOBALS['wp_textdomain_registry'] = $registry; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- A fresh core registry, restored in deactivate().

@@ -14,8 +14,8 @@ market statistics. The agency names are fictional.
 
 ## Pages of the theme
 
-[pages.json](pages.json) holds the pattern of the theme, the address, the title and the description of each page in
-Ukrainian and English, written for this project. `wp mbre pages setup` creates the pages from it.
+[pages.json](pages.json) holds the pattern and, when it is not the usual one, the template of the theme for each
+page, and its address, title and description in Ukrainian and English, written for this project. `wp mbre pages setup` creates the pages from it.
 
 ## Features
 

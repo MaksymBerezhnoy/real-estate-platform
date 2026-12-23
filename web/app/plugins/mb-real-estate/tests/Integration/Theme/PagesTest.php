@@ -76,6 +76,7 @@ final class PagesTest extends WP_UnitTestCase {
 
 		$headings = $this->headings( $this->open( 'agencies' ) );
 
+		$this->assertSame( 'wide-page', get_page_template_slug(), 'The title stands above the first card.' );
 		$this->assertSame( array( '1 Агентства', '2 Агентства в каталозі' ), array_slice( $headings, 0, 2 ) );
 		$this->assertEqualsCanonicalizing( array_map( static fn ( string $name ): string => "3 $name", $names ), array_slice( $headings, 2 ) );
 	}
@@ -88,7 +89,8 @@ final class PagesTest extends WP_UnitTestCase {
 	public function test_mortgage(): void {
 		$html = $this->open( 'mortgage' );
 
-		$this->assertSame( array( '1 Іпотека', '2 Іпотечний калькулятор' ), $this->headings( $html ) );
+		// Only the texts of the theme are translated here.
+		$this->assertSame( array( '1 Іпотека', '2 Mortgage calculator' ), $this->headings( $html ) );
 		$this->assertMatchesRegularExpression( '/<input [^>]*type="number"/', $html );
 		$this->assertStringContainsString( 'не є пропозицією банку', $html );
 		$this->assertStringContainsString( 'href="' . home_url( '/properties/' ) . '"', $html );
