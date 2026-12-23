@@ -106,6 +106,9 @@ final class IndexSyncTest extends WP_UnitTestCase {
 		switch_to_blog( $this->site_id );
 		$this->table->drop( $this->table->name() );
 		restore_current_blog();
+
+		// WordPress deletes the uploads of the site, and the tests share the content directory with the real one.
+		add_filter( 'wpmu_delete_blog_upload_dir', static fn (): string => get_temp_dir() . 'mbre-no-uploads-' . wp_generate_uuid4() );
 		wp_delete_site( $this->site_id );
 		self::commit_transaction();
 
@@ -156,6 +159,46 @@ final class IndexSyncTest extends WP_UnitTestCase {
 
 		switch_to_blog( $this->site_id );
 		$this->assertSame( array( 200, 300, 400 ), array_values( $this->prices() ) );
+	}
+
+	/**
+	 * A failure on one site is reported there, with the ID of the site, and does not stop the others.
+	 *
+	 * @return void
+	 */
+	public function test_failure_belongs_to_its_site(): void {
+		global $wpdb;
+
+		$state = new IndexState();
+		$state->mark_complete( microtime( true ) );
+
+		switch_to_blog( $this->site_id );
+		$state->mark_complete( microtime( true ) );
+		$failed_id = $this->create_property( 200 );
+		$this->table->drop( $this->table->name() );
+		restore_current_blog();
+		$this->create_property( 100 );
+
+		$file       = wp_tempnam();
+		$old_log    = (string) ini_set( 'error_log', $file ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored below.
+		$suppressed = $wpdb->suppress_errors( true );
+
+		try {
+			$this->sync->flush();
+			$log = implode( '', (array) file( $file ) );
+		} finally {
+			$wpdb->suppress_errors( $suppressed );
+			ini_set( 'error_log', $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+			wp_delete_file( $file );
+		}
+
+		$this->assertFalse( ms_is_switched() );
+		$this->assertStringEndsWith( "site {$this->site_id}, not updated: $failed_id\n", $log );
+		$this->assertSame( array( 100 ), array_values( $this->prices() ) );
+		$this->assertTrue( $state->is_complete() );
+
+		switch_to_blog( $this->site_id );
+		$this->assertStringStartsWith( 'Some changed properties could not be updated.', (string) $state->problem() );
 	}
 
 	/**

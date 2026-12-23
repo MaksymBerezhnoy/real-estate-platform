@@ -75,7 +75,7 @@ final class IndexSync implements Service {
 	 * Marks a property as changed.
 	 *
 	 * A bulk operation writes a full batch before the next property, so a killed process loses one
-	 * batch at most.
+	 * batch per site at most.
 	 *
 	 * @param int $post_id Property ID.
 	 * @return void
@@ -225,17 +225,30 @@ final class IndexSync implements Service {
 		$causes = array_unique( array_map( array( $this, 'describe' ), $errors ) );
 
 		foreach ( $causes as $cause ) {
-			error_log( 'MB Real Estate index, ' . $cause ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
+			$this->log( $cause );
 		}
 
 		sort( $failed );
-		error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+		$this->log( 'not updated: ' . implode( ', ', array_unique( $failed ) ) );
 
 		try {
 			$this->state->mark_incomplete( $message );
 		} catch ( Throwable $error ) {
-			error_log( 'MB Real Estate index, not marked as incomplete: ' . $this->describe( $error ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
+			$this->log( 'not marked as incomplete: ' . $this->describe( $error ) );
 		}
+	}
+
+	/**
+	 * Writes to the PHP error log, the only trace of the failed properties and of a mistake in code.
+	 *
+	 * @param string $message Message.
+	 * @return void
+	 */
+	private function log( string $message ): void {
+		// The IDs of properties repeat between the sites of a network.
+		$site = is_multisite() ? 'site ' . get_current_blog_id() . ', ' : '';
+
+		error_log( 'MB Real Estate index, ' . $site . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
 	}
 
 	/**
@@ -306,7 +319,7 @@ final class IndexSync implements Service {
 		}
 
 		if ( null !== $cause ) {
-			error_log( 'MB Real Estate index, hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Their IDs are in the last line.
+			$this->log( 'hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) );
 		}
 	}
 

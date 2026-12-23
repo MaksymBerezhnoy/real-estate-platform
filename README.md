@@ -810,7 +810,7 @@ be moved to other code.
 
 ## Tests
 
-PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in three suites:
+PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in four suites:
 
 - `unit`: plain PHP classes, WordPress is not loaded;
 - `integration`: `WP_UnitTestCase` tests on a real WordPress from `web/wp/` with the plugin
