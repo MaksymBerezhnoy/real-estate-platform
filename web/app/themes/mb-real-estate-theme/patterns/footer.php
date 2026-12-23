@@ -42,9 +42,9 @@ $mbre_menus           = array(
 	array(
 		__( 'Project', 'mb-real-estate-theme' ),
 		array(
-			...mbre_about_links(),
+			...mbre_page_links( array( 'about' => array( __( 'About the project', 'mb-real-estate-theme' ) ) ) ),
 			array( __( 'Code on GitHub', 'mb-real-estate-theme' ), 'https://github.com/MaksymBerezhnoy/real-estate-platform' ),
-			array( __( 'For agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ),
+			...mbre_page_links( array( 'agencies' => array( __( 'For agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ) ) ),
 		),
 	),
 );

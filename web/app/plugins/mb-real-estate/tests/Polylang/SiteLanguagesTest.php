@@ -254,34 +254,51 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	/**
 	 * The header and the footer lead to the pages in the language of the visitor, each one apart from the others.
 	 *
+	 * @dataProvider data_links_to_the_pages
+	 *
+	 * @param string   $language Language of the visitor.
+	 * @param string   $home     Home page.
+	 * @param string[] $pages    Addresses of the pages of agencies, the mortgage and the project.
 	 * @return void
 	 */
-	public function test_links_to_the_pages_of_the_theme(): void {
+	public function test_links_to_the_pages_of_the_theme( string $language, string $home, array $pages ): void {
 		ProjectTheme::activate();
 		$this->run_command();
-		$expect = function ( string $language, string $path, array $header, array $footer ): void {
-			$this->visit( $language, $path );
-			// After the title of the site and the catalog. The switcher comes last.
-			$this->assertSame( $header, array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
-			$this->assertSame( $footer, array_values( array_intersect( $this->links( ProjectTheme::render_part( 'footer' ) ), $footer ) ) );
-			$this->assertStringContainsString( 'href="' . home_url( $path ) . '" aria-current="page"', ProjectTheme::render_part( 'header' ) );
-		};
+		list( $agencies, $mortgage, $about ) = $pages;
 
-		$expect( 'uk', '/agencies/', array( '/agencies/', '/mortgage/', '/about/' ), array( '/about/', '/agencies/' ) );
-		$expect( 'en', '/en/mortgage-calculator/', array( '/en/real-estate-agencies/', '/en/mortgage-calculator/', '/en/about-the-project/' ), array( '/en/about-the-project/', '/en/real-estate-agencies/' ) );
+		$this->visit( $language, $agencies );
+		$header = ProjectTheme::render_part( 'header' );
+		// After the title of the site and the catalog. The switcher comes last.
+		$this->assertSame( $pages, array_slice( $this->links( $header ), 2, 3 ) );
+		$this->assertStringContainsString( 'href="' . home_url( $agencies ) . '" aria-current="page"', $header );
+		$this->assertSame( 1, substr_count( $header, 'aria-current="page"' ) );
+		$this->assertSame( array( $about, $agencies ), array_values( array_intersect( $this->links( ProjectTheme::render_part( 'footer' ) ), $pages ) ) );
 
-		foreach ( array( 'real-estate-agencies', 'mortgage' ) as $slug ) {
+		// A draft in the other language does not take the page away from this one.
+		foreach ( array( $agencies, 'uk' === $language ? '/en/mortgage-calculator/' : '/mortgage/' ) as $address ) {
 			wp_update_post(
 				array(
-					'ID'          => get_page_by_path( $slug )->ID,
+					'ID'          => get_page_by_path( basename( $address ) )->ID,
 					'post_status' => 'draft',
 				)
 			);
 		}
 
-		// A draft in one language does not take the page away from the other.
-		$expect( 'uk', '/agencies/', array( '/agencies/', '/#mortgage', '/about/' ), array( '/about/', '/agencies/' ) );
-		$expect( 'en', '/en/mortgage-calculator/', array( '/en/#agencies', '/en/mortgage-calculator/', '/en/about-the-project/' ), array( '/en/about-the-project/', '/en/#agencies' ) );
+		$this->visit( $language, $mortgage );
+		$this->assertSame( array( "$home#agencies", $mortgage, $about ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
+		$this->assertContains( "$home#agencies", $this->links( ProjectTheme::render_part( 'footer' ) ) );
+	}
+
+	/**
+	 * Data for test_links_to_the_pages_of_the_theme().
+	 *
+	 * @return array<string, array{string, string, string[]}>
+	 */
+	public static function data_links_to_the_pages(): array {
+		return array(
+			'Ukrainian' => array( 'uk', '/', array( '/agencies/', '/mortgage/', '/about/' ) ),
+			'English'   => array( 'en', '/en/', array( '/en/real-estate-agencies/', '/en/mortgage-calculator/', '/en/about-the-project/' ) ),
+		);
 	}
 
 	/**
