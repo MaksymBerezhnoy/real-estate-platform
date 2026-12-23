@@ -17,6 +17,7 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchResult;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_Block;
@@ -118,6 +119,25 @@ final class PropertyGridTest extends WP_UnitTestCase {
 		$this->assertNotNull( $view?->panel );
 		$this->assertSame( array(), $view->items );
 		$this->assertTrue( $view->panel->is_out_of_range() );
+	}
+
+	/**
+	 * A script reads the number aloud as it is, so it has a space and not the "&nbsp;" of the Ukrainian WordPress.
+	 *
+	 * @return void
+	 */
+	public function test_found_has_no_html_entities(): void {
+		$separator = $GLOBALS['wp_locale']->number_format['thousands_sep'];
+		$filters   = new GridFilters( array(), SearchSort::Newest, 'en' );
+		$panel     = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), new SearchResult( array(), 8325, 694, true ) );
+
+		try {
+			$GLOBALS['wp_locale']->number_format['thousands_sep'] = '&nbsp;';
+
+			$this->assertSame( "Properties found: 8\u{00A0}325", $panel->found() );
+		} finally {
+			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $separator;
+		}
 	}
 
 	/**
