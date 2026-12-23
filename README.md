@@ -67,6 +67,26 @@ that join them are fast right away. A failure there is only a warning.
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
+## Page about the project
+
+`/about/` says what the project is, how fast it searches and what it does not have. A command creates it:
+
+```bash
+ddev wp mbre pages setup
+```
+
+On a site with both languages (see [Languages](#languages)) it creates an English page too and links the two. The
+command can be repeated: it creates only what is missing. When somebody else's page has one of the addresses, it
+changes nothing and says so. The header and the footer link to the page in the language of the visitor, and have no
+link while it does not exist or is not published.
+
+- The text is the pattern `patterns/about.php` of the theme, translated like its other texts. The page itself only
+  names the pattern. The editor replaces it with its content when the page is saved there, and from then on the text
+  lives in the database.
+- The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
+  `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
+- The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.
+
 ## Search index
 
 Post meta and taxonomies are the source of truth. The catalog search reads a derived copy of
@@ -651,7 +671,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.
 - The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
   properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
-  address, the longest field, is the last one. A property with a password has none.
+  address, the longest field, is the last one. The one of a page is its excerpt, a field that the plugin adds to the
+  editor of pages. A property or a page with a password has none.
 - A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
   action, and the tags take no query.
 
@@ -763,7 +784,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
 - `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
-  from a property to the same one in the other language; an English property shows its photos with English texts.
+  from a property and from the page about the project to the same one in the other language; an English property shows
+  its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
@@ -808,11 +830,12 @@ uploads the report with the traces and the log of the web server: unpack the art
 
 ### Lighthouse
 
-`tests/lighthouse/` checks the home page, the catalog and a property with photos in both languages with Lighthouse
-CI: five runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
-paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
-and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
-check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.
+`tests/lighthouse/` checks the home page, the catalog, a property with photos and the page about the project in both
+languages with Lighthouse CI: five runs of a simulated phone per page, and the median against the limits in
+`lighthouserc.cjs`. The largest paint, the layout shift, the response time of the server, the weight of images and
+scripts, accessibility and SEO fail the check; the blocking time only warns, because it depends on how busy the
+machine is. The check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes
+silently.
 
 The limits are measured on the site of the `Lighthouse` job in GitHub Actions, so they catch a regression and
 do not describe a real server: PHP's built-in one compresses nothing, and the photos there are plain colored

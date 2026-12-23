@@ -1,14 +1,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MB Real Estate 0.4.0\n"
+"Project-Id-Version: MB Real Estate 0.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mb-real-estate-theme\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T22:00:19+02:00\n"
+"POT-Creation-Date: 2026-12-23T03:48:54+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -38,8 +38,147 @@ msgstr ""
 msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
-#: functions.php:176
+#: functions.php:98
+msgid "About the project"
+msgstr ""
+
+#: functions.php:209
 msgid "Language"
+msgstr ""
+
+#: patterns/about.php
+msgctxt "Pattern title"
+msgid "About the project"
+msgstr ""
+
+#: patterns/about.php
+msgctxt "Pattern description"
+msgid "What the project is, what it consists of, how fast it is and what it does not have."
+msgstr ""
+
+#: patterns/about.php:16
+msgid "A search by district, price, rooms, floor and text that updates the page without loading it."
+msgstr ""
+
+#: patterns/about.php:17
+msgid "A table of its own for the search, next to the usual WordPress records."
+msgstr ""
+
+#: patterns/about.php:18
+msgid "A plugin with its own blocks and a block theme."
+msgstr ""
+
+#: patterns/about.php:19
+msgid "Ukrainian and English versions of the pages and properties."
+msgstr ""
+
+#: patterns/about.php:20
+msgid "Automatic checks of the code, the pages and their speed for every change."
+msgstr ""
+
+#: patterns/about.php:26
+msgid "Two-room apartments, cheapest first"
+msgstr ""
+
+#: patterns/about.php:26
+msgid "1,997"
+msgstr ""
+
+#: patterns/about.php:26
+msgid "2.7"
+msgstr ""
+
+#: patterns/about.php:27
+msgid "No filters, cheapest first"
+msgstr ""
+
+#: patterns/about.php:27
+msgid "1,869"
+msgstr ""
+
+#: patterns/about.php:27
+msgid "7.8"
+msgstr ""
+
+#: patterns/about.php:28
+msgid "An area of 2 × 2 km, for the future map"
+msgstr ""
+
+#: patterns/about.php:28
+msgid "1,279"
+msgstr ""
+
+#: patterns/about.php:28
+msgid "0.9"
+msgstr ""
+
+#: patterns/about.php:29
+msgid "A house in one district, 3 rooms, up to $100,000"
+msgstr ""
+
+#: patterns/about.php:34
+#: patterns/footer.php:46
+msgid "Code on GitHub"
+msgstr ""
+
+#: patterns/about.php:35
+msgid "Decisions and their reasons"
+msgstr ""
+
+#: patterns/about.php:36
+msgid "How the search was measured"
+msgstr ""
+
+#: patterns/about.php:37
+msgid "Plans in detail"
+msgstr ""
+
+#: patterns/about.php:38
+msgid "Sources and licenses of the data and photos"
+msgstr ""
+
+#: patterns/about.php:42
+msgid "A demo catalog of apartments and houses for sale in Kyiv. It shows how a large catalog on WordPress can search fast and stay easy to maintain."
+msgstr ""
+
+#: patterns/about.php:46
+msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
+msgstr ""
+
+#: patterns/about.php:50
+msgid "What is inside"
+msgstr ""
+
+#: patterns/about.php:64
+msgid "How fast the search is"
+msgstr ""
+
+#: patterns/about.php:68
+msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
+msgstr ""
+
+#: patterns/about.php:72
+msgid "Search"
+msgstr ""
+
+#: patterns/about.php:72
+msgid "Table"
+msgstr ""
+
+#: patterns/about.php:80
+msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured on a laptop, not on a server, as the median of 21 runs."
+msgstr ""
+
+#: patterns/about.php:84
+msgid "What comes next"
+msgstr ""
+
+#: patterns/about.php:88
+msgid "First a map and a search in plain words, then a network of sites for agencies. Rentals, visitor accounts, requests to agencies and payments are not planned."
+msgstr ""
+
+#: patterns/about.php:92
+msgid "Read more"
 msgstr ""
 
 #: patterns/agencies.php
@@ -174,19 +313,15 @@ msgstr ""
 msgid "Project"
 msgstr ""
 
-#: patterns/footer.php:45
-msgid "Code on GitHub"
-msgstr ""
-
-#: patterns/footer.php:46
+#: patterns/footer.php:47
 msgid "For agencies"
 msgstr ""
 
-#: patterns/footer.php:66
+#: patterns/footer.php:67
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr ""
 
-#: patterns/footer.php:89
+#: patterns/footer.php:90
 msgid "A demo project on WordPress. The property data is generated."
 msgstr ""
 

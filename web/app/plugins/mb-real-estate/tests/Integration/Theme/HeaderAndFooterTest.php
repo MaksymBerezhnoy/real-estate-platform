@@ -181,6 +181,47 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The header and the footer lead to the page about the project only while visitors can read it.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$this->assertSame( array(), mbre_about_links() );
+
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_name'   => 'about',
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( array(), mbre_about_links() );
+
+		wp_publish_post( $page_id );
+		$this->assertSame( array( array( 'About the project', 'http://example.org/about/', $page_id ) ), mbre_about_links() );
+
+		$this->go_to( 'http://example.org/about/' );
+
+		foreach ( array( 'header', 'footer' ) as $part ) {
+			$this->assertMatchesRegularExpression( '~<a [^>]*href="http://example.org/about/" aria-current="page">~', ProjectTheme::render_part( $part ) );
+		}
+	}
+
+	/**
+	 * A file with the address of the page is not the page.
+	 *
+	 * @return void
+	 */
+	public function test_file_with_the_address_of_the_page(): void {
+		ProjectTheme::activate();
+		self::factory()->attachment->create( array( 'post_name' => 'about' ) );
+
+		$this->assertNotNull( get_page_by_path( 'about' ) );
+		$this->assertSame( array(), mbre_about_links() );
+	}
+
+	/**
 	 * Without the plugin the catalog link leads to the home page.
 	 *
 	 * @return void

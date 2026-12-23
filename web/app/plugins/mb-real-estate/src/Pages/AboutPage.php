@@ -1,0 +1,142 @@
+<?php
+/**
+ * Page about the project.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Pages;
+
+use MB\RealEstate\Generator\EnglishVersions;
+use MB\RealEstate\Generator\JsonFile;
+use MB\RealEstate\I18n\LanguageSetup;
+use RuntimeException;
+use WP_Block_Patterns_Registry;
+use WP_Post;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Creates the page about the project in the languages of the site. Its text is a pattern of the theme.
+ */
+final class AboutPage {
+
+	public const PATTERN = 'mb-real-estate-theme/about';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $file JSON file with the slug, the title and the description in each language.
+	 */
+	public function __construct( private readonly string $file ) {
+	}
+
+	/**
+	 * Creates the missing pages and links them. What is already there stays.
+	 *
+	 * @return list<int> IDs of the created pages.
+	 *
+	 * @throws RuntimeException When the address belongs to another page, or a page or the link is not saved.
+	 *
+	 * @phpstan-impure
+	 */
+	public function create(): array {
+		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( self::PATTERN ) ) {
+			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
+		}
+
+		$texts       = JsonFile::read( $this->file );
+		$has_english = EnglishVersions::are_possible();
+		$languages   = $has_english ? array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) : array( LanguageSetup::DEFAULT_LANGUAGE );
+		$pages       = $this->find( array_intersect_key( $texts, array_flip( $languages ) ), $has_english );
+		$missing     = array_values( array_diff( $languages, array_keys( $pages ) ) );
+
+		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
+			return array();
+		}
+
+		foreach ( $pages as $page_id ) {
+			if ( ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'The address of the page belongs to the post %d with a text of its own, so nothing is changed.', $page_id ) );
+			}
+		}
+
+		$created = array();
+
+		foreach ( $missing as $language ) {
+			$page_id = $this->insert( $texts[ $language ] );
+
+			if ( $has_english ) {
+				pll_set_post_language( $page_id, $language );
+			}
+
+			$pages[ $language ] = $page_id;
+			$created[]          = $page_id;
+		}
+
+		if ( $has_english ) {
+			// The last step: a repeated run links what a failed one has left.
+			EnglishVersions::link_posts( $pages[ LanguageSetup::DEFAULT_LANGUAGE ], $pages[ EnglishVersions::LANGUAGE ] );
+		}
+
+		return $created;
+	}
+
+	/**
+	 * Finds the pages by their addresses. A translation may have got another address since.
+	 *
+	 * @param array<string, array<string, string>> $texts       Texts by language.
+	 * @param bool                                 $has_english Whether the site has both languages.
+	 * @return array<string, int> IDs by language.
+	 */
+	private function find( array $texts, bool $has_english ): array {
+		$pages = array_filter( array_map( static fn ( array $text ): ?WP_Post => get_page_by_path( $text['slug'] ), $texts ) );
+		$pages = array_map( static fn ( WP_Post $page ): int => $page->ID, $pages );
+
+		return $has_english && 1 === count( $pages ) ? $pages + pll_get_post_translations( reset( $pages ) ) : $pages;
+	}
+
+	/**
+	 * Checks whether the pages are translations of each other.
+	 *
+	 * @param array<string, int> $pages IDs by language.
+	 * @return bool
+	 */
+	private static function are_linked( array $pages ): bool {
+		return pll_get_post( $pages[ LanguageSetup::DEFAULT_LANGUAGE ], EnglishVersions::LANGUAGE ) === $pages[ EnglishVersions::LANGUAGE ];
+	}
+
+	/**
+	 * Creates a page.
+	 *
+	 * @param array<string, string> $text Slug, title and description.
+	 * @return int Page ID.
+	 *
+	 * @throws RuntimeException When the page is not saved.
+	 */
+	private function insert( array $text ): int {
+		$page_id = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'    => 'page',
+					'post_status'  => 'publish',
+					'post_name'    => $text['slug'],
+					'post_title'   => $text['title'],
+					'post_excerpt' => $text['description'],
+					'post_content' => sprintf( '<!-- wp:pattern {"slug":"%s"} /-->', self::PATTERN ),
+				)
+			),
+			true
+		);
+
+		if ( is_wp_error( $page_id ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'The page "%s" is not saved: %s', $text['slug'], $page_id->get_error_message() ) );
+		}
+
+		return $page_id;
+	}
+}

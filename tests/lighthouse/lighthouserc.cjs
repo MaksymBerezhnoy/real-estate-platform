@@ -18,11 +18,15 @@ const property = ( home ) =>
 		}
 	);
 
-// The home page, the catalog and a property in Ukrainian and in English.
-const url = [ site, `${ site }/en` ].flatMap( ( home ) => [
+// The home page, the catalog, a property and the page about the project in Ukrainian and in English.
+const url = [
+	[ site, 'about' ],
+	[ `${ site }/en`, 'about-the-project' ],
+].flatMap( ( [ home, about ] ) => [
 	`${ home }/`,
 	`${ home }/properties/`,
 	property( home ),
+	`${ home }/${ about }/`,
 ] );
 
 const KILOBYTE = 1024;
@@ -83,6 +87,12 @@ module.exports = {
 				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
 				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
+				// Text without a single image.
+				page( '/about/$', limits( { lcp: 2100, images: 0 } ) ),
+				page(
+					'/en/about-the-project/$',
+					limits( { lcp: 2100, images: 0 } )
+				),
 			],
 		},
 		upload: {

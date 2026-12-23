@@ -16,6 +16,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Pages\AboutPage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
@@ -34,8 +35,10 @@ use PLL_Frontend;
 use PLL_Model;
 use PLL_REST_Request;
 use Polylang;
+use RuntimeException;
 use WP_Block;
 use WP_Block_Type_Registry;
+use WP_Error;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -133,6 +136,95 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$links = array_column( mbre_term_links( Location::TAXONOMY, array_fill_keys( array( 'podilskyi', 'pecherskyi' ), 'Text' ) ), 1 );
 
 		$this->assertSame( array( home_url( '/location/kyiv/podilskyi/' ), home_url( '/location/kyiv/pecherskyi/' ) ), $links );
+	}
+
+	/**
+	 * The page about the project exists in both languages, and each links to its own one.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$about = $this->about_page();
+		$pages = $about->create();
+
+		$this->assertSame( array( home_url( '/about/' ), home_url( '/en/about-the-project/' ) ), array_map( 'get_permalink', $pages ) );
+		$this->assertSame( array( 'uk', 'en' ), array_map( 'pll_get_post_language', $pages ) );
+		$this->assertSame( $pages[1], pll_get_post( $pages[0], 'en' ) );
+		$this->assertSame( array(), $about->create() );
+
+		// An editor has given the English page another address.
+		wp_update_post(
+			array(
+				'ID'        => $pages[1],
+				'post_name' => 'about-us',
+			)
+		);
+		$this->assertSame( array(), $about->create() );
+
+		$this->visit( 'en', '/en/' );
+		$this->assertContains( '/en/about-us/', $this->links( ProjectTheme::render_part( 'header' ) ) );
+		$this->assertContains( '/en/about-us/', $this->links( ProjectTheme::render_part( 'footer' ) ) );
+
+		$this->visit( 'uk', '/' );
+		$this->assertContains( '/about/', $this->links( ProjectTheme::render_part( 'header' ) ) );
+
+		wp_delete_post( $pages[1], true );
+		$this->visit( 'en', '/en/' );
+		$this->assertSame( array(), mbre_about_links() );
+	}
+
+	/**
+	 * A repeated run finishes a failed one, and creates the English page of a site that had one language.
+	 *
+	 * @return void
+	 */
+	public function test_unfinished_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$about  = $this->about_page();
+		$refuse = static fn ( mixed $term, string $taxonomy ): mixed => 'post_translations' === $taxonomy ? new WP_Error( 'mbre_test', 'No group.' ) : $term;
+		add_filter( 'pre_insert_term', $refuse, 10, 2 );
+
+		try {
+			$about->create();
+			$this->fail( 'The failure of the link is not reported.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'cannot be linked', $exception->getMessage() );
+		}
+
+		remove_filter( 'pre_insert_term', $refuse );
+		$this->assertSame( array(), $about->create() );
+		$english = pll_get_post( get_page_by_path( 'about' )->ID, 'en' );
+		$this->assertSame( get_page_by_path( 'about-the-project' )->ID, $english );
+
+		wp_delete_post( $english, true );
+		$this->assertCount( 1, $about->create() );
+		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+	}
+
+	/**
+	 * A page of somebody else gets no translation.
+	 *
+	 * @return void
+	 */
+	public function test_foreign_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'about',
+			)
+		);
+
+		try {
+			$this->about_page()->create();
+			$this->fail( 'The page of somebody else is not reported.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( "the post $page_id ", $exception->getMessage() );
+		}
+
+		$this->assertCount( 1, get_pages( array( 'lang' => '' ) ) );
+		$this->assertSame( array( 'uk' => $page_id ), pll_get_post_translations( $page_id ) );
 	}
 
 	/**
@@ -746,6 +838,15 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		return ( new Polylang() )->init_context( $context, $model );
+	}
+
+	/**
+	 * Returns the page about the project with its real texts.
+	 *
+	 * @return AboutPage
+	 */
+	private function about_page(): AboutPage {
+		return new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' );
 	}
 
 	/**
