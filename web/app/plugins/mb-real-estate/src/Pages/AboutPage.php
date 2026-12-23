@@ -36,13 +36,13 @@ final class AboutPage {
 	/**
 	 * Creates the missing pages and links them. What is already there stays.
 	 *
-	 * @return list<int> IDs of the created pages.
+	 * @return list<int>|null IDs of the created pages, none when they were only linked, null when nothing was missing.
 	 *
 	 * @throws RuntimeException When a page found is not the right one, or a page or the link is not saved.
 	 *
 	 * @phpstan-impure
 	 */
-	public function create(): array {
+	public function create(): ?array {
 		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( self::PATTERN ) ) {
 			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
 		}
@@ -58,7 +58,7 @@ final class AboutPage {
 		$missing = array_keys( array_diff_key( $texts, $pages ) );
 
 		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
-			return array();
+			return null;
 		}
 
 		foreach ( $this->with_own_text() as $page_id ) {
@@ -88,11 +88,25 @@ final class AboutPage {
 	}
 
 	/**
+	 * Says what may surprise the owner of the site in the pages, which stay as they are.
+	 *
+	 * @return list<string>
+	 */
+	public function warnings(): array {
+		$unpublished = array_filter( $this->find(), static fn ( int $page_id ): bool => 'publish' !== get_post_status( $page_id ) );
+
+		return array(
+			...array_map( static fn ( int $page_id ): string => sprintf( 'The post %d has a text of its own and is left as it is.', $page_id ), $this->with_own_text() ),
+			...array_map( static fn ( int $page_id ): string => sprintf( 'The post %d is not published: visitors cannot open it.', $page_id ), array_values( $unpublished ) ),
+		);
+	}
+
+	/**
 	 * Finds the pages whose text is not the pattern of the theme: of somebody else, or saved in the editor.
 	 *
 	 * @return list<int> IDs.
 	 */
-	public function with_own_text(): array {
+	private function with_own_text(): array {
 		return array_values( array_filter( $this->find(), static fn ( int $page_id ): bool => ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) );
 	}
 

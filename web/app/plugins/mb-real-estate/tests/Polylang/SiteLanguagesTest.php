@@ -155,7 +155,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( array( home_url( '/about/' ), home_url( '/en/about-the-project/' ) ), array_map( 'get_permalink', $pages ) );
 		$this->assertSame( array( 'uk', 'en' ), array_map( 'pll_get_post_language', $pages ) );
 		$this->assertSame( $pages[1], pll_get_post( $pages[0], 'en' ) );
-		$this->assertSame( array(), $about->create() );
+		$this->assertNull( $about->create() );
 
 		// An editor gives one of the pages another address.
 		foreach ( array( array( $pages[0], 'pro-nas' ), array( $pages[0], 'about' ), array( $pages[1], 'about-us' ) ) as list( $page_id, $slug ) ) {
@@ -165,7 +165,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 					'post_name' => $slug,
 				)
 			);
-			$this->assertSame( array(), $about->create() );
+			$this->assertNull( $about->create() );
 		}
 
 		$this->visit( 'en', '/en/' );
@@ -199,7 +199,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		remove_filter( 'pre_insert_term', $refuse );
-		$this->assertSame( array(), $about->create() );
+		$this->assertSame( array( 'Success: Linked the two pages.' ), $this->run_setup() );
+		$this->assertSame( array( 'Success: Nothing to create.' ), $this->run_setup() );
 		$english = pll_get_post( get_page_by_path( 'about' )->ID, 'en' );
 		$this->assertSame( get_page_by_path( 'about-the-project' )->ID, $english );
 
@@ -253,8 +254,6 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_page_about_the_project_saved_in_the_editor(): void {
-		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
-
 		ProjectTheme::activate();
 		$pages = $this->about_page()->create();
 		wp_update_post(
@@ -265,16 +264,39 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		);
 		$before = array_map( 'get_post', $pages );
 
-		FakeCli::take();
-		( new PagesCommand( $this->about_page() ) )->setup();
-
-		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), FakeCli::take() );
+		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), $this->run_setup() );
 		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
 		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
 
-		// Without its translation there is something to create, and a text of its own is an error again.
+		// Without the link there is something to do, and a text of its own is an error.
+		pll_save_post_translations( array( 'en' => $pages[1] ) );
+		$this->assertSame( 0, (int) pll_get_post( $pages[0], 'en' ) );
+		$this->assert_not_created( "the post $pages[0] has the address" );
+		$this->assertSame( 0, (int) pll_get_post( $pages[0], 'en' ) );
+		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
+
+		// The same without its translation.
 		wp_delete_post( $pages[1], true );
 		$this->assert_not_created( "the post $pages[0] has the address" );
+	}
+
+	/**
+	 * Nobody can open a draft, so the setup names it.
+	 *
+	 * @return void
+	 */
+	public function test_draft_about_the_project(): void {
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_update_post(
+			array(
+				'ID'          => $pages[0],
+				'post_status' => 'draft',
+			)
+		);
+
+		$this->assertSame( array( "Warning: The post $pages[0] is not published: visitors cannot open it.", 'Success: Nothing to create.' ), $this->run_setup() );
+		$this->assertSame( 'draft', get_post_status( $pages[0] ) );
 	}
 
 	/**
@@ -294,6 +316,11 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$created = $this->about_page()->create();
 		$this->assertCount( 1, $created );
 		$this->assertSame( $pages[1], pll_get_post( $created[0], 'en' ) );
+
+		// WordPress changes the addresses of both, so the command does not find them.
+		wp_trash_post( $created[0] );
+		wp_trash_post( $pages[1] );
+		$this->assertCount( 2, (array) $this->about_page()->create() );
 	}
 
 	/**
@@ -1095,6 +1122,20 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		return ( new Polylang() )->init_context( $context, $model );
+	}
+
+	/**
+	 * Runs the command that sets the pages up.
+	 *
+	 * @return array<int, string> Its output.
+	 */
+	private function run_setup(): array {
+		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
+
+		FakeCli::take();
+		( new PagesCommand( $this->about_page() ) )->setup();
+
+		return FakeCli::take();
 	}
 
 	/**

@@ -92,16 +92,19 @@ ddev wp mbre pages setup
 ```
 
 On a site with both languages (see [Languages](#languages)) it creates an English page too and links the two. The
-command can be repeated: it creates only what is missing. It stops with an error when a page is in the trash or in
-another language, and when a translation would have to be added to a page with a text of its own. The header and the footer link to the page in the language of the visitor, and have no
-link while it does not exist or is not published.
+command can be repeated: it creates only what is missing. It stops with an error when one of the two pages is in the
+trash or a page is in another language, and when a translation would have to be added to a page with a text of its
+own. It only warns about a page that is not published. The header and the footer link to the page in the language of
+the visitor, and have no link while it does not exist or is not published.
 
 - The text is the pattern `patterns/about.php` of the theme, translated like its other texts. The page itself only
   names the pattern. The editor replaces it with its content when the page is saved there, and from then on the text
   lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it is, so
   a step of a deployment can repeat it.
-- The command looks for the pages by their addresses. One changed address is fine, the link between the languages leads
-  to that page. When both are changed, or the only one of a site with one language, it creates the pages again.
+- The command looks for the pages by their addresses. The English one may be changed: the link between the languages
+  leads to that page. The Ukrainian one has to stay `about`, because the menus look for it and have no link without
+  it in either language. When both are changed or both pages are in the trash, or the only one of a site with one
+  language, the command creates the pages again.
 - The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
   `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
 - The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.

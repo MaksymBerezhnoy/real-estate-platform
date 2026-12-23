@@ -42,15 +42,21 @@ final class PagesCommand {
 	public function setup(): void {
 		try {
 			$created  = $this->about->create();
-			$own_text = $this->about->with_own_text();
+			$warnings = $this->about->warnings();
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}
 
-		foreach ( $own_text as $page_id ) {
-			WP_CLI::warning( sprintf( 'The post %d has a text of its own and is left as it is.', $page_id ) );
+		foreach ( $warnings as $warning ) {
+			WP_CLI::warning( $warning );
 		}
 
-		WP_CLI::success( array() === $created ? 'Nothing to create.' : 'Created ' . implode( ' and ', array_map( 'get_permalink', $created ) ) );
+		WP_CLI::success(
+			match ( $created ) {
+				null    => 'Nothing to create.',
+				array() => 'Linked the two pages.',
+				default => 'Created ' . implode( ' and ', array_map( 'get_permalink', $created ) ),
+			}
+		);
 	}
 }
