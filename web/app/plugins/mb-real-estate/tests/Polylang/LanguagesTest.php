@@ -196,6 +196,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 	public function test_setup_needs_the_translation_of_wordpress(): void {
 		remove_filter( 'get_available_languages', array( $this, 'add_translations' ) );
 		wp_delete_object_term_relationships( $this->existing['property'], 'language' );
+		// Polylang keeps the list of posts without a language until a post changes.
+		clean_post_cache( $this->existing['property'] );
 		FakeCli::take();
 
 		try {
@@ -209,6 +211,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $output );
 		$this->assertStringStartsWith( 'Created languages: none. Ukrainian assigned to 1 posts and 0 terms', $output[0] );
 		$this->assertStringContainsString( 'the catalog stays empty until "wp mbre index rebuild"', $output[1] );
+		$this->start_polylang();
 		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
 		$this->assertSame( 'uk', pll_get_post_language( $this->existing['property'] ) );
 	}

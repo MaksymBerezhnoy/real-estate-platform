@@ -76,8 +76,45 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 			( new CoreTranslations() )->install( array( 'uk', 'en_US' ) );
 			$this->fail( 'The download has to fail.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertStringContainsString( 'WordPress could not download its translation "uk"', $exception->getMessage() );
+			$this->assertStringContainsString( 'WordPress could not download its translations: uk.', $exception->getMessage() );
 			$this->assertStringContainsString( WP_LANG_DIR, $exception->getMessage() );
+		}
+
+		$this->assertSame( 1, $this->requests );
+	}
+
+	/**
+	 * A language without a translation does not stop the others, and the error names each that is missing.
+	 *
+	 * @return void
+	 */
+	public function test_every_language_is_tried(): void {
+		try {
+			( new CoreTranslations() )->install( array( 'uk', 'en_US', 'pl_PL' ) );
+			$this->fail( 'The download has to fail.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'WordPress could not download its translations: uk, pl_PL.', $exception->getMessage() );
+			$this->assertStringContainsString( 'did not answer', $exception->getMessage() );
+			$this->assertStringContainsString( 'has no such translation', $exception->getMessage() );
+		}
+
+		$this->assertSame( 2, $this->requests );
+	}
+
+	/**
+	 * WordPress keeps the list of files in the object cache for an hour, also after somebody has deleted them.
+	 *
+	 * @return void
+	 */
+	public function test_deleted_translation_is_downloaded_again(): void {
+		wp_cache_set( md5( WP_LANG_DIR . '/' ), array( WP_LANG_DIR . '/uk.mo' ), 'translation_files' );
+		$this->assertContains( 'uk', get_available_languages() );
+
+		try {
+			( new CoreTranslations() )->install( array( 'uk' ) );
+			$this->fail( 'The download has to fail.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'could not download', $exception->getMessage() );
 		}
 
 		$this->assertSame( 1, $this->requests );
@@ -92,6 +129,16 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 		// What DISALLOW_FILE_MODS does.
 		add_filter( 'file_mod_allowed', '__return_false', 1 );
 
+		$is_plugin_allowed = null;
+		add_filter(
+			'translations_api',
+			static function ( $answer ) use ( &$is_plugin_allowed ) {
+				$is_plugin_allowed = wp_is_file_mod_allowed( 'install_plugins' );
+
+				return $answer;
+			}
+		);
+
 		try {
 			( new CoreTranslations() )->install( array( 'uk' ) );
 			$this->fail( 'The download has to fail.' );
@@ -101,6 +148,7 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 
 		// The request was made, so the ban did not stop the download.
 		$this->assertSame( 1, $this->requests );
+		$this->assertFalse( $is_plugin_allowed, 'Only translations are allowed, also during the download.' );
 		$this->assertFalse( wp_is_file_mod_allowed( 'download_language_pack' ) );
 		$this->assertFalse( wp_is_file_mod_allowed( 'can_install_language_pack' ) );
 	}
@@ -111,6 +159,33 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_directory_without_write_access_is_an_error(): void {
+		$permissions = fileperms( WP_LANG_DIR ) & 0777;
+		// WP-CLI asks for direct access, whoever owns the files.
+		add_filter( 'filesystem_method', static fn (): string => 'direct' );
+		chmod( WP_LANG_DIR, 0555 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A directory of the test library.
+
+		try {
+			if ( wp_is_writable( WP_LANG_DIR ) ) {
+				$this->markTestSkipped( 'This user may write to any directory.' );
+			}
+
+			( new CoreTranslations() )->install( array( 'uk' ) );
+			$this->fail( 'The download has to fail.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'WordPress cannot write its translations to ' . WP_LANG_DIR, $exception->getMessage() );
+		} finally {
+			chmod( WP_LANG_DIR, $permissions ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- A directory of the test library.
+		}
+
+		$this->assertSame( 0, $this->requests );
+	}
+
+	/**
+	 * Files that WordPress can change only over FTP give the same error.
+	 *
+	 * @return void
+	 */
+	public function test_access_over_ftp_is_an_error(): void {
 		// WordPress then needs FTP credentials, and there are none.
 		add_filter( 'filesystem_method', static fn (): string => 'ftpext' );
 
@@ -118,8 +193,7 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 			( new CoreTranslations() )->install( array( 'uk' ) );
 			$this->fail( 'The download has to fail.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertStringContainsString( 'WordPress cannot write its translation "uk"', $exception->getMessage() );
-			$this->assertStringContainsString( WP_LANG_DIR, $exception->getMessage() );
+			$this->assertStringContainsString( 'WordPress cannot write its translations to ' . WP_LANG_DIR, $exception->getMessage() );
 		}
 
 		$this->assertSame( 0, $this->requests );

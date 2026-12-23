@@ -124,15 +124,19 @@ final class PropertyGridTest extends WP_UnitTestCase {
 	/**
 	 * A script reads the number aloud as it is, so it has a space and not the "&nbsp;" of the Ukrainian WordPress.
 	 *
+	 * @testWith ["&nbsp;"]
+	 *           ["\u00A0"]
+	 *
+	 * @param string $thousands_separator Separator in the locale: WordPress makes the entity from a usual space.
 	 * @return void
 	 */
-	public function test_found_has_no_html_entities(): void {
+	public function test_found_has_no_html_entities( string $thousands_separator ): void {
 		$separator = $GLOBALS['wp_locale']->number_format['thousands_sep'];
 		$filters   = new GridFilters( array(), SearchSort::Newest, 'en' );
 		$panel     = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), new SearchResult( array(), 8325, 694, true ) );
 
 		try {
-			$GLOBALS['wp_locale']->number_format['thousands_sep'] = '&nbsp;';
+			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $thousands_separator;
 
 			$this->assertSame( "Properties found: 8\u{00A0}325", $panel->found() );
 		} finally {
