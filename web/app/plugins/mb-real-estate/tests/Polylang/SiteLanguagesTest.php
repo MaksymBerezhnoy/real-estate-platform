@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Polylang;
 
+use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
@@ -28,6 +29,7 @@ use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
+use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use PLL_Admin;
@@ -240,9 +242,39 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	public static function data_wrong_pages(): array {
 		return array(
 			'text of its own'            => array( 'Text.', 'uk', 'has the address' ),
-			'text of its own in English' => array( 'Text.', 'en', 'has the address' ),
+			'text of its own in English' => array( 'Text.', 'en', 'has to be in the language "uk"' ),
 			'another language'           => array( '<!-- wp:pattern {"slug":"' . AboutPage::PATTERN . '"} /-->', 'en', 'has to be in the language "uk"' ),
 		);
+	}
+
+	/**
+	 * A page saved in the editor has blocks in the place of the pattern. The setup leaves it alone and does not fail.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project_saved_in_the_editor(): void {
+		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
+
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_update_post(
+			array(
+				'ID'           => $pages[0],
+				'post_content' => '<!-- wp:paragraph --><p>Text.</p><!-- /wp:paragraph -->',
+			)
+		);
+		$before = array_map( 'get_post', $pages );
+
+		FakeCli::take();
+		( new PagesCommand( $this->about_page() ) )->setup();
+
+		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), FakeCli::take() );
+		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
+
+		// Without its translation there is something to create, and a text of its own is an error again.
+		wp_delete_post( $pages[1], true );
+		$this->assert_not_created( "the post $pages[0] has the address" );
 	}
 
 	/**

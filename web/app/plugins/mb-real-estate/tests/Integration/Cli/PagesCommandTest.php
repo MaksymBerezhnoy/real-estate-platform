@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Pages\AboutPage;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
+use WP_Post;
 use WP_UnitTestCase;
 
 /**
@@ -79,31 +80,36 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A page or a file of somebody else with the same address stays as it is, and the command says so.
+	 * A page of somebody else with the same address stays as it is, and the command says so without a failure.
 	 *
-	 * @testWith ["page"]
-	 *           ["attachment"]
-	 *
-	 * @param string $post_type Post type.
 	 * @return void
 	 */
-	public function test_foreign_page( string $post_type ): void {
-		$post = self::factory()->post->create_and_get(
-			array(
-				'post_type' => $post_type,
-				'post_name' => 'about',
-			)
-		);
+	public function test_foreign_page(): void {
+		$page = $this->create_with_the_address( 'page' );
+
+		$this->command->setup();
+
+		$this->assertSame( array( "Warning: The post $page->ID has a text of its own and is left as it is.", 'Success: Nothing to create.' ), FakeCli::take() );
+		$this->assertCount( 1, get_pages() );
+		$this->assertEquals( $page->to_array(), get_post( $page->ID )->to_array() );
+	}
+
+	/**
+	 * With the address taken by a file the page is still missing, so the command fails.
+	 *
+	 * @return void
+	 */
+	public function test_file_with_the_address(): void {
+		$file = $this->create_with_the_address( 'attachment' );
 
 		try {
 			$this->command->setup();
 			$this->fail( 'The command has not stopped.' );
 		} catch ( CommandStopped $stopped ) {
-			$this->assertStringContainsString( "the post $post->ID has the address", $stopped->getMessage() );
+			$this->assertStringContainsString( "the post $file->ID has the address of the page about the project and is not a page", $stopped->getMessage() );
 		}
 
-		$this->assertCount( 'page' === $post_type ? 1 : 0, get_pages() );
-		$this->assertEquals( $post->to_array(), get_post( $post->ID )->to_array() );
+		$this->assertSame( array(), get_pages() );
 	}
 
 	/**
@@ -122,5 +128,20 @@ final class PagesCommandTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( array(), get_pages() );
+	}
+
+	/**
+	 * Creates a post with the address of the page about the project.
+	 *
+	 * @param string $post_type Post type.
+	 * @return WP_Post
+	 */
+	private function create_with_the_address( string $post_type ): WP_Post {
+		return self::factory()->post->create_and_get(
+			array(
+				'post_type' => $post_type,
+				'post_name' => 'about',
+			)
+		);
 	}
 }

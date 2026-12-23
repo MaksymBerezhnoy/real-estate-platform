@@ -47,18 +47,23 @@ final class AboutPage {
 			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
 		}
 
-		$texts       = JsonFile::read( $this->file );
 		$has_english = EnglishVersions::are_possible();
-		$languages   = $has_english ? array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) : array( LanguageSetup::DEFAULT_LANGUAGE );
-		$pages       = $this->find( array_intersect_key( $texts, array_flip( $languages ) ), $has_english );
-		$missing     = array_values( array_diff( $languages, array_keys( $pages ) ) );
+		$pages       = $this->find();
 
 		foreach ( $pages as $language => $page_id ) {
 			self::check( $page_id, $has_english ? $language : null );
 		}
 
+		$texts   = $this->texts();
+		$missing = array_keys( array_diff_key( $texts, $pages ) );
+
 		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
 			return array();
+		}
+
+		foreach ( $this->with_own_text() as $page_id ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Nothing is changed: the post %d has the address of the page about the project and a text of its own, so it gets no translation.', $page_id ) );
 		}
 
 		$created = array();
@@ -83,17 +88,35 @@ final class AboutPage {
 	}
 
 	/**
+	 * Finds the pages whose text is not the pattern of the theme: of somebody else, or saved in the editor.
+	 *
+	 * @return list<int> IDs.
+	 */
+	public function with_own_text(): array {
+		return array_values( array_filter( $this->find(), static fn ( int $page_id ): bool => ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) );
+	}
+
+	/**
+	 * Reads the texts in the languages of the site.
+	 *
+	 * @return array<string, array<string, string>> Slug, title and description by language.
+	 */
+	private function texts(): array {
+		$languages = EnglishVersions::are_possible() ? array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) : array( LanguageSetup::DEFAULT_LANGUAGE );
+
+		return array_intersect_key( JsonFile::read( $this->file ), array_flip( $languages ) );
+	}
+
+	/**
 	 * Finds the pages by their addresses. A translation may have got another address since.
 	 *
-	 * @param array<string, array<string, string>> $texts       Texts by language.
-	 * @param bool                                 $has_english Whether the site has both languages.
 	 * @return array<string, int> IDs by language.
 	 */
-	private function find( array $texts, bool $has_english ): array {
-		$pages = array_filter( array_map( static fn ( array $text ): ?WP_Post => get_page_by_path( $text['slug'] ), $texts ) );
+	private function find(): array {
+		$pages = array_filter( array_map( static fn ( array $text ): ?WP_Post => get_page_by_path( $text['slug'] ), $this->texts() ) );
 		$pages = array_map( static fn ( WP_Post $page ): int => $page->ID, $pages );
 
-		return $has_english && 1 === count( $pages ) ? $pages + pll_get_post_translations( reset( $pages ) ) : $pages;
+		return EnglishVersions::are_possible() && 1 === count( $pages ) ? $pages + pll_get_post_translations( reset( $pages ) ) : $pages;
 	}
 
 	/**
@@ -103,7 +126,7 @@ final class AboutPage {
 	 * @param string|null $language Language that the page must have, null on a site with one language.
 	 * @return void
 	 *
-	 * @throws RuntimeException When the page is in the trash, has a text of its own or another language.
+	 * @throws RuntimeException When the post is not a page, is in the trash or has another language.
 	 */
 	private static function check( int $page_id, ?string $language ): void {
 		$problem = null;
@@ -111,8 +134,8 @@ final class AboutPage {
 		if ( 'trash' === get_post_status( $page_id ) ) {
 			// Polylang still counts it as a translation.
 			$problem = 'is in the trash: restore it or delete it permanently';
-		} elseif ( ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) {
-			$problem = 'has the address of the page about the project and a text of its own';
+		} elseif ( 'page' !== get_post_type( $page_id ) ) {
+			$problem = 'has the address of the page about the project and is not a page';
 		} elseif ( null !== $language && pll_get_post_language( $page_id ) !== $language ) {
 			$problem = sprintf( 'has to be in the language "%s"', $language );
 		}
