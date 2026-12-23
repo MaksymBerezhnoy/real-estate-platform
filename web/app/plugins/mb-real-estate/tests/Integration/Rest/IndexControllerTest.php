@@ -524,7 +524,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_error_during_the_start(): void {
-		$break = static function (): void {
+		$break = static function (): never {
 			throw new Error( 'A broken filter.' );
 		};
 		add_filter( 'pre_update_option_mbre_index_rebuild', $break );

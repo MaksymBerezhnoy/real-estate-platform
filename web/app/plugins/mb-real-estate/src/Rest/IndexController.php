@@ -17,7 +17,6 @@ use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\RebuildProgress;
 use MB\RealEstate\Search\RebuildReplacedException;
 use MB\RealEstate\Search\RebuildRunningException;
-use RuntimeException;
 use Throwable;
 use WP_Error;
 use WP_REST_Controller;
@@ -178,7 +177,7 @@ final class IndexController extends WP_REST_Controller implements Service {
 			return $this->respond( $this->rebuilder->start( (bool) $request->get_param( 'force' ) ) );
 		} catch ( RebuildRunningException $exception ) {
 			return $this->error( 409, 'mbre_index_rebuild_running', __( 'Another rebuild of the index is running.', 'mb-real-estate' ), $exception->getMessage() );
-		} catch ( RuntimeException $exception ) {
+		} catch ( Throwable $exception ) { // A filter of other code may throw an Error.
 			return $this->failure( $exception->getMessage(), $exception );
 		}
 	}
