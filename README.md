@@ -50,10 +50,11 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 
 When the site has both languages (see [Languages](#languages)), every property also gets an English version with the
 same numbers, so `--count=10000` creates 20,000 posts. English versions need Ukrainian as the default language, as
-`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. The English
-versions have no photos yet. Properties that exist already are not translated. The two versions are linked last: a run
-that stops in the middle leaves complete properties, the last one perhaps without its other language or without the
-link. The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
+`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. Each
+version has attachments of its own, with the alternative texts in its language, and both point to the same files.
+Properties that exist already are not translated. The two versions are linked last: a run that stops in the middle
+leaves complete properties, the last one perhaps without a part of its photos, its other language or the link.
+The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
 
 Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
@@ -755,6 +756,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
+- `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
+  from a property to the same one in the other language; an English property shows its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
@@ -780,7 +783,7 @@ built blocks and this data:
 - unsold houses with four rooms or more on both sides of $200,000;
 - at least two agencies with unsold properties. The first agency on the home page must be one of them: the
   agencies are ordered by the number of all their properties, sold ones included;
-- a property with photos on the first page of the catalog.
+- a property with photos on the first page of the catalog in each language.
 
 `E2E_BASE_URL` points the tests at another site:
 
@@ -793,14 +796,14 @@ page rebuilds the index, so they need a site made for the tests, with the admin 
 of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
-properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job
+properties in two languages, three of them with drawn photos in each, on PHP's built-in web server. When a test fails, the job
 uploads the report with the traces and the log of the web server: unpack the artifact and pass its
 `tests/e2e/playwright-report` directory to `npx playwright show-report`.
 
 ### Lighthouse
 
-`tests/lighthouse/` checks the home page, the catalog and a property with photos with Lighthouse CI: five
-runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
+`tests/lighthouse/` checks the home page, the catalog and a property with photos in both languages with Lighthouse
+CI: five runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
 paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
 and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
 check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.
