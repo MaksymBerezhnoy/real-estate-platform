@@ -155,14 +155,16 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( $pages[1], pll_get_post( $pages[0], 'en' ) );
 		$this->assertSame( array(), $about->create() );
 
-		// An editor has given the English page another address.
-		wp_update_post(
-			array(
-				'ID'        => $pages[1],
-				'post_name' => 'about-us',
-			)
-		);
-		$this->assertSame( array(), $about->create() );
+		// An editor gives one of the pages another address.
+		foreach ( array( array( $pages[0], 'pro-nas' ), array( $pages[0], 'about' ), array( $pages[1], 'about-us' ) ) as list( $page_id, $slug ) ) {
+			wp_update_post(
+				array(
+					'ID'        => $page_id,
+					'post_name' => $slug,
+				)
+			);
+			$this->assertSame( array(), $about->create() );
+		}
 
 		$this->visit( 'en', '/en/' );
 		$this->assertContains( '/en/about-us/', $this->links( ProjectTheme::render_part( 'header' ) ) );
@@ -205,28 +207,61 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A page of somebody else gets no translation.
+	 * A page that is not ready to be the page about the project gets no translation, and the message says why.
 	 *
+	 * @dataProvider data_wrong_pages
+	 *
+	 * @param string $content  Content.
+	 * @param string $language Language.
+	 * @param string $message  Part of the message.
 	 * @return void
 	 */
-	public function test_foreign_page_about_the_project(): void {
+	public function test_wrong_page_about_the_project( string $content, string $language, string $message ): void {
 		ProjectTheme::activate();
 		$page_id = self::factory()->post->create(
 			array(
-				'post_type' => 'page',
-				'post_name' => 'about',
+				'post_type'    => 'page',
+				'post_name'    => 'about',
+				'post_content' => $content,
 			)
 		);
+		pll_set_post_language( $page_id, $language );
 
-		try {
-			$this->about_page()->create();
-			$this->fail( 'The page of somebody else is not reported.' );
-		} catch ( RuntimeException $exception ) {
-			$this->assertStringContainsString( "the post $page_id ", $exception->getMessage() );
-		}
-
+		$this->assert_not_created( "the post $page_id $message" );
 		$this->assertCount( 1, get_pages( array( 'lang' => '' ) ) );
-		$this->assertSame( array( 'uk' => $page_id ), pll_get_post_translations( $page_id ) );
+		$this->assertSame( array( $language => $page_id ), pll_get_post_translations( $page_id ) );
+	}
+
+	/**
+	 * Data for test_wrong_page_about_the_project().
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function data_wrong_pages(): array {
+		return array(
+			'text of its own'            => array( 'Text.', 'uk', 'has the address' ),
+			'text of its own in English' => array( 'Text.', 'en', 'has the address' ),
+			'another language'           => array( '<!-- wp:pattern {"slug":"' . AboutPage::PATTERN . '"} /-->', 'en', 'has to be in the language "uk"' ),
+		);
+	}
+
+	/**
+	 * Polylang counts a page in the trash as a translation, so the command asks what to do with it.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project_in_the_trash(): void {
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_trash_post( $pages[0] );
+
+		$this->assert_not_created( "the post $pages[0] is in the trash" );
+		$this->assertNull( get_page_by_path( 'about' ) );
+
+		wp_delete_post( $pages[0], true );
+		$created = $this->about_page()->create();
+		$this->assertCount( 1, $created );
+		$this->assertSame( $pages[1], pll_get_post( $created[0], 'en' ) );
 	}
 
 	/**
@@ -1028,6 +1063,21 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		return ( new Polylang() )->init_context( $context, $model );
+	}
+
+	/**
+	 * Checks that the page about the project is not created.
+	 *
+	 * @param string $message Part of the message.
+	 * @return void
+	 */
+	private function assert_not_created( string $message ): void {
+		try {
+			$this->about_page()->create();
+			$this->fail( 'The problem is not reported.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( $message, $exception->getMessage() );
+		}
 	}
 
 	/**

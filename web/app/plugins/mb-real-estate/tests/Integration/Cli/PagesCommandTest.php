@@ -79,24 +79,31 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A page of somebody else with the same address stays as it is.
+	 * A page or a file of somebody else with the same address stays as it is, and the command says so.
 	 *
+	 * @testWith ["page"]
+	 *           ["attachment"]
+	 *
+	 * @param string $post_type Post type.
 	 * @return void
 	 */
-	public function test_foreign_page(): void {
-		$page = self::factory()->post->create_and_get(
+	public function test_foreign_page( string $post_type ): void {
+		$post = self::factory()->post->create_and_get(
 			array(
-				'post_type' => 'page',
+				'post_type' => $post_type,
 				'post_name' => 'about',
 			)
 		);
 
-		// On a site with one language there is nothing to add to it.
-		$this->command->setup();
+		try {
+			$this->command->setup();
+			$this->fail( 'The command has not stopped.' );
+		} catch ( CommandStopped $stopped ) {
+			$this->assertStringContainsString( "the post $post->ID has the address", $stopped->getMessage() );
+		}
 
-		$this->assertSame( array( 'Success: Nothing to create.' ), FakeCli::take() );
-		$this->assertCount( 1, get_pages() );
-		$this->assertEquals( $page->to_array(), get_post( $page->ID )->to_array() );
+		$this->assertCount( 'page' === $post_type ? 1 : 0, get_pages() );
+		$this->assertEquals( $post->to_array(), get_post( $post->ID )->to_array() );
 	}
 
 	/**

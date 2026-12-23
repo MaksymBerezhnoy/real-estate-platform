@@ -312,11 +312,11 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:209
+#: functions.php:212
 msgid "Language"
 msgstr "Мова"
 
-#: functions.php:98
+#: functions.php:101
 msgid "About the project"
 msgstr "Про проєкт"
 
@@ -410,10 +410,6 @@ msgstr "Пошук"
 msgid "Table"
 msgstr "Таблиця"
 
-#: patterns/about.php:80
-msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured on a laptop, not on a server, as the median of 21 runs."
-msgstr "Останній рядок показує межу цього підходу: за рідкісного поєднання фільтрів таблиця не швидша. Усе виміряно на ноутбуці, а не на сервері, як медіану 21 запуску."
-
 #: patterns/about.php:84
 msgid "What comes next"
 msgstr "Що далі"
@@ -449,3 +445,7 @@ msgstr "1279"
 #: patterns/about.php:28
 msgid "0.9"
 msgstr "0,9"
+
+#: patterns/about.php:80
+msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
+msgstr "Останній рядок показує межу цього підходу: за рідкісного поєднання фільтрів таблиця не швидша. Усе виміряно в контейнері на ноутбуці, а не на сервері, як медіану 21 запуску."

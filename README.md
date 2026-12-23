@@ -92,13 +92,15 @@ ddev wp mbre pages setup
 ```
 
 On a site with both languages (see [Languages](#languages)) it creates an English page too and links the two. The
-command can be repeated: it creates only what is missing. When somebody else's page has one of the addresses, it
-changes nothing and says so. The header and the footer link to the page in the language of the visitor, and have no
+command can be repeated: it creates only what is missing. It changes nothing and says why when one of the addresses
+belongs to somebody else's page, or a page is in the trash or in another language. The header and the footer link to the page in the language of the visitor, and have no
 link while it does not exist or is not published.
 
 - The text is the pattern `patterns/about.php` of the theme, translated like its other texts. The page itself only
   names the pattern. The editor replaces it with its content when the page is saved there, and from then on the text
-  lives in the database.
+  lives in the database and the command takes the page for somebody else's.
+- The command looks for the pages by their addresses. One changed address is fine, the link between the languages leads
+  to that page. When both are changed, or the only one of a site with one language, it creates the pages again.
 - The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
   `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
 - The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.

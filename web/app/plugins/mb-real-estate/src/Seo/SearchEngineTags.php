@@ -149,7 +149,9 @@ final class SearchEngineTags implements Service {
 		}
 
 		if ( is_page() ) {
-			return post_password_required() ? '' : wp_strip_all_tags( (string) get_post_field( 'post_excerpt', get_queried_object_id(), 'raw' ), true );
+			$page_id = get_queried_object_id();
+
+			return post_password_required( $page_id ) ? '' : wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $page_id, 'raw' ), true );
 		}
 
 		return $this->is_catalog() && null !== $this->canonical ? self::describe_catalog( $this->panel ) : '';

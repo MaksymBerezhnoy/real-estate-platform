@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T03:48:54+02:00\n"
+"POT-Creation-Date: 2026-12-23T04:35:26+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -38,11 +38,11 @@ msgstr ""
 msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
-#: functions.php:98
+#: functions.php:101
 msgid "About the project"
 msgstr ""
 
-#: functions.php:209
+#: functions.php:212
 msgid "Language"
 msgstr ""
 
@@ -166,7 +166,7 @@ msgid "Table"
 msgstr ""
 
 #: patterns/about.php:80
-msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured on a laptop, not on a server, as the median of 21 runs."
+msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
 msgstr ""
 
 #: patterns/about.php:84

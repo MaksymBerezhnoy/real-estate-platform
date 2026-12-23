@@ -38,7 +38,7 @@ final class AboutPage {
 	 *
 	 * @return list<int> IDs of the created pages.
 	 *
-	 * @throws RuntimeException When the address belongs to another page, or a page or the link is not saved.
+	 * @throws RuntimeException When a page found is not the right one, or a page or the link is not saved.
 	 *
 	 * @phpstan-impure
 	 */
@@ -53,15 +53,12 @@ final class AboutPage {
 		$pages       = $this->find( array_intersect_key( $texts, array_flip( $languages ) ), $has_english );
 		$missing     = array_values( array_diff( $languages, array_keys( $pages ) ) );
 
-		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
-			return array();
+		foreach ( $pages as $language => $page_id ) {
+			self::check( $page_id, $has_english ? $language : null );
 		}
 
-		foreach ( $pages as $page_id ) {
-			if ( ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-				throw new RuntimeException( sprintf( 'The address of the page belongs to the post %d with a text of its own, so nothing is changed.', $page_id ) );
-			}
+		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
+			return array();
 		}
 
 		$created = array();
@@ -97,6 +94,33 @@ final class AboutPage {
 		$pages = array_map( static fn ( WP_Post $page ): int => $page->ID, $pages );
 
 		return $has_english && 1 === count( $pages ) ? $pages + pll_get_post_translations( reset( $pages ) ) : $pages;
+	}
+
+	/**
+	 * Stops at a page that is not ready to be the page about the project.
+	 *
+	 * @param int         $page_id  Page ID.
+	 * @param string|null $language Language that the page must have, null on a site with one language.
+	 * @return void
+	 *
+	 * @throws RuntimeException When the page is in the trash, has a text of its own or another language.
+	 */
+	private static function check( int $page_id, ?string $language ): void {
+		$problem = null;
+
+		if ( 'trash' === get_post_status( $page_id ) ) {
+			// Polylang still counts it as a translation.
+			$problem = 'is in the trash: restore it or delete it permanently';
+		} elseif ( ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) {
+			$problem = 'has the address of the page about the project and a text of its own';
+		} elseif ( null !== $language && pll_get_post_language( $page_id ) !== $language ) {
+			$problem = sprintf( 'has to be in the language "%s"', $language );
+		}
+
+		if ( null !== $problem ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Nothing is changed: the post %1$d %2$s.', $page_id, $problem ) );
+		}
 	}
 
 	/**

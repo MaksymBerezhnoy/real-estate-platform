@@ -351,6 +351,8 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 		) as list( $changes, $expected ) ) {
 			wp_update_post( array( 'ID' => $page_id ) + $changes );
 			$this->go_to( get_permalink( $page_id ) );
+			// A block of the page may leave another post behind.
+			$GLOBALS['post'] = self::factory()->post->create_and_get(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WordPress restores it after the test.
 			$this->assertSame( $expected, $this->read_head()[2] );
 		}
 	}

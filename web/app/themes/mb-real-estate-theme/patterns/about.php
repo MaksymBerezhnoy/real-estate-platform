@@ -77,7 +77,7 @@ foreach ( $mbre_times as list( $mbre_search, $mbre_before, $mbre_after ) ) {
 <!-- /wp:table -->
 
 <!-- wp:paragraph -->
-<p><?php echo wp_kses( __( 'The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured on a laptop, not on a server, as the median of 21 runs.', 'mb-real-estate-theme' ), array() ); ?></p>
+<p><?php echo wp_kses( __( 'The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs.', 'mb-real-estate-theme' ), array() ); ?></p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->
