@@ -1,0 +1,144 @@
+import { expect, test } from './fixtures.js';
+
+// In px. A row of the header is 44 px high, or 48 px with the links of the menu, and has 25 px around it.
+const PHONE_HEIGHT = 72;
+const ROW_HEIGHT = 73;
+const TOUCH_TARGET = 44;
+
+const SITES = [
+	{
+		path: '/',
+		open: 'Відкрити меню',
+		close: 'Закрити меню',
+		menu: 'Меню',
+		language: 'Мова',
+		links: [ 'Купити', 'Агентства', 'Іпотека', 'Про проєкт' ],
+		target: '/mortgage/',
+	},
+	{
+		path: '/en/',
+		open: 'Open menu',
+		close: 'Close menu',
+		menu: 'Menu',
+		language: 'Language',
+		links: [ 'Buy', 'Agencies', 'Mortgage', 'About the project' ],
+		target: '/en/mortgage-calculator/',
+	},
+];
+
+const readHeader = ( page ) =>
+	page.getByRole( 'banner' ).evaluate( ( header ) => ( {
+		height: header.getBoundingClientRect().height,
+		sideScroll:
+			document.documentElement.scrollWidth -
+			document.documentElement.clientWidth,
+	} ) );
+
+for ( const site of SITES ) {
+	const { path, open, close, menu, language, links, target } = site;
+
+	test( `the header of ${ path } is one row at every width`, async ( {
+		page,
+	} ) => {
+		for ( const width of [ 320, 375, 599, 600, 679, 680, 768, 1440 ] ) {
+			await test.step( `${ width } px`, async () => {
+				await page.setViewportSize( { width, height: 812 } );
+				await page.goto( path );
+				const banner = page.getByRole( 'banner' );
+				const { height, sideScroll } = await readHeader( page );
+
+				expect( sideScroll ).toBeLessThanOrEqual( 0 );
+				expect( height ).toBeLessThanOrEqual(
+					width < 600 ? PHONE_HEIGHT : ROW_HEIGHT
+				);
+				await expect(
+					banner.getByRole( 'link', { name: 'Real Estate Platform' } )
+				).toBeInViewport( { ratio: 1 } );
+				await expect(
+					banner.getByLabel( language, { exact: true } )
+				).toBeInViewport( { ratio: 1 } );
+
+				if ( width < 600 ) {
+					const button = banner.getByRole( 'button', { name: open } );
+					await expect( button ).toBeInViewport( { ratio: 1 } );
+					const box = await button.boundingBox();
+					expect( box.width ).toBeGreaterThanOrEqual( TOUCH_TARGET );
+					expect( box.height ).toBeGreaterThanOrEqual( TOUCH_TARGET );
+					await expect(
+						banner.getByRole( 'link', { name: links[ 0 ] } )
+					).toBeHidden();
+				} else {
+					await expect(
+						banner.getByRole( 'button', { name: open } )
+					).toBeHidden();
+
+					for ( const name of links ) {
+						await expect(
+							banner.getByRole( 'link', { name, exact: true } )
+						).toBeInViewport( { ratio: 1 } );
+					}
+				}
+			} );
+		}
+	} );
+
+	test( `the menu of ${ path } works on a phone with the keyboard`, async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 375, height: 812 } );
+		await page.goto( path );
+		const button = page
+			.getByRole( 'banner' )
+			.getByRole( 'button', { name: open } );
+		const dialog = page.getByRole( 'dialog', { name: menu, exact: true } );
+
+		await test.step( 'Enter opens it and Escape closes it', async () => {
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( dialog ).toBeVisible();
+			await expect( dialog.locator( ':focus' ) ).toHaveCount( 1 );
+			await expect(
+				dialog.getByRole( 'button', { name: close } )
+			).toBeInViewport( { ratio: 1 } );
+
+			await page.keyboard.press( 'Escape' );
+			await expect( dialog ).toBeHidden();
+			await expect( button ).toBeFocused();
+		} );
+
+		await test.step( 'its links are large enough and lead to the pages', async () => {
+			await page.keyboard.press( 'Enter' );
+			await expect( dialog.getByRole( 'link' ) ).toHaveText( links );
+
+			for ( const link of await dialog.getByRole( 'link' ).all() ) {
+				await expect( link ).toBeInViewport( { ratio: 1 } );
+				const { height } = await link.boundingBox();
+				expect( height ).toBeGreaterThanOrEqual( TOUCH_TARGET );
+			}
+
+			const link = dialog.getByRole( 'link', { name: links[ 2 ] } );
+			await link.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( page ).toHaveURL( target );
+		} );
+	} );
+}
+
+test.describe( 'without JavaScript', () => {
+	test.use( { javaScriptEnabled: false } );
+
+	test( 'the links of the menu are on a phone without a button', async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 375, height: 812 } );
+		await page.goto( '/' );
+		const banner = page.getByRole( 'banner' );
+
+		await expect( banner.getByRole( 'button' ) ).toHaveCount( 0 );
+		for ( const name of SITES[ 0 ].links ) {
+			await expect(
+				banner.getByRole( 'link', { name, exact: true } )
+			).toBeInViewport( { ratio: 1 } );
+		}
+	} );
+} );
