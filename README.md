@@ -609,11 +609,14 @@ Polylang does when a language is added in the admin. Without it the Ukrainian pa
 WordPress ("Skip to content", the title of the 404 page, the names of months) and English number formats: "8,325"
 and "69.2 м²" instead of "8 325" and "69,2 м²". The step needs the network. When wordpress.org does not answer or
 the directory cannot be written, the command ends with an error, after the languages are set up: run it again.
-A translation that is on the disk is not downloaded again. With `WP_ENV='production'` Bedrock forbids file changes
+A translation that is on the disk is not downloaded again, not even an incomplete one, such as after a full disk: delete it
+with `wp language core uninstall uk` and run the command. With `WP_ENV='production'` Bedrock forbids file changes
 (`DISALLOW_FILE_MODS`); the command allows the download of a translation, and nothing else, for its own run. The
 site language in the settings (`WPLANG`) stays as it is: Polylang chooses the locale of a page by its address.
 Numbers that programs read do not follow the language: the JSON-LD, the REST answers and the values of the form
-fields keep the point. Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
+fields keep the point.
+
+Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
 of the posts do not run. On a site whose language was not Ukrainian the index rows still have the old language,
 and the catalog stays empty until `wp mbre index rebuild`. The same happens when Polylang is turned off on a site
 without a language in its settings: the search then looks for English rows.

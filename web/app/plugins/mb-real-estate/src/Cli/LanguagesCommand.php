@@ -50,27 +50,34 @@ final class LanguagesCommand {
 		$started = microtime( true );
 
 		try {
-			$result     = $this->setup->run();
-			$downloaded = $this->translations->install( $this->setup->locales() );
+			$result = $this->setup->run();
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}
+
+		// Before the download, which may fail: the next run finds nothing to change and could not tell this again.
+		WP_CLI::log(
+			sprintf(
+				'Created languages: %s. Ukrainian assigned to %d posts and %d terms in %.1f s.',
+				array() === $result['languages'] ? 'none' : implode( ', ', $result['languages'] ),
+				$result['posts'],
+				$result['terms'],
+				microtime( true ) - $started
+			)
+		);
 
 		// The rows of these posts, if there are any, were written with the language of the site.
 		if ( $result['posts'] > 0 && ! str_starts_with( (string) get_option( 'WPLANG' ), LanguageSetup::DEFAULT_LANGUAGE ) ) {
 			WP_CLI::warning( 'The site language is not Ukrainian. If the search index already has properties, the catalog stays empty until "wp mbre index rebuild".' );
 		}
 
-		WP_CLI::success(
-			sprintf(
-				'Created languages: %s. Ukrainian assigned to %d posts and %d terms in %.1f s. Downloaded translations of WordPress: %s.',
-				array() === $result['languages'] ? 'none' : implode( ', ', $result['languages'] ),
-				$result['posts'],
-				$result['terms'],
-				microtime( true ) - $started,
-				array() === $downloaded ? 'none' : implode( ', ', $downloaded )
-			)
-		);
+		try {
+			$downloaded = $this->translations->install( $this->setup->locales() );
+		} catch ( RuntimeException $exception ) {
+			WP_CLI::error( $exception->getMessage() );
+		}
+
+		WP_CLI::success( sprintf( 'Downloaded translations of WordPress: %s.', array() === $downloaded ? 'none' : implode( ', ', $downloaded ) ) );
 	}
 
 	/**

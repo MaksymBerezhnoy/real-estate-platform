@@ -21,7 +21,8 @@ $mbre_parts = array(
 );
 
 // From docs/benchmarks/scaling.md, the same numbers as in the README: change them together.
-// Not number_format_i18n(): without the language pack of WordPress a Ukrainian page would say 1,997, which reads as 1.997.
+// The numbers are translated like the texts around them. The translation of WordPress, which number_format_i18n() needs, is
+// downloaded by a command of the plugin, and the theme also works without it.
 $mbre_times = array(
 	array( __( 'Two-room apartments, cheapest first', 'mb-real-estate-theme' ), __( '1,997', 'mb-real-estate-theme' ), __( '2.7', 'mb-real-estate-theme' ) ),
 	array( __( 'No filters, cheapest first', 'mb-real-estate-theme' ), __( '1,869', 'mb-real-estate-theme' ), __( '7.8', 'mb-real-estate-theme' ) ),

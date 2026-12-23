@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 final class LocalNumber {
 
 	/**
-	 * Formats a number. In Ukrainian WordPress separates thousands with "&nbsp;": it becomes a real space.
+	 * Formats a number. In Ukrainian WordPress separates thousands with "&nbsp;": it becomes a no-break space.
 	 *
 	 * @param float $number   Number.
 	 * @param int   $decimals Digits after the decimal point.

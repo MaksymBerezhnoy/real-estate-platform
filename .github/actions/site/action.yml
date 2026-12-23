@@ -74,8 +74,13 @@ runs:
         wp rewrite structure '/%postname%/'
         # Before the properties: a new one gets the default language, Ukrainian.
         wp plugin activate polylang
-        # Also downloads the Ukrainian translation of WordPress, so the step needs wordpress.org.
-        wp mbre languages setup
+        # Also downloads the Ukrainian translation of WordPress, so the step needs wordpress.org, which does not always
+        # answer in the three seconds that WordPress waits.
+        for attempt in 1 2 3; do
+          wp mbre languages setup && break
+          [ "$attempt" -lt 3 ] || exit 1
+          sleep 10
+        done
         wp mbre languages status
         wp mbre pages setup
         echo "url=$URL" >> "$GITHUB_OUTPUT"

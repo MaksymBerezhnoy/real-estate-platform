@@ -29,9 +29,11 @@ final class CoreTranslations {
 	 * @param array<int, string> $locales Locales of the site.
 	 * @return list<string> Downloaded locales.
 	 *
-	 * @throws RuntimeException When a translation cannot be written or downloaded.
+	 * @throws RuntimeException When the translations cannot be written, or some of them were not downloaded.
 	 */
 	public function install( array $locales ): array {
+		// WordPress keeps the list of files for an hour, also after somebody has deleted them.
+		wp_cache_delete( md5( WP_LANG_DIR . '/' ), 'translation_files' );
 		$missing = array_values( array_diff( $locales, array( self::BUILT_IN ), get_available_languages() ) );
 
 		if ( array() === $missing ) {
@@ -45,11 +47,19 @@ final class CoreTranslations {
 		add_filter( 'file_mod_allowed', array( $this, 'allow_translations' ), 10, 2 );
 
 		try {
-			foreach ( $missing as $locale ) {
-				$this->download( $locale );
+			if ( ! $this->is_writable() ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'WordPress cannot write its translations to %s. Make the directory writable for PHP and run the command again.', WP_LANG_DIR ) );
 			}
+
+			$failed = array_filter( $missing, static fn ( string $locale ): bool => false === wp_download_language_pack( $locale ) );
 		} finally {
 			remove_filter( 'file_mod_allowed', array( $this, 'allow_translations' ) );
+		}
+
+		if ( array() !== $failed ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'WordPress could not download its translations: %1$s. If wordpress.org did not answer or the files could not be saved in %2$s, run the command again later. If wordpress.org has no such translation, another run does not help. Until then the pages in these languages show the English texts and number formats of WordPress.', implode( ', ', $failed ), WP_LANG_DIR ) );
 		}
 
 		return $missing;
@@ -67,22 +77,12 @@ final class CoreTranslations {
 	}
 
 	/**
-	 * Downloads one translation.
+	 * Checks whether the translations can be saved. WP-CLI makes WordPress skip its own check of the directory.
 	 *
-	 * @param string $locale Locale.
-	 * @return void
-	 *
-	 * @throws RuntimeException When the directory cannot be written or the download fails.
+	 * @return bool
 	 */
-	private function download( string $locale ): void {
-		if ( ! wp_can_install_language_pack() ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'WordPress cannot write its translation "%1$s" to %2$s. Make the directory writable for PHP and run the command again.', $locale, WP_LANG_DIR ) );
-		}
-
-		if ( false === wp_download_language_pack( $locale ) ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'WordPress could not download its translation "%1$s" to %2$s: wordpress.org did not answer or has no such translation. Until it is there, the pages in this language show the English texts and number formats of WordPress. Run the command again when the network is back.', $locale, WP_LANG_DIR ) );
-		}
+	private function is_writable(): bool {
+		// WordPress creates the directory when it is missing.
+		return wp_is_writable( is_dir( WP_LANG_DIR ) ? WP_LANG_DIR : dirname( WP_LANG_DIR ) ) && wp_can_install_language_pack();
 	}
 }
