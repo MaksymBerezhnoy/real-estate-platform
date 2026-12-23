@@ -955,6 +955,108 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property changed while the plugin was inactive gets its new row after the activation, a hidden one leaves the search at once.
+	 *
+	 * @return void
+	 */
+	public function test_changes_without_the_plugin_are_found_after_the_activation(): void {
+		$this->fill_and_forget( 0 );
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77 );
+		self::protect( $this->post_ids[1] );
+
+		\MB\RealEstate\activate();
+		$this->assertSame( array( 1 ), $this->planned_attempts( 0 ) );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertEqualsCanonicalizing( array( $this->post_ids[0], $this->post_ids[2] ), $this->search()?->ids );
+		$this->assertSame( 0, $this->search( array( 'price_min' => 77 ) )?->total );
+
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The first activation has nothing to repair: the table does not exist yet.
+	 *
+	 * @return void
+	 */
+	public function test_first_activation_reports_no_problem(): void {
+		$this->state->mark_complete( microtime( true ) );
+		delete_option( IndexSchema::VERSION_OPTION );
+
+		\MB\RealEstate\activate();
+
+		$this->assertNull( $this->state->problem() );
+	}
+
+	/**
+	 * A rebuild that nobody continues, such as one in a closed browser tab, does not stay beside a complete index.
+	 *
+	 * @testWith [true, true, false]
+	 *           [true, false, true]
+	 *           [false, true, false]
+	 *
+	 * @param bool $has_run       Whether the rebuild is recorded, not only its table.
+	 * @param bool $is_abandoned  Whether it has made no step for a while.
+	 * @param bool $is_left_alone Whether the table is expected to stay.
+	 * @return void
+	 */
+	public function test_abandoned_rebuild_is_removed_from_a_complete_index( bool $has_run, bool $is_abandoned, bool $is_left_alone ): void {
+		$this->fill_and_forget( 0 );
+		$this->rebuilder->start();
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - ( $is_abandoned ? IndexRebuilder::ABANDONED_AFTER + 1 : 0 );
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		if ( ! $has_run ) {
+			delete_option( IndexRebuilder::RUN_OPTION );
+		}
+
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertSame( $is_left_alone, $this->table->exists( $this->table->build_name() ) );
+		$this->assertSame( $is_left_alone, null !== $this->rebuilder->progress() );
+		$this->assertSame( 3, $this->search()?->total );
+	}
+
+	/**
+	 * A slow filling in the background is not abandoned: the next cron run continues it.
+	 *
+	 * @return void
+	 */
+	public function test_slow_filling_is_continued(): void {
+		$token          = $this->rebuilder->start( false, true )->token;
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - HOUR_IN_SECONDS;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+	}
+
+	/**
+	 * A step that is still working holds the lock, however long it takes: its table stays.
+	 *
+	 * @return void
+	 */
+	public function test_locked_rebuild_is_not_removed(): void {
+		$this->fill_and_forget( 0 );
+		$token          = $this->rebuilder->start()->token;
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - HOUR_IN_SECONDS;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$busy = static fn ( string $query ): string => str_contains( $query, 'GET_LOCK' ) ? 'SELECT 0' : $query;
+		add_filter( 'query', $busy );
+		$this->check_table( HOUR_IN_SECONDS );
+		remove_filter( 'query', $busy );
+
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+	}
+
+	/**
 	 * The usual request makes no query for an index that is not filled.
 	 *
 	 * @return void
