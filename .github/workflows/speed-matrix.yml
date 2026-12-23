@@ -11,18 +11,13 @@ permissions:
 
 jobs:
   speed:
-    name: ${{ matrix.slow && 'Search 60 ms slower' || 'Same code' }} ${{ matrix.number }}
+    name: Candidates ${{ matrix.number }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        number: [21, 22, 23, 24, 25, 26, 27, 28, 29]
-        slow: [false]
-        include:
-          - { number: 31, slow: true }
-          - { number: 32, slow: true }
-          - { number: 33, slow: true }
+        number: [41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -42,33 +37,22 @@ jobs:
           echo "$K6_SHA256  $RUNNER_TEMP/k6.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/k6.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/bin"
 
-      - name: Make every search in the index 60 ms slower
-        if: matrix.slow
-        run: |
-          echo '<?php add_filter( "query", static function ( $sql ) { if ( str_starts_with( ltrim( $sql ), "SELECT" ) && str_contains( $sql, "mbre_property_index" ) ) { usleep( 60000 ); } return $sql; } );' > web/app/mu-plugins/slow-index.php
-
-      - name: Run the load test
+      - name: Measure
         shell: bash
         env:
           BASE_URL: ${{ steps.site.outputs.url }}
           WP: wp
           RATE: 2
-          LIMIT_FACTOR: 0.8
+          LIMIT_FACTOR: 100
         run: |
           mkdir report
           lscpu | grep -E 'Model name|^CPU\(s\)|L3' | tee report/cpu.txt
-          tests/load/run-scaled.sh --summary-export=report/summary.json 2>&1 | tee report/output.txt
-
-      # The runs with the same code twice, for more numbers.
-      - name: Run the load test again
-        if: ${{ !matrix.slow }}
-        shell: bash
-        env:
-          BASE_URL: ${{ steps.site.outputs.url }}
-          WP: wp
-          RATE: 2
-          LIMIT_FACTOR: 0.8
-        run: tests/load/run-scaled.sh --summary-export=report/summary-2.json 2>&1 | tee report/output-2.txt
+          php -i | grep -E '^opcache.(enable|enable_cli|jit) ' | tee report/opcache.txt || true
+          tests/load/candidates/all.sh | tee report/speed-1.txt
+          tests/load/run.sh --summary-export=report/same-1.json > report/same-1.txt 2>&1
+          tests/load/candidates/all.sh | tee report/speed-2.txt
+          tests/load/run.sh --summary-export=report/same-2.json > report/same-2.txt 2>&1
+          tests/load/candidates/all.sh | tee report/speed-3.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
