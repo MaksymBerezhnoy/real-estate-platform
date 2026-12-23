@@ -115,7 +115,7 @@ function boot(): void {
 
 	$schema       = new IndexSchema( $index_table, $index_state );
 	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
-	$index_health = new IndexHealth( $index_table, $index_state );
+	$index_health = new IndexHealth( $index_table, $index_state, $schema );
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),

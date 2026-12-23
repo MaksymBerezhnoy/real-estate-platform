@@ -222,7 +222,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame(
 			array(
-				'summary'      => ( new IndexHealth( $this->table, new IndexState() ) )->summary(),
+				'summary'      => ( new IndexHealth( $this->table, new IndexState(), new IndexSchema( $this->table, new IndexState() ) ) )->summary(),
 				'published'    => 5,
 				'rows'         => 1,
 				'is_matching'  => false,
@@ -286,7 +286,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Why the table cannot be created is only in the technical messages: Site Health does not know it.
+	 * Why the table cannot be created is both in the text and in the technical messages.
 	 *
 	 * @return void
 	 */
@@ -299,6 +299,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		delete_transient( IndexSchema::ERROR_TRANSIENT );
 
 		$this->assertSame( 'critical', $data['summary']['status'] );
+		$this->assertContains( 'Last problem: The table cannot be created: CREATE command denied', $data['summary']['paragraphs'] );
 		$this->assertSame( array( null, false ), array( $data['rows'], $data['is_matching'] ) );
 		$this->assertContains( 'The table cannot be created: CREATE command denied', $data['problems'] );
 		$this->assert_schema( $response );
@@ -642,7 +643,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$state      = new IndexState();
 		$schema     = new IndexSchema( $this->table, $state );
 		$status     = new IndexStatus( $this->table, $state, $schema, $this->rebuilder );
-		$controller = new IndexController( $this->rebuilder, $schema, $status, new IndexHealth( $this->table, $state ), $limit );
+		$controller = new IndexController( $this->rebuilder, $schema, $status, new IndexHealth( $this->table, $state, $schema ), $limit );
 		$response   = $controller->step( $request );
 		$this->assertInstanceOf( WP_REST_Response::class, $response );
 

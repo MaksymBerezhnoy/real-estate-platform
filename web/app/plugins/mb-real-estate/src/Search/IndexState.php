@@ -107,12 +107,16 @@ final class IndexState {
 	}
 
 	/**
-	 * Checks whether the background runs could not rebuild the index.
+	 * Checks whether the background runs could not rebuild the index, also when another problem was reported later.
 	 *
 	 * @return bool
 	 */
 	public function has_given_up(): bool {
-		return str_starts_with( (string) $this->problem(), self::GAVE_UP );
+		$problem      = get_option( self::OPTION );
+		$has_given_up = is_array( $problem ) ? $problem['has_given_up'] ?? null : null;
+
+		// A version without the key has stored only the text.
+		return is_bool( $has_given_up ) ? $has_given_up : str_starts_with( (string) $this->problem(), self::GAVE_UP );
 	}
 
 	/**
@@ -153,8 +157,10 @@ final class IndexState {
 
 		$problem = array(
 			// WordPress refuses to save invalid UTF-8: the problem would be lost.
-			'reason' => mb_substr( wp_check_invalid_utf8( $reason, true ), 0, self::MAX_LENGTH ),
-			'since'  => microtime( true ),
+			'reason'       => mb_substr( wp_check_invalid_utf8( $reason, true ), 0, self::MAX_LENGTH ),
+			'since'        => microtime( true ),
+			// A new table starts with new attempts. Any other problem changes nothing for the repair.
+			'has_given_up' => self::NOT_FILLED !== $reason && ( str_starts_with( $reason, self::GAVE_UP ) || $this->has_given_up() ),
 		);
 
 		// A rebuild that ends right now may delete the old problem before it is replaced: then no row is updated.
@@ -184,14 +190,16 @@ final class IndexState {
 		$problem = maybe_unserialize( $row->option_value ?? '' );
 		$since   = is_array( $problem ) ? (float) ( $problem['since'] ?? 0 ) : 0.0;
 
+		$where = array(
+			'option_name'  => self::OPTION,
+			'option_value' => $row->option_value ?? '',
+		);
+
 		if ( null !== $row && $since <= $rebuild_started ) {
-			$wpdb->delete(
-				$wpdb->options,
-				array(
-					'option_name'  => self::OPTION,
-					'option_value' => $row->option_value,
-				)
-			);
+			$wpdb->delete( $wpdb->options, $where );
+		} elseif ( is_array( $problem ) && ! empty( $problem['has_given_up'] ) ) {
+			// The problem stays, but the rebuild has just succeeded.
+			$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( array( 'has_given_up' => false ) + $problem ) ), $where );
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
 
