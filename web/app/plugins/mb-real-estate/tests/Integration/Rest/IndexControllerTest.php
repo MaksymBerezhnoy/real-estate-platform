@@ -222,7 +222,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame(
 			array(
-				'summary'      => ( new IndexHealth( $this->table, new IndexState() ) )->summary(),
+				'summary'      => ( new IndexHealth( $this->table, new IndexState(), new IndexSchema( $this->table, new IndexState() ) ) )->summary(),
 				'published'    => 5,
 				'rows'         => 1,
 				'is_matching'  => false,
@@ -583,7 +583,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		$state      = new IndexState();
 		$schema     = new IndexSchema( $this->table, $state );
 		$status     = new IndexStatus( $this->table, $state, $schema, $this->rebuilder );
-		$controller = new IndexController( $this->rebuilder, $schema, $status, new IndexHealth( $this->table, $state ), $limit );
+		$controller = new IndexController( $this->rebuilder, $schema, $status, new IndexHealth( $this->table, $state, $schema ), $limit );
 		$response   = $controller->step( $request );
 		$this->assertInstanceOf( WP_REST_Response::class, $response );
 

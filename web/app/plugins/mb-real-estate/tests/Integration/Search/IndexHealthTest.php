@@ -222,7 +222,7 @@ final class IndexHealthTest extends WP_UnitTestCase {
 		}
 
 		$result     = $this->check();
-		$summary    = ( new IndexHealth( new IndexTable(), $this->state ) )->summary();
+		$summary    = ( new IndexHealth( new IndexTable(), $this->state, new IndexSchema( new IndexTable(), $this->state ) ) )->summary();
 		$paragraphs = array_map( 'esc_html', $summary['paragraphs'] );
 
 		if ( null !== $problem ) {

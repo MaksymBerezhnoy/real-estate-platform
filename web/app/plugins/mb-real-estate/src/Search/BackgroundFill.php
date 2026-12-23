@@ -197,7 +197,10 @@ final class BackgroundFill implements Service {
 					$this->rebuilder->discard( $progress->token );
 				}
 
-				$this->state->mark_incomplete( IndexState::GAVE_UP . $exception->getMessage() );
+				// A rebuild of somebody else, however silent, may still end well. It would not remove a problem newer than its start.
+				if ( $this->rebuilder->progress()->is_background ?? true ) {
+					$this->state->mark_incomplete( IndexState::GAVE_UP . $exception->getMessage() );
+				}
 			}
 		}
 	}

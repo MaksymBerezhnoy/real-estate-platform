@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T23:44:44+00:00\n"
+"POT-Creation-Date: 2026-12-23T02:25:12+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -757,73 +757,77 @@ msgstr ""
 msgid "Properties per page."
 msgstr ""
 
-#: src/Search/IndexHealth.php:57
+#: src/Search/IndexHealth.php:59
 msgid "Property search index"
 msgstr ""
 
-#: src/Search/IndexHealth.php:97
+#: src/Search/IndexHealth.php:99
 msgid "The property search index cannot be checked"
 msgstr ""
 
-#: src/Search/IndexHealth.php:98
+#: src/Search/IndexHealth.php:100
 msgid "The database did not answer. Open this page again later."
 msgstr ""
 
-#: src/Search/IndexHealth.php:105
+#: src/Search/IndexHealth.php:109
 msgid "The property search is not available"
 msgstr ""
 
-#: src/Search/IndexHealth.php:107
+#: src/Search/IndexHealth.php:111
 msgid "The search index is missing or not filled yet, so visitors cannot search for properties."
 msgstr ""
 
-#: src/Search/IndexHealth.php:108
+#: src/Search/IndexHealth.php:113
+msgid "The index cannot be created and is tried again every few minutes. Check the database and the PHP error log."
+msgstr ""
+
+#: src/Search/IndexHealth.php:115
 msgid "It is filled automatically within a few minutes if WP-Cron works."
 msgstr ""
 
-#: src/Search/IndexHealth.php:117
+#: src/Search/IndexHealth.php:125
 msgid "Some properties in the search may be outdated"
 msgstr ""
 
-#: src/Search/IndexHealth.php:119
+#: src/Search/IndexHealth.php:127
 msgid "The search works, but some changes of properties could not be written to its index."
 msgstr ""
 
-#: src/Search/IndexHealth.php:120
+#: src/Search/IndexHealth.php:128
 msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
 msgstr ""
 
-#: src/Search/IndexHealth.php:128
+#: src/Search/IndexHealth.php:136
 msgid "The property search index is up to date"
 msgstr ""
 
-#: src/Search/IndexHealth.php:129
+#: src/Search/IndexHealth.php:137
 msgid "The search answers from an index of all published properties."
 msgstr ""
 
-#: src/Search/IndexHealth.php:139
+#: src/Search/IndexHealth.php:147
 msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
 msgstr ""
 
 #. translators: 1: time difference, for example "2 hours". 2: technical message in English.
-#: src/Search/IndexHealth.php:155
+#: src/Search/IndexHealth.php:164
 #, php-format
 msgid "Last problem, %1$s ago: %2$s"
 msgstr ""
 
 #. translators: %s: technical message in English.
-#: src/Search/IndexHealth.php:158
+#: src/Search/IndexHealth.php:167
 #, php-format
 msgid "Last problem: %s"
 msgstr ""
 
 #. translators: %s: WP-CLI command.
-#: src/Search/IndexHealth.php:163
+#: src/Search/IndexHealth.php:172
 #, php-format
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr ""
 
-#: src/Search/IndexHealth.php:182
+#: src/Search/IndexHealth.php:191
 msgid "Property search"
 msgstr ""
 
