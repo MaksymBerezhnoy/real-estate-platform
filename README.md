@@ -18,8 +18,9 @@ show](#measurement-methodology).
   [Languages](#languages), [Search engines](#search-engines), [Security](#security).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
-The first of three stages, the catalog, is almost complete: the benchmark on a server is still to come. The plan is in
-[docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
+The first of three stages, the catalog, is almost complete: a benchmark on a server and a page about the project are
+still to come. The plan is in [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in
+[docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
 ## Getting started
@@ -89,7 +90,7 @@ reference data are listed in [data/README.md](data/README.md).
 | Properties stay a post type with post meta; the search reads a derived table | The editor, revisions, REST and Polylang work as usual, and one row per property replaces a join per filter. Custom tables alone would lose the editor and the admin list | Two copies of the data: hooks keep the table current, and a rebuild repairs it |
 | No answer is better than a wrong one: while the table is being filled, the search returns 503 | An empty catalog would look like "nothing for sale", also to search engines | An error page for as long as the filling takes |
 | Meta fields are registered in code, without ACF | The schema is in Git, typed and checked by REST; one plugin less to depend on | The editor panels are our own React code |
-| A block theme with the design in `theme.json` | Editors change the pages without a developer, and blocks take colors and spacing from one place | Template changes saved in the editor live in the database, not in Git |
+| A block theme with the design in `theme.json` | Page content and layout can be changed without a developer, and blocks take colors and spacing from one place | Template changes saved in the editor live in the database, not in Git |
 | Blocks are rendered in PHP; the Interactivity API updates the page | The catalog and its filters work without JavaScript, and a search is a link | Two rules, the mortgage formula and the check of a floor, exist in PHP and JavaScript; shared fixtures keep them equal |
 | Bedrock and Composer | WordPress and plugins are pinned in the lock file and stay out of Git | Updates go through a pull request, not through the admin |
 | Search results are not cached on the server | The index answers in milliseconds, and any saved property would make a cache stale | A page still counts its matches on every view |
@@ -679,12 +680,14 @@ canonical address of a property and the sitemap, but none for the home page, whi
 
 ## Deployment
 
-The project has no public server yet. The first two steps come from `bin/setup-benchmark-server.sh`, which was tried in
-an Ubuntu container, the others from the site that GitHub Actions builds for the browser tests. WordPress is already
-installed, as in [Getting started](#getting-started).
+The project has no public server yet, and **these commands have never been run one after another on a real one**. The
+first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu container, the others from the
+site that GitHub Actions builds for the browser tests. The last one, the rebuild, is in neither of them.
 
 ```bash
-composer install --no-dev --no-interaction
+composer install --no-dev --no-interaction   # WordPress too
+wp core install --url='https://example.com' --title='Real Estate Platform' \
+  --admin_user='<name>' --admin_email='<email>' --prompt=admin_password
 (cd web/app/plugins/mb-real-estate && npm ci && npm run build)
 wp plugin activate mb-real-estate
 wp theme activate mb-real-estate-theme
@@ -696,15 +699,15 @@ wp mbre index rebuild
 
 - `--no-dev` leaves out PHPUnit, PHPStan, PHPCS and Query Monitor. The blocks can be built elsewhere: only `build/` is
   needed on the server, without Node.js and `node_modules/`.
-- `.env` needs `WP_ENV='production'`, the address, the database and new salts. In this environment errors are not shown
-  and nobody can change files from the admin.
+- `.env` comes first: `WP_ENV='production'`, the address, the database and new salts. In this environment errors are
+  not shown and nobody can change files from the admin.
 - After every deployment run `wp mbre index rebuild`: the search keeps answering from the old table meanwhile, unless
   the update has changed its structure.
 - With `DISABLE_WP_CRON` a system cron has to run `wp cron event run --due-now` every few minutes: the repair of the
   index depends on it.
 - With Redis see [Object cache](#object-cache). On a large site set `lazyfree-lazy-user-flush yes` in Redis 6.2 or
-  newer: with 50,000 properties emptying it took 2.5 s, longer than the second the
-  plugin waits for an answer ([details](docs/benchmarks/scaling.md#emptying-redis-on-a-large-site)).
+  newer: with 50,000 properties emptying it took 2.5 s, and the Redis plugin waits one second for an answer
+  ([details](docs/benchmarks/scaling.md#emptying-redis-on-a-large-site)).
 
 Then go through [Before going to production](#before-going-to-production).
 
@@ -718,9 +721,9 @@ The plugin and the theme follow the security chapter of the WordPress
   a property are saved through the core REST API and need the right to edit that property. To attach a photo
   from elsewhere, a user needs the right to edit that photo too. The main photo follows WordPress, which does not
   check this: an author can show any image of the media library as the main photo of their property.
-- **Nonces.** Everything that changes data goes through the REST API, the page of the index and the editor panels
-  included. WordPress checks its nonce there for every request with a login cookie, so the plugin has none of its own.
-  The filters are a public search in a link.
+- **Nonces.** Everything that the plugin itself changes from a browser goes through the REST API, the page of the index
+  and the editor panels included. WordPress checks its nonce there for every request with a login cookie, so the plugin
+  has none of its own. The filters are a public search in a link.
 - **Input.** Every value from a request is checked against a type, a range or a list. The catalog ignores
   or limits a wrong one, the endpoint answers 400.
 - **Output and SQL.** Output is escaped where it is printed, and values get into SQL through
@@ -938,7 +941,7 @@ Method, limits and the reasons: [The site under load, without and with Redis](do
 ## Measurement methodology
 
 The measurements can be repeated: the data comes from a generator with a seed, the scripts are in the repository,
-and the reports name the commit, the versions and the machine.
+and the reports on the volumes and on the load name the commit, the versions and the machine.
 
 ![Time of one search by the number of properties](docs/benchmarks/scaling.svg)
 
@@ -957,22 +960,26 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 
 **How it is measured**
 
-- **Three volumes:** 10, 50 and 100 thousand properties, each in a database of its own, with 11 to 12 photo records
-  per property. [The report](docs/benchmarks/scaling.md) has all the numbers.
+- **Three volumes:** 10, 50 and 100 thousand properties, each in a database of its own, with 8 to 15 photo records
+  per property, 11.5 on average. `bin/benchmark-scaling.sh` fills and measures them. All the numbers are in
+  [the report](docs/benchmarks/scaling.md), the raw ones in [`docs/benchmarks/data/`](docs/benchmarks/data/).
 - **The same work on both sides.** `WP_Query` and the index get the same filters, order and page size, and the script
   stops when they return different properties or totals. Only the map has no code yet: its query is a part of the
   script, and the results of the two sides are not compared.
-- **Median and 95th percentile** of 21 runs after one that does not count. Pages are requested with the object cache
-  emptied before every request and with a filled one. OPcache and the memory of the database are warm in both cases.
+- **One visitor at a time:** median and 95th percentile of 21 runs after one that does not count. Pages are
+  requested with the object cache emptied before every request and with a filled one. OPcache and the memory of the database are warm in both cases.
 - **The production environment** without debugging, and no other tests while the times are taken.
 - **Many visitors at once** are a separate test: a [k6 scenario](#load-test) with a mix of pages, pauses and properties
   being saved. Its report: [with and without Redis](docs/benchmarks/object-cache.md).
 
 **What it does not show**
 
-- A server. All numbers come from one laptop, where the client, PHP, the database and Redis share the processor. Trust
-  the ratios more than the times, and those as "hundreds of times": the same query was about 560 times faster in one
-  run and 735 times in another.
+- A server. All numbers come from one laptop, the table from a container on it, where the client, PHP, the database and
+  Redis share the processor. The file synchronization of the development site ran next to it and took one to four of
+  the 14 CPUs.
+- An exact ratio. The query of the chart was about 735 times faster in this run and about 560 times in
+  [an earlier one](docs/benchmarks/property-index.md): read it as "hundreds of times", and only for this query. The
+  table above has others that gain little or nothing.
 - Real traffic with its peaks and bots, third-party plugins, and a media library where every photo is a file of its own.
 - Polylang: the benchmark runs without it. The index has twice the rows instead, as with a second language.
 - A `WP_Query` with extra database keys for these filters: it has only the keys of WordPress.
@@ -986,7 +993,7 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 
 ## Roadmap
 
-**Stage 1, the catalog:** the benchmark on a server is left.
+**Stage 1, the catalog.** Still to come: the benchmark on a server and a page about the project.
 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
 A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model does not
@@ -999,11 +1006,12 @@ that the main site searches every agency with one query. `uninstall.php` then ha
 **Performance,** worth it only on a larger catalog. The numbers are from [the report](docs/benchmarks/scaling.md):
 
 - **Skip the count on the home page,** from about 50 thousand properties on. Its grid shows no total, but the search counts
-  all matches: 3.6 of 5.7 ms with 50 thousand, 7.4 of 9.4 ms with 100 thousand, a tenth to a fifth of the page. With
-  10 thousand it is 0.7 ms.
+  all matches: 3.6 of 5.7 ms with 50 thousand, 7.4 of 9.4 ms with 100 thousand, a tenth to a fifth of the page with a
+  filled object cache. With 10 thousand it is 0.7 ms.
 - **Choose the key by the number of matches.** For a rare combination of filters MariaDB reads almost the whole catalog
   from the newest property on. The search knows the total before it asks for the page. In one check by hand another key
-  took such a page from 50 ms to 1 ms.
+  took the query of the page alone from 50 ms to 1 ms. That was a table with ten copies of the index of 10 thousand
+  properties, so do not compare it with the 80 ms above.
 - **Remember the number of sitemap pages.** Leaving out properties with a password makes that query read every published
   row: 195 instead of 21 ms with 100 thousand.
 
