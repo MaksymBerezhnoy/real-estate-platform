@@ -610,6 +610,30 @@ the `X-Generator` header, so a moved line or another wp-cli version needs no reg
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
 
+## Search engines
+
+`Seo\SearchEngineTags` prints what search engines read in the head of a page. WordPress itself prints the
+canonical address of a property and the sitemap, but none for the home page, which is a template without a page.
+
+| Page of the catalog | In the index | Canonical address |
+| --- | --- | --- |
+| The whole catalog and its next pages | yes | its own, without `mbre_page=1` |
+| One district and its next pages | yes | the catalog with the ID of the district in the language of the page |
+| Any other parameter, known or not, alone or next to a district | `noindex, follow` | none |
+| A district that is unknown, empty or without properties, and a page after the last one | `noindex, follow` | none |
+
+- The quick links of the home page and its district tiles lead to the districts, each with its own properties, so these pages
+  are worth finding. The other filters and the sort order only show parts of the same list.
+- A label of an advertising campaign, such as `utm_source`, is an unknown parameter: the address with it stays out of the
+  index, the clean one stays in.
+- The address of a district has the ID of its term. New demo data gives new IDs, and an old address gets `noindex`.
+- While the search index cannot answer, the tags stay and the status is 503: search engines come again.
+- The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
+  properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
+  address, the longest field, is the last one. A property with a password has none.
+- A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
+  action, and the tags take no query.
+
 ## Security
 
 The plugin and the theme follow the security chapter of the WordPress
