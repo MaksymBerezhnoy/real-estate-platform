@@ -177,8 +177,8 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				array( 1, 'All Properties', home_url( '/properties/' ) ),
-				array( 2, 'Kyiv', get_term_link( $this->locations['kyiv'] ) ),
-				array( 3, 'Podil & "Co"', get_term_link( $this->locations['podilskyi'] ) ),
+				array( 2, 'Kyiv', home_url( '/properties/' ) ),
+				array( 3, 'Podil & "Co"', home_url( "/properties/?mbre_district={$this->locations['podilskyi']}" ) ),
 				array( 4, 'Flat “A” & Co', null ),
 			),
 			array_map(

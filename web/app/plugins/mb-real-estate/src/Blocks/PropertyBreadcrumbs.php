@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Blocks;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyTerms;
@@ -30,6 +31,8 @@ final class PropertyBreadcrumbs implements Service {
 	public function register(): void {
 		add_filter( 'block_core_breadcrumbs_post_type_settings', array( $this, 'choose_district' ), 10, 3 );
 		add_filter( 'block_core_breadcrumbs_items', array( $this, 'hide_district' ) );
+		// After the links that a password hides are gone: the address of a city is the one of the catalog.
+		add_filter( 'block_core_breadcrumbs_items', array( $this, 'link_to_catalog' ), 11 );
 	}
 
 	/**
@@ -78,5 +81,39 @@ final class PropertyBreadcrumbs implements Service {
 		$known = array( null, home_url( '/' ), get_post_type_archive_link( Property::POST_TYPE ), get_permalink( $post_id ) );
 
 		return array_values( array_filter( $items, static fn ( array $item ): bool => in_array( $item['url'] ?? null, $known, true ) ) );
+	}
+
+	/**
+	 * Leads the city and the district straight to the catalog, where the archives of the terms redirect.
+	 *
+	 * @param array<int, array<string, mixed>> $items Breadcrumbs.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function link_to_catalog( array $items ): array {
+		if ( ! is_singular( Property::POST_TYPE ) ) {
+			return $items;
+		}
+
+		$addresses = array();
+
+		foreach ( PropertyTerms::find( get_queried_object_id(), Location::TAXONOMY ) as $location ) {
+			foreach ( array( $location->term_id, ...get_ancestors( $location->term_id, Location::TAXONOMY, 'taxonomy' ) ) as $term_id ) {
+				$term = get_term( $term_id, Location::TAXONOMY );
+
+				if ( $term instanceof WP_Term ) {
+					$addresses[ (string) get_term_link( $term ) ] = CatalogTerms::url( $term );
+				}
+			}
+		}
+
+		foreach ( $items as $key => $item ) {
+			$address = $addresses[ $item['url'] ?? '' ] ?? null;
+
+			if ( null !== $address ) {
+				$items[ $key ]['url'] = $address;
+			}
+		}
+
+		return $items;
 	}
 }

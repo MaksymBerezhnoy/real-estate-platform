@@ -52,12 +52,25 @@ final class CatalogAddress {
 			return null;
 		}
 
-		if ( '1' === $values[ $page ] ) {
-			unset( $values[ $page ] );
-		}
-
 		$catalog = get_post_type_archive_link( Property::POST_TYPE );
 
-		return false === $catalog ? null : add_query_arg( array_filter( $values ), $catalog );
+		return false === $catalog ? null : self::build( $catalog, $values[ $district ], $panel->criteria->page );
+	}
+
+	/**
+	 * Builds the address of an indexed page. The first page has no number.
+	 *
+	 * @param string $catalog  Address of the catalog.
+	 * @param string $district District ID, empty for the whole catalog.
+	 * @param int    $page     Page number.
+	 * @return string
+	 */
+	public static function build( string $catalog, string $district, int $page ): string {
+		$values = array(
+			GridFilters::name( 'district' ) => $district,
+			GridFilters::name( 'page' )     => $page > 1 ? (string) $page : '',
+		);
+
+		return add_query_arg( array_filter( $values ), $catalog );
 	}
 }

@@ -20,6 +20,7 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_HTML_Tag_Processor;
+use WP_Term;
 use WP_UnitTestCase;
 
 /**
@@ -202,7 +203,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertSame( 4, preg_match_all( '/<div class="[^"]*mbre-tile.*?<\/p>/s', $html, $tiles ) );
 
 		$this->assertSame(
-			array_map( 'home_url', array( '/location/kyiv/podilskyi/', '/location/kyiv/pecherskyi/', '/location/kyiv/dniprovskyi/', '/properties/' ) ),
+			array( $this->district_url( 'podilskyi' ), $this->district_url( 'pecherskyi' ), $this->district_url( 'dniprovskyi' ), home_url( '/properties/' ) ),
 			$this->attributes( implode( '', $tiles[0] ), 'href' )
 		);
 		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
@@ -226,7 +227,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$html = do_blocks( '<!-- wp:pattern {"slug":"mb-real-estate-theme/hero"} /-->' );
 
 		$this->assertSame( array( array( '1', $title ) ), $this->headings( $html ) );
-		$this->assertMatchesRegularExpression( '/<a [^>]*href="' . preg_quote( home_url( '/location/kyiv/podilskyi/' ), '/' ) . "\"[^>]*>$district<\/a>/", $html );
+		$this->assertMatchesRegularExpression( '/<a [^>]*href="' . preg_quote( $this->district_url( 'podilskyi' ), '/' ) . "\"[^>]*>$district<\/a>/", $html );
 	}
 
 	/**
@@ -280,7 +281,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertContains( home_url( '/properties/' ), $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
 		$this->assertContains( '/#agencies', $links );
-		$this->assertCount( 11, preg_grep( '/^\/location\/kyiv\/[a-z]+\/$/', $links ), 'Quick links, tiles and the footer.' );
+		$this->assertCount( 11, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Quick links, tiles and the footer.' );
 
 		foreach ( $links as $link ) {
 			list( $url, $anchor ) = explode( '#', $link ) + array( 1 => '' );
@@ -393,6 +394,19 @@ final class HomePageTest extends WP_UnitTestCase {
 	private function create_districts(): void {
 		$city = $this->create_terms( Location::TAXONOMY, array( 'kyiv' ) )[0];
 		$this->create_terms( Location::TAXONOMY, array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi', 'dniprovskyi' ), $city );
+	}
+
+	/**
+	 * Returns the address of a district that search engines keep, without a redirect.
+	 *
+	 * @param string $slug Slug.
+	 * @return string
+	 */
+	private function district_url( string $slug ): string {
+		$term = get_term_by( 'slug', $slug, Location::TAXONOMY );
+		$this->assertInstanceOf( WP_Term::class, $term );
+
+		return home_url( "/properties/?mbre_district={$term->term_id}" );
 	}
 
 	/**
