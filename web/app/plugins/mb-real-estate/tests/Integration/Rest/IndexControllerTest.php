@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Rest;
 
+use Error;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Search\BackgroundFill;
@@ -483,6 +484,55 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A step of a rebuild that another process has finished.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_finished_elsewhere(): void {
+		$token = $this->rebuilder->start()->token;
+
+		do {
+			$progress = $this->rebuilder->step( $token );
+		} while ( ! $progress->is_done );
+
+		$this->assert_error( 409, 'mbre_index_rebuild_replaced', 'This index rebuild is no longer running: it was finished or replaced.', $this->post( self::STEP, array( 'token' => $token ) ) );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A start fails after the check of the index table.
+	 *
+	 * @return void
+	 */
+	public function test_failed_start(): void {
+		$this->with_broken_queries(
+			'CREATE TABLE',
+			function (): void {
+				$this->assert_error( 500, 'mbre_index_rebuild_failed', 'The table for the new index cannot be created.', $this->post( self::START ) );
+			}
+		);
+
+		$this->assertSame( 200, $this->post( self::START )->get_status() );
+	}
+
+	/**
+	 * Other code may throw an Error while the start is saved.
+	 *
+	 * @return void
+	 */
+	public function test_error_during_the_start(): void {
+		$break = static function (): void {
+			throw new Error( 'A broken filter.' );
+		};
+		add_filter( 'pre_update_option_mbre_index_rebuild', $break );
+		$this->assert_error( 500, 'mbre_index_rebuild_failed', 'A broken filter.', $this->post( self::START ) );
+		remove_filter( 'pre_update_option_mbre_index_rebuild', $break );
+
+		$this->assertStringContainsString( 'A broken filter. (Error in ', (string) file_get_contents( $this->log ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$this->assertSame( 200, $this->post( self::START )->get_status() );
 	}
 
 	/**
