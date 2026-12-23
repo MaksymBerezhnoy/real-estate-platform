@@ -257,6 +257,87 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The parents of the locations are read for the whole batch, one level at a time.
+	 *
+	 * @return void
+	 */
+	public function test_districts_of_a_batch_take_one_query_per_level(): void {
+		$expected = $this->create_in_blocks( 3 );
+		$queries  = 0;
+		$counter  = static function ( string $query ) use ( &$queries ): string {
+			$queries += (int) str_contains( $query, 'WHERE t.term_id' );
+
+			return $query;
+		};
+
+		add_filter( 'query', $counter );
+		$rows = ( new RowBuilder() )->build_many( array_keys( $expected ) );
+		remove_filter( 'query', $counter );
+
+		$this->assertSame( $expected, array_column( $rows, 'district_id', 'post_id' ) );
+		$this->assertSame( 3, $queries, 'The blocks, their districts and the city.' );
+	}
+
+	/**
+	 * When a parent location cannot be read, the block would be taken for a district.
+	 *
+	 * @return void
+	 */
+	public function test_failed_read_of_a_parent_location_gives_no_rows(): void {
+		global $wpdb;
+
+		$expected = $this->create_in_blocks( 1 );
+		$break    = static fn ( string $query ): string => preg_match( '/WHERE t\.term_id (= |IN \()' . reset( $expected ) . '\b/', $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $break );
+
+		try {
+			( new RowBuilder() )->build_many( array_keys( $expected ) );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $break );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( $expected, array_column( ( new RowBuilder() )->build_many( array_keys( $expected ) ), 'district_id', 'post_id' ) );
+	}
+
+	/**
+	 * Creates properties in blocks of different districts of one city, with no term in the cache.
+	 *
+	 * @param int $count Number of properties.
+	 * @return array<int, int> District IDs by property ID.
+	 */
+	private function create_in_blocks( int $count ): array {
+		$create    = static fn ( int $parent_id ): int => self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $parent_id,
+			)
+		);
+		$city      = $create( 0 );
+		$term_ids  = array( $city );
+		$districts = array();
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$district = $create( $city );
+			$block    = $create( $district );
+			$post_id  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+			wp_set_object_terms( $post_id, $block, Location::TAXONOMY );
+
+			$districts[ $post_id ] = $district;
+			array_push( $term_ids, $district, $block );
+		}
+
+		wp_cache_delete_multiple( $term_ids, 'terms' );
+
+		return $districts;
+	}
+
+	/**
 	 * An import may suspend additions to the cache. The meta is read once all the same: a later read could fail unseen.
 	 *
 	 * @return void
