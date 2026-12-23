@@ -78,11 +78,13 @@ final class CatalogMenuLinkTest extends WP_UnitTestCase {
 				)
 			);
 		}
+		$city = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
 		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
 			self::factory()->term->create(
 				array(
 					'taxonomy' => Location::TAXONOMY,
 					'slug'     => $slug,
+					'parent'   => $city,
 				)
 			);
 		}

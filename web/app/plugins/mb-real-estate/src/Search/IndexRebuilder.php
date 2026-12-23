@@ -124,6 +124,47 @@ final class IndexRebuilder {
 	}
 
 	/**
+	 * Removes a rebuild that nobody continues, or a table left without one: every save would be written to it too.
+	 *
+	 * Only for a complete index. Otherwise the background continues its own rebuild, however late, and replaces any other.
+	 *
+	 * @return void
+	 */
+	public function discard_abandoned(): void {
+		if ( ! $this->has_abandoned() || ! $this->table->lock( 0 ) ) {
+			return;
+		}
+
+		try {
+			// Another process may have started a rebuild before the lock was taken.
+			if ( $this->has_abandoned() ) {
+				$this->remove_run();
+			}
+		} catch ( RuntimeException ) {
+			return; // The next check tries again.
+		} finally {
+			$this->table->unlock();
+		}
+	}
+
+	/**
+	 * Checks whether there is an abandoned rebuild or only its table.
+	 *
+	 * @phpstan-impure Another process may start a rebuild between two calls.
+	 *
+	 * @return bool False when the database does not answer.
+	 */
+	private function has_abandoned(): bool {
+		try {
+			$run = $this->load();
+		} catch ( RuntimeException ) {
+			return false;
+		}
+
+		return null === $run ? true === $this->table->exists( $this->table->build_name() ) : $this->describe( $run )->is_abandoned;
+	}
+
+	/**
 	 * Starts a rebuild. It replaces an abandoned one and one started in the background.
 	 *
 	 * @param bool $force         Whether to replace any other rebuild too.

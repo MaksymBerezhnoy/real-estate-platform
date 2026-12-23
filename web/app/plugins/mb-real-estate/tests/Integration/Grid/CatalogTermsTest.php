@@ -201,7 +201,7 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The links of the footer lead to the filters they are named after.
+	 * The links of the footer lead to the filters they are named after, those of the districts without a redirect.
 	 *
 	 * @return void
 	 */
@@ -227,10 +227,10 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 				'Apartments'     => self::CATALOG . "?mbre_type={$this->terms['apartment']}",
 				'Houses'         => self::CATALOG . "?mbre_type={$this->terms['house']}",
 				'All properties' => '/properties/',
-				'Podilskyi'      => self::CATALOG . "?mbre_district={$this->terms['podilskyi']}",
-				'Pecherskyi'     => self::CATALOG . "?mbre_district={$this->terms['pecherskyi']}",
-				'Obolonskyi'     => self::CATALOG . "?mbre_district={$this->terms['obolonskyi']}",
-				'Holosiivskyi'   => self::CATALOG . "?mbre_district={$this->terms['holosiivskyi']}",
+				'Podilskyi'      => "/properties/?mbre_district={$this->terms['podilskyi']}",
+				'Pecherskyi'     => "/properties/?mbre_district={$this->terms['pecherskyi']}",
+				'Obolonskyi'     => "/properties/?mbre_district={$this->terms['obolonskyi']}",
+				'Holosiivskyi'   => "/properties/?mbre_district={$this->terms['holosiivskyi']}",
 				'For agencies'   => '/#agencies',
 			),
 			$links
