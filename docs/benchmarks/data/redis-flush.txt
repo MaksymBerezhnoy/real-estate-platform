@@ -1,0 +1,19 @@
+# Emptying Redis, raw output. Durations from the slow log are in microseconds.
+
+== The benchmark with 50 thousand properties, 2026-12-22: redis-cli slowlog, the entry of the failed 'wp cache flush' ==
+1797973042
+2478466
+FLUSHDB
+
+== The test after the run: 7,000,000 keys of 100 bytes, a visitor of /properties/ every 0.3 s, status and seconds ==
+-- is the timeout of the script in the web servers?
+fpm-fcgi: default, client 1 s
+cli: 120, client 120 s
+-- lazyfree-lazy-user-flush no: a visitor every 0.3 s during a flush
+200 0.066809; 200 0.036622; 500 1.006971; 500 1.008825; 500 1.013318; 500 1.099709; 500 1.099308; 200 0.615467; 200 0.325428; 200 0.937605; 
+2506947
+flushdb
+-- lazyfree-lazy-user-flush yes: a visitor every 0.3 s during a flush
+200 0.054214; 200 0.042669; 200 0.124946; 200 0.055060; 200 0.054180; 200 0.035011; 200 0.035865; 200 0.028177; 200 0.027041; 200 0.027865; 
+2506947
+flushdb

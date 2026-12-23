@@ -14,21 +14,19 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- A custom table has no WordPress API, and it is itself a cache.
 
 /**
- * Finds published, unsold properties of the current language in the index.
+ * Finds published, unsold properties of one language in the index.
  */
 final class PropertySearch {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param IndexTable    $table    Index table.
-	 * @param IndexState    $state    Index completeness.
-	 * @param IndexLanguage $language Language of the rows.
+	 * @param IndexTable $table Index table.
+	 * @param IndexState $state Index completeness.
 	 */
 	public function __construct(
 		private readonly IndexTable $table,
 		private readonly IndexState $state,
-		private readonly IndexLanguage $language,
 	) {
 	}
 
@@ -36,9 +34,10 @@ final class PropertySearch {
 	 * Runs a search.
 	 *
 	 * @param SearchCriteria $criteria Criteria.
+	 * @param string         $language Language of the properties, as in the index.
 	 * @return SearchResult|null Null when the index cannot answer: show an error, not an empty catalog.
 	 */
-	public function search( SearchCriteria $criteria ): ?SearchResult {
+	public function search( SearchCriteria $criteria, string $language ): ?SearchResult {
 		global $wpdb;
 
 		// The rows that are already there would look like the whole catalog.
@@ -46,7 +45,7 @@ final class PropertySearch {
 			return null;
 		}
 
-		list( $where, $values ) = $this->conditions( $criteria );
+		list( $where, $values ) = $this->conditions( $criteria, $language );
 
 		// Errors go to the log, not into the page or the JSON.
 		$is_shown = $wpdb->hide_errors();
@@ -167,9 +166,10 @@ final class PropertySearch {
 	 * Builds the WHERE clause.
 	 *
 	 * @param SearchCriteria $criteria Criteria.
+	 * @param string         $language Language of the properties.
 	 * @return array{0: string, 1: array<int, int|float|string>} Clause with placeholders and their values.
 	 */
-	private function conditions( SearchCriteria $criteria ): array {
+	private function conditions( SearchCriteria $criteria, string $language ): array {
 		$phrase   = SearchPhrase::parse( $criteria->text );
 		$filters  = array(
 			'type_id = %d'     => $criteria->type,
@@ -189,6 +189,6 @@ final class PropertySearch {
 		$patterns = $phrase->patterns();
 		$clauses  = array( 'lang = %s', 'is_sold = 0', ...array_keys( $filters ), ...array_fill( 0, count( $patterns ), 'search_text REGEXP %s' ) );
 
-		return array( implode( ' AND ', $clauses ), array( $this->language->current(), ...array_values( $filters ), ...$patterns ) );
+		return array( implode( ' AND ', $clauses ), array( $language, ...array_values( $filters ), ...$patterns ) );
 	}
 }

@@ -9,6 +9,9 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+use RuntimeException;
+use WP_Syntex\Polylang\Options\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -33,18 +36,60 @@ final class IndexLanguage {
 	 *
 	 * @param int $post_id Property ID.
 	 * @return string
+	 *
+	 * @throws RuntimeException When Polylang cannot read its languages.
 	 */
 	public function of_property( int $post_id ): string {
-		return $this->code( function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id ) : '' );
+		$language = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id ) : '';
+
+		if ( false === $language && $this->is_list_lost() ) {
+			throw new RuntimeException( 'The languages of Polylang cannot be read.' );
+		}
+
+		return $this->code( $language );
 	}
 
 	/**
-	 * Returns the language of the request.
+	 * Returns the language of the page.
 	 *
 	 * @return string
 	 */
 	public function current(): string {
 		return $this->code( function_exists( 'pll_current_language' ) ? pll_current_language() : '' );
+	}
+
+	/**
+	 * Returns the language asked for in a request, the default one when Polylang does not have it.
+	 *
+	 * @param mixed $language Untrusted language code.
+	 * @return string
+	 */
+	public function requested( mixed $language ): string {
+		$languages = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
+
+		return $this->code( in_array( $language, $languages, true ) ? $language : '' );
+	}
+
+	/**
+	 * Checks whether Polylang has languages but could not read them: every property would then get the default one.
+	 *
+	 * Polylang keeps the empty list until the end of the process, so the error of the query may be gone.
+	 *
+	 * @return bool
+	 */
+	public function is_list_lost(): bool {
+		if ( ! function_exists( 'PLL' ) || array() !== pll_languages_list() ) {
+			return false;
+		}
+
+		/**
+		 * The stubs of Polylang lose the namespace of the class.
+		 *
+		 * @var Options $options
+		 */
+		$options = PLL()->model->options;
+
+		return ! empty( $options['default_lang'] );
 	}
 
 	/**

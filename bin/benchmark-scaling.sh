@@ -32,8 +32,9 @@ fail() {
 }
 
 # The options win over wp-cli.local.yml and the global configuration of WP-CLI, which could lead to another site.
+# After a rebuild Redis holds every property, and emptying it takes seconds: the plugin waits for one second only.
 site() {
-	wp --ssh= --path="$root/web/wp" "$@"
+	wp --ssh= --path="$root/web/wp" --exec='define( "WP_REDIS_READ_TIMEOUT", 120 );' "$@"
 }
 
 [ $# -gt 0 ] || set -- 10000 50000 100000
@@ -45,10 +46,11 @@ photos=''
 [[ "$redis" =~ ^[1-9][0-9]*$ ]] || fail 'BENCH_REDIS_DATABASE must be above 0: the benchmark empties it.'
 [ "${BENCH_SKIP_PHOTOS:-0}" = 0 ] || photos=skip-photos
 
-# Prints the database and the Redis number of the site of this checkout, as its own configuration sees them.
+# Prints the database and the Redis number of the site of this checkout, as its own configuration sees them. PHP and
+# Redis take "1 " for 1, so the number is compared as a number.
 configured() {
 	env "$@" php -r 'require "vendor/autoload.php"; require "config/application.php";
-		echo "\n", DB_NAME, " ", defined( "WP_REDIS_DATABASE" ) ? WP_REDIS_DATABASE : "none";' | tail -n 1
+		echo "\n", DB_NAME, " ", defined( "WP_REDIS_DATABASE" ) ? (int) WP_REDIS_DATABASE : "none";' | tail -n 1
 }
 
 # Read before the exports below replace it, and twice: a variable of this shell wins over .env here, but the web server

@@ -14,7 +14,6 @@ use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\SimilarProperties;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -53,7 +52,7 @@ trait SourceBlocks {
 	 * @return PropertyGrid
 	 */
 	private function create_grid( string $template ): PropertyGrid {
-		$search = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+		$search = new PropertySearch( new IndexTable(), new IndexState() );
 
 		return new PropertyGrid( $search, new PropertyGridQuery( $search ), new SimilarProperties( $search ), $template );
 	}

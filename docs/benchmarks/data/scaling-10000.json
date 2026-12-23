@@ -1,0 +1,706 @@
+{
+  "count": 10000,
+  "date": "2026-12-22",
+  "commit": "90c1cd1",
+  "machine": "Ubuntu 24.04 container on the laptop of the owner (Apple M4 Pro, 14 CPUs), not a server",
+  "without_photos": false,
+  "search": {
+    "runs": 21,
+    "rows": 19396,
+    "scenarios": {
+      "No filters, newest": {
+        "found": 8325,
+        "index": {
+          "median": 0.758,
+          "p95": 0.805
+        },
+        "wp_query": {
+          "median": 90.289,
+          "p95": 107.713
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "newest",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "No filters, cheapest": {
+        "found": 8325,
+        "index": {
+          "median": 0.945,
+          "p95": 0.994
+        },
+        "wp_query": {
+          "median": 146.129,
+          "p95": 169.019
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          },
+          "count of unknown prices": {
+            "type": "ref",
+            "key": "by_price",
+            "rows": 1,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "by_price",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "No filters, most expensive": {
+        "found": 8325,
+        "index": {
+          "median": 0.777,
+          "p95": 0.846
+        },
+        "wp_query": {
+          "median": 116.902,
+          "p95": 176.234
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "by_price",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "No filters, largest": {
+        "found": 8325,
+        "index": {
+          "median": 0.784,
+          "p95": 0.82
+        },
+        "wp_query": {
+          "median": 116.561,
+          "p95": 158.762
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "ref",
+            "key": "by_area",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "Price to 150,000, largest": {
+        "found": 6634,
+        "index": {
+          "median": 0.998,
+          "p95": 1.017
+        },
+        "wp_query": {
+          "median": 181.865,
+          "p95": 216.442
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "range",
+            "key": "by_price",
+            "rows": 6634,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "ref",
+            "key": "by_area",
+            "rows": 6634,
+            "extra": "Using where"
+          }
+        }
+      },
+      "Price to 50,000, newest": {
+        "found": 1290,
+        "index": {
+          "median": 0.238,
+          "p95": 0.27
+        },
+        "wp_query": {
+          "median": 107.354,
+          "p95": 118.17
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "range",
+            "key": "by_price",
+            "rows": 1290,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "newest",
+            "rows": 9816,
+            "extra": "Using where"
+          }
+        }
+      },
+      "District, newest": {
+        "found": 288,
+        "index": {
+          "median": 0.109,
+          "p95": 0.13
+        },
+        "wp_query": {
+          "median": 2.285,
+          "p95": 2.339
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 288,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "ref",
+            "key": "district_newest",
+            "rows": 288,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "Apartments, 3 rooms, newest": {
+        "found": 1496,
+        "index": {
+          "median": 0.267,
+          "p95": 0.315
+        },
+        "wp_query": {
+          "median": 94.077,
+          "p95": 118.935
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "type_rooms_price",
+            "rows": 1496,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "newest",
+            "rows": 9816,
+            "extra": "Using where"
+          }
+        }
+      },
+      "Apartments, 2 rooms, cheapest": {
+        "found": 2684,
+        "index": {
+          "median": 0.379,
+          "p95": 0.431
+        },
+        "wp_query": {
+          "median": 159.652,
+          "p95": 191.423
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "type_rooms_price",
+            "rows": 2684,
+            "extra": "Using where; Using index"
+          },
+          "count of unknown prices": {
+            "type": "ref",
+            "key": "type_rooms_price",
+            "rows": 1,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "range",
+            "key": "type_rooms_price",
+            "rows": 2684,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "Apartments, district, 2 rooms, to 100,000, newest": {
+        "found": 112,
+        "index": {
+          "median": 1.495,
+          "p95": 1.544
+        },
+        "wp_query": {
+          "median": 14.986,
+          "p95": 15.815
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "type_rooms_price",
+            "rows": 1941,
+            "extra": "Using index condition; Using where"
+          },
+          "page": {
+            "type": "range",
+            "key": "newest",
+            "rows": 9816,
+            "extra": "Using where"
+          }
+        }
+      },
+      "Rare: house, district, 3 rooms, to 100,000": {
+        "found": 2,
+        "index": {
+          "median": 0.692,
+          "p95": 0.734
+        },
+        "wp_query": {
+          "median": 5.812,
+          "p95": 6.388
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "range",
+            "key": "type_rooms_price",
+            "rows": 112,
+            "extra": "Using index condition; Using where"
+          },
+          "page": {
+            "type": "range",
+            "key": "district_newest",
+            "rows": 1141,
+            "extra": "Using where"
+          }
+        }
+      },
+      "Agency, newest": {
+        "found": 1757,
+        "index": {
+          "median": 0.238,
+          "p95": 0.258
+        },
+        "wp_query": {
+          "median": 13.282,
+          "p95": 13.662
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "ref",
+            "key": "agency_newest",
+            "rows": 1757,
+            "extra": "Using where; Using index"
+          },
+          "page": {
+            "type": "ref",
+            "key": "agency_newest",
+            "rows": 1757,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "Text: one street": {
+        "found": 18,
+        "index": {
+          "median": 0.153,
+          "p95": 0.225
+        },
+        "wp_query": {
+          "median": 15.103,
+          "p95": 17.528
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "fulltext",
+            "key": "search_text",
+            "rows": 1,
+            "extra": "Using where"
+          },
+          "page": {
+            "type": "fulltext",
+            "key": "search_text",
+            "rows": 1,
+            "extra": "Using where; Using filesort"
+          }
+        }
+      },
+      "Text: a word in most addresses": {
+        "found": 6319,
+        "index": {
+          "median": 12.825,
+          "p95": 12.974
+        },
+        "wp_query": {
+          "median": 16.695,
+          "p95": 20.741
+        },
+        "same_ids": "yes",
+        "plans": {
+          "count": {
+            "type": "fulltext",
+            "key": "search_text",
+            "rows": 1,
+            "extra": "Using where"
+          },
+          "page": {
+            "type": "fulltext",
+            "key": "search_text",
+            "rows": 1,
+            "extra": "Using where; Using filesort"
+          }
+        }
+      },
+      "Map, 2 x 2 km": {
+        "found": 102,
+        "index": {
+          "median": 0.233,
+          "p95": 0.244
+        },
+        "wp_query": {
+          "median": 113.315,
+          "p95": 113.909
+        },
+        "same_ids": "no order",
+        "plans": {
+          "points": {
+            "type": "range",
+            "key": "map",
+            "rows": 1097,
+            "extra": "Using where; Using index"
+          }
+        }
+      },
+      "Map, whole city": {
+        "found": 500,
+        "index": {
+          "median": 0.305,
+          "p95": 0.318
+        },
+        "wp_query": {
+          "median": 155.942,
+          "p95": 186.325
+        },
+        "same_ids": "no order",
+        "plans": {
+          "points": {
+            "type": "range",
+            "key": "map",
+            "rows": 9816,
+            "extra": "Using where; Using index"
+          }
+        }
+      }
+    },
+    "save": {
+      "median": 2.936,
+      "p95": 3.963
+    },
+    "index_row": {
+      "median": 0.827,
+      "p95": 1.128
+    }
+  },
+  "pages": {
+    "server": "the server at BENCH_URL",
+    "pages": {
+      "Home": {
+        "cold": {
+          "median": 30.688,
+          "p95": 34.771,
+          "queries": 36,
+          "queries_ms": 2.561
+        },
+        "warm": {
+          "median": 21.733,
+          "p95": 22.559,
+          "queries": 2,
+          "queries_ms": 0.877
+        }
+      },
+      "Catalog": {
+        "cold": {
+          "median": 28.592,
+          "p95": 31.253,
+          "queries": 27,
+          "queries_ms": 4.438
+        },
+        "warm": {
+          "median": 23.007,
+          "p95": 24.167,
+          "queries": 2,
+          "queries_ms": 0.847
+        }
+      },
+      "Catalog, 4 filters": {
+        "cold": {
+          "median": 27.532,
+          "p95": 50.267,
+          "queries": 27,
+          "queries_ms": 5.371
+        },
+        "warm": {
+          "median": 29.373,
+          "p95": 30.616,
+          "queries": 2,
+          "queries_ms": 1.792
+        }
+      },
+      "Property": {
+        "cold": {
+          "median": 30.448,
+          "p95": 33.101,
+          "queries": 35,
+          "queries_ms": 3.234
+        },
+        "warm": {
+          "median": 26.505,
+          "p95": 28.053,
+          "queries": 2,
+          "queries_ms": 1.17
+        }
+      },
+      "Endpoint": {
+        "cold": {
+          "median": 13.885,
+          "p95": 15.276,
+          "queries": 15,
+          "queries_ms": 1.458
+        },
+        "warm": {
+          "median": 7.545,
+          "p95": 8.087,
+          "queries": 2,
+          "queries_ms": 0.8
+        }
+      },
+      "Endpoint, 4 filters": {
+        "cold": {
+          "median": 10.59,
+          "p95": 12.558,
+          "queries": 15,
+          "queries_ms": 2.218
+        },
+        "warm": {
+          "median": 8.453,
+          "p95": 9.133,
+          "queries": 2,
+          "queries_ms": 1.546
+        }
+      },
+      "Feed of the catalog": {
+        "cold": {
+          "median": 45.841,
+          "p95": 56.421,
+          "queries": 33,
+          "queries_ms": 30.483
+        },
+        "warm": {
+          "median": 8.659,
+          "p95": 9.436,
+          "queries": 0,
+          "queries_ms": 0
+        }
+      },
+      "Sitemap of properties, page 1": {
+        "cold": {
+          "median": 54.238,
+          "p95": 70.717,
+          "queries": 13,
+          "queries_ms": 7.05
+        },
+        "warm": {
+          "median": 41.576,
+          "p95": 46.658,
+          "queries": 0,
+          "queries_ms": 0
+        }
+      }
+    }
+  },
+  "query_cache": "OFF",
+  "purge_seconds": 0,
+  "generate_seconds": 248.6,
+  "rebuild_seconds": 1.5,
+  "database": "10.11.14-MariaDB-0ubuntu0.24.04.1",
+  "buffer_pool_mb": 4096,
+  "php": "8.3.6",
+  "object_cache": "Redis",
+  "published": 9698,
+  "attachments": 114931,
+  "meta_rows": 339864,
+  "tables": [
+    {
+      "name": "wp_postmeta",
+      "data_mb": 170.6,
+      "keys_mb": 22.1
+    },
+    {
+      "name": "wp_posts",
+      "data_mb": 54.1,
+      "keys_mb": 26.9
+    },
+    {
+      "name": "wp_term_relationships",
+      "data_mb": 3.7,
+      "keys_mb": 3.7
+    },
+    {
+      "name": "wp_mbre_property_index",
+      "data_mb": 3.7,
+      "keys_mb": 4.9
+    },
+    {
+      "name": "wp_options",
+      "data_mb": 1.1,
+      "keys_mb": 0
+    }
+  ],
+  "grid": {
+    "Search, as it is": {
+      "median": 0.837,
+      "p95": 0.913
+    },
+    "COUNT(*) only": {
+      "median": 0.728,
+      "p95": 0.746
+    },
+    "Page only": {
+      "median": 0.03,
+      "p95": 0.073
+    }
+  },
+  "listings": {
+    "Feed, as it is": {
+      "with": {
+        "median": 10.81,
+        "p95": 17.585
+      },
+      "without": {
+        "median": 2.674,
+        "p95": 2.887
+      }
+    },
+    "Feed, no_found_rows": {
+      "with": {
+        "median": 0.184,
+        "p95": 0.254
+      },
+      "without": {
+        "median": 0.135,
+        "p95": 0.158
+      }
+    },
+    "Sitemap, number of pages": {
+      "with": {
+        "median": 14.248,
+        "p95": 16.249
+      },
+      "without": {
+        "median": 3.338,
+        "p95": 3.88
+      }
+    },
+    "Sitemap, list of page 1": {
+      "with": {
+        "median": 37.493,
+        "p95": 46.045
+      },
+      "without": {
+        "median": 33.113,
+        "p95": 55.143
+      }
+    }
+  },
+  "listing_plans": [
+    {
+      "query": "Feed, as it is, with the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where"
+    },
+    {
+      "query": "Feed, no_found_rows, with the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where"
+    },
+    {
+      "query": "Sitemap, number of pages, with the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using index condition; Using where; Using filesort"
+    },
+    {
+      "query": "Sitemap, list of page 1, with the condition",
+      "type": "index",
+      "key": "PRIMARY",
+      "rows": 13670,
+      "extra": "Using where"
+    },
+    {
+      "query": "Feed, as it is, without the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where; Using index"
+    },
+    {
+      "query": "Feed, no_found_rows, without the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where; Using index"
+    },
+    {
+      "query": "Sitemap, number of pages, without the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where; Using index; Using filesort"
+    },
+    {
+      "query": "Sitemap, list of page 1, without the condition",
+      "type": "ref",
+      "key": "type_status_date",
+      "rows": 18010,
+      "extra": "Using where; Using index; Using filesort"
+    }
+  ]
+}

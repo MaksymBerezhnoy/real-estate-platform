@@ -52,7 +52,6 @@ use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Rest\ProtectedTerms;
 use MB\RealEstate\Search\BackgroundFill;
 use MB\RealEstate\Search\IndexHealth;
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
@@ -101,7 +100,7 @@ function boot(): void {
 	$index_state = new IndexState();
 	$row_builder = new RowBuilder();
 	$rebuilder   = new IndexRebuilder( $index_table, $index_state, $row_builder );
-	$search      = new PropertySearch( $index_table, $index_state, new IndexLanguage() );
+	$search      = new PropertySearch( $index_table, $index_state );
 	$is_cli      = defined( 'WP_CLI' ) && WP_CLI;
 	$access      = new PasswordAccess();
 
@@ -112,7 +111,10 @@ function boot(): void {
 		__DIR__ . '/build/property-grid/render.php'
 	);
 
-	$schema = new IndexSchema( $index_table, $index_state );
+	$schema       = new IndexSchema( $index_table, $index_state );
+	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
+	$index_health = new IndexHealth( $index_table, $index_state );
+
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
 		new TranslatedContent(),
@@ -142,17 +144,17 @@ function boot(): void {
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
-		new IndexHealth( $index_table, $index_state ),
+		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
-		new IndexController( $rebuilder, $schema ),
+		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
 	);
 
 	$plugin->boot();
 
 	if ( $is_cli ) {
-		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, new IndexStatus( $index_table, $index_state, $schema, $rebuilder ) ) );
+		register_commands( new IndexCommand( $rebuilder, $index_table, $schema, $index_status ) );
 	}
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );

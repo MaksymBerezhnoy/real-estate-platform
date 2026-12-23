@@ -133,7 +133,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
   site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
   changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
-  language codes must have two letters: the column holds no more.
+  language codes must have two letters: the column holds no more. When Polylang cannot read its languages, no
+  row is written: every property would otherwise get the default one.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -146,11 +147,14 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
-The same rebuild runs over REST for a user with `manage_options`. A visitor gets 401, any other user 403,
-and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`. WordPress
-checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
+A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
+user 403, and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`.
+WordPress checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
 
-- `POST /wp-json/mbre/v1/index/rebuild` starts it and returns a `token`. `force` works like `--force`.
+- `GET /wp-json/mbre/v1/index` returns the text of Site Health, the numbers of properties and rows, the time of
+  the last rebuild, the one that is running and the technical messages. It counts all properties: do not call
+  it after every step.
+- `POST /wp-json/mbre/v1/index/rebuild` starts a rebuild and returns a `token`. `force` works like `--force`.
 - `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
   repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
 - A repair in the background gives way to a rebuild started here. One from WP-CLI does not: the answer is
@@ -169,8 +173,8 @@ cache groups non-persistent during a rebuild: WordPress cannot switch them back,
 later in the same process would keep its old copy in the shared cache.
 
 [Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
-[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: the script is ready,
-the numbers from a development machine and from a server are not measured yet.
+[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: measured in a container on
+a laptop, not on a server. The run on a server is not done yet.
 
 Deleting the plugin removes this derived data: the index tables, the plugin's options and its cron
 event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
@@ -257,8 +261,14 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   Make a property that must really be closed `private`, each language on its own: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
-- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
-  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- **Language.** With Polylang the argument `lang` (`uk` or `en`) chooses the language of the properties, and an
+  unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
+  from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
+  a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
+  address. When Polylang cannot read its languages, the answer is 503. Known limit: when only the translation of a
+  type or a district cannot be read, the given ID stays, and the answer may be an empty page that a cache keeps for
+  a minute. Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
+  the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
@@ -270,7 +280,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
   on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
-  needed. A language argument, when the search gets one, must come from the URL too.
+  needed.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
@@ -376,7 +386,9 @@ path leads to the page, there are none.
 
 A floor that is not a whole number from 1 to 200 does not filter, and the panel says so next to the field, with
 `aria-invalid` and a description. The script shows this message after a pause in typing or as soon as the
-visitor leaves the field; the server prints the same one for such a floor in the address. In the panel a wrong
+visitor leaves the field; the server prints the same one for such a floor in the address. While a mouse button is
+held, the message waits for its release, one second at most: it moves the filters below it, and the click that
+has left the field would miss them. In the panel a wrong
 floor stops every filter until it is corrected: a change of another one leads to the field. The next page of
 the results or Back takes the stopped changes back, so the panel shows what the results are filtered by. Changes
 made while a page is loading stay: they are newer than its answer. The rule exists
@@ -469,7 +481,7 @@ without a language in its settings: the search then looks for English rows.
 - **Translated:** properties, property types, locations and features, besides the posts, pages, categories
   and tags that Polylang always translates.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
-  files of the media library.
+  files of the media library. The number of properties of an agency therefore counts both languages.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
   coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
   below. A new translation starts with the address of the original, and after that each language keeps its own
@@ -505,6 +517,9 @@ without a language in its settings: the search then looks for English rows.
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
+- **Previews in the editor.** The preview of a grid always shows properties in the default language, also on an
+  English page: the editor does not send the language of the page. The page itself shows its own language. Similar
+  properties follow the language of the property in both places.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 

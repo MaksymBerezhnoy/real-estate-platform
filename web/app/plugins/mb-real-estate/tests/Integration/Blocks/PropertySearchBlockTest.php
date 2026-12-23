@@ -93,7 +93,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$this->create_type();
 		$this->create_type();
 
-		$catalog = ( new GridFilters( array(), SearchSort::Newest ) )->options;
+		$catalog = ( new GridFilters( array(), SearchSort::Newest, 'en' ) )->options;
 		$offered = $this->offered_values( $this->render() );
 
 		$this->assertSame( array( 'mbre_type', 'mbre_rooms' ), array_keys( $offered ) );
@@ -105,7 +105,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 			$this->assertSame( array_map( 'strval', array_keys( $catalog[ $field ] ) ), $values );
 
 			foreach ( $values as $value ) {
-				$this->assertSame( $value, ( new GridFilters( array( $name => $value ), SearchSort::Newest ) )->values[ $field ] );
+				$this->assertSame( $value, ( new GridFilters( array( $name => $value ), SearchSort::Newest, 'en' ) )->values[ $field ] );
 			}
 		}
 	}
@@ -273,7 +273,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		$this->assertTrue( is_post_type_archive( Property::POST_TYPE ) );
 
-		return new GridFilters( wp_unslash( $_GET ), SearchSort::Newest ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Set by go_to().
+		return new GridFilters( wp_unslash( $_GET ), SearchSort::Newest, 'en' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Set by go_to().
 	}
 
 	/**

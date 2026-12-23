@@ -104,7 +104,7 @@ $in       = static fn ( string $taxonomy, int $id ): array => array(
 	'include_children' => false,
 );
 $meta     = static fn ( string $key, mixed $value, string $compare = '=', string $type = 'NUMERIC' ): array => compact( 'key', 'value', 'compare', 'type' );
-$search   = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+$search   = new PropertySearch( new IndexTable(), new IndexState() );
 $criteria = static fn ( mixed ...$input ): SearchCriteria => SearchCriteria::from_input( $input );
 $by_date  = array(
 	'orderby' => array(
@@ -205,8 +205,8 @@ foreach ( $scenarios as $name => $scenario ) {
 			$result = $wpdb->get_col( "SELECT post_id, lat, lng, price FROM $table WHERE lang = '$language' AND is_sold = 0 AND $wanted LIMIT 500" );
 		};
 	} else {
-		$callback = static function () use ( $search, $wanted, &$result ): void {
-			$result = $search->search( $wanted );
+		$callback = static function () use ( $search, $language, $wanted, &$result ): void {
+			$result = $search->search( $wanted, $language );
 		};
 	}
 
