@@ -282,6 +282,17 @@ final class IndexRebuilder {
 	}
 
 	/**
+	 * Checks whether a rebuild is not finished yet, also an abandoned one.
+	 *
+	 * @return bool
+	 *
+	 * @throws RuntimeException When the state cannot be read.
+	 */
+	public function is_running(): bool {
+		return null !== $this->load();
+	}
+
+	/**
 	 * Returns the progress of the running rebuild without continuing it.
 	 *
 	 * @return RebuildProgress|null Null when no rebuild is running or its state cannot be read.

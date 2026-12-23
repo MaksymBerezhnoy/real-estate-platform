@@ -16,6 +16,7 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
@@ -1410,7 +1411,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 	 */
 	public function test_rows_follow_the_translation_of_a_moved_location(): void {
 		$sync      = $this->start_index();
-		$locations = new LocationSync( new IndexTable(), new IndexState(), $sync );
+		$locations = new LocationSync( new IndexTable(), new IndexState(), $sync, new IndexRebuilder( new IndexTable(), new IndexState(), new RowBuilder() ) );
 		$locations->register();
 		$terms = array();
 

@@ -33,15 +33,17 @@ final class LocationSync implements Service {
 	/**
 	 * Constructor.
 	 *
-	 * @param IndexTable   $table Index table.
-	 * @param IndexState   $state Index completeness.
-	 * @param IndexSync    $sync  Synchronization that writes the rows.
-	 * @param positive-int $limit Properties that are written at once. More are left to the repair.
+	 * @param IndexTable     $table     Index table.
+	 * @param IndexState     $state     Index completeness.
+	 * @param IndexSync      $sync      Synchronization that writes the rows.
+	 * @param IndexRebuilder $rebuilder Index rebuild service.
+	 * @param positive-int   $limit     Properties that are written at once. More are left to the repair.
 	 */
 	public function __construct(
 		private readonly IndexTable $table,
 		private readonly IndexState $state,
 		private readonly IndexSync $sync,
+		private readonly IndexRebuilder $rebuilder,
 		private readonly int $limit = 5000,
 	) {
 	}
@@ -109,6 +111,12 @@ final class LocationSync implements Service {
 	 */
 	private function flush_site( array $term_ids ): void {
 		try {
+			// Its new table may get rows with the old districts, also after this check. Asked before the search: a table that is
+			// swapped in between is searched.
+			if ( $this->rebuilder->is_running() ) {
+				$this->state->mark_incomplete( 'The locations have changed during a rebuild.' );
+			}
+
 			$post_ids = $this->find_outdated( $term_ids );
 
 			if ( count( $post_ids ) > $this->limit ) {
@@ -184,17 +192,24 @@ final class LocationSync implements Service {
 		$location_ids = $this->read_ids( $wpdb->prepare( "SELECT term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s", Location::TAXONOMY ) );
 		$districts    = array();
 
-		// Read one by one later, a parent that cannot be read would look like none.
-		_prime_term_caches( $location_ids, false );
-		$this->check_read();
+		// Read one by one later, a parent that cannot be read would look like none. An import may suspend the cache.
+		$is_suspended = wp_suspend_cache_addition();
+		wp_suspend_cache_addition( false );
 
-		foreach ( $location_ids as $location_id ) {
-			$location = get_term( $location_id, Location::TAXONOMY );
-			$path     = array( $location_id, ...get_ancestors( $location_id, Location::TAXONOMY, 'taxonomy' ) );
+		try {
+			_prime_term_caches( $location_ids, false );
+			$this->check_read();
 
-			if ( $location instanceof WP_Term && array() !== array_intersect( $path, $term_ids ) ) {
-				$districts[ PropertyTerms::district_id( $location ) ][] = $location_id;
+			foreach ( $location_ids as $location_id ) {
+				$location = get_term( $location_id, Location::TAXONOMY );
+				$path     = array( $location_id, ...get_ancestors( $location_id, Location::TAXONOMY, 'taxonomy' ) );
+
+				if ( $location instanceof WP_Term && array() !== array_intersect( $path, $term_ids ) ) {
+					$districts[ PropertyTerms::district_id( $location ) ][] = $location_id;
+				}
 			}
+		} finally {
+			wp_suspend_cache_addition( $is_suspended );
 		}
 
 		return $districts;

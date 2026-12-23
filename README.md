@@ -151,13 +151,17 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Moved locations.** The district of a property depends on the tree of the locations. When a location gets another
   parent or is deleted, also as a translation that Polylang changes, `LocationSync` looks at the end of the request for
   the properties of this location and of those below it whose rows have another district, and passes them to the
-  synchronization. A new name finds none. If there are more than 5000, or they cannot be read, the index is marked as not
-  complete, and the repair writes the rows within about an hour. A property with locations in two districts is found and
-  written again after every change of one of them: extra work, but the row is right.
+  synchronization. A new name finds none when every property has one location, as in the demo data. A property with a city
+  and a district, or with two districts, has the district of only one of them in its row, so a change of the other one,
+  also of its name, finds it and writes the same row again. If more than 5000 properties are found, or they cannot be
+  read, the index is marked as not complete, and the repair writes the rows within about an hour. The same mark follows
+  every change of the locations during a rebuild, because the new table may get rows with the old districts: another
+  repair comes about an hour later.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):
   - `set_post_type()` and `delete_post_meta_by_key()`;
-  - two concurrent saves of one property: the request that read it first may write last;
+  - two concurrent saves of one property: the request that read it first may write last. The same goes for a save of a
+    property while its location is moved, and for two moves of one location that overlap;
   - direct SQL and imports that skip the WordPress API, or change the locations under `wp_suspend_cache_invalidation()`;
   - the last batch of a killed process (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
@@ -78,7 +79,7 @@ final class LocationSyncTest extends WP_UnitTestCase {
 		$table           = new IndexTable();
 		$this->state     = new IndexState();
 		$this->sync      = new IndexSync( $table, $this->state, new RowBuilder() );
-		$this->locations = new LocationSync( $table, $this->state, $this->sync, self::LIMIT );
+		$this->locations = new LocationSync( $table, $this->state, $this->sync, new IndexRebuilder( $table, $this->state, new RowBuilder() ), self::LIMIT );
 		$this->detach_sync();
 		$this->sync->register();
 		$this->locations->register();
@@ -214,6 +215,7 @@ final class LocationSyncTest extends WP_UnitTestCase {
 	 * @testWith ["SELECT term_id FROM"]
 	 *           ["WHERE t.term_id IN"]
 	 *           ["SELECT DISTINCT i.post_id"]
+	 *           ["mbre_index_rebuild"]
 	 *
 	 * @param string $query Part of the query that fails.
 	 * @return void
@@ -235,7 +237,7 @@ final class LocationSyncTest extends WP_UnitTestCase {
 		}
 
 		$this->assertGreaterThan( 0, $count );
-		$this->assertStringContainsString( 'MB Real Estate index, locations not checked: RuntimeException: The locations or their properties cannot be read.', $log );
+		$this->assertStringContainsString( 'MB Real Estate index, locations not checked: RuntimeException: ', $log );
 		$this->assertFalse( $this->state->is_complete() );
 		$this->assertStringStartsWith( 'The properties of the changed locations could not be checked.', (string) $this->state->problem() );
 	}

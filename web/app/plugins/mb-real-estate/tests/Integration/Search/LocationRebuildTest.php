@@ -110,7 +110,7 @@ final class LocationRebuildTest extends WP_UnitTestCase {
 		$this->state     = new IndexState();
 		$this->rebuilder = new IndexRebuilder( $this->table, $this->state, new RowBuilder(), 1 );
 		$this->sync      = new IndexSync( $this->table, $this->state, new RowBuilder() );
-		$this->locations = new LocationSync( $this->table, $this->state, $this->sync, 2 );
+		$this->locations = new LocationSync( $this->table, $this->state, $this->sync, $this->rebuilder, 2 );
 		$this->locations->register();
 		$this->rebuilder->run();
 	}

@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Multisite;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
@@ -211,7 +212,7 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	public function test_moved_location_belongs_to_its_site(): void {
 		global $wpdb;
 
-		$locations = new LocationSync( $this->table, new IndexState(), $this->sync );
+		$locations = new LocationSync( $this->table, new IndexState(), $this->sync, new IndexRebuilder( $this->table, new IndexState(), new RowBuilder() ) );
 		$locations->register();
 
 		switch_to_blog( $this->site_id );

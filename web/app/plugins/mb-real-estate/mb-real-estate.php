@@ -156,7 +156,7 @@ function boot(): void {
 		new PropertySchema(),
 		$schema,
 		$index_sync,
-		new LocationSync( $index_table, $index_state, $index_sync ),
+		new LocationSync( $index_table, $index_state, $index_sync, $rebuilder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
