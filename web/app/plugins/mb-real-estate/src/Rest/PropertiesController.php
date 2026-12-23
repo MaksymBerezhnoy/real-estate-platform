@@ -129,7 +129,12 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 
 		// As in the catalog: the ID may come from a page in another language.
 		foreach ( array( 'type', 'district' ) as $field ) {
-			$input[ $field ] = TranslatedTerms::find( (int) ( $input[ $field ] ?? 0 ), $language );
+			$input[ $field ] = TranslatedTerms::read( (int) ( $input[ $field ] ?? 0 ), $language );
+
+			// With the given ID the page would be empty, and a cache would keep it.
+			if ( null === $input[ $field ] ) {
+				return $this->unavailable();
+			}
 		}
 
 		$criteria = SearchCriteria::from_input( $input );
@@ -196,6 +201,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		// A WP_Error cannot carry headers.
 		$response = rest_convert_error_to_response( $error );
 		$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+		$response->header( 'Cache-Control', 'no-store' );
 
 		return $response;
 	}
