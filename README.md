@@ -471,8 +471,8 @@ The property page is the template `single-mbre_property.html` of the theme. The 
 stand between the facts and the description, so on a phone they come before the long text. Two columns only
 put the same blocks side by side; the order in the document, for the keyboard and screen readers, is the
 same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
-are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
-redirect to the catalog, and hides both behind a password.
+are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads
+both straight to the catalog, and hides them behind a password. The city has the address of the whole catalog.
 
 The card, the breadcrumbs and the search index name the same district: the second level of the locations,
 also for a property that has only a part of a district, and the one with the lowest ID when there are
@@ -646,7 +646,7 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - `mbre_term_links()` of the theme gives the districts this address, without the redirect of the term archive. The ID is read when
   the page is rendered. The archive still redirects old links.
 - `Seo\CatalogAlternates` corrects the `hreflang` links of Polylang in the catalog. They lead to the canonical address of the same
-  page in the other language, and exist only when both pages are for the index: a filtered page, a district without a
+  page in the other language, and exist only when both pages are for the index: a filtered page, a catalog without its grid, a district without a
   translation or without properties in the other language, and a next page that the other language does not have get none. Apart
   from the first page of the whole catalog this takes a search in the other language. The language switcher keeps the filters of the visitor.
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.

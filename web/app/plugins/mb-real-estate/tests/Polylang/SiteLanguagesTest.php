@@ -21,6 +21,7 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Seo\CatalogAlternates;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -352,6 +353,44 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		);
 
 		$this->restore_built_blocks();
+	}
+
+	/**
+	 * While the search cannot answer, only the first page of the whole catalog is known to have a translation.
+	 *
+	 * @return void
+	 */
+	public function test_translations_without_the_index(): void {
+		$this->fill_index();
+		$this->register_source_blocks();
+		$district = "/properties/?mbre_district={$this->terms['podilskyi']['uk']}";
+		$this->assertCount( 2, $this->translations( 'uk', $district ) );
+
+		( new IndexState() )->mark_not_filled();
+
+		$this->assertSame( array(), $this->translations( 'uk', $district ) );
+		$this->assertSame( array(), $this->translations( 'uk', '/properties/?mbre_page=2' ) );
+		$this->assertCount( 2, $this->translations( 'uk', '/properties/' ) );
+		$this->restore_built_blocks();
+	}
+
+	/**
+	 * A catalog whose template has lost its grid has no canonical address, so it has no translations either.
+	 *
+	 * @return void
+	 */
+	public function test_translations_of_a_catalog_without_a_grid(): void {
+		$alternates = new CatalogAlternates( new PropertySearch( new IndexTable(), new IndexState() ) );
+		$addresses  = array(
+			'uk' => home_url( '/properties/?mbre_rooms=2' ),
+			'en' => home_url( '/en/properties/?mbre_rooms=2' ),
+		);
+
+		$this->visit( 'uk', '/properties/?mbre_rooms=2' );
+		$this->assertSame( array(), $alternates->replace_addresses( $addresses ) );
+
+		$this->visit( 'uk', '/' );
+		$this->assertSame( $addresses, $alternates->replace_addresses( $addresses ), 'Another page.' );
 	}
 
 	/**

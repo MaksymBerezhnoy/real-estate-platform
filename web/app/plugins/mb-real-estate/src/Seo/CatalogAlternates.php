@@ -79,13 +79,18 @@ final class CatalogAlternates implements Service {
 	public function replace_addresses( array $addresses ): array {
 		$links = PLL()->links;
 
-		if ( null === $this->panel || ! is_post_type_archive( Property::POST_TYPE ) || ! $links instanceof PLL_Frontend_Links ) {
+		if ( ! is_post_type_archive( Property::POST_TYPE ) || ! $links instanceof PLL_Frontend_Links ) {
 			return $addresses;
+		}
+
+		// Without a grid the catalog has no canonical address either.
+		if ( null === $this->panel || null === $this->canonical ) {
+			return array();
 		}
 
 		$found = array();
 
-		foreach ( null === $this->canonical ? array() : PLL()->model->get_languages_list() as $language ) {
+		foreach ( PLL()->model->get_languages_list() as $language ) {
 			// Polylang chooses between "en" and "en-US" itself.
 			$hreflang = array_search( $links->get_translation_url( $language ), $addresses, true );
 			$address  = pll_current_language() === $language->slug ? $this->canonical : $this->translate( $this->panel, $language );
