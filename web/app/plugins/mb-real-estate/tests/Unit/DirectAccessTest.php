@@ -27,6 +27,11 @@ final class DirectAccessTest extends TestCase {
 	private const HEADER = '~^<\?php (?:declare \( strict_types = 1 \) ; |namespace [\w\\\\]+ ; |use [\w\\\\,{} ]+ ; )*';
 
 	/**
+	 * A function `defined` declared in the file or imported: in a namespace it would run instead of the one of PHP.
+	 */
+	private const OWN_FUNCTION = '~\bfunction [\w\\\\,{}& ]*\bdefined [(;,}]~i';
+
+	/**
 	 * Directories without the check.
 	 */
 	private const SKIPPED = array(
@@ -51,6 +56,19 @@ final class DirectAccessTest extends TestCase {
 		$code     = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 
 		$this->assertTrue( $this->stops_first( $code, $constant ) );
+	}
+
+	/**
+	 * The list of files is not empty and has both the plugin and the theme.
+	 *
+	 * @return void
+	 */
+	public function test_files_are_found(): void {
+		$files = self::data_files();
+
+		$this->assertArrayHasKey( 'plugins/mb-real-estate/mb-real-estate.php', $files );
+		$this->assertArrayHasKey( 'plugins/mb-real-estate/uninstall.php', $files );
+		$this->assertArrayHasKey( 'themes/mb-real-estate-theme/patterns/footer.php', $files );
 	}
 
 	/**
@@ -84,6 +102,12 @@ final class DirectAccessTest extends TestCase {
 			'code after a tag in a comment'      => array( false, "<?php\n// a ?><?php echo 1;\n{$check}" ),
 			'code after a carriage return'       => array( false, "<?php\n// a\recho 1;\n{$check}" ),
 			'output in the place of a semicolon' => array( false, "<?php\nuse A\\B ?>HTML<?php echo 1;\n{$check}" ),
+			'imported function of that name'     => array( false, "<?php\nnamespace A;\nuse function E\\defined;\n{$check}" ),
+			'imported in a group'                => array( false, "<?php\nnamespace A;\nuse function E\\{f, g as Defined};\n{$check}" ),
+			'imported under another name'        => array( true, "<?php\nnamespace A;\nuse function E\\defined as f;\n{$check}" ),
+			// PHP knows a function before it runs the first line of the file.
+			'own function of that name'          => array( false, "<?php\nnamespace A;\n{$check}\nfunction &DEFINED( \$name ) { return \$name; }" ),
+			'the check inside a function'        => array( true, "<?php\nnamespace A;\n{$check}\nfunction f() { return defined( 'B' ); }" ),
 			// Without a space it is not an opening tag, so the server prints the code.
 			'no space after the opening tag'     => array( false, "<?php/**/{$check}" ),
 		);
@@ -100,7 +124,8 @@ final class DirectAccessTest extends TestCase {
 		$tokens = array_filter( PhpToken::tokenize( $code ), static fn ( PhpToken $token ): bool => $token->is( T_OPEN_TAG ) || ! $token->isIgnorable() );
 		$code   = implode( ' ', array_map( static fn ( PhpToken $token ): string => trim( $token->text ), $tokens ) );
 
-		return 1 === preg_match( self::HEADER . "defined \( '{$constant}' \) \|\| exit ;~", $code );
+		return 1 === preg_match( self::HEADER . "defined \( '{$constant}' \) \|\| exit ;~", $code )
+			&& 0 === preg_match( self::OWN_FUNCTION, $code );
 	}
 
 	/**
