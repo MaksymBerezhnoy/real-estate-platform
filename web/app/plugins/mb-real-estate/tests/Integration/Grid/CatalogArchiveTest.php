@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Grid;
 
+use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
@@ -19,6 +20,7 @@ use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Query;
+use WP_Translation_Controller;
 use WP_UnitTestCase;
 
 /**
@@ -54,10 +56,14 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->restore_built_blocks();
 		$_GET = array();
 
+		unload_textdomain( TextDomain::DOMAIN, true );
+		// A reloadable unload keeps the file in the controller.
+		WP_Translation_Controller::get_instance()->unload_textdomain( TextDomain::DOMAIN );
 		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 
 		parent::tear_down();
+		self::load_plugin_translation();
 
 		// The theme is switched back with the database, so WordPress does not clear its theme.json cache.
 		wp_clean_theme_json_cache();
@@ -68,13 +74,15 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_page
 	 *
-	 * @param string $locale Locale of the theme.
+	 * @param string $locale Locale of the theme and the plugin.
 	 * @param string $title  Main heading.
+	 * @param string $found  Number of found properties.
 	 * @return void
 	 */
-	public function test_page( string $locale, string $title ): void {
+	public function test_page( string $locale, string $title, string $found ): void {
 		ProjectTheme::deactivate();
 		ProjectTheme::activate( $locale );
+		self::load_plugin_translation();
 		$this->create_properties( 21 );
 
 		list( $status, $html ) = $this->open( '/properties/' );
@@ -84,23 +92,35 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->assertSame( array( $title ), $headings[1] );
 		$this->assertStringContainsString( '<form', $html );
 		$this->assertSame( 20, substr_count( $html, '<article' ) );
-		$this->assertStringContainsString( 'Properties found: 21', $html );
+		$this->assertStringContainsString( esc_html( $found ), $html );
 		$this->assertStringContainsString( 'href="' . home_url( '/properties/' ) . '" aria-current="page"', $html );
 		$this->assertStringNotContainsString( '/about/', $html );
-		// The region ID is a counter: a single region has the same one on every page of the catalog.
-		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region=' ) );
+		// The region ID is a counter: a single grid has the same one on every page of the catalog.
+		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region="mbre-property-grid-' ) );
 	}
 
 	/**
 	 * Data for test_page().
 	 *
-	 * @return array<string, array{string, string}>
+	 * @return array<string, array{string, string, string}>
 	 */
 	public static function data_page(): array {
 		return array(
-			'English'   => array( 'en_US', 'Real estate for sale in Kyiv' ),
-			'Ukrainian' => array( 'uk', 'Нерухомість на продаж у Києві' ),
+			'English'   => array( 'en_US', 'Real estate for sale in Kyiv', 'Properties found: 21' ),
+			'Ukrainian' => array( 'uk', 'Нерухомість на продаж у Києві', 'Знайдено об\'єктів: 21' ),
 		);
+	}
+
+	/**
+	 * Loads the plugin's translation for the locale of the request.
+	 *
+	 * @return void
+	 */
+	private static function load_plugin_translation(): void {
+		unload_textdomain( TextDomain::DOMAIN, true );
+		// An earlier unload without reloading turns off loading on demand for the domain.
+		unset( $GLOBALS['l10n_unloaded'][ TextDomain::DOMAIN ] );
+		( new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ) )->load();
 	}
 
 	/**

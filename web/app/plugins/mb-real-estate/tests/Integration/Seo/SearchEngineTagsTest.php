@@ -22,6 +22,7 @@ use MB\RealEstate\Search\SearchResult;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_HTML_Tag_Processor;
@@ -39,7 +40,7 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 	private const NO_INDEX = array( null, 'follow, max-image-preview:large, noindex', null );
 
 	/**
-	 * Location IDs by slug.
+	 * Term IDs by slug.
 	 *
 	 * @var array<string, int>
 	 */
@@ -138,6 +139,62 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 			'district, second page'         => array( '?mbre_district={podilskyi}&mbre_page=2', '?mbre_district={podilskyi}&mbre_page=2', $district ),
 			'district, other order'         => array( '?mbre_page=2&mbre_district={podilskyi}', '?mbre_district={podilskyi}&mbre_page=2', $district ),
 			'district, name in percentages' => array( '?mbre%5Fdistrict={podilskyi}', '?mbre_district={podilskyi}', $district ),
+		);
+	}
+
+	/**
+	 * The heading and the title of the catalog name the chosen type and district, and the title also the page.
+	 *
+	 * @dataProvider data_titles
+	 *
+	 * @param string $query   Query string; a slug in braces stands for a term ID.
+	 * @param string $heading Expected heading.
+	 * @param string $page    Expected part of the title with the page number.
+	 * @return void
+	 */
+	public function test_titles_of_the_catalog( string $query, string $heading, string $page = '' ): void {
+		foreach ( array( 'apartment', 'house', 'castle' ) as $slug ) {
+			$this->locations[ $slug ] = self::factory()->term->create(
+				array(
+					'taxonomy' => PropertyType::TAXONOMY,
+					'slug'     => $slug,
+					'name'     => ucfirst( $slug ),
+				)
+			);
+		}
+
+		$this->open_catalog( self::CATALOG . $this->fill( $query ) );
+
+		$html = get_the_block_template_html();
+		$this->assertSame( 1, preg_match( '~<h1[^>]*>([^<]*)</h1>~', $html, $matches ) );
+		$this->assertSame( $heading, html_entity_decode( $matches[1], ENT_QUOTES | ENT_HTML5 ) );
+
+		$title = html_entity_decode( wp_get_document_title(), ENT_QUOTES | ENT_HTML5 );
+		// WordPress makes the quotes and the dash of a title typographic.
+		$this->assertSame( str_replace( '"Co"', '“Co”', $heading ) . "$page – " . get_bloginfo( 'name' ), $title );
+	}
+
+	/**
+	 * Data for test_titles_of_the_catalog().
+	 *
+	 * @return array<string, array{0: string, 1: string, 2?: string}>
+	 */
+	public static function data_titles(): array {
+		$all      = 'Real estate for sale in Kyiv';
+		$district = ': Podilskyi & "Co"';
+
+		return array(
+			'catalog'                       => array( '', $all ),
+			'second page'                   => array( '?mbre_page=2', $all, ' – Page 2' ),
+			'apartments'                    => array( '?mbre_type={apartment}', 'Apartments for sale in Kyiv' ),
+			'houses'                        => array( '?mbre_type={house}', 'Houses for sale in Kyiv' ),
+			'type without a text'           => array( '?mbre_type={castle}', $all ),
+			'type that does not exist'      => array( '?mbre_type=999999', $all ),
+			'district'                      => array( '?mbre_district={podilskyi}', $all . $district ),
+			'district, second page'         => array( '?mbre_district={podilskyi}&mbre_page=2', $all . $district, ' – Page 2' ),
+			'district and type'             => array( '?mbre_district={podilskyi}&mbre_type={apartment}', 'Apartments for sale in Kyiv' . $district ),
+			'other filters are not named'   => array( '?mbre_type={house}&mbre_rooms=2&mbre_text=street', 'Houses for sale in Kyiv' ),
+			'city, which is not a district' => array( '?mbre_district={kyiv}', $all ),
 		);
 	}
 
