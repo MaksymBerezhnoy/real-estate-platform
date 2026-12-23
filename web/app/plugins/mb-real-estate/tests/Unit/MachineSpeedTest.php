@@ -82,30 +82,33 @@ final class MachineSpeedTest extends TestCase {
 	}
 
 	/**
-	 * A machine that nobody measured gets no limits: a very high one would let everything pass.
+	 * A machine far from the measured ones gets no limits: a very high one would let everything pass.
 	 *
-	 * @dataProvider strange_machines
+	 * @dataProvider machines
 	 *
-	 * @param float $share Its time as a share of the reference.
+	 * @param float $share   Its time as a share of the reference.
+	 * @param bool  $allowed Whether it gets limits.
 	 * @return void
 	 */
-	public function test_factor_out_of_range( float $share ): void {
+	public function test_range( float $share, bool $allowed ): void {
 		list( $status, $output ) = $this->run_command( 'php ' . self::directory() . '/machine-speed.php factor ' . $share * $this->reference . ' 0.8' );
 
-		self::assertSame( 1, $status );
-		self::assertStringEndsWith( 'runner speed out of range, rerun the job.', $output );
+		self::assertSame( $allowed ? 0 : 1, $status, $output );
+		self::assertSame( ! $allowed, str_ends_with( $output, 'runner speed out of range, rerun the job.' ), $output );
 	}
 
 	/**
-	 * Returns machines outside the allowed range.
+	 * Returns machines on both sides of the borders.
 	 *
-	 * @return array<string, array{float}>
+	 * @return array<string, array{float, bool}>
 	 */
-	public static function strange_machines(): array {
+	public static function machines(): array {
 		return array(
-			'too slow'     => array( 2.0 ),
-			'too fast'     => array( 0.3 ),
-			'not measured' => array( 0.0 ),
+			'slow'         => array( 1.29, true ),
+			'too slow'     => array( 1.31, false ),
+			'fast'         => array( 0.51, true ),
+			'too fast'     => array( 0.49, false ),
+			'not measured' => array( 0.0, false ),
 		);
 	}
 
@@ -154,10 +157,10 @@ final class MachineSpeedTest extends TestCase {
 	 */
 	public static function runs(): array {
 		return array(
-			'passed'                 => array( 0, 1.1, 0, '+10%' ),
-			'failed'                 => array( 99, 1.0, 99, '+0%' ),
-			'slower during the test' => array( 0, 1.3, 1, 'runner speed changed during the test, rerun the job.' ),
-			'faster during the test' => array( 99, 0.7, 1, 'runner speed changed during the test, rerun the job.' ),
+			'passed'                 => array( 0, 1.14, 0, '+14%' ),
+			'failed'                 => array( 99, 0.86, 99, '-14%' ),
+			'slower during the test' => array( 0, 1.16, 1, 'runner speed changed during the test, rerun the job.' ),
+			'faster during the test' => array( 99, 0.84, 1, 'runner speed changed during the test, rerun the job.' ),
 		);
 	}
 

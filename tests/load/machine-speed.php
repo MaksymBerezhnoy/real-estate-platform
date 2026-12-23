@@ -7,8 +7,9 @@
  *   php tests/load/machine-speed.php factor 460 0.8   Prints LIMIT_FACTOR=0.8 multiplied for a machine with 460 ms.
  *   php tests/load/machine-speed.php compare 460 480  Fails when the speed changed during the test.
  *
- * WordPress starts without the plugins and the theme: a change of the project must not move the limits. A loop of
- * calculations would not do, some processors are faster with it than with pages.
+ * WordPress starts without the plugins and the theme, so a change of them does not move the limits. A change of
+ * WordPress, PHP, the must-use plugins, config/application.php or the Composer autoloader does. A loop of calculations
+ * would not do, some processors are faster with it than with pages.
  */
 
 declare( strict_types=1 );
@@ -17,7 +18,7 @@ declare( strict_types=1 );
 // docs/benchmarks/object-cache.md. The runners took 292 to 566 ms.
 const MBRE_SPEED_REFERENCE = 460;  // The time in ms with which the limits stay as they are.
 const MBRE_SPEED_FLOOR     = 0.8;  // The smallest factor that is used: the pages of a fast machine vary more.
-const MBRE_SPEED_LOWEST    = 0.5;  // A machine beyond these two is faster or slower than any that was measured.
+const MBRE_SPEED_LOWEST    = 0.5;  // A machine beyond these two is too far from those that were measured: 0.63 to 1.23.
 const MBRE_SPEED_HIGHEST   = 1.3;
 const MBRE_SPEED_CHANGE    = 0.15; // Largest change during the test. It was 7% at most.
 const MBRE_SPEED_PROCESSES = 4;    // As many as the web server of the job has: they share the cores.

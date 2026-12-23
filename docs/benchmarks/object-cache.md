@@ -223,7 +223,8 @@ content check). On the unchanged site it passed.
 **What it cannot see:**
 
 - a slowdown that leaves a page under its limit, see the next section for how much that is;
-- a slowdown of WordPress itself or of PHP, for example with a new version: the limits follow it;
+- a slowdown of what the measure of the runner loads too: WordPress itself, PHP, the must-use plugins,
+  `config/application.php` and the Composer autoloader of the project. The limits follow it;
 - a query that becomes slow only with more than 7,000 properties;
 - filters and deep pages that the 600 requests of this seed do not ask for;
 - anything about Redis, about many visitors at a time, and about images, scripts and styles.
@@ -231,10 +232,15 @@ content check). On the unchanged site it passed.
 ### The speed of the runner
 
 Measured on 2026-12-23, when the site had Polylang and every property in two languages. By then the pages came
-close to the limits on slow runners: of 115 runs in two days, two failed only because of the time. One of these
-commits was run again on another runner and passed. The catalog of two runs on one runner differs by 10% at
-most, two runners by more than two times. So a repeated test on the same runner would not help, and higher
-limits would hide more on the fast ones.
+close to the limits on slow runners. Of the last 150 runs of the workflow, from 2026-12-22 20:34 UTC on, 115
+finished the test, and two of them failed only because of the time. One of these commits was run again on
+another runner and passed. The catalog of two runs on one runner differs by 10% at most, while the slowest
+runners need about twice the time of the fastest. So a repeated test on the same runner would not help, and
+higher limits would hide more on the fast ones.
+
+Run 51090786172 is not among them, it is more than five hours older. The catalog took 124 ms there, on the unfinished
+branch that added Polylang. The home and the property page took 83 and 91 ms and the build of the scripts 3.4
+seconds, so the runner was not a slow one and the failure is no example of what this section is about.
 
 `tests/load/run-scaled.sh` therefore measures the runner before the test and multiplies the limits. The measure is
 the median time in which WP-CLI starts WordPress without the plugins and the theme and renders 300 paragraphs, with
@@ -265,9 +271,17 @@ all three failed, with 292 to 296 ms for the catalog.
   calculations in the database fitted worse too.
 - **The factor stays at 0.8 or more.** On one fast runner the measure changed between 318 and 357 ms, and without
   this floor its catalog page was 2% under the limit. Now the smallest distance is 12%.
-- **On the slowest runners the limit is above 120 ms**, up to 148 ms in these runs and 156 ms at most.
-- **The numbers were chosen with these 42 runs.** 18 of them were made to check the reference of 460 ms, before the
-  floor was added. The most common slow processor, AMD EPYC 7763, is there with one runner only.
+- **On slow runners the check finds less than before.** Above 460 ms the limit of a page is higher than 120 ms:
+  up to 148 ms in these runs, 156 ms at most. On AMD EPYC 7763, about 535 ms, it is 140 ms. A calculation with
+  14 runs on this processor, in ms on a runner of middle speed as in the table: 20 ms more failed all 14 with
+  the old limits and one with the new ones, 30 ms more failed all 14 with both. On the processor itself these
+  are 27 and 40 ms. The 14 runs had another measure, so the 535 ms are from the one runner of this processor in
+  the table.
+- **The numbers were chosen with these 42 runs.** 18 of them were made to check the reference of 460 ms, before
+  the floor was added.
+- **The table depends on the mix of runners,** the column +20 most of all. AMD EPYC 7763, a common slow
+  processor, is there with one runner only; with more of them the old limits would fail more often at +20 and
+  the new ones hardly.
 
 **Polylang made the pages slower.** On the same runner the p95 of the catalog grew by about 23% when Polylang came:
 from 20.6 to 25.3 ms for every second that the build of the scripts takes in the same job. Method: 25 runs before

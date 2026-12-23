@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Runs the load test with limits that fit the machine: a slow one gets higher limits, a fast one lower. For GitHub
-# Actions, where the machines differ by two. Takes the variables and the arguments of run.sh.
+# Actions, where the slowest machines need about twice the time of the fastest. Takes the variables and the arguments
+# of run.sh.
 
 set -euo pipefail
 

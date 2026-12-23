@@ -49,7 +49,7 @@ jobs:
   k6:
     name: k6
     runs-on: ubuntu-latest
-    # Most of it is the generator, and runners differ by two.
+    # Most of it is the generator, and a slow runner needs twice the time of a fast one.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
