@@ -612,11 +612,114 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->assertSame( array( $bad ), $this->state->skipped() );
 		$this->assertSame( array_values( array_diff( $this->post_ids, array( $bad ) ) ), $this->indexed() );
 		$this->assertTrue( $this->state->is_complete() );
-		$this->assertStringContainsString( "property $bad left out of the rebuild: TypeError: Wrong type. in " . __FILE__, $messages );
+		$this->assertStringContainsString( "property $bad could not be indexed: TypeError: Wrong type. in " . __FILE__, $messages );
 
 		$this->rebuilder->run();
+		$this->assertSame( array(), $this->table->missing( $this->state->skipped() ) );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A failure that is over before the properties are tried one by one leaves none out.
+	 *
+	 * @return void
+	 */
+	public function test_short_failure_of_a_batch_leaves_nothing_out(): void {
+		$count = $this->with_broken_queries( 'INSERT INTO `' . $this->table->build_name(), fn () => $this->rebuilder->run(), 1, 1 );
+
+		$this->assertGreaterThan( 1, $count );
 		$this->assertSame( array(), $this->state->skipped() );
 		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A catalog without properties is no failure.
+	 *
+	 * @return void
+	 */
+	public function test_empty_catalog_is_rebuilt(): void {
+		$this->rebuilder->run();
+
+		foreach ( $this->post_ids as $post_id ) {
+			wp_trash_post( $post_id );
+		}
+
+		$this->assertTrue( $this->rebuilder->run()->is_done );
+		$this->assertSame( array(), $this->indexed() );
+	}
+
+	/**
+	 * A row that the synchronization has written earlier does not prove that the database still takes rows.
+	 *
+	 * @return void
+	 */
+	public function test_row_that_was_there_does_not_prove_that_the_database_works(): void {
+		$this->rebuilder->run();
+
+		$first     = $this->post_ids[0];
+		$rebuilder = new IndexRebuilder( $this->table, $this->state, new RowBuilder(), 10 );
+		$token     = $rebuilder->start()->token;
+		$insert    = 'INSERT INTO `' . $this->table->build_name();
+		$this->table->write( $this->table->build_name(), ( new RowBuilder() )->build_many( array( $first ) ) );
+
+		$break   = static fn ( string $query ): string => str_starts_with( $query, $insert ) && ( ! str_contains( $query, "VALUES ($first, " ) || str_contains( $query, '), (' ) ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$message = '';
+		add_filter( 'query', $break );
+
+		$this->log_of(
+			static function () use ( $rebuilder, $token, &$message ): void {
+				try {
+					$rebuilder->step( $token );
+				} catch ( RuntimeException $exception ) {
+					$message = $exception->getMessage();
+				}
+			}
+		);
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 'A batch of the new index cannot be written.', $message );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * Without the list of the properties left out nobody would learn that they are missing: the old index stays.
+	 *
+	 * @return void
+	 */
+	public function test_unsaved_list_of_properties_left_out_is_a_failure(): void {
+		$this->rebuilder->run();
+		$break   = static fn ( string $query ): string => preg_match( '/^(INSERT|UPDATE).*mbre_index_skipped/s', $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$message = '';
+		add_filter( 'query', $break );
+
+		$this->log_of(
+			function () use ( &$message ): void {
+				try {
+					$this->run_with_broken( array( $this->post_ids[1] ) );
+				} catch ( Throwable $exception ) {
+					$message = $exception->getMessage();
+				}
+			}
+		);
+		remove_filter( 'query', $break );
+
+		$this->assertSame( 'The list of the properties left out cannot be saved.', $message );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A rebuild that fails at the end does not forget the properties that the old index still lacks.
+	 *
+	 * @return void
+	 */
+	public function test_failed_swap_keeps_the_list_of_the_old_index(): void {
+		$bad = $this->post_ids[1];
+		$this->log_of( fn () => $this->run_with_broken( array( $bad ) ) );
+
+		$this->log_of( fn () => $this->fail_with_broken( 'RENAME TABLE', fn () => $this->rebuilder->run() ) );
+
+		$this->assertNotContains( $bad, $this->indexed() );
+		$this->assertSame( array( $bad ), $this->table->missing( $this->state->skipped() ) );
 	}
 
 	/**
@@ -631,7 +734,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$this->assertSame( array( $bad ), $this->state->skipped() );
 		$this->assertSame( array_values( array_diff( $this->post_ids, array( $bad ) ) ), $this->indexed() );
 		$this->assertTrue( $this->state->is_complete() );
-		$this->assertMatchesRegularExpression( "/property $bad left out of the rebuild: .*mbre_missing/", $messages );
+		$this->assertMatchesRegularExpression( "/property $bad could not be indexed: .*mbre_missing/", $messages );
 	}
 
 	/**
@@ -646,9 +749,15 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	public function test_batch_without_a_written_row_is_a_failure( bool $is_last ): void {
 		$this->rebuilder->run();
 
-		$exception = $this->fail_with_broken( $is_last ? "({$this->post_ids[4]}, " : 'INSERT INTO `' . $this->table->build_name(), fn () => $this->rebuilder->run() );
+		$exception = null;
+		$messages  = $this->log_of(
+			function () use ( $is_last, &$exception ): void {
+				$exception = $this->fail_with_broken( $is_last ? "({$this->post_ids[4]}, " : 'INSERT INTO `' . $this->table->build_name(), fn () => $this->rebuilder->run() );
+			}
+		);
 
-		$this->assertSame( 'A batch of the new index cannot be written.', $exception->getMessage() );
+		$this->assertStringContainsString( 'property ' . $this->post_ids[ $is_last ? 4 : 0 ] . ' could not be indexed: ', $messages );
+		$this->assertSame( 'A batch of the new index cannot be written.', $exception?->getMessage() );
 		$this->assertSame( $this->post_ids, $this->indexed() );
 		$this->assertSame( array(), $this->state->skipped() );
 		$this->assertNull( $this->rebuilder->progress() );
@@ -671,7 +780,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$message         = '';
 		$this->rebuilder->run();
 
-		$this->log_of(
+		$messages = $this->log_of(
 			function () use ( $bad, &$message ): void {
 				try {
 					$this->run_with_broken( $bad );
@@ -681,6 +790,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 			}
 		);
 
+		$this->assertSame( $count, preg_match_all( '/property \d+ could not be indexed: TypeError/', $messages ) );
 		$this->assertSame( $is_rebuilt ? '' : 'Wrong type.', $message );
 		$this->assertSame( $is_rebuilt ? array_values( array_diff( $post_ids, $bad ) ) : $post_ids, $this->indexed() );
 		$this->assertSame( $is_rebuilt ? $bad : array(), $this->state->skipped() );

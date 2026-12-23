@@ -108,6 +108,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->state->mark_complete( microtime( true ) );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
 		delete_option( IndexRebuilder::RUN_OPTION );
+		delete_option( IndexState::SKIPPED_OPTION );
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		self::commit_transaction();
 
