@@ -74,6 +74,7 @@ runs:
         wp rewrite structure '/%postname%/'
         # Before the properties: a new one gets the default language, Ukrainian.
         wp plugin activate polylang
+        # Also downloads the Ukrainian translation of WordPress, so the step needs wordpress.org.
         wp mbre languages setup
         wp mbre languages status
         wp mbre pages setup

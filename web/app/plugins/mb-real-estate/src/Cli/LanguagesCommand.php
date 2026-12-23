@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Cli;
 
+use MB\RealEstate\I18n\CoreTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use RuntimeException;
 use WP_CLI;
@@ -23,15 +24,20 @@ final class LanguagesCommand {
 	/**
 	 * Constructor.
 	 *
-	 * @param LanguageSetup $setup Language setup.
+	 * @param LanguageSetup    $setup        Language setup.
+	 * @param CoreTranslations $translations Translations of WordPress itself.
 	 */
-	public function __construct( private readonly LanguageSetup $setup ) {
+	public function __construct(
+		private readonly LanguageSetup $setup,
+		private readonly CoreTranslations $translations,
+	) {
 	}
 
 	/**
 	 * Creates Ukrainian and English, and gives content without a language the default one, Ukrainian.
 	 *
-	 * Repeated runs change only what is missing.
+	 * Then downloads the translation of WordPress for each language: its texts, dates and number
+	 * formats. Repeated runs change only what is missing.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -44,7 +50,8 @@ final class LanguagesCommand {
 		$started = microtime( true );
 
 		try {
-			$result = $this->setup->run();
+			$result     = $this->setup->run();
+			$downloaded = $this->translations->install( $this->setup->locales() );
 		} catch ( RuntimeException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 		}
@@ -56,11 +63,12 @@ final class LanguagesCommand {
 
 		WP_CLI::success(
 			sprintf(
-				'Created languages: %s. Ukrainian assigned to %d posts and %d terms in %.1f s.',
+				'Created languages: %s. Ukrainian assigned to %d posts and %d terms in %.1f s. Downloaded translations of WordPress: %s.',
 				array() === $result['languages'] ? 'none' : implode( ', ', $result['languages'] ),
 				$result['posts'],
 				$result['terms'],
-				microtime( true ) - $started
+				microtime( true ) - $started,
+				array() === $downloaded ? 'none' : implode( ', ', $downloaded )
 			)
 		);
 	}

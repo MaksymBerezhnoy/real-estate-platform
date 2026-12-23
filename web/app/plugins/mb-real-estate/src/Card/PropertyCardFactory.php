@@ -12,6 +12,7 @@ namespace MB\RealEstate\Card;
 use DateTimeImmutable;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Support\LocalNumber;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyTerms;
@@ -136,10 +137,10 @@ final class PropertyCardFactory {
 			return '';
 		}
 
-		$number = number_format_i18n( $area, floor( $area ) === $area ? 0 : 1 );
+		$number = LocalNumber::format( $area, floor( $area ) === $area ? 0 : 1 );
 
 		/* translators: %s: area in square meters. */
-		return sprintf( __( '%s m²', 'mb-real-estate' ), $this->plain_text( $number ) );
+		return sprintf( __( '%s m²', 'mb-real-estate' ), $number );
 	}
 
 	/**
@@ -195,7 +196,7 @@ final class PropertyCardFactory {
 	}
 
 	/**
-	 * Decodes the HTML entities WordPress keeps in titles, term names and formatted numbers.
+	 * Decodes the HTML entities WordPress keeps in titles and term names.
 	 *
 	 * @param string $text Text with entities.
 	 * @return string
