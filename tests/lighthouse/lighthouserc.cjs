@@ -87,11 +87,11 @@ module.exports = {
 				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
 				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
-				// Text without a single image.
-				page( '/about/$', limits( { lcp: 2100, images: 0 } ) ),
+				// Measured 1.4 s in both languages: text without a single image.
+				page( '/about/$', limits( { lcp: 1900, images: 0 } ) ),
 				page(
 					'/en/about-the-project/$',
-					limits( { lcp: 2100, images: 0 } )
+					limits( { lcp: 1900, images: 0 } )
 				),
 			],
 		},
