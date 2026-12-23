@@ -66,7 +66,7 @@ final class Descriptions {
 	 *
 	 * @param PropertyDraft $draft Sampled parameters.
 	 * @param Dice          $dice  Random stream of the property.
-	 * @return array{text: string, features: array<int, string>} Ukrainian text and feature keys.
+	 * @return array{text: string, text_en: string, features: array<int, string>} Ukrainian and English text and feature keys.
 	 *
 	 * @throws RuntimeException When no text fits the parameters.
 	 */
@@ -88,6 +88,7 @@ final class Descriptions {
 
 		return array(
 			'text'     => $record['uk'],
+			'text_en'  => $record['en'],
 			'features' => $record['features'],
 		);
 	}

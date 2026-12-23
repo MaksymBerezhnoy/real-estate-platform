@@ -39,16 +39,25 @@ final class Reference {
 	 * Loads the reference data from the data directory.
 	 *
 	 * @param string $directory Path to the data directory.
+	 * @param string $language  Language of the names and the titles: uk or en.
 	 * @return self
 	 *
 	 * @throws RuntimeException When a file is missing or inconsistent.
 	 */
-	public static function from_directory( string $directory ): self {
+	public static function from_directory( string $directory, string $language = 'uk' ): self {
 		$market = JsonFile::read( $directory . '/market.json' );
 		$names  = array();
 
 		foreach ( JsonFile::read( $directory . '/osm/districts.geojson' )['features'] as $feature ) {
-			$names[ $feature['properties']['slug'] ] = $feature['properties']['name_uk'];
+			$names[ $feature['properties']['slug'] ] = $feature['properties'][ "name_$language" ];
+		}
+
+		foreach ( $market['property_types'] as $type ) {
+			// Every property of the type would have an empty title.
+			if ( '' === trim( (string) ( $type[ "title_format_$language" ] ?? '' ) ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Property type "%s" has no "title_format_%s" in market.json.', $type['slug'], $language ) );
+			}
 		}
 
 		$districts = array();
@@ -72,18 +81,18 @@ final class Reference {
 		foreach ( JsonFile::read( $directory . '/features.json' )['features'] as $feature ) {
 			$features[ $feature['key'] ] = array(
 				'slug' => $feature['slug'],
-				'name' => $feature['name_uk'],
+				'name' => $feature[ "name_$language" ],
 			);
 		}
 
 		return new self(
 			array(
 				'slug' => $market['city']['slug'],
-				'name' => $market['city']['name_uk'],
+				'name' => $market['city'][ "name_$language" ],
 			),
-			self::named_weights( $market['property_types'] ),
+			self::named_weights( $market['property_types'], $language ),
 			$districts,
-			self::named_weights( $market['agencies'] ),
+			self::named_weights( $market['agencies'], $language ),
 			$features,
 		);
 	}
@@ -91,17 +100,18 @@ final class Reference {
 	/**
 	 * Indexes a list of named, weighted entries by slug.
 	 *
-	 * @param list<array<string, mixed>> $entries Entries.
+	 * @param list<array<string, mixed>> $entries  Entries.
+	 * @param string                     $language Language of the names.
 	 * @return array<string, array{name: string, weight: int, title_format: string}>
 	 */
-	private static function named_weights( array $entries ): array {
+	private static function named_weights( array $entries, string $language ): array {
 		$indexed = array();
 
 		foreach ( $entries as $entry ) {
 			$indexed[ $entry['slug'] ] = array(
-				'name'         => $entry['name_uk'],
+				'name'         => $entry[ "name_$language" ],
 				'weight'       => (int) $entry['weight'],
-				'title_format' => (string) ( $entry['title_format_uk'] ?? '' ),
+				'title_format' => (string) ( $entry[ "title_format_$language" ] ?? '' ),
 			);
 		}
 

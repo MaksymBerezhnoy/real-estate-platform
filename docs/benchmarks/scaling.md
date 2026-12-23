@@ -252,11 +252,12 @@ output is in [`redis-flush.txt`](data/redis-flush.txt). This concerns a real sit
   written to a configuration file. Asked for the timeout of the Redis client, PHP-FPM behind nginx and PHP's own server
   both answered 1 s, the default of the plugin, and WP-CLI with the option 120 s.
 - **The buffer pool** is in the first table. When it is smaller than the tables, `WP_Query` also waits for the disk.
-- **The second language.** English versions are not generated yet. The index gets a copy of every row with another
-  language and a neutral text, as in [the report about the index](property-index.md), so it has twice the rows.
-  `WP_Query` works without a second language, which is in its favor. Once the generator creates English versions, the
-  script stops adding copies, but `WP_Query` will need a condition on the language first: without it it would return both
-  languages, and the comparison of the IDs would stop the script.
+- **The second language.** The benchmark runs without Polylang, so there are no English versions. The
+  index gets a copy of every row with another language and a neutral text, as in
+  [the report about the index](property-index.md), so it has twice the rows. `WP_Query` works without a second
+  language, which is in its favor. If the benchmark moves to real English versions, the script no longer needs the
+  copies, but `WP_Query` will need a condition on the language first: without it it would return both languages, and
+  the comparison of the IDs would stop the script.
 - **The grid of the home page** shows four properties and no pages, but `PropertySearch` counts all matches first. The
   two queries are timed together and apart.
 - **The password condition** `LENGTH(post_password) = 0` of `PublicListings` is timed in the queries of the feed and of
