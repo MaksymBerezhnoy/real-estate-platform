@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:83
+#: mb-real-estate.php:84
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1235,14 +1235,6 @@ msgstr "Стан індексу словами розділу «Здоров'я 
 msgid "Number of published properties without a password, null when they cannot be counted."
 msgstr "Кількість опублікованих об'єктів без пароля або null, якщо порахувати їх не вдалося."
 
-#: src/Rest/IndexController.php:255
-msgid "Number of properties in the index, null when they cannot be counted."
-msgstr "Кількість об'єктів в індексі або null, якщо порахувати їх не вдалося."
-
-#: src/Rest/IndexController.php:259
-msgid "Whether both numbers are the same, null when one of them is unknown."
-msgstr "Чи збігаються обидва числа, або null, якщо одне з них невідоме."
-
 #: src/Rest/IndexController.php:263
 msgid "Time of the last rebuild in UTC, null when there was none or it is unknown."
 msgstr "Час останньої перебудови за UTC або null, якщо її не було чи час невідомий."
@@ -1293,3 +1285,103 @@ msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with p
 msgstr[0] "%1$s, Київ: %2$s об'єкт на продаж. Квартири та будинки з цінами та фото."
 msgstr[1] "%1$s, Київ: %2$s об'єкти на продаж. Квартири та будинки з цінами та фото."
 msgstr[2] "%1$s, Київ: %2$s об'єктів на продаж. Квартири та будинки з цінами та фото."
+
+#: src/Admin/IndexPage.php:50
+#: src/Admin/IndexPage.php:64
+#: src/Admin/IndexPage.php:73
+msgid "Property index"
+msgstr "Індекс об'єктів"
+
+#: src/Admin/IndexPage.php:65
+msgid "The script of this page is not built. Run \"npm run build\" in the directory of the plugin."
+msgstr "Скрипт цієї сторінки не зібрано. Виконайте \"npm run build\" у каталозі плагіна."
+
+#: src/Admin/IndexPage.php:74
+msgid "This page needs JavaScript. You can also rebuild the index with \"wp mbre index rebuild\" in WP-CLI."
+msgstr "Для цієї сторінки потрібен JavaScript. Індекс також можна перебудувати командою \"wp mbre index rebuild\" у WP-CLI."
+
+#: src/Rest/IndexController.php:255
+msgid "Number of properties in the index, null when they cannot be counted or there is no table."
+msgstr "Кількість об'єктів в індексі або null, якщо порахувати їх не вдалося чи таблиці немає."
+
+#: src/Rest/IndexController.php:259
+msgid "Whether both numbers are the same, false when there is no table, null when one of them is unknown."
+msgstr "Чи збігаються обидва числа: false, якщо таблиці немає, null, якщо одне з них невідоме."
+
+#: build/admin/index-page.js:1
+msgid "Could not be counted"
+msgstr "Не вдалося порахувати"
+
+#: build/admin/index-page.js:1
+msgid "Published properties"
+msgstr "Опубліковані об'єкти"
+
+#: build/admin/index-page.js:1
+msgid "Properties in the index"
+msgstr "Об'єкти в індексі"
+
+#: build/admin/index-page.js:1
+msgid "Last rebuild"
+msgstr "Остання перебудова"
+
+#: build/admin/index-page.js:1
+msgid "Technical details"
+msgstr "Технічні подробиці"
+
+#. translators: 1: number of processed properties. 2: number of all properties.
+#: build/admin/index-page.js:2
+#, js-format
+msgid "%1$s of %2$s properties."
+msgstr "Оброблено об'єктів: %1$s з %2$s."
+
+#: build/admin/index-page.js:2
+msgid "The rebuild does not move: the server cannot save its progress."
+msgstr "Перебудова не просувається: сервер не може зберегти її стан."
+
+#: build/admin/index-page.js:2
+msgid "The server has stopped with an error. Its log has the details."
+msgstr "Сервер зупинився з помилкою. Подробиці є в його журналі."
+
+#: build/admin/index-page.js:2
+msgid "The index is rebuilt."
+msgstr "Індекс перебудовано."
+
+#: build/admin/index-page.js:2
+msgid "The search works, but its index and the site have different numbers of properties. Rebuild the index."
+msgstr "Пошук працює, але кількість об'єктів в індексі та на сайті різна. Перебудуйте індекс."
+
+#: build/admin/index-page.js:2
+msgid "Rebuild of the index"
+msgstr "Перебудова індексу"
+
+#: build/admin/index-page.js:2
+msgid "Keep this page open until the end."
+msgstr "Не закривайте цю сторінку до кінця."
+
+#: build/admin/index-page.js:2
+msgid "The search works with the old index meanwhile."
+msgstr "Пошук тим часом працює зі старим індексом."
+
+#: build/admin/index-page.js:2
+msgid "The index is being repaired in the background."
+msgstr "Індекс відновлюється у фоновому режимі."
+
+#: build/admin/index-page.js:2
+msgid "An unfinished rebuild was started earlier, in another window or in WP-CLI."
+msgstr "Є незавершена перебудова: її запущено раніше, в іншому вікні або у WP-CLI."
+
+#: build/admin/index-page.js:2
+msgid "The rebuild has started."
+msgstr "Перебудову розпочато."
+
+#: build/admin/index-page.js:2
+msgid "Start over"
+msgstr "Почати заново"
+
+#: build/admin/index-page.js:2
+msgid "Rebuild"
+msgstr "Перебудувати"
+
+#: build/admin/index-page.js:2
+msgid "Refresh"
+msgstr "Оновити"

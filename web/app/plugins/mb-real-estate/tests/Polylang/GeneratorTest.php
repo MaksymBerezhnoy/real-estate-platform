@@ -14,10 +14,12 @@ use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\EnglishVersions;
 use MB\RealEstate\Generator\Generator;
+use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Generator\Purger;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\Media\PropertyPhotos;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
@@ -32,6 +34,7 @@ use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
 use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use MB\RealEstate\Tests\Integration\Generator\TemporaryUploads;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use PLL_Admin;
 use PLL_Model;
@@ -49,6 +52,7 @@ use WP_UnitTestCase;
 final class GeneratorTest extends WP_UnitTestCase {
 
 	use DetachSync;
+	use TemporaryUploads;
 
 	/**
 	 * Six properties of this seed include a draft and a sold one.
@@ -64,6 +68,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		$this->use_temporary_uploads();
 
 		if ( ! class_exists( Polylang::class ) ) {
 			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:polylang".' );
@@ -76,6 +81,16 @@ final class GeneratorTest extends WP_UnitTestCase {
 		// Polylang adds its taxonomies to a post type that is registered after it, as on the site.
 		( new Property() )->register_post_type();
 		$this->assertTrue( EnglishVersions::are_possible() );
+	}
+
+	/**
+	 * Deletes the photos.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		$this->delete_temporary_uploads();
+		parent::tear_down();
 	}
 
 	/**
@@ -149,6 +164,38 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 		$this->generate( 4 );
 		$this->assertSame( $expected, $snapshot() );
+	}
+
+	/**
+	 * Both versions have the same gallery in the same order, each with its own attachments and texts, and a reset deletes them.
+	 *
+	 * @return void
+	 */
+	public function test_photos_of_both_languages(): void {
+		$fixtures = dirname( __DIR__ ) . '/fixtures';
+		$texts    = array_column( wp_json_file_decode( "$fixtures/photos.json", array( 'associative' => true ) )['categories'], 'alt_en', 'alt_uk' );
+		$count    = static fn (): int => (int) array_sum( (array) wp_count_posts( 'attachment' ) );
+
+		$this->generator( true, $this->photos() )->run( 2, self::SEED, new DateTimeImmutable( '2026-12-01' ) );
+		$total = 0;
+
+		foreach ( $this->properties( 'uk' ) as $original ) {
+			$english = (int) pll_get_post( $original->ID, 'en' );
+			$gallery = PropertyPhotos::find( $original->ID );
+			$other   = PropertyPhotos::find( $english );
+			$total  += count( $gallery ) + count( $other );
+
+			$this->assertGreaterThan( 1, count( $gallery ) );
+			$this->assertSame( array(), array_intersect( $gallery, $other ) );
+			$this->assertSame( array_map( 'get_attached_file', $gallery ), array_map( 'get_attached_file', $other ) );
+			$this->assertSame( array( $gallery[0], $other[0] ), array( get_post_thumbnail_id( $original->ID ), get_post_thumbnail_id( $english ) ) );
+			$this->assertSame( get_the_title( $english ), get_the_title( $other[0] ) );
+			$this->assertSame( array_map( static fn ( int $id ): string => $texts[ self::alt( $id ) ], $gallery ), array_map( array( self::class, 'alt' ), $other ) );
+		}
+
+		$this->assertSame( $total, $count() );
+		( new Purger() )->purge();
+		$this->assertSame( 0, $count() );
 	}
 
 	/**
@@ -228,7 +275,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A run that stops in the middle leaves complete properties without a link.
+	 * A run that stops in the middle leaves properties without a link, the Ukrainian one with all its photos.
 	 *
 	 * @dataProvider data_failures
 	 *
@@ -240,11 +287,13 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$refuse = array(
 			'wp_insert_post_empty_content' => static fn ( bool $is_empty, array $postarr ): bool => $is_empty || str_ends_with( $postarr['post_name'], '-en' ),
 			'pre_insert_term'              => static fn ( mixed $term, string $taxonomy ): mixed => 'post_translations' === $taxonomy ? new WP_Error( 'mbre_test', 'No group.' ) : $term,
+			// The alternative text of the first English photo.
+			'add_post_metadata'            => static fn ( ?bool $check, int $post_id, string $key, mixed $value ): ?bool => '_wp_attachment_image_alt' === $key && 1 === preg_match( '/^[ -~]+$/', $value ) ? false : $check,
 		);
-		add_filter( $hook, $refuse[ $hook ], 10, 2 );
+		add_filter( $hook, $refuse[ $hook ], 10, 4 );
 
 		try {
-			$this->generate( 2 );
+			$this->generator( true, $this->photos() )->run( 2, self::SEED, new DateTimeImmutable( '2026-12-01' ) );
 			$this->fail( 'The run has not stopped.' );
 		} catch ( RuntimeException ) {
 			$properties = array( ...$this->properties( 'uk' ), ...$this->properties( 'en' ) );
@@ -260,6 +309,16 @@ final class GeneratorTest extends WP_UnitTestCase {
 				$this->assertNotEmpty( $this->term_ids( $property->ID, $taxonomy ), $taxonomy );
 			}
 		}
+
+		remove_filter( $hook, $refuse[ $hook ] );
+		$this->generator( false, $this->photos() )->run( 1, self::SEED, new DateTimeImmutable( '2026-12-01' ) );
+		$ukrainian = $this->properties( 'uk' );
+		$files     = static fn ( WP_Post $post ): array => array_map( 'get_attached_file', PropertyPhotos::find( $post->ID ) );
+
+		// The same seed gives the same property once more.
+		$this->assertCount( 2, $ukrainian );
+		$this->assertGreaterThan( 1, count( $files( $ukrainian[0] ) ) );
+		$this->assertSame( $files( $ukrainian[1] ), $files( $ukrainian[0] ) );
 	}
 
 	/**
@@ -270,6 +329,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	public static function data_failures(): array {
 		return array(
 			'the English version' => array( 'wp_insert_post_empty_content', 1 ),
+			'the English photos'  => array( 'add_post_metadata', 2 ),
 			'the link'            => array( 'pre_insert_term', 2 ),
 		);
 	}
@@ -356,10 +416,11 @@ final class GeneratorTest extends WP_UnitTestCase {
 	/**
 	 * Builds the generator.
 	 *
-	 * @param bool $has_english Whether to create the English versions.
+	 * @param bool              $has_english Whether to create the English versions.
+	 * @param PhotoLibrary|null $photos      Photo set.
 	 * @return Generator
 	 */
-	private function generator( bool $has_english ): Generator {
+	private function generator( bool $has_english, ?PhotoLibrary $photos = null ): Generator {
 		// Repository root: Polylang -> tests -> mb-real-estate -> plugins -> app -> web -> root.
 		$directory = dirname( __DIR__, 6 ) . '/data';
 
@@ -367,7 +428,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 			Reference::from_directory( $directory ),
 			StreetMap::from_directory( $directory ),
 			Descriptions::from_directory( $directory ),
-			null,
+			$photos,
 			$has_english ? Reference::from_directory( $directory, EnglishVersions::LANGUAGE ) : null
 		);
 	}
@@ -389,6 +450,27 @@ final class GeneratorTest extends WP_UnitTestCase {
 				'lang'        => $language,
 			)
 		);
+	}
+
+	/**
+	 * Builds the photo library with the texts of both languages.
+	 *
+	 * @return PhotoLibrary
+	 */
+	private function photos(): PhotoLibrary {
+		$fixtures = dirname( __DIR__ ) . '/fixtures';
+
+		return new PhotoLibrary( "$fixtures/photos.json", "$fixtures/photos", array( 'uk', 'en' ) );
+	}
+
+	/**
+	 * Returns the alternative text of a photo.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return string
+	 */
+	private static function alt( int $attachment_id ): string {
+		return (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
 	}
 
 	/**

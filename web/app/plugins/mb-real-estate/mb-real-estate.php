@@ -17,6 +17,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate;
 
+use MB\RealEstate\Admin\IndexPage;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
@@ -150,6 +151,7 @@ function boot(): void {
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
+		new IndexPage( __DIR__ . '/build/admin' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
 		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
