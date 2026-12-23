@@ -175,6 +175,32 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * On a site without the pages the command creates all of them and links them in pairs.
+	 *
+	 * @return void
+	 */
+	public function test_setup_of_every_page(): void {
+		ProjectTheme::activate();
+
+		$output = $this->run_command();
+
+		$created = array();
+		foreach ( self::data_pages_of_the_theme() as list( $ukrainian, $english ) ) {
+			$created[] = 'Success: Created ' . home_url( $ukrainian ) . ' and ' . home_url( $english );
+
+			$pages = array(
+				'uk' => get_page_by_path( basename( $ukrainian ) )->ID,
+				'en' => get_page_by_path( basename( $english ) )->ID,
+			);
+			$this->assertEquals( $pages, pll_get_post_translations( $pages['uk'] ) );
+			$this->assertEquals( $pages, pll_get_post_translations( $pages['en'] ) );
+		}
+
+		$this->assertSame( $created, $output );
+		$this->assertCount( 6, get_pages( array( 'lang' => '' ) ) );
+	}
+
+	/**
 	 * Data for test_pages_of_the_theme().
 	 *
 	 * @return array<string, array{string, string}>
@@ -1177,11 +1203,20 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @return array<int, string> Its output.
 	 */
 	private function run_setup(): array {
-		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
-
 		foreach ( array_diff_key( ThemePage::all( self::PAGES ), array( 'about' => true ) ) as $page ) {
 			$page->create();
 		}
+
+		return $this->run_command();
+	}
+
+	/**
+	 * Runs the command that sets the pages up.
+	 *
+	 * @return array<int, string> Its output.
+	 */
+	private function run_command(): array {
+		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
 
 		FakeCli::take();
 		( new PagesCommand( self::PAGES ) )->setup();

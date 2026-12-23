@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\PagesCommand;
+use MB\RealEstate\Generator\JsonFile;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Post;
 use WP_UnitTestCase;
@@ -126,6 +127,35 @@ final class PagesCommandTest extends WP_UnitTestCase {
 			$this->fail( 'The command has not stopped.' );
 		} catch ( CommandStopped $stopped ) {
 			$this->assertStringContainsString( "the post $file->ID has the address of the page \"$slug\" and is not a page", $stopped->getMessage() );
+		}
+
+		$this->assertSame( array(), get_pages() );
+	}
+
+	/**
+	 * A mistake in the data file is named, and no page is created.
+	 *
+	 * @testWith [{"mortgage": {"template": "wide-pag"}}, "the theme has no template \"wide-pag\" for the page \"mortgage\""]
+	 *           [{"mortgage": {"pattern": null}}, "The page \"mortgage\" has no \"pattern\""]
+	 *           [{"mortgage": {"en": null}}, "The page \"mortgage\" has no \"en.slug\""]
+	 *           [{"mortgage": {"uk": {"title": ""}}}, "The page \"mortgage\" has no \"uk.title\""]
+	 *
+	 * @param array<string, mixed> $changes Changes of the data.
+	 * @param string               $message Part of the message.
+	 * @return void
+	 */
+	public function test_mistake_in_the_data( array $changes, string $message ): void {
+		$data = array_replace_recursive( JsonFile::read( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' ), $changes );
+		$file = wp_tempnam();
+		file_put_contents( $file, wp_json_encode( $data ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		try {
+			( new PagesCommand( $file ) )->setup();
+			$this->fail( 'The command has not stopped.' );
+		} catch ( CommandStopped $stopped ) {
+			$this->assertStringContainsString( $message, $stopped->getMessage() );
+		} finally {
+			wp_delete_file( $file );
 		}
 
 		$this->assertSame( array(), get_pages() );
