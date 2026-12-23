@@ -20,6 +20,7 @@ use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\LanguagesLostException;
+use MB\RealEstate\Search\LocationSync;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
@@ -1403,6 +1404,50 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Polylang moves the translation of a location too, past the hooks for a change of a term.
+	 *
+	 * @return void
+	 */
+	public function test_rows_follow_the_translation_of_a_moved_location(): void {
+		$sync      = $this->start_index();
+		$locations = new LocationSync( new IndexTable(), new IndexState(), $sync );
+		$locations->register();
+		$terms = array();
+
+		foreach ( array( 'city', 'old', 'new', 'block' ) as $name ) {
+			foreach ( array( 'uk', 'en' ) as $code ) {
+				$parent                  = array(
+					'city'  => 0,
+					'old'   => $terms['city'][ $code ] ?? 0,
+					'new'   => $terms['city'][ $code ] ?? 0,
+					'block' => $terms['old'][ $code ] ?? 0,
+				);
+				$terms[ $name ][ $code ] = self::factory()->term->create(
+					array(
+						'taxonomy' => Location::TAXONOMY,
+						'parent'   => $parent[ $name ],
+					)
+				);
+				pll_set_term_language( $terms[ $name ][ $code ], $code );
+			}
+
+			pll_save_term_translations( $terms[ $name ] );
+		}
+
+		$english = $this->create_translation();
+		wp_set_object_terms( $english, $terms['block']['en'], Location::TAXONOMY );
+		$locations->flush();
+		$sync->flush();
+		$this->assertSame( $terms['old']['en'], $this->indexed_district( $english ) );
+
+		wp_update_term( $terms['block']['uk'], Location::TAXONOMY, array( 'parent' => $terms['new']['uk'] ) );
+		$this->assertSame( $terms['new']['en'], get_term( $terms['block']['en'] )->parent );
+		$locations->flush();
+		$sync->flush();
+		$this->assertSame( $terms['new']['en'], $this->indexed_district( $english ) );
+	}
+
+	/**
 	 * Empties the caches, the stored list of languages included.
 	 *
 	 * @return void
@@ -1661,6 +1706,20 @@ final class LanguagesTest extends WP_UnitTestCase {
 		global $wpdb;
 
 		return $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
+	}
+
+	/**
+	 * Returns the district in the row of a property.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @param int $post_id Property ID.
+	 * @return int
+	 */
+	private function indexed_district( int $post_id ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT district_id FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
 	}
 
 	/**

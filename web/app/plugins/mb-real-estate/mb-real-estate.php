@@ -60,6 +60,7 @@ use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\LocationSync;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Seo\CatalogAlternates;
@@ -116,6 +117,7 @@ function boot(): void {
 		__DIR__ . '/build/property-grid/render.php'
 	);
 
+	$index_sync   = new IndexSync( $index_table, $index_state, $row_builder );
 	$schema       = new IndexSchema( $index_table, $index_state );
 	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
 	$index_health = new IndexHealth( $index_table, $index_state, $schema );
@@ -151,7 +153,8 @@ function boot(): void {
 		new PropertyBreadcrumbs(),
 		new PropertySchema(),
 		$schema,
-		new IndexSync( $index_table, $index_state, $row_builder ),
+		$index_sync,
+		new LocationSync( $index_table, $index_state, $index_sync ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
