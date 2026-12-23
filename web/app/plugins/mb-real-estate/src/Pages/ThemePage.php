@@ -1,6 +1,6 @@
 <?php
 /**
- * Page about the project.
+ * Page of the theme.
  *
  * @package MB\RealEstate
  */
@@ -19,18 +19,64 @@ use WP_Post;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Creates the page about the project in the languages of the site. Its text is a pattern of the theme.
+ * Creates a page in the languages of the site. Its text is a pattern of the theme.
  */
-final class AboutPage {
-
-	public const PATTERN = 'mb-real-estate-theme/about';
+final class ThemePage {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $file JSON file with the slug, the title and the description in each language.
+	 * @param string                               $name    Name for the messages.
+	 * @param string                               $pattern Pattern with the text.
+	 * @param array<string, array<string, string>> $texts   Slug, title and description by language.
 	 */
-	public function __construct( private readonly string $file ) {
+	private function __construct( private readonly string $name, private readonly string $pattern, private readonly array $texts ) {
+	}
+
+	/**
+	 * Reads the pages from a file.
+	 *
+	 * @param string $file JSON file with the pattern, and the slug, the title and the description in each language.
+	 * @return array<string, self> Pages by name.
+	 *
+	 * @throws RuntimeException When the file cannot be read.
+	 */
+	public static function all( string $file ): array {
+		$pages = array();
+
+		foreach ( JsonFile::read( $file ) as $name => $page ) {
+			$pages[ $name ] = new self( $name, $page['pattern'], array_intersect_key( $page, array_flip( array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) ) ) );
+		}
+
+		return $pages;
+	}
+
+	/**
+	 * Checks that the pages can be created or are already there. Changes nothing.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When there is no text for the page, or a page found is not the right one.
+	 */
+	public function check(): void {
+		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( $this->pattern ) ) {
+			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
+		}
+
+		$pages = $this->find();
+
+		foreach ( $pages as $language => $page_id ) {
+			$this->check_post( $page_id, EnglishVersions::are_possible() ? $language : null );
+		}
+
+		if ( $this->is_complete( $pages ) ) {
+			return;
+		}
+
+		foreach ( $this->with_own_text() as $page_id ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Nothing is changed: the post %1$d has the address of the page "%2$s" and a text of its own, so it gets no translation.', $page_id, $this->name ) );
+		}
 	}
 
 	/**
@@ -38,38 +84,24 @@ final class AboutPage {
 	 *
 	 * @return list<int>|null IDs of the created pages, none when they were only linked, null when nothing was missing.
 	 *
-	 * @throws RuntimeException When a page found is not the right one, or a page or the link is not saved.
+	 * @throws RuntimeException When the check fails, or a page or the link is not saved.
 	 *
 	 * @phpstan-impure
 	 */
 	public function create(): ?array {
-		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( self::PATTERN ) ) {
-			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
-		}
+		$this->check();
 
-		$has_english = EnglishVersions::are_possible();
-		$pages       = $this->find();
+		$pages = $this->find();
 
-		foreach ( $pages as $language => $page_id ) {
-			self::check( $page_id, $has_english ? $language : null );
-		}
-
-		$texts   = $this->texts();
-		$missing = array_keys( array_diff_key( $texts, $pages ) );
-
-		if ( array() === $missing && ( ! $has_english || self::are_linked( $pages ) ) ) {
+		if ( $this->is_complete( $pages ) ) {
 			return null;
 		}
 
-		foreach ( $this->with_own_text() as $page_id ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'Nothing is changed: the post %d has the address of the page about the project and a text of its own, so it gets no translation.', $page_id ) );
-		}
+		$has_english = EnglishVersions::are_possible();
+		$created     = array();
 
-		$created = array();
-
-		foreach ( $missing as $language ) {
-			$page_id = $this->insert( $texts[ $language ] );
+		foreach ( array_diff_key( $this->texts(), $pages ) as $language => $text ) {
+			$page_id = $this->insert( $text );
 
 			if ( $has_english ) {
 				pll_set_post_language( $page_id, $language );
@@ -107,18 +139,18 @@ final class AboutPage {
 	 * @return list<int> IDs.
 	 */
 	private function with_own_text(): array {
-		return array_values( array_filter( $this->find(), static fn ( int $page_id ): bool => ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), self::PATTERN ) ) );
+		return array_values( array_filter( $this->find(), fn ( int $page_id ): bool => ! str_contains( (string) get_post_field( 'post_content', $page_id, 'raw' ), $this->pattern ) ) );
 	}
 
 	/**
-	 * Reads the texts in the languages of the site.
+	 * Returns the texts in the languages of the site.
 	 *
 	 * @return array<string, array<string, string>> Slug, title and description by language.
 	 */
 	private function texts(): array {
 		$languages = EnglishVersions::are_possible() ? array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) : array( LanguageSetup::DEFAULT_LANGUAGE );
 
-		return array_intersect_key( JsonFile::read( $this->file ), array_flip( $languages ) );
+		return array_intersect_key( $this->texts, array_flip( $languages ) );
 	}
 
 	/**
@@ -134,7 +166,7 @@ final class AboutPage {
 	}
 
 	/**
-	 * Stops at a page that is not ready to be the page about the project.
+	 * Stops at a post that cannot be the page.
 	 *
 	 * @param int         $page_id  Page ID.
 	 * @param string|null $language Language that the page must have, null on a site with one language.
@@ -142,14 +174,14 @@ final class AboutPage {
 	 *
 	 * @throws RuntimeException When the post is not a page, is in the trash or has another language.
 	 */
-	private static function check( int $page_id, ?string $language ): void {
+	private function check_post( int $page_id, ?string $language ): void {
 		$problem = null;
 
 		if ( 'trash' === get_post_status( $page_id ) ) {
 			// Polylang still counts it as a translation.
 			$problem = 'is in the trash: restore it or delete it permanently';
 		} elseif ( 'page' !== get_post_type( $page_id ) ) {
-			$problem = 'has the address of the page about the project and is not a page';
+			$problem = sprintf( 'has the address of the page "%s" and is not a page', $this->name );
 		} elseif ( null !== $language && pll_get_post_language( $page_id ) !== $language ) {
 			$problem = sprintf( 'has to be in the language "%s"', $language );
 		}
@@ -158,6 +190,16 @@ final class AboutPage {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Nothing is changed: the post %1$d %2$s.', $page_id, $problem ) );
 		}
+	}
+
+	/**
+	 * Checks whether every page is there and linked.
+	 *
+	 * @param array<string, int> $pages IDs by language.
+	 * @return bool
+	 */
+	private function is_complete( array $pages ): bool {
+		return array() === array_diff_key( $this->texts(), $pages ) && ( ! EnglishVersions::are_possible() || self::are_linked( $pages ) );
 	}
 
 	/**
@@ -187,7 +229,7 @@ final class AboutPage {
 					'post_name'    => $text['slug'],
 					'post_title'   => $text['title'],
 					'post_excerpt' => $text['description'],
-					'post_content' => sprintf( '<!-- wp:pattern {"slug":"%s"} /-->', self::PATTERN ),
+					'post_content' => sprintf( '<!-- wp:pattern {"slug":"%s"} /-->', $this->pattern ),
 				)
 			),
 			true

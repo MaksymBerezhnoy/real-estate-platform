@@ -10,7 +10,6 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\PagesCommand;
-use MB\RealEstate\Pages\AboutPage;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Post;
 use WP_UnitTestCase;
@@ -39,7 +38,7 @@ final class PagesCommandTest extends WP_UnitTestCase {
 
 		$this->set_permalink_structure( '/%postname%/' );
 		ProjectTheme::activate( 'uk' );
-		$this->command = new PagesCommand( new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' ) );
+		$this->command = new PagesCommand( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' );
 		FakeCli::take();
 	}
 
@@ -106,7 +105,7 @@ final class PagesCommandTest extends WP_UnitTestCase {
 			$this->command->setup();
 			$this->fail( 'The command has not stopped.' );
 		} catch ( CommandStopped $stopped ) {
-			$this->assertStringContainsString( "the post $file->ID has the address of the page about the project and is not a page", $stopped->getMessage() );
+			$this->assertStringContainsString( "the post $file->ID has the address of the page \"about\" and is not a page", $stopped->getMessage() );
 		}
 
 		$this->assertSame( array(), get_pages() );

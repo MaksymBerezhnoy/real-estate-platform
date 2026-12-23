@@ -105,7 +105,7 @@ the visitor, and have no link while it does not exist or is not published.
   leads to that page. The Ukrainian one has to stay `about`, because the menus look for it and have no link without
   it in either language. When both are changed or both pages are in the trash, or the only one of a site with one
   language, the command creates the pages again.
-- The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
+- The addresses, titles and descriptions for search engines are in `data/pages.json`. The English address is
   `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
 - The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.
 

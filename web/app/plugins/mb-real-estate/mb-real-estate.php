@@ -48,7 +48,6 @@ use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\PropertyMeta;
-use MB\RealEstate\Pages\AboutPage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Rest\PasswordAccess;
@@ -185,7 +184,7 @@ function register_commands( IndexCommand $index_command ): void {
 	\WP_CLI::add_command( 'mbre index', $index_command );
 	\WP_CLI::add_command( 'mbre languages', new LanguagesCommand( new LanguageSetup() ) );
 	// Bedrock keeps wp-content in web/app, two levels below the project root.
-	\WP_CLI::add_command( 'mbre pages', new PagesCommand( new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' ) ) );
+	\WP_CLI::add_command( 'mbre pages', new PagesCommand( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' ) );
 }
 
 /**

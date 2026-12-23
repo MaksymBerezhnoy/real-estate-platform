@@ -17,7 +17,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
-use MB\RealEstate\Pages\AboutPage;
+use MB\RealEstate\Pages\ThemePage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
@@ -59,6 +59,11 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	use SourceBlocks;
 
 	private const SWITCHER = 'polylang/language-switcher';
+
+	/**
+	 * File with the pages.
+	 */
+	private const PAGES = __DIR__ . '/../../../../../../data/pages.json';
 
 	/**
 	 * Terms by slug and language. Only the Pecherskyi district has no translation.
@@ -199,7 +204,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		remove_filter( 'pre_insert_term', $refuse );
-		$this->assertSame( array( 'Success: Linked the two pages.' ), $this->run_setup() );
+		$this->assertSame( array( 'Success: Linked the two pages "about".' ), $this->run_setup() );
 		$this->assertSame( array( 'Success: Nothing to create.' ), $this->run_setup() );
 		$english = pll_get_post( get_page_by_path( 'about' )->ID, 'en' );
 		$this->assertSame( get_page_by_path( 'about-the-project' )->ID, $english );
@@ -244,7 +249,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		return array(
 			'text of its own'            => array( 'Text.', 'uk', 'has the address' ),
 			'text of its own in English' => array( 'Text.', 'en', 'has to be in the language "uk"' ),
-			'another language'           => array( '<!-- wp:pattern {"slug":"' . AboutPage::PATTERN . '"} /-->', 'en', 'has to be in the language "uk"' ),
+			'another language'           => array( '<!-- wp:pattern {"slug":"mb-real-estate-theme/about"} /-->', 'en', 'has to be in the language "uk"' ),
 		);
 	}
 
@@ -1135,7 +1140,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
 
 		FakeCli::take();
-		( new PagesCommand( $this->about_page() ) )->setup();
+		( new PagesCommand( self::PAGES ) )->setup();
 
 		return FakeCli::take();
 	}
@@ -1158,10 +1163,10 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Returns the page about the project with its real texts.
 	 *
-	 * @return AboutPage
+	 * @return ThemePage
 	 */
-	private function about_page(): AboutPage {
-		return new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' );
+	private function about_page(): ThemePage {
+		return ThemePage::all( self::PAGES )['about'];
 	}
 
 	/**

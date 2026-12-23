@@ -1,0 +1,15 @@
+{
+	"about": {
+		"pattern": "mb-real-estate-theme/about",
+		"uk": {
+			"slug": "about",
+			"title": "Про проєкт",
+			"description": "Демонстраційний каталог продажу квартир і будинків у Києві на WordPress: як він влаштований, як швидко шукає і чого в ньому немає."
+		},
+		"en": {
+			"slug": "about-the-project",
+			"title": "About the project",
+			"description": "A demo catalog of apartments and houses for sale in Kyiv, built on WordPress: how it works, how fast it searches and what it does not have."
+		}
+	}
+}
