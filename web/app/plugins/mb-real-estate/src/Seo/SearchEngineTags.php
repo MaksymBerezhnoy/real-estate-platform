@@ -19,7 +19,7 @@ use MB\RealEstate\Support\LocalNumber;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Prints the descriptions of the pages and the canonical address of the catalog, and keeps filtered pages out of the index.
+ * Prints the descriptions of the pages, the title and the canonical address of the catalog, and keeps filtered pages out of the index.
  */
 final class SearchEngineTags implements Service {
 
@@ -51,6 +51,7 @@ final class SearchEngineTags implements Service {
 		add_action( 'init', array( $this, 'add_page_excerpts' ) );
 		add_action( 'mbre_grid_page_shown', array( $this, 'read_catalog' ) );
 		add_filter( 'wp_robots', array( $this, 'limit_robots' ) );
+		add_filter( 'document_title_parts', array( $this, 'name_catalog' ) );
 		add_action( 'wp_head', array( $this, 'print_tags' ), 1 );
 	}
 
@@ -83,6 +84,28 @@ final class SearchEngineTags implements Service {
 	 */
 	public function limit_robots( array $robots ): array {
 		return $this->is_catalog() && null === $this->canonical ? wp_robots_no_robots( $robots ) : $robots;
+	}
+
+	/**
+	 * Puts the type, the district and the page number into the title of the catalog.
+	 *
+	 * @param array<string, string> $parts Parts of the title.
+	 * @return array<string, string>
+	 */
+	public function name_catalog( array $parts ): array {
+		if ( ! $this->is_catalog() ) {
+			return $parts;
+		}
+
+		$page = $this->panel->criteria->page;
+		$name = array(
+			'title' => CatalogTitle::text( $this->panel->filters ),
+			/* translators: %s: page number. */
+			'page'  => $page > 1 ? sprintf( __( 'Page %s', 'mb-real-estate' ), LocalNumber::format( $page ) ) : '',
+		);
+
+		// First, because WordPress prints the parts in their order. It leaves out an empty one.
+		return $name + $parts;
 	}
 
 	/**
