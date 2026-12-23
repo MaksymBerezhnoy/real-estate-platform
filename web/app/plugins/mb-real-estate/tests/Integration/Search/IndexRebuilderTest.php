@@ -654,6 +654,8 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_row_that_was_there_does_not_prove_that_the_database_works(): void {
+		global $wpdb;
+
 		$this->rebuilder->run();
 
 		$first     = $this->post_ids[0];
@@ -665,6 +667,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		$break   = static fn ( string $query ): string => str_starts_with( $query, $insert ) && ( ! str_contains( $query, "VALUES ($first, " ) || str_contains( $query, '), (' ) ) ? 'SELECT ID FROM mbre_missing' : $query;
 		$message = '';
 		add_filter( 'query', $break );
+		$suppressed = $wpdb->suppress_errors( true );
 
 		$this->log_of(
 			static function () use ( $rebuilder, $token, &$message ): void {
@@ -675,6 +678,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 				}
 			}
 		);
+		$wpdb->suppress_errors( $suppressed );
 		remove_filter( 'query', $break );
 
 		$this->assertSame( 'A batch of the new index cannot be written.', $message );
@@ -687,10 +691,13 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_unsaved_list_of_properties_left_out_is_a_failure(): void {
+		global $wpdb;
+
 		$this->rebuilder->run();
 		$break   = static fn ( string $query ): string => preg_match( '/^(INSERT|UPDATE).*mbre_index_skipped/s', $query ) ? 'SELECT ID FROM mbre_missing' : $query;
 		$message = '';
 		add_filter( 'query', $break );
+		$suppressed = $wpdb->suppress_errors( true );
 
 		$this->log_of(
 			function () use ( &$message ): void {
@@ -701,6 +708,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 				}
 			}
 		);
+		$wpdb->suppress_errors( $suppressed );
 		remove_filter( 'query', $break );
 
 		$this->assertSame( 'The list of the properties left out cannot be saved.', $message );

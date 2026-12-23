@@ -157,18 +157,22 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
 - **Properties that cannot be indexed.** When a batch of a rebuild fails, its properties are built and written one by one.
-  One that causes an error in code, or whose row the database rejects while it takes another row of the batch, is left
+  One that causes an error in code, or whose row the database rejects while it takes another new row of the batch, is left
   out, up to ten in a rebuild. The index then counts as complete, and no repair is planned: it would fail with them again.
   Site Health and `wp mbre index status` name the IDs until the properties have rows, the PHP error log has the reasons,
   and saving a corrected property adds its row. The rebuild still fails, and the old index stays, when data cannot be
-  read, when no row of a batch can be written, when more than ten properties fail or when none could be indexed. So a
-  rejected row that is alone in its batch, such as the last one, still stops the rebuild.
+  read, when no new row of a batch can be written, when more than ten properties fail or when none could be indexed. So a
+  rejected row that is alone in its batch, such as the last one, still stops the rebuild. If the database stops taking
+  rows in the middle of a batch, after a new one, up to ten correct properties may be left out: they are named in the
+  same places, and the next rebuild or a save adds them.
 - **Activation.** Nobody watches the properties while the plugin is not active, so every activation after
   the first one plans a rebuild from the beginning, also when another one was interrupted. Until it ends, the
   REST search answers from the old rows, without the properties that are not public any more, and the property
   grids do not use the index: they read the posts with `WP_Query`. On a site without cron this lasts until
   `wp mbre index rebuild`. A search at the very moment of the check that deletes the rows of hidden properties may
-  still count one of them in `X-WP-Total`.
+  still count one of them in `X-WP-Total`. If a step of an older rebuild runs at the moment of the
+  activation, that rebuild goes on to its end, and the correct rows come with the repair about an hour later. The wait is
+  the same when a background run that has outlived the activation cancels the planned rebuild.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
   failing, until a rebuild succeeds, also when a save fails after it gave up. While the table cannot

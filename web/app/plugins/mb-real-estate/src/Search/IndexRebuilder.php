@@ -248,21 +248,17 @@ final class IndexRebuilder {
 
 				// Rows that the synchronization has written since the start are newer: they stay.
 				// A property unpublished or protected after its row was built is deleted here.
-				list( $written, $causes ) = $this->write_batch( $name, $post_ids, self::MAX_SKIPPED - count( $skipped ) );
+				list( $written, $left_out ) = $this->write_batch( $name, $post_ids, self::MAX_SKIPPED - count( $skipped ) );
 
 				if ( ! $this->table->delete_unpublished( $name, $post_ids ) ) {
 					throw new RuntimeException( 'A batch of the new index cannot be written.' );
-				}
-
-				foreach ( $causes as $post_id => $cause ) {
-					error_log( "MB Real Estate index, property $post_id left out of the rebuild: $cause" ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the cause.
 				}
 
 				BatchMemory::release();
 
 				$run['updated']    = time();
 				$run['processed'] += $written;
-				$run['skipped']    = array( ...$skipped, ...array_keys( $causes ) );
+				$run['skipped']    = array( ...$skipped, ...$left_out );
 				$run['last_id']    = (int) end( $post_ids );
 
 				// Properties published since the start may exceed the first estimate.
@@ -331,6 +327,11 @@ final class IndexRebuilder {
 		// The synchronization may have failed to delete a property hidden after its batch: the search must not get it back.
 		if ( ! $this->table->delete_all_unpublished( $run['is_direct'] ? $this->table->name() : $this->table->build_name() ) ) {
 			throw new RuntimeException( 'The new index cannot be cleaned of hidden properties.' );
+		}
+
+		// Saved before the swap, or a complete index could lack them silently. The old index keeps its own ones if the swap fails.
+		if ( ! $this->state->save_skipped( array_values( array_unique( array( ...$this->state->skipped(), ...$skipped ) ) ) ) ) {
+			throw new RuntimeException( 'The list of the properties left out cannot be saved.' );
 		}
 
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
@@ -466,7 +467,7 @@ final class IndexRebuilder {
 	 * @param string          $name     Table name.
 	 * @param array<int, int> $post_ids Property IDs.
 	 * @param int             $limit    Properties that may be left out.
-	 * @return array{int, array<int, string>} Number of rows, and the reasons by the IDs of the properties left out.
+	 * @return array{int, array<int, int>} Number of rows, and the IDs of the properties left out.
 	 *
 	 * @throws Throwable When the properties are not to blame.
 	 */
@@ -486,8 +487,9 @@ final class IndexRebuilder {
 		}
 
 		$written     = 0;
-		$causes      = array();
+		$left_out    = array();
 		$is_rejected = false;
+		$is_working  = false;
 
 		foreach ( $post_ids as $post_id ) {
 			try {
@@ -495,26 +497,32 @@ final class IndexRebuilder {
 
 				if ( $this->table->write( $name, $rows, true ) ) {
 					$written += count( $rows );
-				} else {
-					$is_rejected        = true;
-					$causes[ $post_id ] = '' === $wpdb->last_error ? 'The database gave no reason.' : (string) $wpdb->last_error;
+					// A row that the synchronization has written earlier stays as it is, also in a full table.
+					$is_working = $is_working || ( array() !== $rows && $wpdb->rows_affected > 0 );
+					continue;
 				}
+
+				$is_rejected = true;
+				$cause       = '' === $wpdb->last_error ? 'The database gave no reason.' : $wpdb->last_error;
 			} catch ( Throwable $error ) {
 				$this->check_blame( $error );
-				$causes[ $post_id ] = sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
+				$cause = sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
 			}
 
-			if ( count( $causes ) > $limit ) {
+			$left_out[] = $post_id;
+			error_log( "MB Real Estate index, property $post_id could not be indexed: $cause" ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the cause, also when the rebuild fails.
+
+			if ( count( $left_out ) > $limit ) {
 				throw $failure;
 			}
 		}
 
-		// Another row of the batch proves that the database works, and that the rejected data is wrong.
-		if ( $is_rejected && 0 === $written ) {
+		// Another new row of the batch proves that the database works, and that the rejected data is wrong.
+		if ( $is_rejected && ! $is_working ) {
 			throw $failure;
 		}
 
-		return array( $written, $causes );
+		return array( $written, $left_out );
 	}
 
 	/**

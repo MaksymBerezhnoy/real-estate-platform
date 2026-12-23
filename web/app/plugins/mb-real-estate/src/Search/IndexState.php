@@ -219,10 +219,11 @@ final class IndexState {
 	 * Not a problem of the index: another rebuild would only fail with them again.
 	 *
 	 * @param array<int, int> $post_ids Property IDs.
-	 * @return void
+	 * @return bool False when they are not saved.
 	 */
-	public function save_skipped( array $post_ids ): void {
-		update_option( self::SKIPPED_OPTION, $post_ids, false );
+	public function save_skipped( array $post_ids ): bool {
+		// An unchanged option also gives false.
+		return update_option( self::SKIPPED_OPTION, $post_ids, false ) || $this->skipped() === $post_ids;
 	}
 
 	/**
