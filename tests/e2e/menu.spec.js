@@ -6,6 +6,7 @@ const LINKS = {
 		[ 'Купити', '/properties/' ],
 		[ 'Агентства', '/#agencies' ],
 		[ 'Іпотека', '/#mortgage' ],
+		[ 'Про проєкт', '/about/' ],
 	],
 	contentinfo: [
 		[ 'Квартири', '/property-type/apartment/' ],
@@ -15,6 +16,7 @@ const LINKS = {
 		[ 'Печерський', '/properties/?mbre_district=' ],
 		[ 'Оболонський', '/properties/?mbre_district=' ],
 		[ 'Голосіївський', '/properties/?mbre_district=' ],
+		[ 'Про проєкт', '/about/' ],
 		[ 'Агентствам', '/#agencies' ],
 	],
 };

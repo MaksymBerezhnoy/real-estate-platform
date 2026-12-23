@@ -83,3 +83,34 @@ test( 'an English property shows its photos with English texts', async ( {
 	await expect( photo ).toBeVisible();
 	expect( ALTS ).toContain( await photo.getAttribute( 'alt' ) );
 } );
+
+test( 'the page about the project leads to the same page in the other language', async ( {
+	page,
+} ) => {
+	const link = ( landmark, name ) =>
+		page.getByRole( landmark ).getByRole( 'link', { name, exact: true } );
+	const expectPage = async ( path, title ) => {
+		await expect( page ).toHaveURL( path );
+		await expect( page.getByRole( 'heading', { level: 1 } ) ).toHaveText(
+			title
+		);
+	};
+
+	await page.goto( '/' );
+	await link( 'banner', 'Про проєкт' ).click();
+	await expectPage( '/about/', 'Про проєкт' );
+	await expect( link( 'banner', 'Про проєкт' ) ).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+
+	await switchTo( page, 'English' );
+	await expectPage( '/en/about-the-project/', 'About the project' );
+
+	await page.goto( '/en/' );
+	await link( 'contentinfo', 'About the project' ).click();
+	await expectPage( '/en/about-the-project/', 'About the project' );
+
+	await switchTo( page, 'Українська' );
+	await expectPage( '/about/', 'Про проєкт' );
+} );

@@ -124,7 +124,7 @@ final class Generator {
 			$english_id = $this->insert( $draft, $address, $description, $listing, $index, $english, $this->english );
 			$this->photos?->attach( $english_id, $gallery, EnglishVersions::LANGUAGE );
 			// Linked last: a run that stops here leaves complete properties, not a pair with gaps.
-			EnglishVersions::link_properties( $post_id, $english_id );
+			EnglishVersions::link_posts( $post_id, $english_id );
 		}
 	}
 

@@ -32,6 +32,21 @@ for ( const pattern of patterns ) {
 	}
 }
 
+// The numbers for the comments next to the limits.
+const median = ( values ) =>
+	values.sort( ( a, b ) => a - b )[ Math.floor( values.length / 2 ) ];
+
+for ( const [ url, runs ] of Object.entries(
+	Object.groupBy( reports, ( { finalUrl } ) => finalUrl )
+) ) {
+	const paint = median(
+		runs.map(
+			( { audits } ) => audits[ 'largest-contentful-paint' ].numericValue
+		)
+	);
+	console.log( `${ url }: largest paint ${ Math.round( paint ) } ms` );
+}
+
 if ( problems.size ) {
 	console.error( [ ...problems ].join( '\n' ) );
 	console.error( 'Fix the addresses in lighthouserc.cjs.' );

@@ -76,6 +76,7 @@ runs:
         wp plugin activate polylang
         wp mbre languages setup
         wp mbre languages status
+        wp mbre pages setup
         echo "url=$URL" >> "$GITHUB_OUTPUT"
 
     # The photo set comes from a third party, so a required check must not need it.

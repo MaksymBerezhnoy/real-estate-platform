@@ -105,19 +105,20 @@ msgstr "Голосіївський"
 msgid "Project"
 msgstr "Проєкт"
 
-#: patterns/footer.php:45
+#: patterns/about.php:34
+#: patterns/footer.php:46
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:46
+#: patterns/footer.php:47
 msgid "For agencies"
 msgstr "Агентствам"
 
-#: patterns/footer.php:66
+#: patterns/footer.php:67
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr "Платформа продажу нерухомості в Києві. Об'єкти агентств міста в одному каталозі."
 
-#: patterns/footer.php:89
+#: patterns/footer.php:90
 msgid "A demo project on WordPress. The property data is generated."
 msgstr "Демо-проєкт на WordPress. Дані об'єктів згенеровані."
 
@@ -311,6 +312,140 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:176
+#: functions.php:212
 msgid "Language"
 msgstr "Мова"
+
+#: functions.php:101
+msgid "About the project"
+msgstr "Про проєкт"
+
+#: patterns/about.php
+msgctxt "Pattern title"
+msgid "About the project"
+msgstr "Про проєкт"
+
+#: patterns/about.php
+msgctxt "Pattern description"
+msgid "What the project is, what it consists of, how fast it is and what it does not have."
+msgstr "Що це за проєкт, з чого він складається, як швидко працює і чого в ньому немає."
+
+#: patterns/about.php:16
+msgid "A search by district, price, rooms, floor and text that updates the page without loading it."
+msgstr "Пошук за районом, ціною, кімнатами, поверхом і текстом, який оновлює сторінку без перезавантаження."
+
+#: patterns/about.php:17
+msgid "A table of its own for the search, next to the usual WordPress records."
+msgstr "Окрема таблиця для пошуку поруч зі звичайними записами WordPress."
+
+#: patterns/about.php:18
+msgid "A plugin with its own blocks and a block theme."
+msgstr "Плагін із власними блоками та блокова тема."
+
+#: patterns/about.php:19
+msgid "Ukrainian and English versions of the pages and properties."
+msgstr "Українська та англійська версії сторінок і об'єктів."
+
+#: patterns/about.php:20
+msgid "Automatic checks of the code, the pages and their speed for every change."
+msgstr "Автоматичні перевірки коду, сторінок і їхньої швидкості для кожної зміни."
+
+#: patterns/about.php:26
+msgid "Two-room apartments, cheapest first"
+msgstr "Двокімнатні квартири, спочатку дешевші"
+
+#: patterns/about.php:27
+msgid "No filters, cheapest first"
+msgstr "Без фільтрів, спочатку дешевші"
+
+#: patterns/about.php:28
+msgid "An area of 2 × 2 km, for the future map"
+msgstr "Ділянка 2 × 2 км, для майбутньої карти"
+
+#: patterns/about.php:29
+msgid "A house in one district, 3 rooms, up to $100,000"
+msgstr "Будинок в одному районі, 3 кімнати, до $100 000"
+
+#: patterns/about.php:35
+msgid "Decisions and their reasons"
+msgstr "Рішення та їхні причини"
+
+#: patterns/about.php:36
+msgid "How the search was measured"
+msgstr "Як вимірювали пошук"
+
+#: patterns/about.php:37
+msgid "Plans in detail"
+msgstr "Плани докладно"
+
+#: patterns/about.php:38
+msgid "Sources and licenses of the data and photos"
+msgstr "Джерела та ліцензії даних і фото"
+
+#: patterns/about.php:42
+msgid "A demo catalog of apartments and houses for sale in Kyiv. It shows how a large catalog on WordPress can search fast and stay easy to maintain."
+msgstr "Демонстраційний каталог продажу квартир і будинків у Києві. Він показує, як великий каталог на WordPress може швидко шукати й залишатися простим у підтримці."
+
+#: patterns/about.php:46
+msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
+msgstr "Агентства, об'єкти, ціни й телефони вигадані. Вулиці та межі районів справжні: вони взяті з OpenStreetMap."
+
+#: patterns/about.php:50
+msgid "What is inside"
+msgstr "Що всередині"
+
+#: patterns/about.php:64
+msgid "How fast the search is"
+msgstr "Наскільки швидкий пошук"
+
+#: patterns/about.php:68
+msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
+msgstr "Один пошук серед 100 000 об'єктів, у мілісекундах: звичайним запитом WordPress і через таблицю проєкту."
+
+#: patterns/about.php:72
+msgid "Search"
+msgstr "Пошук"
+
+#: patterns/about.php:72
+msgid "Table"
+msgstr "Таблиця"
+
+#: patterns/about.php:84
+msgid "What comes next"
+msgstr "Що далі"
+
+#: patterns/about.php:88
+msgid "First a map and a search in plain words, then a network of sites for agencies. Rentals, visitor accounts, requests to agencies and payments are not planned."
+msgstr "Спочатку карта й пошук звичайними словами, потім мережа сайтів для агентств. Оренда, кабінети відвідувачів, заявки до агентств і оплата не плануються."
+
+#: patterns/about.php:92
+msgid "Read more"
+msgstr "Докладніше (англійською)"
+
+#: patterns/about.php:26
+msgid "1,997"
+msgstr "1997"
+
+#: patterns/about.php:26
+msgid "2.7"
+msgstr "2,7"
+
+#: patterns/about.php:27
+msgid "1,869"
+msgstr "1869"
+
+#: patterns/about.php:27
+msgid "7.8"
+msgstr "7,8"
+
+#: patterns/about.php:28
+msgid "1,279"
+msgstr "1279"
+
+#: patterns/about.php:28
+msgid "0.9"
+msgstr "0,9"
+
+#: patterns/about.php:80
+msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
+msgstr "Останній рядок показує межу цього підходу: за рідкісного поєднання фільтрів таблиця не швидша. Усе виміряно в контейнері на ноутбуці, а не на сервері, як медіану 21 запуску."

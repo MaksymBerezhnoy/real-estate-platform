@@ -15,7 +15,7 @@ use RuntimeException;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Links Ukrainian terms and properties to their English versions through Polylang.
+ * Links Ukrainian terms and posts to their English versions through Polylang.
  */
 final class EnglishVersions {
 
@@ -64,20 +64,20 @@ final class EnglishVersions {
 	}
 
 	/**
-	 * Links two properties that have their languages. Both must be complete and equal: Polylang then has nothing to copy.
+	 * Links two posts that have their languages. Both must be complete and equal: Polylang then has nothing to copy.
 	 *
-	 * @param int $ukrainian Ukrainian property ID.
-	 * @param int $english   English property ID.
+	 * @param int $ukrainian Ukrainian post ID.
+	 * @param int $english   English post ID.
 	 * @return void
 	 *
 	 * @throws RuntimeException When the link is not saved.
 	 */
-	public static function link_properties( int $ukrainian, int $english ): void {
+	public static function link_posts( int $ukrainian, int $english ): void {
 		pll_save_post_translations( self::pair( $ukrainian, $english ) );
 
 		if ( (int) pll_get_post( $ukrainian, self::LANGUAGE ) !== $english ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'The properties %d and %d cannot be linked.', $ukrainian, $english ) );
+			throw new RuntimeException( sprintf( 'The posts %d and %d cannot be linked.', $ukrainian, $english ) );
 		}
 	}
 
