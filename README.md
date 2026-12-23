@@ -961,10 +961,14 @@ Run it only against a local or a test site.
 
 Arguments go to `k6 run`: `tests/load/run.sh --summary-export=summary.json`.
 
-The `k6` job in GitHub Actions runs the same command with saves on every pull request: 7,000 generated
-properties, two new visitors per second for a minute, `LIMIT_FACTOR=0.8`, no Redis. It notices a search that
-became 60 ms slower per query, but not a small slowdown, and it is not a required check. The summary of k6 is
-an artifact of the run for seven days.
+The `k6` job in GitHub Actions runs the same scenario with saves on every pull request: 7,000 generated
+properties in two languages, two new visitors per second for a minute, no Redis. The runners differ almost by two,
+so `tests/load/run-scaled.sh` measures each one with a fixed piece of PHP work and multiplies the limits (120 ms
+for a page, 80 ms for the endpoint) by its speed, between 0.5 and 1.25. A runner beyond that, or one whose speed
+changes by more than 15% during the test, ends with "rerun the job" instead of a result. The job notices a search
+that became 60 ms slower per query, but not a small slowdown, and it is not a required check. The summary of k6 is
+an artifact of the run for seven days. [The measurements](docs/benchmarks/object-cache.md#the-speed-of-the-runner)
+explain the numbers.
 
 With 9.7 thousand properties on a development machine, p50 / p95 in ms:
 
