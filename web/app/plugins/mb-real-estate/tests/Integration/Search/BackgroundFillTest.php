@@ -976,6 +976,67 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The first request after the activation removes hidden properties, however recent the last check is.
+	 *
+	 * @return void
+	 */
+	public function test_activation_does_not_wait_for_the_next_check(): void {
+		$this->fill_and_forget( 0 );
+		self::protect( $this->post_ids[1] );
+		update_option( IndexSchema::CHECKED_OPTION, time() );
+
+		\MB\RealEstate\activate();
+		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
+
+		$this->assertSame( 2, $this->table->count() );
+	}
+
+	/**
+	 * A rebuild interrupted by the deactivation starts from the beginning: a property that it has passed may have changed.
+	 *
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $is_filled Whether the index was filled before that rebuild.
+	 * @return void
+	 */
+	public function test_interrupted_rebuild_starts_again_after_the_activation( bool $is_filled ): void {
+		$this->interrupt_rebuild( $is_filled );
+
+		\MB\RealEstate\activate();
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertSame( $is_filled, $this->state->is_filled() );
+
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * A step that is still working keeps its rebuild: the result does not count as complete, and a repair follows.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_working_during_the_activation_is_repaired(): void {
+		$this->interrupt_rebuild( true );
+		$busy = static fn ( string $query ): string => str_contains( $query, 'GET_LOCK' ) ? 'SELECT 0' : $query;
+
+		add_filter( 'query', $busy );
+		\MB\RealEstate\activate();
+		remove_filter( 'query', $busy );
+
+		$this->run_planned();
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertFalse( $this->state->is_complete() );
+
+		update_option( IndexRebuilder::REBUILT_OPTION, time() - 2 * HOUR_IN_SECONDS );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
 	 * The first activation has nothing to repair: the table does not exist yet.
 	 *
 	 * @return void
@@ -1095,6 +1156,28 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->rebuilder->run();
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		update_option( IndexRebuilder::REBUILT_OPTION, time() - $age );
+	}
+
+	/**
+	 * Deactivates the plugin during a background rebuild and changes the price of the property that it has passed.
+	 *
+	 * @param bool $is_filled Whether the index was filled before that rebuild.
+	 * @return void
+	 */
+	private function interrupt_rebuild( bool $is_filled ): void {
+		( new PropertyMeta() )->register_meta();
+
+		if ( $is_filled ) {
+			$this->fill_and_forget( 0 );
+			$this->state->mark_incomplete( 'Test.' );
+		}
+
+		$this->rebuilder->step( $this->rebuilder->start( false, true )->token );
+		$this->assertSame( 1, $this->rebuilder->progress()?->processed );
+
+		\MB\RealEstate\deactivate();
+		( new Property() )->register_post_type();
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77 );
 	}
 
 	/**
