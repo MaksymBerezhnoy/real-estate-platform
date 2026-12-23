@@ -13,14 +13,14 @@ with the usual `WP_Query`. This was measured on a laptop, not on a server: [how,
 show](#measurement-methodology).
 
 - **Why it is built this way:** [Decisions](#decisions). **What comes next:** [Roadmap](#roadmap).
-- **To run it:** [Getting started](#getting-started), [Demo data](#demo-data), [Deployment](#deployment).
+- **To run it:** [Getting started](#getting-started), [Demo data](#demo-data),
+  [Page about the project](#page-about-the-project), [Deployment](#deployment).
 - **How it works:** [Search index](#search-index), [Object cache](#object-cache), [Blocks](#blocks),
   [Languages](#languages), [Search engines](#search-engines), [Security](#security).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
-The first of three stages, the catalog, is almost complete: a benchmark on a server and a page about the project are
-still to come. The plan is in [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in
-[docs/prototype/](docs/prototype/).
+The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The plan is in
+[docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
 ## Getting started
@@ -736,6 +736,7 @@ wp theme activate mb-real-estate-theme
 wp rewrite structure '/%postname%/'
 wp plugin activate polylang
 wp mbre languages setup
+wp mbre pages setup
 wp mbre index rebuild
 ```
 
@@ -1038,7 +1039,7 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 
 ## Roadmap
 
-**Stage 1, the catalog.** Still to come: the benchmark on a server and a page about the project.
+**Stage 1, the catalog.** Still to come: the benchmark on a server.
 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
 A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model
