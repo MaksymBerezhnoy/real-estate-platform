@@ -1,11 +1,108 @@
-/*
- * Two columns on a phone. In a wrapping row the last link would jump to another line, and the page with it, when
- * the font of the site replaces a wider or a narrower one.
- */
+/* The header is one row at every width. Its gaps are here, because they depend on the width of the screen. */
+.mbre-header.wp-block-group {
+	gap: var(--wp--preset--spacing--80);
+}
+
+.mbre-menu.wp-block-navigation {
+	gap: var(--wp--preset--spacing--70);
+}
+
+/* Only the name of the site may shrink. */
+.mbre-header .mbre-languages {
+	flex: none;
+}
+
+/* The name of the site may take two lines, but it does not make the row higher. */
+@media (max-width: 959px) {
+
+	.mbre-header.wp-block-group {
+		gap: var(--wp--preset--spacing--60);
+	}
+
+	.mbre-header .wp-block-site-title {
+		font-size: var(--wp--preset--font-size--medium);
+	}
+
+	.mbre-menu.wp-block-navigation {
+		gap: var(--wp--preset--spacing--40);
+	}
+}
+
+/* There is no room for the name next to the links: only the sign of the site stays, and screen readers read the name. */
+@media (min-width: 600px) and (max-width: 767px) {
+
+	.mbre-header .wp-block-site-title a {
+		gap: 0;
+		font-size: 0;
+	}
+}
+
+/* A phone. From 600 px WordPress shows the links instead of the button. */
 @media (max-width: 599px) {
 
+	.mbre-header.wp-block-group {
+		gap: var(--wp--preset--spacing--20);
+		reading-flow: flex-visual;
+	}
+
+	.mbre-header .mbre-languages {
+		margin-inline-start: auto;
+	}
+
+	.mbre-header .mbre-languages.pll-switcher a {
+		padding-inline: var(--wp--preset--spacing--30);
+	}
+
+	.mbre-header .mbre-menu {
+		flex-grow: 0;
+		order: 1;
+	}
+
+	/* The icon, not the empty space around it, ends where the content of the page ends. */
+	.mbre-menu .wp-block-navigation__responsive-container-open {
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		margin-inline-end: -10px;
+	}
+
+	.mbre-menu .wp-block-navigation__responsive-container-close {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+	}
+
+	.mbre-menu .is-menu-open .wp-block-navigation-item__content.wp-block-navigation-item__content {
+		padding-block: var(--wp--preset--spacing--30);
+		font-size: var(--wp--preset--font-size--large);
+	}
+}
+
+/* The button needs a script. Without it the links take a row of their own. */
+@media (max-width: 599px) and (scripting: none) {
+
+	.mbre-header.wp-block-group {
+		flex-wrap: wrap;
+	}
+
+	.mbre-header .mbre-menu {
+		width: 100%;
+	}
+
+	.mbre-menu .wp-block-navigation__responsive-container-open,
+	.mbre-menu .wp-block-navigation__responsive-container-close {
+		display: none;
+	}
+
+	.mbre-menu .wp-block-navigation__responsive-container {
+		display: block;
+		position: static;
+	}
+
 	.mbre-menu .wp-block-navigation__container {
-		display: grid;
-		grid-template-columns: repeat(2, max-content);
+		flex-wrap: wrap;
 	}
 }

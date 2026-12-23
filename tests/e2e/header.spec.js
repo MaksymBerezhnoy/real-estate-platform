@@ -40,7 +40,7 @@ for ( const site of SITES ) {
 	test( `the header of ${ path } is one row at every width`, async ( {
 		page,
 	} ) => {
-		for ( const width of [ 320, 375, 599, 600, 679, 680, 768, 1440 ] ) {
+		for ( const width of [ 320, 375, 599, 600, 767, 768, 1440 ] ) {
 			await test.step( `${ width } px`, async () => {
 				await page.setViewportSize( { width, height: 812 } );
 				await page.goto( path );

@@ -187,8 +187,8 @@ function mbre_menu( string $label, array $links, array $attributes ): string {
 		$blocks .= "\n" . get_comment_delimited_block_content( 'core/navigation-link', $link, '' ) . "\n";
 	}
 
-	$attributes['overlayMenu'] = 'never';
-	$attributes['ariaLabel']   = $label;
+	$attributes['ariaLabel'] = $label;
+	$attributes             += array( 'overlayMenu' => 'never' );
 
 	return get_comment_delimited_block_content( 'core/navigation', $attributes, $blocks );
 }
@@ -324,7 +324,7 @@ function mbre_add_language_styles(): void {
 add_action( 'init', 'mbre_add_language_styles' );
 
 /**
- * Adds the styles of the main menu.
+ * Adds the styles of the header and its menu.
  *
  * @return void
  */
