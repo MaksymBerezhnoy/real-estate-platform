@@ -1073,3 +1073,5 @@ are added. The photo of the home page is listed in
 The project skeleton (`config/`, `web/index.php`, `web/wp-config.php`, the mu-plugin autoloader)
 comes from [Bedrock](https://roots.io/bedrock/) by Roots, MIT license:
 [licenses/bedrock-LICENSE.md](licenses/bedrock-LICENSE.md).
+
+`bin/block-i18n.json` comes from [WordPress](https://wordpress.org/), GPL-2.0-or-later.

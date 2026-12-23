@@ -20,6 +20,11 @@ WP_CLI::add_hook(
 		$extractor = new ReflectionClass( JsonSchemaExtractor::class );
 		$schema    = json_decode( (string) file_get_contents( __DIR__ . '/block-i18n.json' ), false, 512, JSON_THROW_ON_ERROR );
 
+		// The command would take an empty value for a missing one and download the list.
+		if ( ! $schema instanceof stdClass ) {
+			throw new UnexpectedValueException( 'bin/block-i18n.json is not a JSON object.' );
+		}
+
 		// The command asks its cache first.
 		$extractor->getProperty( 'schema_cache' )->setValue( null, array( $extractor->getConstant( 'BLOCK_JSON_SOURCE' ) => $schema ) );
 	}
