@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
+use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexHealth;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
@@ -42,7 +43,7 @@ final class IndexHealthTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A complete index is good, and that takes one query: the rows are not counted.
+	 * A complete index is good, and that takes two short queries: the rows are not counted.
 	 *
 	 * @return void
 	 */
@@ -53,9 +54,47 @@ final class IndexHealthTest extends WP_UnitTestCase {
 		$before = $wpdb->num_queries;
 		$result = $this->check();
 
-		$this->assertSame( 1, $wpdb->num_queries - $before );
+		$this->assertSame( 2, $wpdb->num_queries - $before );
 		$this->assertSame( array( 'good', 'mbre_property_index' ), array( $result['status'], $result['test'] ) );
 		$this->assertStringNotContainsString( 'wp mbre index rebuild', $result['description'] );
+	}
+
+	/**
+	 * A property that the last rebuild has left out is named, without the promise that another rebuild helps.
+	 *
+	 * @return void
+	 */
+	public function test_property_left_out_is_a_recommendation(): void {
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$this->state->save_skipped( array( $post_id ) );
+
+		$result = $this->check();
+
+		$this->assertSame( array( 'recommended', 'Some properties are missing from the search' ), array( $result['status'], $result['label'] ) );
+		$this->assertStringContainsString( (string) $post_id, $result['description'] );
+		$this->assertStringNotContainsString( 'wp mbre index rebuild', $result['description'] );
+
+		wp_trash_post( $post_id );
+		$this->assertSame( 'good', $this->check()['status'] );
+	}
+
+	/**
+	 * While the database cannot tell which of them are still missing, they are not taken for repaired.
+	 *
+	 * @return void
+	 */
+	public function test_unknown_state_of_a_property_left_out_is_not_good(): void {
+		$this->state->save_skipped( array( 5 ) );
+
+		$status = '';
+		$count  = $this->with_broken_queries(
+			'LEFT JOIN',
+			function () use ( &$status ): void {
+				$status = $this->check()['status'];
+			}
+		);
+
+		$this->assertSame( array( 1, 'recommended' ), array( $count, $status ) );
 	}
 
 	/**

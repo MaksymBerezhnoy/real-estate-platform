@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:84
+#: mb-real-estate.php:86
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -416,83 +416,83 @@ msgstr "У кошику об'єктів не знайдено."
 msgid "All Properties"
 msgstr "Усі об'єкти"
 
-#: src/Rest/PropertiesController.php:194
+#: src/Rest/PropertiesController.php:199
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об'єктів тимчасово недоступний."
 
-#: src/Rest/PropertiesController.php:143
+#: src/Rest/PropertiesController.php:148
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:248
+#: src/Rest/PropertiesController.php:254
 msgid "Property ID."
 msgstr "ID об'єкта."
 
-#: src/Rest/PropertiesController.php:252
+#: src/Rest/PropertiesController.php:258
 msgid "Property page URL."
 msgstr "URL сторінки об'єкта."
 
-#: src/Rest/PropertiesController.php:257
+#: src/Rest/PropertiesController.php:263
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:261
+#: src/Rest/PropertiesController.php:267
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:291
+#: src/Rest/PropertiesController.php:297
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:292
+#: src/Rest/PropertiesController.php:298
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:293
+#: src/Rest/PropertiesController.php:299
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:295
+#: src/Rest/PropertiesController.php:301
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:298
+#: src/Rest/PropertiesController.php:304
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:299
+#: src/Rest/PropertiesController.php:305
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:300
+#: src/Rest/PropertiesController.php:306
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:301
+#: src/Rest/PropertiesController.php:307
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:302
+#: src/Rest/PropertiesController.php:308
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:303
+#: src/Rest/PropertiesController.php:309
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:325
+#: src/Rest/PropertiesController.php:331
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:331
+#: src/Rest/PropertiesController.php:337
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:337
+#: src/Rest/PropertiesController.php:343
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:344
+#: src/Rest/PropertiesController.php:350
 msgid "Properties per page."
 msgstr "Об'єктів на сторінці."
 
@@ -1109,39 +1109,39 @@ msgstr "Поверх «від»: введіть ціле число від 1 д�
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr "Поверх «до»: введіть ціле число від 1 до %d."
 
-#: src/Rest/IndexController.php:102
+#: src/Rest/IndexController.php:103
 msgid "Whether to take over from a rebuild that is still running."
 msgstr "Чи перервати перебудову, яка ще триває, і почати нову."
 
-#: src/Rest/IndexController.php:122
+#: src/Rest/IndexController.php:123
 msgid "Token of the rebuild from its start."
 msgstr "Токен перебудови, отриманий на її початку."
 
-#: src/Rest/IndexController.php:183
+#: src/Rest/IndexController.php:179
 msgid "Another rebuild of the index is running."
 msgstr "Вже триває інша перебудова індексу."
 
-#: src/Rest/IndexController.php:212
+#: src/Rest/IndexController.php:200
 msgid "This rebuild was finished or replaced by another one."
 msgstr "Цю перебудову завершено або замінено іншою."
 
-#: src/Rest/IndexController.php:298
+#: src/Rest/IndexController.php:285
 msgid "Token for the next step."
 msgstr "Токен для наступного кроку."
 
-#: src/Rest/IndexController.php:303
+#: src/Rest/IndexController.php:290
 msgid "Number of properties processed so far."
 msgstr "Скільки об'єктів уже оброблено."
 
-#: src/Rest/IndexController.php:307
+#: src/Rest/IndexController.php:294
 msgid "Number of properties to process."
 msgstr "Скільки об'єктів треба обробити."
 
-#: src/Rest/IndexController.php:311
+#: src/Rest/IndexController.php:298
 msgid "Whether the new index is in place."
 msgstr "Чи новий індекс уже працює."
 
-#: src/Rest/IndexController.php:346
+#: src/Rest/IndexController.php:333
 msgid "The index could not be rebuilt."
 msgstr "Не вдалося перебудувати індекс."
 
@@ -1181,37 +1181,37 @@ msgstr "Пошук працює, але деякі зміни не вдалос�
 msgid "The index is repaired automatically, usually within an hour, if WP-Cron works."
 msgstr "Індекс виправиться автоматично, зазвичай протягом години, якщо працює WP-Cron."
 
-#: src/Search/IndexHealth.php:136
+#: src/Search/IndexHealth.php:150
 msgid "The property search index is up to date"
 msgstr "Індекс пошуку нерухомості актуальний"
 
-#: src/Search/IndexHealth.php:137
+#: src/Search/IndexHealth.php:151
 msgid "The search answers from an index of all published properties."
 msgstr "Пошук використовує індекс усієї опублікованої нерухомості."
 
-#: src/Search/IndexHealth.php:147
+#: src/Search/IndexHealth.php:161
 msgid "The automatic rebuild keeps failing and is tried again every hour. Check the database and the PHP error log."
 msgstr "Автоматична перебудова індексу не вдається й повторюється щогодини. Перевірте базу даних і журнал помилок PHP."
 
 #. translators: 1: time difference, for example "2 hours". 2: technical message in English.
-#: src/Search/IndexHealth.php:164
+#: src/Search/IndexHealth.php:178
 #, php-format
 msgid "Last problem, %1$s ago: %2$s"
 msgstr "Остання проблема, %1$s тому: %2$s"
 
 #. translators: %s: technical message in English.
-#: src/Search/IndexHealth.php:167
+#: src/Search/IndexHealth.php:181
 #, php-format
 msgid "Last problem: %s"
 msgstr "Остання проблема: %s"
 
 #. translators: %s: WP-CLI command.
-#: src/Search/IndexHealth.php:172
+#: src/Search/IndexHealth.php:186
 #, php-format
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
 
-#: src/Search/IndexHealth.php:191
+#: src/Search/IndexHealth.php:205
 msgid "Property search"
 msgstr "Пошук нерухомості"
 
@@ -1227,27 +1227,27 @@ msgstr "Перекладом об'єкта може бути лише інший
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
 msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."
 
-#: src/Rest/IndexController.php:236
+#: src/Rest/IndexController.php:223
 msgid "State of the index in the words of Site Health, as plain text."
 msgstr "Стан індексу словами розділу «Здоров'я сайту», звичайним текстом."
 
-#: src/Rest/IndexController.php:251
+#: src/Rest/IndexController.php:238
 msgid "Number of published properties without a password, null when they cannot be counted."
 msgstr "Кількість опублікованих об'єктів без пароля або null, якщо порахувати їх не вдалося."
 
-#: src/Rest/IndexController.php:263
+#: src/Rest/IndexController.php:250
 msgid "Time of the last rebuild in UTC, null when there was none or it is unknown."
 msgstr "Час останньої перебудови за UTC або null, якщо її не було чи час невідомий."
 
-#: src/Rest/IndexController.php:268
+#: src/Rest/IndexController.php:255
 msgid "Rebuild that has not finished, null when there is none."
 msgstr "Незавершена перебудова або null, якщо її немає."
 
-#: src/Rest/IndexController.php:278
+#: src/Rest/IndexController.php:265
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:310
+#: src/Rest/PropertiesController.php:316
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
 
@@ -1300,11 +1300,11 @@ msgstr "Скрипт цієї сторінки не зібрано. Викона
 msgid "This page needs JavaScript. You can also rebuild the index with \"wp mbre index rebuild\" in WP-CLI."
 msgstr "Для цієї сторінки потрібен JavaScript. Індекс також можна перебудувати командою \"wp mbre index rebuild\" у WP-CLI."
 
-#: src/Rest/IndexController.php:255
+#: src/Rest/IndexController.php:242
 msgid "Number of properties in the index, null when they cannot be counted or there is no table."
 msgstr "Кількість об'єктів в індексі або null, якщо порахувати їх не вдалося чи таблиці немає."
 
-#: src/Rest/IndexController.php:259
+#: src/Rest/IndexController.php:246
 msgid "Whether both numbers are the same, false when there is no table, null when one of them is unknown."
 msgstr "Чи збігаються обидва числа: false, якщо таблиці немає, null, якщо одне з них невідоме."
 
@@ -1389,3 +1389,17 @@ msgstr "Оновити"
 #: src/Search/IndexHealth.php:113
 msgid "The index cannot be created and is tried again every few minutes. Check the database and the PHP error log."
 msgstr "Індекс не вдається створити, спроби повторюються кожні кілька хвилин. Перевірте базу даних і журнал помилок PHP."
+
+#: src/Search/IndexHealth.php:139
+msgid "Some properties are missing from the search"
+msgstr "Деяких об'єктів немає в пошуку"
+
+#. translators: %s: comma-separated property IDs.
+#: src/Search/IndexHealth.php:142
+#, php-format
+msgid "The search works, but the properties with these IDs could not be added to its index: %s."
+msgstr "Пошук працює, але об'єкти з цими ID не вдалося додати до його індексу: %s."
+
+#: src/Search/IndexHealth.php:143
+msgid "The reasons are in the PHP error log. When the cause is removed, save these properties again."
+msgstr "Причини записано в журналі помилок PHP. Коли причину усунено, збережіть ці об'єкти ще раз."

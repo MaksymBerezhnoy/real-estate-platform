@@ -16,11 +16,15 @@ use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\LanguagesLostException;
+use MB\RealEstate\Search\RebuildProgress;
 use MB\RealEstate\Search\RebuildReplacedException;
 use MB\RealEstate\Search\RebuildRunningException;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use RuntimeException;
+use Throwable;
+use TypeError;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- The tests look at the table itself.
@@ -32,6 +36,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 
 	use BreaksQueries;
 	use DetachSync;
+	use ReadsLog;
 	use RealTables;
 
 	/**
@@ -122,6 +127,7 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 		delete_option( IndexSchema::VERSION_OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
 		delete_option( IndexRebuilder::RUN_OPTION );
+		delete_option( IndexState::SKIPPED_OPTION );
 		( new IndexSchema( $this->table, $this->state ) )->ensure();
 		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
@@ -584,6 +590,183 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property that cannot be built is left out, also when it is alone in the last batch. The next rebuild forgets it.
+	 *
+	 * @testWith [1]
+	 *           [4]
+	 *
+	 * @param int $index Position of the broken property.
+	 * @return void
+	 */
+	public function test_property_that_cannot_be_built_is_left_out( int $index ): void {
+		$bad      = $this->post_ids[ $index ];
+		$progress = null;
+		$messages = $this->log_of(
+			function () use ( $bad, &$progress ): void {
+				$progress = $this->run_with_broken( array( $bad ) );
+			}
+		);
+
+		$this->assertTrue( $progress?->is_done );
+		$this->assertSame( array( $bad ), $progress->skipped );
+		$this->assertSame( array( $bad ), $this->state->skipped() );
+		$this->assertSame( array_values( array_diff( $this->post_ids, array( $bad ) ) ), $this->indexed() );
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertStringContainsString( "property $bad left out of the rebuild: TypeError: Wrong type. in " . __FILE__, $messages );
+
+		$this->rebuilder->run();
+		$this->assertSame( array(), $this->state->skipped() );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A row that the database rejects is left out when it takes others of the same batch.
+	 *
+	 * @return void
+	 */
+	public function test_rejected_row_is_left_out(): void {
+		$bad      = $this->post_ids[1];
+		$messages = $this->log_of( fn () => $this->with_broken_queries( "($bad, ", fn () => $this->rebuilder->run() ) );
+
+		$this->assertSame( array( $bad ), $this->state->skipped() );
+		$this->assertSame( array_values( array_diff( $this->post_ids, array( $bad ) ) ), $this->indexed() );
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertMatchesRegularExpression( "/property $bad left out of the rebuild: .*mbre_missing/", $messages );
+	}
+
+	/**
+	 * When the database takes no row of a batch, the data is not to blame: the rebuild fails and the old index stays.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 *
+	 * @param bool $is_last Whether only the row that is alone in the last batch is rejected.
+	 * @return void
+	 */
+	public function test_batch_without_a_written_row_is_a_failure( bool $is_last ): void {
+		$this->rebuilder->run();
+
+		$exception = $this->fail_with_broken( $is_last ? "({$this->post_ids[4]}, " : 'INSERT INTO `' . $this->table->build_name(), fn () => $this->rebuilder->run() );
+
+		$this->assertSame( 'A batch of the new index cannot be written.', $exception->getMessage() );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+		$this->assertSame( array(), $this->state->skipped() );
+		$this->assertNull( $this->rebuilder->progress() );
+	}
+
+	/**
+	 * Many broken properties are a mistake in code or a broken database: the rebuild fails with the first cause.
+	 *
+	 * @testWith [10, true]
+	 *           [11, false]
+	 *
+	 * @param int  $count      Number of the broken properties.
+	 * @param bool $is_rebuilt Whether the new index is expected to replace the old one.
+	 * @return void
+	 */
+	public function test_number_of_properties_left_out_is_limited( int $count, bool $is_rebuilt ): void {
+		$this->extra_ids = self::factory()->post->create_many( 10, array( 'post_type' => Property::POST_TYPE ) );
+		$post_ids        = array( ...$this->post_ids, ...$this->extra_ids );
+		$bad             = array_slice( $post_ids, 2, $count );
+		$message         = '';
+		$this->rebuilder->run();
+
+		$this->log_of(
+			function () use ( $bad, &$message ): void {
+				try {
+					$this->run_with_broken( $bad );
+				} catch ( TypeError $error ) {
+					$message = $error->getMessage();
+				}
+			}
+		);
+
+		$this->assertSame( $is_rebuilt ? '' : 'Wrong type.', $message );
+		$this->assertSame( $is_rebuilt ? array_values( array_diff( $post_ids, $bad ) ) : $post_ids, $this->indexed() );
+		$this->assertSame( $is_rebuilt ? $bad : array(), $this->state->skipped() );
+	}
+
+	/**
+	 * An empty index never replaces a filled one, however small the catalog is.
+	 *
+	 * @return void
+	 */
+	public function test_index_without_any_property_is_a_failure(): void {
+		$this->rebuilder->run();
+		$message = '';
+
+		$this->log_of(
+			function () use ( &$message ): void {
+				try {
+					$this->run_with_broken( $this->post_ids );
+				} catch ( Throwable $exception ) {
+					$message = $exception->getMessage();
+				}
+			}
+		);
+
+		$this->assertStringStartsWith( 'No property could be indexed.', $message );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
+	 * A failed read is not the fault of the property, whatever error follows it and in whichever attempt.
+	 *
+	 * @testWith [1, false]
+	 *           [2, false]
+	 *           [1, true]
+	 *           [2, true]
+	 *
+	 * @param int  $attempt           Attempt to build the property that meets the failure.
+	 * @param bool $is_about_language Whether Polylang cannot read its languages, instead of a failed query.
+	 * @return void
+	 *
+	 * @throws Throwable Never: the test catches it.
+	 */
+	public function test_failed_read_is_not_a_broken_property( int $attempt, bool $is_about_language ): void {
+		global $wpdb;
+
+		$this->rebuilder->run();
+
+		$bad   = $this->post_ids[1];
+		$calls = 0;
+		$break = static function ( mixed $value, int $id ) use ( $wpdb, $bad, $attempt, $is_about_language, &$calls ): mixed {
+			if ( $id !== $bad ) {
+				return $value;
+			}
+
+			++$calls;
+
+			if ( $calls === $attempt && $is_about_language ) {
+				throw new LanguagesLostException( 'Test.' );
+			}
+
+			if ( $calls === $attempt ) {
+				$wpdb->query( 'SELECT ID FROM mbre_missing' );
+			}
+
+			throw new TypeError( 'Test.' );
+		};
+
+		$is_failed  = false;
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+
+		try {
+			$this->rebuilder->run();
+		} catch ( Throwable ) {
+			$is_failed = true;
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertTrue( $is_failed );
+		$this->assertSame( $attempt, $calls );
+		$this->assertSame( $this->post_ids, $this->indexed() );
+	}
+
+	/**
 	 * A failed rebuild leaves nothing behind: the next one starts at once.
 	 *
 	 * @return void
@@ -849,6 +1032,25 @@ final class IndexRebuilderTest extends WP_UnitTestCase {
 	 */
 	private function new_rebuilder(): IndexRebuilder {
 		return new IndexRebuilder( $this->table, $this->state, new RowBuilder(), 2 );
+	}
+
+	/**
+	 * Runs a rebuild while the meta of some properties throws an error.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return RebuildProgress
+	 *
+	 * @throws TypeError When the rebuild passes it on.
+	 */
+	private function run_with_broken( array $post_ids ): RebuildProgress {
+		$break = static fn ( mixed $value, int $id ): mixed => in_array( $id, $post_ids, true ) ? throw new TypeError( 'Wrong type.' ) : $value;
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+
+		try {
+			return $this->rebuilder->run();
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+		}
 	}
 
 	/**

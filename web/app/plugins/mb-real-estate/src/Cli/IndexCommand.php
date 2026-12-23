@@ -87,6 +87,10 @@ final class IndexCommand {
 
 		$progress_bar->finish();
 
+		if ( array() !== $progress->skipped ) {
+			WP_CLI::warning( IndexStatus::skipped_text( $progress->skipped ) );
+		}
+
 		WP_CLI::success(
 			sprintf(
 				'Indexed %d properties in %.1f s, peak memory %d MB.',

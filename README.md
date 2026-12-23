@@ -128,6 +128,13 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   fail. To repair it at once, run `wp mbre index rebuild`. A property that is not public any more
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
+- **Properties that cannot be indexed.** When a batch of a rebuild fails, its properties are built and written one by one.
+  One that causes an error in code, or whose row the database rejects while it takes another row of the batch, is left
+  out, up to ten in a rebuild. The index then counts as complete, and no repair is planned: it would fail with them again.
+  Site Health and `wp mbre index status` name the IDs until the properties have rows, the PHP error log has the reasons,
+  and saving a corrected property adds its row. The rebuild still fails, and the old index stays, when data cannot be
+  read, when no row of a batch can be written, when more than ten properties fail or when none could be indexed. So a
+  rejected row that is alone in its batch, such as the last one, still stops the rebuild.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
   failing, until a rebuild succeeds, also when a save fails after it gave up. While the table cannot

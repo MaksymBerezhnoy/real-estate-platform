@@ -48,6 +48,7 @@ $mbre_options = array(
 	IndexSchema::CHECKED_OPTION,
 	IndexState::OPTION,
 	IndexState::FILLED_OPTION,
+	IndexState::SKIPPED_OPTION,
 	IndexRebuilder::REBUILT_OPTION,
 	IndexRebuilder::RUN_OPTION,
 	PhotoLibrary::OPTION,
