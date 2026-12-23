@@ -45,7 +45,8 @@ final class PagesCommand {
 		try {
 			$pages = ThemePage::all( $this->file );
 
-			// Every page before the first change: after an error the site is as it was.
+			// Every page before the first change: a problem found here leaves the site as it was. A page or a link that
+			// is not saved below does not, and the next run creates what is missing.
 			foreach ( $pages as $page ) {
 				$page->check();
 			}

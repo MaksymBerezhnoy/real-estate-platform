@@ -86,7 +86,7 @@ reference data are listed in [data/README.md](data/README.md).
 ## Pages of the theme
 
 Three pages have an address of their own and a text from the theme. `/about/` says what the project is, how fast it
-searches and what it does not have, `/agencies/` shows every agency of the demo catalog, and `/mortgage/` has the
+searches and what it does not have, `/agencies/` shows every agency that has properties, and `/mortgage/` has the
 calculator. One command creates them:
 
 ```bash
@@ -694,9 +694,9 @@ in the plugin and `mb-real-estate-theme` in the theme. The Ukrainian translation
 The theme has the same files without JSON in `web/app/themes/mb-real-estate-theme/languages/`. WordPress
 names the files of a theme after the locale only, `uk.po` and `uk.l10n.php`, and finds the directory
 itself. An HTML template cannot call a translation function, so a template or a part with text takes it
-from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
-changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
-a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
+from a PHP pattern in `patterns/`. WordPress caches the list of patterns for half an hour, or until the `Version`
+in `style.css` changes: raise it when you add a pattern, otherwise a live site may show nothing in its place at
+first. Print a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
 which WordPress does not make typographic. Tests fail on Ukrainian text and on links from the root of
 the domain in the files of the theme, and on a text without a Ukrainian translation.
 The names of colors and sizes in `theme.json` stay English, only the editor shows them.
@@ -790,6 +790,7 @@ wp mbre index rebuild
   needed on the server, without Node.js and `node_modules/`.
 - `.env` comes first: `WP_ENV='production'`, the address, the database and new salts. In this environment errors are
   not shown and nobody can change files from the admin.
+- After every deployment run `wp mbre pages setup`: a new version may bring a page, and what is already there stays.
 - After every deployment run `wp mbre index rebuild`: the search keeps answering from the old table meanwhile, unless
   the update has changed its structure.
 - With `DISABLE_WP_CRON` a system cron has to run `wp cron event run --due-now` every few minutes: the repair of the

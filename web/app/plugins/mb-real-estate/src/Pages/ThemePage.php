@@ -40,16 +40,48 @@ final class ThemePage {
 	 * @param string $file JSON file with the pattern, the template, and the slug, the title and the description in each language.
 	 * @return array<string, self> Pages by name.
 	 *
-	 * @throws RuntimeException When the file cannot be read.
+	 * @throws RuntimeException When the file cannot be read, or a page in it has no text.
 	 */
 	public static function all( string $file ): array {
 		$pages = array();
 
 		foreach ( JsonFile::read( $file ) as $name => $page ) {
-			$pages[ $name ] = new self( $name, $page['pattern'], $page['template'] ?? '', array_intersect_key( $page, array_flip( array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) ) ) );
+			$name  = (string) $name;
+			$texts = array();
+
+			foreach ( array( LanguageSetup::DEFAULT_LANGUAGE, EnglishVersions::LANGUAGE ) as $language ) {
+				foreach ( array( 'slug', 'title', 'description' ) as $field ) {
+					$texts[ $language ][ $field ] = self::required( $page, $name, $language, $field );
+				}
+			}
+
+			$pages[ $name ] = new self( $name, self::required( $page, $name, 'pattern' ), isset( $page['template'] ) ? self::required( $page, $name, 'template' ) : '', $texts );
 		}
 
 		return $pages;
+	}
+
+	/**
+	 * Returns a text from the data of a page.
+	 *
+	 * @param mixed  $value   Data of the page.
+	 * @param string $name    Name of the page.
+	 * @param string ...$path Keys that lead to the text.
+	 * @return string
+	 *
+	 * @throws RuntimeException When there is no such text.
+	 */
+	private static function required( mixed $value, string $name, string ...$path ): string {
+		foreach ( $path as $key ) {
+			$value = is_array( $value ) ? $value[ $key ] ?? null : null;
+		}
+
+		if ( ! is_string( $value ) || '' === $value ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'The page "%1$s" has no "%2$s" in the file of the pages.', $name, implode( '.', $path ) ) );
+		}
+
+		return $value;
 	}
 
 	/**
@@ -57,11 +89,17 @@ final class ThemePage {
 	 *
 	 * @return void
 	 *
-	 * @throws RuntimeException When there is no text for the page, or a page found is not the right one.
+	 * @throws RuntimeException When the theme has no text or template for the page, or a page found is not the right one.
 	 */
 	public function check(): void {
 		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( $this->pattern ) ) {
 			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
+		}
+
+		// WordPress looks at the template only after it has saved the page.
+		if ( '' !== $this->template && ! isset( wp_get_theme()->get_page_templates( null, 'page' )[ $this->template ] ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Nothing is changed: the theme has no template "%1$s" for the page "%2$s".', $this->template, $this->name ) );
 		}
 
 		$pages = $this->find();
