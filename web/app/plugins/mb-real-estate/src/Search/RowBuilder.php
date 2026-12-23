@@ -62,9 +62,11 @@ final class RowBuilder {
 			$this->check_read( $public_ids );
 			update_object_term_cache( $public_ids, Property::POST_TYPE );
 			$this->check_read( $public_ids );
+
 			// Without its parent a location below a district would be taken for one.
-			PropertyTerms::prime_parents( $public_ids );
-			$this->check_read( $public_ids );
+			if ( ! PropertyTerms::prime_parents( $public_ids ) ) {
+				$this->fail_read( $public_ids );
+			}
 
 			return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
 		} finally {
@@ -83,10 +85,20 @@ final class RowBuilder {
 	private function check_read( array $post_ids ): void {
 		global $wpdb;
 
-		if ( '' === $wpdb->last_error ) {
-			return;
+		if ( '' !== $wpdb->last_error ) {
+			$this->fail_read( $post_ids );
 		}
+	}
 
+	/**
+	 * Forgets what a failed query has left in the cache and reports the failure.
+	 *
+	 * @param array<int, int> $post_ids Properties that were read.
+	 * @return never
+	 *
+	 * @throws RuntimeException Always.
+	 */
+	private function fail_read( array $post_ids ): never {
 		// The empty result is cached, also the one of the term query. clean_object_term_cache() does nothing during an import.
 		$this->forget_cached( $post_ids );
 		wp_cache_set_terms_last_changed();

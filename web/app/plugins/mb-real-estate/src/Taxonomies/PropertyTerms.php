@@ -139,9 +139,11 @@ final class PropertyTerms implements Service {
 	 * Primes the parents of the locations, all of one level with one query.
 	 *
 	 * @param int[] $post_ids Property IDs, with their terms in the cache.
-	 * @return void
+	 * @return bool False when the parents of a level could not be read.
 	 */
-	public static function prime_parents( array $post_ids ): void {
+	public static function prime_parents( array $post_ids ): bool {
+		global $wpdb;
+
 		$terms  = array_merge( ...array_map( static fn ( int $post_id ): array => self::find( $post_id, Location::TAXONOMY ), array_values( $post_ids ) ) );
 		$primed = array();
 
@@ -150,10 +152,17 @@ final class PropertyTerms implements Service {
 			$parent_ids = array_diff( array_unique( array_filter( $parent_ids ) ), $primed );
 
 			if ( array() === $parent_ids ) {
-				return;
+				return true;
 			}
 
+			// Cached parents need no query, and the error of an earlier one would still be here.
+			$wpdb->flush();
 			_prime_term_caches( $parent_ids, false );
+
+			// Before any other read: the next query removes the error.
+			if ( '' !== $wpdb->last_error ) {
+				return false;
+			}
 
 			$primed = array( ...$primed, ...$parent_ids );
 			$terms  = array_map( 'get_term', $parent_ids );
