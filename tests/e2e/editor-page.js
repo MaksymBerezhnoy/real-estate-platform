@@ -5,7 +5,8 @@ import { expect } from '@playwright/test';
  */
 export class EditorPage {
 	static async logIn( page, password ) {
-		await page.goto( '/wp/wp-login.php' );
+		// Without the parameter the form is in the language of the site, Ukrainian. The admin itself stays English.
+		await page.goto( '/wp/wp-login.php?wp_lang=en_US' );
 		const username = page.getByRole( 'textbox', {
 			name: 'Username or Email Address',
 		} );
