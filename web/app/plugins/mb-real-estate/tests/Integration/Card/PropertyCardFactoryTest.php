@@ -190,6 +190,31 @@ final class PropertyCardFactoryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An area from 1,000 m² has the space of the Ukrainian WordPress as a character, because the card escapes its text.
+	 *
+	 * @testWith ["&nbsp;"]
+	 *           ["\u00A0"]
+	 *
+	 * @param string $thousands_separator Separator in the locale: WordPress makes the entity from a usual space.
+	 * @return void
+	 */
+	public function test_large_area_has_no_html_entities( string $thousands_separator ): void {
+		$format  = $GLOBALS['wp_locale']->number_format;
+		$post_id = $this->create_property( array( MetaKey::Area->value => 1234.5 ) );
+
+		try {
+			$GLOBALS['wp_locale']->number_format = array(
+				'thousands_sep' => $thousands_separator,
+				'decimal_point' => ',',
+			);
+
+			$this->assertSame( "1\u{00A0}234,5 m²", $this->card( $post_id )->area );
+		} finally {
+			$GLOBALS['wp_locale']->number_format = $format;
+		}
+	}
+
+	/**
 	 * Markup added by a title filter does not reach the card.
 	 *
 	 * @return void

@@ -180,3 +180,87 @@ for ( const [ ukrainian, english ] of [
 		}
 	} );
 }
+
+// What WordPress itself prints, not the plugin or the theme: it needs its translation on the disk.
+for ( const [ catalogPath, missingPath, strings ] of [
+	[
+		'/properties/',
+		'/no-such-page/',
+		{
+			skipLink: 'Перейти до вмісту',
+			notFound: /^Сторінку не знайдено/,
+			area: /^\d+(,\d)? м²$/,
+			areaFact: 'Площа',
+			decimalPoint: ',',
+		},
+	],
+	[
+		ENGLISH_CATALOG,
+		'/en/no-such-page/',
+		{
+			skipLink: 'Skip to content',
+			notFound: /^Page not found/,
+			area: /^\d+(\.\d)? m²$/,
+			areaFact: 'Area',
+			decimalPoint: '.',
+		},
+	],
+] ) {
+	test( `WordPress prints its texts and numbers in the language of ${ catalogPath }`, async ( {
+		page,
+	} ) => {
+		const catalog = await CatalogPage.open( page, '', catalogPath );
+
+		await expect(
+			page.getByRole( 'link', { name: strings.skipLink, exact: true } )
+		).toBeAttached();
+
+		const areas = await catalog.cards
+			.getByRole( 'listitem' )
+			.filter( { hasText: '²' } )
+			.allInnerTexts();
+		expect( areas.length ).toBeGreaterThan( 0 );
+		for ( const area of areas ) {
+			expect( area.trim() ).toMatch( strings.area );
+		}
+		// Otherwise the loop above has told nothing about the decimal point.
+		const card = catalog.cards
+			.filter( { hasText: /\d[.,]\d\s[мm]²/ } )
+			.first();
+		await expect( card ).toBeVisible();
+
+		await test.step( 'the numbers for programs do not follow the language', async () => {
+			const property = await PropertyPage.open( catalog, card );
+			const shown = await property.fact( strings.areaFact ).innerText();
+			expect( shown ).toContain( strings.decimalPoint );
+
+			const schema = await page
+				.locator( 'script[type="application/ld+json"]' )
+				.textContent();
+			const [ , size ] = schema.match(
+				/"floorSize":\{[^}]*"value":([^,}]+)/
+			);
+			expect( size ).toMatch( /^\d+\.\d$/ );
+			expect( size.replace( '.', strings.decimalPoint ) ).toBe(
+				shown.match( /[\d.,]+/ )[ 0 ]
+			);
+
+			for ( const slider of await property.calculator.sliders.all() ) {
+				for ( const name of [ 'min', 'max', 'step', 'value' ] ) {
+					expect(
+						await slider.evaluate(
+							( element, attribute ) => element[ attribute ],
+							name
+						)
+					).toMatch( /^\d+(\.\d+)?$/ );
+				}
+			}
+		} );
+
+		await test.step( 'the page that does not exist has a title in the language', async () => {
+			const response = await page.goto( missingPath );
+			expect( response.status() ).toBe( 404 );
+			await expect( page ).toHaveTitle( strings.notFound );
+		} );
+	} );
+}

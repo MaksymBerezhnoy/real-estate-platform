@@ -11,6 +11,8 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\Support\LocalNumber;
+
 defined( 'ABSPATH' ) || exit;
 
 $mbre_last = $mbre_result->total_pages ?? 0;
@@ -26,9 +28,9 @@ $mbre_previous = 0;
 
 // The visible text comes first in each name: a visitor who speaks it to the browser finds the link.
 /* translators: %s: page number. Begin with the translation of "Previous". */
-$mbre_previous_label = sprintf( __( 'Previous, page %s', 'mb-real-estate' ), number_format_i18n( $mbre_current - 1 ) );
+$mbre_previous_label = sprintf( __( 'Previous, page %s', 'mb-real-estate' ), LocalNumber::format( $mbre_current - 1 ) );
 /* translators: %s: page number. Begin with the translation of "Next". */
-$mbre_next_label = sprintf( __( 'Next, page %s', 'mb-real-estate' ), number_format_i18n( $mbre_current + 1 ) );
+$mbre_next_label = sprintf( __( 'Next, page %s', 'mb-real-estate' ), LocalNumber::format( $mbre_current + 1 ) );
 ?>
 <nav class="mbre-property-grid__pages" aria-label="<?php esc_attr_e( 'Pages', 'mb-real-estate' ); ?>">
 	<?php if ( $mbre_current > 1 ) { ?>
@@ -38,7 +40,7 @@ $mbre_next_label = sprintf( __( 'Next, page %s', 'mb-real-estate' ), number_form
 		<?php if ( $mbre_page > $mbre_previous + 1 ) { ?>
 			<span aria-hidden="true">…</span>
 		<?php } ?>
-		<a class="mbre-property-grid__page" data-wp-on--click="actions.changePage" href="<?php echo esc_url( $mbre_filters->url( $mbre_page ) ); ?>"<?php echo $mbre_page === $mbre_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( number_format_i18n( $mbre_page ) ); ?></a>
+		<a class="mbre-property-grid__page" data-wp-on--click="actions.changePage" href="<?php echo esc_url( $mbre_filters->url( $mbre_page ) ); ?>"<?php echo $mbre_page === $mbre_current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( LocalNumber::format( $mbre_page ) ); ?></a>
 		<?php $mbre_previous = $mbre_page; ?>
 	<?php } ?>
 	<?php if ( $mbre_current < $mbre_last ) { ?>

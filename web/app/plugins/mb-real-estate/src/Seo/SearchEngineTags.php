@@ -14,6 +14,7 @@ use MB\RealEstate\Card\PropertyCardFactory;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\Grid\GridPanel;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Support\LocalNumber;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -202,6 +203,6 @@ final class SearchEngineTags implements Service {
 		/* translators: 1: district, 2: number of properties. */
 		$format = _n( '%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos.', '%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos.', $total, 'mb-real-estate' );
 
-		return sprintf( $format, $name, number_format_i18n( $total ) );
+		return sprintf( $format, $name, LocalNumber::format( $total ) );
 	}
 }

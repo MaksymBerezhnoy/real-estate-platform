@@ -601,12 +601,27 @@ plugin works without it too, in one language. One command sets everything up:
 
 ```bash
 ddev wp plugin activate polylang
-ddev wp mbre languages setup    # languages, options, and Ukrainian for content without a language
+ddev wp mbre languages setup    # languages, options, Ukrainian for content without a language, translation of WordPress
 ddev wp mbre languages status   # languages, their properties, content without one; --format=json
 ```
 
 The command can be repeated: it changes only what is missing, but it always sets the default language and
-the options of the addresses. Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
+the options of the addresses.
+
+Its last step downloads the Ukrainian translation of WordPress itself into `web/app/languages/`, which is not in Git, as
+Polylang does when a language is added in the admin. Without it the Ukrainian pages get the English texts of
+WordPress ("Skip to content", the title of the 404 page, the names of months) and English number formats: "8,325"
+and "69.2 м²" instead of "8 325" and "69,2 м²". The step needs the network. When wordpress.org does not answer or
+the directory cannot be written, the command ends with an error, after the languages are set up: run it again.
+A translation that is on the disk is not downloaded again, not even an incomplete one, such as after a full disk: delete
+the files `uk.*`, `uk-*.json`, `admin-uk.*`, `admin-network-uk.*` and `continents-cities-uk.*` in `web/app/languages/`, but not in
+its subdirectories, and run the command. With `WP_ENV='production'` Bedrock forbids file changes
+(`DISALLOW_FILE_MODS`); the command allows the download of a translation, and nothing else, for its own run. The
+site language in the settings (`WPLANG`) stays as it is: Polylang chooses the locale of a page by its address.
+Numbers that programs read do not follow the language: the JSON-LD, the REST answers and the values of the form
+fields keep the point.
+
+Polylang assigns the language 1,000 rows at a time with direct SQL, so the hooks
 of the posts do not run. On a site whose language was not Ukrainian the index rows still have the old language,
 and the catalog stays empty until `wp mbre index rebuild`. The same happens when Polylang is turned off on a site
 without a language in its settings: the search then looks for English rows.
@@ -790,7 +805,7 @@ wp plugin activate mb-real-estate
 wp theme activate mb-real-estate-theme
 wp rewrite structure '/%postname%/'
 wp plugin activate polylang
-wp mbre languages setup
+wp mbre languages setup                      # needs the network: downloads the Ukrainian translation of WordPress
 wp mbre pages setup
 wp mbre index rebuild
 ```
@@ -799,6 +814,8 @@ wp mbre index rebuild
   needed on the server, without Node.js and `node_modules/`.
 - `.env` comes first: `WP_ENV='production'`, the address, the database and new salts. In this environment errors are
   not shown and nobody can change files from the admin.
+- After an update of WordPress run `wp language core update`: `wp mbre languages setup` downloads a translation only
+  when there is none, and Bedrock turns the automatic updates off.
 - After every deployment run `wp mbre pages setup`: a new version may bring a page, and what is already there stays.
 - After every deployment run `wp mbre index rebuild`: the search keeps answering from the old table meanwhile, unless
   the update has changed its structure.

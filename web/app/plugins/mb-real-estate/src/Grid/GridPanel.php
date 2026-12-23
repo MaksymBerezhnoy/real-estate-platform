@@ -11,6 +11,7 @@ namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchResult;
+use MB\RealEstate\Support\LocalNumber;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -55,6 +56,6 @@ final class GridPanel {
 		}
 
 		/* translators: %s: number of properties. */
-		return sprintf( __( 'Properties found: %s', 'mb-real-estate' ), number_format_i18n( $this->result->total ) );
+		return sprintf( __( 'Properties found: %s', 'mb-real-estate' ), LocalNumber::format( $this->result->total ) );
 	}
 }

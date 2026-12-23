@@ -120,6 +120,18 @@ final class LanguageSetup {
 	}
 
 	/**
+	 * Returns the locales of the languages of the site.
+	 *
+	 * @return list<string>
+	 */
+	public function locales(): array {
+		return array_map(
+			static fn ( PLL_Language $language ): string => $language->locale,
+			array_values( PLL()->model->get_languages_list() )
+		);
+	}
+
+	/**
 	 * Counts the translated content that has no language.
 	 *
 	 * @return array{posts: int, terms: int}

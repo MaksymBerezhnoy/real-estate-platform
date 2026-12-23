@@ -10,12 +10,16 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Seo;
 
 use MB\RealEstate\Card\PropertyCardFactory;
+use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\GridPanel;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchResult;
+use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -224,6 +228,33 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 		$this->read_head();
 
 		$this->assertSame( $before, get_num_queries() );
+	}
+
+	/**
+	 * The number in the description of a district has the space of the Ukrainian WordPress as a character.
+	 *
+	 * @testWith ["&nbsp;"]
+	 *           ["\u00A0"]
+	 *
+	 * @param string $thousands_separator Separator in the locale: WordPress makes the entity from a usual space.
+	 * @return void
+	 */
+	public function test_district_with_thousands_of_properties( string $thousands_separator ): void {
+		$separator = $GLOBALS['wp_locale']->number_format['thousands_sep'];
+		$this->open_catalog( self::CATALOG . $this->fill( '?mbre_district={podilskyi}' ) );
+		$filters = new GridFilters( wp_unslash( $_GET ), SearchSort::Newest, 'en' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The address of the test.
+
+		try {
+			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $thousands_separator;
+			do_action( 'mbre_grid_page_shown', new GridPanel( 'grid-1', $filters, $filters->criteria( 20 ), new SearchResult( array(), 8325, 417, true ) ) );
+
+			// The HTML as it is: the tag processor of read_head() would turn the entity into the same space.
+			$head = get_echo( 'wp_head' );
+			$this->assertStringContainsString( "Kyiv: 8\u{00A0}325 properties for sale.", $head );
+			$this->assertStringNotContainsString( '&nbsp;', $head );
+		} finally {
+			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $separator;
+		}
 	}
 
 	/**
