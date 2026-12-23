@@ -197,7 +197,20 @@ function mbre_add_cover_styles(): void {
 add_action( 'init', 'mbre_add_cover_styles' );
 
 /**
- * Names the language switcher, or hides it when there is only one language to choose.
+ * Returns the short label of a language in the switcher.
+ *
+ * @param string $language Language of a link, such as "uk" or "en-US".
+ * @return string
+ */
+function mbre_language_label( string $language ): string {
+	$code = explode( '-', $language )[0];
+
+	// Ukrainians know their language by the code of the country.
+	return 'uk' === $code ? 'UA' : strtoupper( $code );
+}
+
+/**
+ * Names the language switcher and shortens its labels, or hides it when there is only one language to choose.
  *
  * Polylang leaves out a language without content, and translates the name only with its own language pack. The filters
  * of the catalog change the page without loading it, so the router of WordPress has to update the switcher as well.
@@ -213,6 +226,24 @@ function mbre_prepare_language_switcher( string $content ): string {
 		$tags->set_attribute( 'data-wp-interactive', 'mbre/languages' );
 		// The same on every page, and different for a second switcher.
 		$tags->set_attribute( 'data-wp-router-region', wp_unique_prefixed_id( 'mbre-languages-' ) );
+	}
+
+	$language = null;
+
+	while ( $tags->next_tag() ) {
+		if ( 'A' === $tags->get_tag() ) {
+			$tags->set_bookmark( 'link' );
+			$language = (string) $tags->get_attribute( 'lang' );
+		} elseif ( null !== $language && $tags->has_class( 'pll-switcher-label' ) && $tags->next_token() ) {
+			$label = mbre_language_label( $language );
+			$name  = $tags->get_modifiable_text();
+			$tags->set_modifiable_text( $label );
+			$tags->seek( 'link' );
+			// Screen readers get the language in full. Voice control needs the visible label in the name.
+			$tags->set_attribute( 'aria-label', "$label, $name" );
+			// The loop meets the same label again.
+			$language = null;
+		}
 	}
 
 	return $tags->get_updated_html();

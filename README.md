@@ -631,13 +631,16 @@ without a language in its settings: the search then looks for English rows.
   while it has a password or is private. A password that they set closes only their own language; the other one stays
   open and still gets the numbers. Polylang also shows the title of a linked translation, even a draft, to everybody
   who can edit posts.
-- **Language switcher:** the block of Polylang in the header, shown when both languages have content. In the
-  catalog it keeps the filters, also those changed without a page load, and starts from the first page; a district
-  or a type from the address of one language is replaced with its translation. Known limit: when the database fails to
-  read that translation, the catalog may say that nothing is found with the status 200, unlike the search endpoint. A page without a translation leads
-  to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
-  so a term without one has no link in the other language. A header that was saved in the site editor is a copy
-  without the switcher until it is reset, as described in the section about the theme.
+- **Language switcher:** the block of Polylang in the header, shown when both languages have content. The theme
+  shortens its labels to "UA" and "EN"; the names for screen readers, such as "UA, Українська", have the languages
+  in full, and the attributes keep the real codes. Another language gets its code. The full name is there only while
+  the block shows names, which is its default setting, and not codes. In the catalog the switcher keeps the filters,
+  also those changed without a page load, and starts from the first page; a district or a type from the address of
+  one language is replaced with its translation. Known limit: when the database fails to read that translation, the
+  catalog may say that nothing is found with the status 200, unlike the search endpoint. A page without a
+  translation leads to the other home page. The theme finds districts and types by their Ukrainian slug and links to
+  the translation, so a term without one has no link in the other language. A header that was saved in the site
+  editor is a copy without the switcher until it is reset, as described in the section about the theme.
 - **Previews in the editor.** The previews of the plugin's blocks show properties, types and districts in the
   language of the edited page: the editor script of Polylang adds it to their requests. The site editor has no
   field with the language of the page, so the script sends the default one: an English page opened there gets previews in
@@ -900,9 +903,9 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
-- `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
-  from a property and from the page about the project to the same one in the other language; an English property shows
-  its photos with English texts.
+- `languages.spec.js`: the language switcher shows short labels, keeps the filters of the catalog, chosen without a
+  page load too, and leads from a property and from the page about the project to the same one in the other
+  language; an English property shows its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer

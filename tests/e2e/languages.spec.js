@@ -12,11 +12,40 @@ const { categories } = JSON.parse(
 );
 const ALTS = Object.values( categories ).map( ( { alt_en: alt } ) => alt );
 
-const switchTo = ( page, language ) =>
+// The names of the links for screen readers.
+const UKRAINIAN = 'UA, Українська';
+const ENGLISH = 'EN, English';
+
+const languageLink = ( page, language ) =>
 	page
 		.getByRole( 'banner' )
-		.getByRole( 'link', { name: language, exact: true } )
-		.click();
+		.getByRole( 'link', { name: language, exact: true } );
+
+const switchTo = ( page, language ) => languageLink( page, language ).click();
+
+for ( const [ path, group, current, other ] of [
+	[ '/', 'Мова', UKRAINIAN, ENGLISH ],
+	[ '/en/', 'Language', ENGLISH, UKRAINIAN ],
+] ) {
+	test( `the language switcher on ${ path } shows short labels`, async ( {
+		page,
+	} ) => {
+		await page.goto( path );
+
+		const links = page
+			.getByRole( 'banner' )
+			.getByLabel( group, { exact: true } )
+			.getByRole( 'link' );
+		await expect( links ).toHaveText( [ 'UA', 'EN' ] );
+		await expect( languageLink( page, current ) ).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
+		await expect( languageLink( page, other ) ).not.toHaveAttribute(
+			'aria-current'
+		);
+	} );
+}
 
 test( 'the language switcher keeps the filters of the catalog and the property', async ( {
 	page,
@@ -37,7 +66,7 @@ test( 'the language switcher keeps the filters of the catalog and the property',
 	const prices = await catalog.readPrices();
 	const original = await catalog.read( catalog.cards.first() );
 
-	await switchTo( page, 'English' );
+	await switchTo( page, ENGLISH );
 	const english = await CatalogPage.on( page, ENGLISH_CATALOG );
 
 	await test.step( 'the English catalog has the same filters and properties', async () => {
@@ -57,7 +86,7 @@ test( 'the language switcher keeps the filters of the catalog and the property',
 		);
 		await expect( property.type ).toHaveText( 'House' );
 
-		await switchTo( page, 'Українська' );
+		await switchTo( page, UKRAINIAN );
 		await expect( page ).toHaveURL( original.address );
 		await expect( property.heading ).toHaveText( original.title );
 	} );
@@ -104,13 +133,13 @@ test( 'the page about the project leads to the same page in the other language',
 		'page'
 	);
 
-	await switchTo( page, 'English' );
+	await switchTo( page, ENGLISH );
 	await expectPage( '/en/about-the-project/', 'About the project' );
 
 	await page.goto( '/en/' );
 	await link( 'contentinfo', 'About the project' ).click();
 	await expectPage( '/en/about-the-project/', 'About the project' );
 
-	await switchTo( page, 'Українська' );
+	await switchTo( page, UKRAINIAN );
 	await expectPage( '/about/', 'Про проєкт' );
 } );
