@@ -22,6 +22,8 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Seo\CatalogAlternates;
+use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -125,14 +127,14 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			}
 		}
 
-		$this->assertContains( '/en/location/kyiv-en/podilskyi-en/', $links );
+		$this->assertContains( "/en/properties/?mbre_district={$this->terms['podilskyi']['en']}", $links );
 		$this->assertContains( '/en/property-type/apartment-en/', $links );
 		$this->assertStringNotContainsString( 'pecherskyi', implode( ' ', $links ) );
 
 		$this->visit( 'uk', '/' );
 		$links = array_column( mbre_term_links( Location::TAXONOMY, array_fill_keys( array( 'podilskyi', 'pecherskyi' ), 'Text' ) ), 1 );
 
-		$this->assertSame( array( home_url( '/location/kyiv/podilskyi/' ), home_url( '/location/kyiv/pecherskyi/' ) ), $links );
+		$this->assertSame( array( home_url( "/properties/?mbre_district={$this->terms['podilskyi']['uk']}" ), home_url( "/properties/?mbre_district={$this->terms['pecherskyi']['uk']}" ) ), $links );
 	}
 
 	/**
@@ -266,6 +268,190 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->restore_built_blocks();
+	}
+
+	/**
+	 * Search engines get the same page in the other language by its canonical address, and only when it is for the index.
+	 *
+	 * @return void
+	 */
+	public function test_translations_for_search_engines(): void {
+		$this->fill_index();
+		$this->register_source_blocks();
+		$catalog = array(
+			'uk' => '/properties/',
+			'en' => '/en/properties/',
+		);
+		$pair    = array(
+			'uk' => "/properties/?mbre_district={$this->terms['podilskyi']['uk']}",
+			'en' => "/en/properties/?mbre_district={$this->terms['podilskyi']['en']}",
+		);
+
+		foreach ( $catalog as $language => $path ) {
+			$this->assertSame( $catalog, $this->translations( $language, $path ) );
+			$this->assertSame( $catalog, $this->translations( $language, "$path?mbre_page=1" ) );
+
+			foreach ( $this->terms['podilskyi'] as $term_id ) {
+				$this->assertSame( $pair, $this->translations( $language, "$path?mbre_district=$term_id" ) );
+				$this->assertSame( array(), $this->translations( $language, "$path?mbre_district=$term_id&mbre_rooms=2" ) );
+			}
+
+			$this->assertSame( array(), $this->translations( $language, "$path?mbre_rooms=2" ) );
+			$this->assertSame( array(), $this->translations( $language, "$path?mbre_page=2" ) );
+		}
+
+		$home = array(
+			'uk' => '/',
+			'en' => '/en/',
+		);
+		$this->assertSame( $home, $this->translations( 'en', '/en/' ) );
+		$this->restore_built_blocks();
+	}
+
+	/**
+	 * A page that the other language does not have is not promised to search engines.
+	 *
+	 * @return void
+	 */
+	public function test_pages_without_a_translation(): void {
+		$this->register_source_blocks();
+		$district  = $this->terms['podilskyi'];
+		$ukrainian = array();
+
+		// One page of 20 properties and one more.
+		for ( $number = 1; $number <= 21; $number++ ) {
+			$ukrainian[] = $this->create_listing( 'uk' );
+		}
+
+		// A district without a translation, and a translated one without English properties.
+		$other = $this->create_listing( 'uk' );
+		wp_set_object_terms( $other, $this->terms['pecherskyi']['uk'], Location::TAXONOMY );
+		$english = $this->create_listing( 'en' );
+		wp_set_object_terms( $english, array(), Location::TAXONOMY );
+		$this->write_index( array( ...$ukrainian, $other, $english ) );
+
+		foreach ( array( "?mbre_district={$this->terms['pecherskyi']['uk']}", "?mbre_district={$district['uk']}", '?mbre_page=2' ) as $query ) {
+			$this->assertSame( array(), $this->translations( 'uk', "/properties/$query" ), $query );
+		}
+
+		// Now the second pages exist in both languages.
+		for ( $number = 1; $number <= 21; $number++ ) {
+			$ukrainian[] = $this->create_listing( 'en' );
+		}
+
+		$this->write_index( $ukrainian );
+		$this->assertSame(
+			array(
+				'uk' => '/properties/?mbre_page=2',
+				'en' => '/en/properties/?mbre_page=2',
+			),
+			$this->translations( 'uk', '/properties/?mbre_page=2' )
+		);
+		$this->assertSame(
+			array(
+				'uk' => "/properties/?mbre_district={$district['uk']}&mbre_page=2",
+				'en' => "/en/properties/?mbre_district={$district['en']}&mbre_page=2",
+			),
+			$this->translations( 'en', "/en/properties/?mbre_page=2&mbre_district={$district['uk']}" )
+		);
+
+		$this->restore_built_blocks();
+	}
+
+	/**
+	 * The structured data of an English property is in English and takes no query in the theme: its menus have read the types.
+	 *
+	 * @return void
+	 */
+	public function test_structured_data(): void {
+		$this->register_source_blocks();
+		$post_id = $this->create_listing( 'en' );
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Apartment',
+			)
+		);
+		update_post_meta( $post_id, MetaKey::Address->value, 'Khoryva Street, 1' );
+		wp_update_term( $this->terms['kyiv']['en'], Location::TAXONOMY, array( 'name' => 'Kyiv' ) );
+		wp_update_term( $this->terms['podilskyi']['en'], Location::TAXONOMY, array( 'name' => 'Podilskyi District' ) );
+		$this->visit( 'en', '/en/' );
+		$url = (string) get_permalink( $post_id );
+		wp_cache_flush();
+
+		$this->visit( 'en', (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$this->assertSame( $post_id, get_queried_object_id() );
+		$schema = new PropertySchema();
+		add_filter( 'block_core_breadcrumbs_items', array( $schema, 'read_breadcrumbs' ), 20 );
+		get_single_template();
+		get_the_block_template_html();
+		$before = get_num_queries();
+		$html   = get_echo( array( $schema, 'print_schema' ) );
+
+		$this->assertSame( $before, get_num_queries() );
+		$this->assertSame( 1, preg_match( '/>(.*)<\/script>/s', $html, $matches ) );
+		list( $listing, $breadcrumbs ) = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR )['@graph'];
+
+		$this->assertStringContainsString( '/en/', $url );
+		$this->assertSame( array( $url, 'Apartment', 'en-US' ), array( $listing['url'], $listing['name'], $listing['inLanguage'] ) );
+		$this->assertSame(
+			array(
+				'@type'   => 'Apartment',
+				'@id'     => "$url#property",
+				'name'    => 'Apartment',
+				'address' => array(
+					'@type'           => 'PostalAddress',
+					'streetAddress'   => 'Khoryva Street, 1',
+					'addressLocality' => 'Kyiv',
+					'addressCountry'  => 'UA',
+				),
+			),
+			$listing['mainEntity']
+		);
+		$this->assertSame( array( 'All Properties', 'Kyiv', 'Podilskyi District', 'Apartment' ), array_column( $breadcrumbs['itemListElement'], 'name' ) );
+
+		$catalog = home_url( '/en/properties/' );
+		$this->assertSame( array( $catalog, $catalog, "$catalog?mbre_district={$this->terms['podilskyi']['en']}" ), array_column( $breadcrumbs['itemListElement'], 'item' ) );
+
+		$this->restore_built_blocks();
+	}
+
+	/**
+	 * While the search cannot answer, only the first page of the whole catalog is known to have a translation.
+	 *
+	 * @return void
+	 */
+	public function test_translations_without_the_index(): void {
+		$this->fill_index();
+		$this->register_source_blocks();
+		$district = "/properties/?mbre_district={$this->terms['podilskyi']['uk']}";
+		$this->assertCount( 2, $this->translations( 'uk', $district ) );
+
+		( new IndexState() )->mark_not_filled();
+
+		$this->assertSame( array(), $this->translations( 'uk', $district ) );
+		$this->assertSame( array(), $this->translations( 'uk', '/properties/?mbre_page=2' ) );
+		$this->assertCount( 2, $this->translations( 'uk', '/properties/' ) );
+		$this->restore_built_blocks();
+	}
+
+	/**
+	 * A catalog whose template has lost its grid has no canonical address, so it has no translations either.
+	 *
+	 * @return void
+	 */
+	public function test_translations_of_a_catalog_without_a_grid(): void {
+		$alternates = new CatalogAlternates( new PropertySearch( new IndexTable(), new IndexState() ) );
+		$addresses  = array(
+			'uk' => home_url( '/properties/?mbre_rooms=2' ),
+			'en' => home_url( '/en/properties/?mbre_rooms=2' ),
+		);
+
+		$this->visit( 'uk', '/properties/?mbre_rooms=2' );
+		$this->assertSame( array(), $alternates->replace_addresses( $addresses ) );
+
+		$this->visit( 'uk', '/' );
+		$this->assertSame( $addresses, $alternates->replace_addresses( $addresses ), 'Another page.' );
 	}
 
 	/**
@@ -632,13 +818,17 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Writes the rows of properties.
+	 * Makes the index hold these properties and no others.
 	 *
 	 * @param int[] $post_ids Property IDs.
 	 * @return void
 	 */
 	private function write_index( array $post_ids ): void {
+		global $wpdb;
+
 		$table = new IndexTable();
+		// The plugin writes changed properties in batches and counts them over all tests, so any of them may get its rows.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table->name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin, rolled back after the test.
 		$table->write( $table->name(), ( new RowBuilder() )->build_many( $post_ids ) );
 		( new IndexState() )->mark_complete( microtime( true ) );
 	}
@@ -785,6 +975,30 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		PLL()->model->clean_languages_cache();
 
 		return $post_id;
+	}
+
+	/**
+	 * Opens a page and returns the addresses of its translations for search engines.
+	 *
+	 * @param string $language Language.
+	 * @param string $path     Address from the site root.
+	 * @return array<string, string> Addresses by language.
+	 */
+	private function translations( string $language, string $path ): array {
+		$this->visit( $language, $path );
+
+		if ( is_post_type_archive() ) {
+			get_post_type_archive_template();
+			get_the_block_template_html();
+		}
+
+		// Not the whole head: it has the hooks of every Polylang that this test has started.
+		$polylang = PLL();
+		$this->assertInstanceOf( PLL_Frontend::class, $polylang );
+		$html = get_echo( array( $polylang->filters_links, 'wp_head' ) );
+		preg_match_all( '/ hreflang="([^"]+)"/', $html, $languages );
+
+		return array_combine( $languages[1], $this->links( $html ) );
 	}
 
 	/**

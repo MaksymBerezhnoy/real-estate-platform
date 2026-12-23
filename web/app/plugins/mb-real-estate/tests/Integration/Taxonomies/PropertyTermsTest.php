@@ -256,7 +256,8 @@ final class PropertyTermsTest extends WP_UnitTestCase {
 		$this->assertTrue( is_tax( Location::TAXONOMY, $ids[ $attached ] ) );
 
 		$this->go_to( home_url( "/?p=$post_id&post_type=" . Property::POST_TYPE ) );
-		$this->assertStringContainsString( 'href="' . esc_url( $link ) . '"', do_blocks( '<!-- wp:breadcrumbs /-->' ) );
+		// The breadcrumbs name the location and lead to the same district as the index.
+		$this->assertStringContainsString( 'href="' . home_url( "/properties/?mbre_district=$ids[$expected]" ) . '">' . get_term( $ids[ $attached ] )->name, do_blocks( '<!-- wp:breadcrumbs /-->' ) );
 	}
 
 	/**
