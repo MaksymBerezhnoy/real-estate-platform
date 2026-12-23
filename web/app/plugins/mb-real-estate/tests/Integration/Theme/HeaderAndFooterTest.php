@@ -239,6 +239,20 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A link without a label, which another plugin may print, does not take the label of the next one.
+	 *
+	 * @return void
+	 */
+	public function test_link_without_a_label(): void {
+		ProjectTheme::activate();
+
+		$flag = '<a lang="uk" hreflang="uk" href="/"><img src="uk.png" alt="Українська"></a>';
+		$html = mbre_prepare_language_switcher( '<nav class="pll-switcher">' . $flag . '<a lang="en-US" hreflang="en-US" href="/en/"><span class="pll-switcher-label">English</span></a></nav>' );
+
+		$this->assertStringContainsString( $flag . '<a aria-label="EN, English" lang="en-US" hreflang="en-US" href="/en/"><span class="pll-switcher-label">EN</span></a>', $html );
+	}
+
+	/**
 	 * Without the plugin the catalog link leads to the home page.
 	 *
 	 * @return void

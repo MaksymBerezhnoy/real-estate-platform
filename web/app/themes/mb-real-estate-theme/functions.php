@@ -228,16 +228,21 @@ function mbre_prepare_language_switcher( string $content ): string {
 		$tags->set_attribute( 'data-wp-router-region', wp_unique_prefixed_id( 'mbre-languages-' ) );
 	}
 
-	while ( $tags->next_tag( array( 'tag_name' => 'a' ) ) ) {
-		$tags->set_bookmark( 'link' );
-		$label = mbre_language_label( (string) $tags->get_attribute( 'lang' ) );
+	$language = null;
 
-		if ( $tags->next_tag( array( 'class_name' => 'pll-switcher-label' ) ) && $tags->next_token() ) {
-			$name = $tags->get_modifiable_text();
+	while ( $tags->next_tag() ) {
+		if ( 'A' === $tags->get_tag() ) {
+			$tags->set_bookmark( 'link' );
+			$language = (string) $tags->get_attribute( 'lang' );
+		} elseif ( null !== $language && $tags->has_class( 'pll-switcher-label' ) && $tags->next_token() ) {
+			$label = mbre_language_label( $language );
+			$name  = $tags->get_modifiable_text();
 			$tags->set_modifiable_text( $label );
 			$tags->seek( 'link' );
 			// Screen readers get the language in full. Voice control needs the visible label in the name.
 			$tags->set_attribute( 'aria-label', "$label, $name" );
+			// The loop meets the same label again.
+			$language = null;
 		}
 	}
 
