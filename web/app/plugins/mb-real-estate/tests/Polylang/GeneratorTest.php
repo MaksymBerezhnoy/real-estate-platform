@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use DateTimeImmutable;
+use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Generator\Descriptions;
 use MB\RealEstate\Generator\EnglishVersions;
 use MB\RealEstate\Generator\Generator;
@@ -19,16 +20,26 @@ use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\PropertySearch;
+use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Cli\CommandStopped;
+use MB\RealEstate\Tests\Integration\Cli\FakeCli;
+use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use PLL_Admin;
 use PLL_Model;
 use Polylang;
 use RuntimeException;
 use WP_Error;
 use WP_Post;
+use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -36,6 +47,13 @@ use WP_UnitTestCase;
  * Generator tests with the real Polylang and the reference data in the repository.
  */
 final class GeneratorTest extends WP_UnitTestCase {
+
+	use DetachSync;
+
+	/**
+	 * Six properties of this seed include a draft and a sold one.
+	 */
+	private const SEED = 87;
 
 	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY );
 
@@ -69,6 +87,8 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$this->generate( 6 );
 		$ukrainian = $this->properties( 'uk' );
 		$this->assertCount( 6, $ukrainian );
+		$this->assertContains( 'draft', wp_list_pluck( $ukrainian, 'post_status' ) );
+		$this->assertNotEmpty( array_filter( $ukrainian, static fn ( WP_Post $post ): bool => (bool) get_post_meta( $post->ID, MetaKey::Sold->value, true ) ) );
 		$this->assertCount( 6, $this->properties( 'en' ) );
 
 		foreach ( $ukrainian as $original ) {
@@ -121,7 +141,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 			$this->properties( 'uk' )
 		);
 
-		$this->generator( false )->run( 4, 7, new DateTimeImmutable( '2026-12-01' ) );
+		$this->generator( false )->run( 4, self::SEED, new DateTimeImmutable( '2026-12-01' ) );
 		$expected = $snapshot();
 		$this->assertCount( 4, $expected );
 		$this->assertSame( array(), $this->properties( 'en' ) );
@@ -129,6 +149,57 @@ final class GeneratorTest extends WP_UnitTestCase {
 
 		$this->generate( 4 );
 		$this->assertSame( $expected, $snapshot() );
+	}
+
+	/**
+	 * The index gets a row in the right language for every published version, and the search finds it.
+	 *
+	 * @return void
+	 */
+	public function test_index_of_both_languages(): void {
+		global $wpdb;
+
+		$table = new IndexTable();
+		$sync  = new IndexSync( $table, new IndexState(), new RowBuilder() );
+		$this->detach_sync();
+		$sync->register();
+		$this->generate( 6 );
+		$sync->flush();
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$expected = array();
+
+		foreach ( array( 'uk', 'en' ) as $language ) {
+			$published = wp_list_filter( $this->properties( $language ), array( 'post_status' => 'publish' ) );
+			$expected += array_fill_keys( wp_list_pluck( $published, 'ID' ), $language );
+			$unsold    = array_filter( wp_list_pluck( $published, 'ID' ), static fn ( int $post_id ): bool => ! get_post_meta( $post_id, MetaKey::Sold->value, true ) );
+			$found     = ( new PropertySearch( $table, new IndexState() ) )->search( SearchCriteria::from_input( array() ), $language );
+
+			$this->assertCount( 5, $published );
+			$this->assertEqualsCanonicalizing( $unsold, $found?->ids );
+		}
+
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT post_id, lang FROM %i', $table->name() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin.
+		$this->assertEqualsCanonicalizing( array_keys( $expected ), array_map( 'intval', array_column( $rows, 'post_id' ) ) );
+		$this->assertEquals( $expected, array_column( $rows, 'lang', 'post_id' ) );
+	}
+
+	/**
+	 * With English as the default language there are no English versions: a new Ukrainian term would be an English one.
+	 *
+	 * @return void
+	 */
+	public function test_default_language_must_be_ukrainian(): void {
+		/**
+		 * The stubs of Polylang lose the namespace of the class.
+		 *
+		 * @var Languages $languages
+		 */
+		$languages = PLL()->model->languages;
+		$languages->update_default( 'en' );
+
+		$this->assertSame( array( 'en', array() ), array( pll_default_language(), array_diff( array( 'uk', 'en' ), pll_languages_list() ) ) );
+		$this->assertFalse( EnglishVersions::are_possible() );
 	}
 
 	/**
@@ -247,6 +318,24 @@ final class GeneratorTest extends WP_UnitTestCase {
 		$purger = new Purger();
 		$this->assertSame( 6, $purger->count() );
 
+		// The question counts the versions, not the pairs.
+		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
+		FakeCli::take();
+
+		try {
+			( new GenerateCommand() )(
+				array(),
+				array(
+					'reset' => true,
+					'count' => '0',
+					'seed'  => '7',
+				)
+			);
+			$this->fail( 'The command has not asked.' );
+		} catch ( CommandStopped ) {
+			$this->assertSame( array( 'Delete all 6 properties in all languages with their galleries?' ), FakeCli::take() );
+		}
+
 		$purger->purge();
 
 		$this->assertSame( 0, $purger->count() );
@@ -261,7 +350,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function generate( int $count ): void {
-		$this->generator( true )->run( $count, 7, new DateTimeImmutable( '2026-12-01' ) );
+		$this->generator( true )->run( $count, self::SEED, new DateTimeImmutable( '2026-12-01' ) );
 	}
 
 	/**

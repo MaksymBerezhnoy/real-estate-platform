@@ -52,6 +52,14 @@ final class Reference {
 			$names[ $feature['properties']['slug'] ] = $feature['properties'][ "name_$language" ];
 		}
 
+		foreach ( $market['property_types'] as $type ) {
+			// Every property of the type would have an empty title.
+			if ( '' === trim( (string) ( $type[ "title_format_$language" ] ?? '' ) ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+				throw new RuntimeException( sprintf( 'Property type "%s" has no "title_format_%s" in market.json.', $type['slug'], $language ) );
+			}
+		}
+
 		$districts = array();
 
 		foreach ( $market['districts'] as $district ) {

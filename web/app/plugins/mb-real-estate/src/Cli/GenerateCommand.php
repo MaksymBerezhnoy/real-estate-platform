@@ -35,7 +35,7 @@ final class GenerateCommand {
 	/**
 	 * Generates plausible properties with real streets, descriptions and photo galleries.
 	 *
-	 * When the site has Ukrainian and English in Polylang, every property also gets an English version, so there
+	 * When the site has Ukrainian, the default language, and English in Polylang, every property also gets an English version, so there
 	 * are twice as many posts. The English versions have no photos.
 	 *
 	 * ## OPTIONS
@@ -236,7 +236,8 @@ final class GenerateCommand {
 			return false;
 		}
 
-		WP_CLI::confirm( sprintf( 'Delete all %d properties with their galleries?', $existing ), $assoc_args );
+		$languages = EnglishVersions::are_possible() ? ' in all languages' : '';
+		WP_CLI::confirm( sprintf( 'Delete all %d properties%s with their galleries?', $existing, $languages ), $assoc_args );
 
 		$progress = make_progress_bar( 'Deleting properties', $existing );
 

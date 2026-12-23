@@ -22,12 +22,14 @@ final class EnglishVersions {
 	public const LANGUAGE = 'en';
 
 	/**
-	 * Checks whether the site has both languages.
+	 * Checks whether the site has both languages, Ukrainian by default: a new term gets the default one.
 	 *
 	 * @return bool
 	 */
 	public static function are_possible(): bool {
-		return function_exists( 'pll_languages_list' ) && array() === array_diff( array( LanguageSetup::DEFAULT_LANGUAGE, self::LANGUAGE ), pll_languages_list() );
+		return function_exists( 'pll_languages_list' )
+			&& LanguageSetup::DEFAULT_LANGUAGE === pll_default_language()
+			&& in_array( self::LANGUAGE, pll_languages_list(), true );
 	}
 
 	/**
