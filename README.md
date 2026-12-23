@@ -50,10 +50,11 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
 
 When the site has both languages (see [Languages](#languages)), every property also gets an English version with the
 same numbers, so `--count=10000` creates 20,000 posts. English versions need Ukrainian as the default language, as
-`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. The English
-versions have no photos yet. Properties that exist already are not translated. The two versions are linked last: a run
-that stops in the middle leaves complete properties, the last one perhaps without its other language or without the
-link. The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
+`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. Each
+version has attachments of its own, with the alternative texts in its language, and both point to the same files.
+Properties that exist already are not translated. The two versions are linked last: a run that stops in the middle
+leaves complete properties, the last one perhaps without a part of its photos, its other language or the link.
+The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
 
 Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
@@ -149,13 +150,34 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
-A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
+**Admin page.** "Tools → Property index" shows an administrator the text of Site Health, both numbers, the time
+of the last rebuild and, folded, the technical messages. "Rebuild" does the same as `wp mbre index rebuild`, in
+short requests from the browser, so it needs neither WP-CLI nor WP-Cron:
+
+- the search works with the old index, if there is one, until the last request;
+- a repair in the background gives way. While a rebuild from WP-CLI or another window is running, the button is
+  "Start over": it stops that one, and the command ends with an error;
+- closing the page does no harm: the rebuild stops, the live index stays. For five minutes the page shows it as
+  unfinished and offers "Start over", then the button is "Rebuild" again;
+- the page asks for the numbers when it opens and after a rebuild, not in between: counting reads every property;
+- a rebuild whose progress stays the same for three requests ends with an error.
+
+The page is a React component in `web/app/plugins/mb-real-estate/admin/index-page/`: `rebuild.js` sends the
+requests, `index-page.js` shows the state.
+
+**REST.** A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
 user 403, and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`.
 WordPress checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
 
-- `GET /wp-json/mbre/v1/index` returns the text of Site Health, the numbers of properties and rows, the time of
-  the last rebuild, the one that is running and the technical messages. It counts all properties: do not call
-  it after every step.
+- `GET /wp-json/mbre/v1/index` returns the state. It counts all properties: do not call it after every step.
+  - `summary`: the text of Site Health, plain and translated: `status`, `label`, `paragraphs`;
+  - `published`, `rows`: the numbers of properties and rows, null when they cannot be counted. `rows` is also
+    null when there is no table;
+  - `is_matching`: whether they are the same; false when there is no table, null when a number is unknown;
+  - `last_rebuild`: an RFC 3339 date in UTC such as `2026-12-22T21:05:00+00:00`, unlike the `Y-m-d H:i:s UTC`
+    of the command; null when there was none or it cannot be read;
+  - `running`: null or `processed`, `total`, `is_background`, `is_abandoned`;
+  - `problems`: technical messages in English, an empty list when there are none.
 - `POST /wp-json/mbre/v1/index/rebuild` starts a rebuild and returns a `token`. `force` works like `--force`.
 - `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
   repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
@@ -741,12 +763,16 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
+- `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
+  from a property to the same one in the other language; an English property shows its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
   without a page load.
+- `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
+  rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
@@ -764,7 +790,7 @@ built blocks and this data:
 - unsold houses with four rooms or more on both sides of $200,000;
 - at least two agencies with unsold properties. The first agency on the home page must be one of them: the
   agencies are ordered by the number of all their properties, sold ones included;
-- a property with photos on the first page of the catalog.
+- a property with photos on the first page of the catalog in each language.
 
 `E2E_BASE_URL` points the tests at another site:
 
@@ -772,19 +798,19 @@ built blocks and this data:
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
-The test of the editor changes the oldest unsold property and adds blocks to its text, so it needs a site
-made for the tests, with the admin in English. It is skipped unless `E2E_ADMIN_PASSWORD` has the password
+The test of the editor changes the oldest unsold property and adds blocks to its text, and the test of the index
+page rebuilds the index, so they need a site made for the tests, with the admin in English. They are skipped unless `E2E_ADMIN_PASSWORD` has the password
 of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
-properties, three of them with drawn photos, on PHP's built-in web server. When a test fails, the job
+properties in two languages, three of them with drawn photos in each, on PHP's built-in web server. When a test fails, the job
 uploads the report with the traces and the log of the web server: unpack the artifact and pass its
 `tests/e2e/playwright-report` directory to `npx playwright show-report`.
 
 ### Lighthouse
 
-`tests/lighthouse/` checks the home page, the catalog and a property with photos with Lighthouse CI: five
-runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
+`tests/lighthouse/` checks the home page, the catalog and a property with photos in both languages with Lighthouse
+CI: five runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
 paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
 and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
 check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.

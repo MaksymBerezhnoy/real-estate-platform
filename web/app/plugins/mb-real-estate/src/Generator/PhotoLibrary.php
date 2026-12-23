@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Generator;
 
+use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Media\SharedPhotos;
 use RuntimeException;
 
@@ -27,17 +28,22 @@ final class PhotoLibrary {
 	/**
 	 * Imported photos by category.
 	 *
-	 * @var array<string, array<int, array{file: string, alt: string, metadata: array<string, mixed>}>>
+	 * @var array<string, array<int, array{file: string, alt: array<string, string>, metadata: array<string, mixed>}>>
 	 */
 	private array $photos = array();
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $manifest Path to the photo manifest.
-	 * @param string $source   Directory with the photo files.
+	 * @param string   $manifest  Path to the photo manifest.
+	 * @param string   $source    Directory with the photo files.
+	 * @param string[] $languages Languages of the alternative texts: uk, en or both.
 	 */
-	public function __construct( private readonly string $manifest, private readonly string $source ) {}
+	public function __construct(
+		private readonly string $manifest,
+		private readonly string $source,
+		private readonly array $languages = array( LanguageSetup::DEFAULT_LANGUAGE ),
+	) {}
 
 	/**
 	 * Checks without writing anything that the import can copy every file it needs.
@@ -127,13 +133,14 @@ final class PhotoLibrary {
 	/**
 	 * Creates the gallery attachments of a property; the first one becomes the featured image.
 	 *
-	 * @param int                                  $post_id Property ID.
-	 * @param array<int, array{0: string, 1: int}> $plan    Category and photo index, in gallery order.
+	 * @param int                                  $post_id  Property ID.
+	 * @param array<int, array{0: string, 1: int}> $plan     Category and photo index, in gallery order.
+	 * @param string                               $language Language of the alternative texts, one of the constructor.
 	 * @return void
 	 *
 	 * @throws RuntimeException When an attachment or its text cannot be saved.
 	 */
-	public function attach( int $post_id, array $plan ): void {
+	public function attach( int $post_id, array $plan, string $language = LanguageSetup::DEFAULT_LANGUAGE ): void {
 		$property = get_post( $post_id );
 
 		foreach ( $plan as $order => list( $category, $index ) ) {
@@ -158,7 +165,7 @@ final class PhotoLibrary {
 			}
 
 			// The attachment is new: update_post_meta() would first look for an old value with two more queries.
-			if ( false === add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'] ) ) ) {
+			if ( false === add_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $photo['alt'][ $language ] ) ) ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 				throw new RuntimeException( sprintf( 'The alternative text of photo "%s" cannot be saved.', basename( $photo['file'] ) ) );
 			}
@@ -172,9 +179,9 @@ final class PhotoLibrary {
 	}
 
 	/**
-	 * Reads the photos of the manifest, each with the alternative text of its category.
+	 * Reads the photos of the manifest, each with the alternative texts of its category by language.
 	 *
-	 * @return array<int, array<string, string>>
+	 * @return array<int, array{alt: array<string, string>, file: string, category: string, sha256: string}>
 	 *
 	 * @throws RuntimeException When the manifest is wrong, or a file name could lead out of the photo directory.
 	 */
@@ -218,16 +225,21 @@ final class PhotoLibrary {
 
 			$names[ $name ] = true;
 
-			// The titles of the generated properties are Ukrainian too.
-			$alt = $manifest['categories'][ $photo['category'] ]['alt_uk'] ?? null;
-			$alt = is_string( $alt ) ? sanitize_text_field( $alt ) : '';
+			$texts = array();
 
-			if ( '' === $alt ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-				throw new RuntimeException( sprintf( 'Photo category %s has no "alt_uk", the text that says what its photos show, in the "categories" of the photo list.', wp_json_encode( $photo['category'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
+			foreach ( $this->languages as $language ) {
+				$alt = $manifest['categories'][ $photo['category'] ][ "alt_$language" ] ?? null;
+				$alt = is_string( $alt ) ? sanitize_text_field( $alt ) : '';
+
+				if ( '' === $alt ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+					throw new RuntimeException( sprintf( 'Photo category %s has no "alt_%s", the text that says what its photos show, in the "categories" of the photo list.', wp_json_encode( $photo['category'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), $language ) );
+				}
+
+				$texts[ $language ] = $alt;
 			}
 
-			$listed[] = array( 'alt' => $alt ) + $photo;
+			$listed[] = array( 'alt' => $texts ) + $photo;
 		}
 
 		return $listed;
@@ -236,8 +248,8 @@ final class PhotoLibrary {
 	/**
 	 * Checks whether this version of a photo is already in the uploads directory.
 	 *
-	 * @param array<string, string> $photo Photo from the manifest.
-	 * @param array<string, mixed>  $cache Imported photos by file name.
+	 * @param array<string, mixed> $photo Photo from the manifest.
+	 * @param array<string, mixed> $cache Imported photos by file name.
 	 * @return bool
 	 */
 	private function is_imported( array $photo, array $cache ): bool {
@@ -276,7 +288,7 @@ final class PhotoLibrary {
 	/**
 	 * Returns the path of a file in the photo set.
 	 *
-	 * @param array<string, string> $photo Photo from the manifest.
+	 * @param array<string, mixed> $photo Photo from the manifest.
 	 * @return string
 	 *
 	 * @throws RuntimeException When the file is missing, is not the listed version or is not a JPEG image.
