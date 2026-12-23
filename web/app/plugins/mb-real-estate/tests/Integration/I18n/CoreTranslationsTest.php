@@ -93,12 +93,29 @@ final class CoreTranslationsTest extends WP_UnitTestCase {
 			( new CoreTranslations() )->install( array( 'uk', 'en_US', 'pl_PL' ) );
 			$this->fail( 'The download has to fail.' );
 		} catch ( RuntimeException $exception ) {
-			$this->assertStringContainsString( 'WordPress could not download its translations: uk, pl_PL.', $exception->getMessage() );
+			$this->assertStringContainsString( 'WordPress could not download its translations: uk, pl_PL. Downloaded: none.', $exception->getMessage() );
 			$this->assertStringContainsString( 'did not answer', $exception->getMessage() );
 			$this->assertStringContainsString( 'has no such translation', $exception->getMessage() );
 		}
 
 		$this->assertSame( 2, $this->requests );
+	}
+
+	/**
+	 * The error also names what was downloaded: the next run would not tell it.
+	 *
+	 * @return void
+	 */
+	public function test_partial_download_is_reported(): void {
+		// Polish gets on the disk after the failed request for Ukrainian.
+		add_filter( 'get_available_languages', fn ( array $locales ): array => $this->requests > 0 ? array( ...$locales, 'pl_PL' ) : $locales );
+
+		try {
+			( new CoreTranslations() )->install( array( 'uk', 'pl_PL' ) );
+			$this->fail( 'The download has to fail.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'WordPress could not download its translations: uk. Downloaded: pl_PL.', $exception->getMessage() );
+		}
 	}
 
 	/**

@@ -49,7 +49,7 @@ final class CoreTranslations {
 		try {
 			if ( ! $this->is_writable() ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-				throw new RuntimeException( sprintf( 'WordPress cannot write its translations to %s. Make the directory writable for PHP and run the command again.', WP_LANG_DIR ) );
+				throw new RuntimeException( sprintf( 'WordPress cannot write its translations to %s, or file changes are forbidden. Make the directory writable for PHP, or allow the changes, and run the command again.', WP_LANG_DIR ) );
 			}
 
 			$failed = array_filter( $missing, static fn ( string $locale ): bool => false === wp_download_language_pack( $locale ) );
@@ -58,8 +58,10 @@ final class CoreTranslations {
 		}
 
 		if ( array() !== $failed ) {
+			$downloaded = array_diff( $missing, $failed );
+
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
-			throw new RuntimeException( sprintf( 'WordPress could not download its translations: %1$s. If wordpress.org did not answer or the files could not be saved in %2$s, run the command again later. If wordpress.org has no such translation, another run does not help. Until then the pages in these languages show the English texts and number formats of WordPress.', implode( ', ', $failed ), WP_LANG_DIR ) );
+			throw new RuntimeException( sprintf( 'WordPress could not download its translations: %1$s. Downloaded: %2$s. If wordpress.org did not answer or the files could not be saved in %3$s, run the command again later. If wordpress.org has no such translation, another run does not help. Until then the pages in these languages show the English texts and number formats of WordPress.', implode( ', ', $failed ), array() === $downloaded ? 'none' : implode( ', ', $downloaded ), WP_LANG_DIR ) );
 		}
 
 		return $missing;
