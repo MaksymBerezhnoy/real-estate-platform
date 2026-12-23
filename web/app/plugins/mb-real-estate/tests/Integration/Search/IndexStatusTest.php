@@ -74,6 +74,30 @@ final class IndexStatusTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property left out of the last rebuild explains a missing row, but no other difference. Its row, once written, ends the problem.
+	 *
+	 * @return void
+	 */
+	public function test_property_left_out_explains_the_difference(): void {
+		$post_ids = self::factory()->post->create_many( 2, array( 'post_type' => Property::POST_TYPE ) );
+		$table    = new IndexTable();
+		$rows     = ( new RowBuilder() )->build_many( $post_ids );
+		$problem  = "Properties that could not be indexed: {$post_ids[0]}. The reasons are in the PHP error log.";
+		( new IndexState() )->save_skipped( array( $post_ids[0] ) );
+
+		$this->assertSame( array( $problem, IndexStatus::NOT_MATCHING ), $this->status->collect()['problems'] );
+
+		$table->write( $table->name(), array( $rows[1] ) );
+		$status = $this->status->collect();
+		$this->assertSame( array( $problem ), $status['problems'] );
+		$this->assertFalse( $status['is_matching'] );
+		$this->assertTrue( $status['is_complete'] );
+
+		$table->write( $table->name(), array( $rows[0] ) );
+		$this->assertSame( array(), $this->status->collect()['problems'] );
+	}
+
+	/**
 	 * Without a number there is nothing to compare: that is not a difference.
 	 *
 	 * @testWith ["COUNT(*) FROM wptests_posts"]

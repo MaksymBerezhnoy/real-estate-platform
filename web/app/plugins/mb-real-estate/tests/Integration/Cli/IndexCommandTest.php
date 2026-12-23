@@ -97,6 +97,7 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		$state = new IndexState();
 
 		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexState::SKIPPED_OPTION );
 		delete_option( IndexSchema::VERSION_OPTION );
 		( new IndexSchema( $this->table, $state ) )->ensure();
 		$state->mark_complete( microtime( true ) );
@@ -185,9 +186,8 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	 * @throws TypeError Never: the command catches it.
 	 */
 	public function test_rebuild_reports_an_error_in_code(): void {
-		$bad   = $this->post_ids[0];
-		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
-		add_filter( 'get_post_metadata', $break, 10, 2 );
+		$break = static fn ( string $sql ): string => str_contains( $sql, 'ORDER BY ID LIMIT' ) ? throw new TypeError( 'Wrong type.' ) : $sql;
+		add_filter( 'query', $break );
 
 		try {
 			$this->command->rebuild( array(), array() );
@@ -195,12 +195,43 @@ final class IndexCommandTest extends WP_UnitTestCase {
 		} catch ( CommandStopped $exception ) {
 			$this->assertStringStartsWith( 'Wrong type. (TypeError in ' . __FILE__, $exception->getMessage() );
 		} finally {
-			remove_filter( 'get_post_metadata', $break );
+			remove_filter( 'query', $break );
 		}
 
 		$output = FakeCli::take();
 		$this->assertSame( 'finish', end( $output ) );
 		$this->assertNull( $this->rebuilder->progress() );
+	}
+
+	/**
+	 * A property that cannot be indexed is named after the rebuild and in the status, which does not advise another rebuild.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the rebuild catches it.
+	 */
+	public function test_property_left_out_is_named(): void {
+		$bad     = $this->post_ids[1];
+		$break   = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		$old_log = (string) ini_set( 'error_log', '/dev/null' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Keeps the messages out of the test output.
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+
+		try {
+			$this->command->rebuild( array(), array() );
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+			ini_set( 'error_log', $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
+		}
+
+		$output = FakeCli::take();
+		$this->assertStringStartsWith( "Warning: Properties that could not be indexed: $bad.", $output[ count( $output ) - 2 ] );
+		$this->assertStringStartsWith( 'Success: Indexed 2 properties', end( $output ) );
+
+		$this->command->status( array(), array() );
+
+		$output = FakeCli::take();
+		$this->assertCount( 6, $output );
+		$this->assertStringStartsWith( "Warning: Properties that could not be indexed: $bad.", $output[5] );
 	}
 
 	/**

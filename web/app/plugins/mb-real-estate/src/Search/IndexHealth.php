@@ -131,6 +131,20 @@ final class IndexHealth implements Service {
 			);
 		}
 
+		$skipped = $this->table->missing( $this->state->skipped() );
+
+		if ( array() !== $skipped ) {
+			return array(
+				'status'     => 'recommended',
+				'label'      => __( 'Some properties are missing from the search', 'mb-real-estate' ),
+				'paragraphs' => array(
+					/* translators: %s: comma-separated property IDs. */
+					sprintf( __( 'The search works, but the properties with these IDs could not be added to its index: %s.', 'mb-real-estate' ), implode( ', ', $skipped ) ),
+					__( 'The reasons are in the PHP error log. When the cause is removed, save these properties again.', 'mb-real-estate' ),
+				),
+			);
+		}
+
 		return array(
 			'status'     => 'good',
 			'label'      => __( 'The property search index is up to date', 'mb-real-estate' ),

@@ -29,6 +29,11 @@ final class IndexState {
 	public const FILLED_OPTION = 'mbre_index_filled';
 
 	/**
+	 * Holds the IDs of the properties that the last rebuild could not index. The index counts as complete without them.
+	 */
+	public const SKIPPED_OPTION = 'mbre_index_skipped';
+
+	/**
 	 * Problem of a table that was just created.
 	 */
 	public const NOT_FILLED = 'The table was created again and is not filled yet.';
@@ -206,6 +211,28 @@ final class IndexState {
 		$this->forget_cached();
 
 		return $this->is_filled();
+	}
+
+	/**
+	 * Remembers the properties that a finished rebuild could not index, instead of those of the one before.
+	 *
+	 * Not a problem of the index: another rebuild would only fail with them again.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return bool False when they are not saved.
+	 */
+	public function save_skipped( array $post_ids ): bool {
+		// An unchanged option also gives false.
+		return update_option( self::SKIPPED_OPTION, $post_ids, false ) || $this->skipped() === $post_ids;
+	}
+
+	/**
+	 * Returns the properties that the last rebuild could not index. Some may have got their rows since.
+	 *
+	 * @return array<int, int> Property IDs.
+	 */
+	public function skipped(): array {
+		return array_map( 'intval', array_values( (array) get_option( self::SKIPPED_OPTION, array() ) ) );
 	}
 
 	/**

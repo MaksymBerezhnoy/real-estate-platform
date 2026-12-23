@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Support\BatchMemory;
 use RuntimeException;
 use Throwable;
 
@@ -21,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * A live table that is empty because it was just created is filled directly. The position is
  * stored in an option, so every batch may run in a separate request.
  *
- * @phpstan-type Run array{token: string, started: float, updated: int, is_background: bool, is_direct: bool, last_id: int, processed: int, total: int}
+ * @phpstan-type Run array{token: string, started: float, updated: int, is_background: bool, is_direct: bool, last_id: int, processed: int, total: int, skipped?: array<int, int>}
  */
 final class IndexRebuilder {
 
@@ -38,6 +39,11 @@ final class IndexRebuilder {
 	public const ABANDONED_AFTER = 5 * MINUTE_IN_SECONDS;
 
 	private const LOCK_TIMEOUT = 30;
+
+	/**
+	 * Properties that a rebuild may leave out. More of them mean a mistake in code or a broken database.
+	 */
+	private const MAX_SKIPPED = 10;
 
 	/**
 	 * Seconds that the removal of a failed rebuild waits for the lock.
@@ -236,20 +242,23 @@ final class IndexRebuilder {
 				$post_ids = $this->next_ids( $run['last_id'] );
 				$name     = $run['is_direct'] ? $this->table->name() : $this->table->build_name();
 
+				$skipped = $run['skipped'] ?? array();
+
 				$this->builder->forget_cached( $post_ids );
 
 				// Rows that the synchronization has written since the start are newer: they stay.
 				// A property unpublished or protected after its row was built is deleted here.
-				$rows = $this->builder->build_many( $post_ids );
+				list( $written, $left_out ) = $this->write_batch( $name, $post_ids, self::MAX_SKIPPED - count( $skipped ) );
 
-				if ( ! $this->table->write( $name, $rows, true ) || ! $this->table->delete_unpublished( $name, $post_ids ) ) {
+				if ( ! $this->table->delete_unpublished( $name, $post_ids ) ) {
 					throw new RuntimeException( 'A batch of the new index cannot be written.' );
 				}
 
-				$this->release_memory();
+				BatchMemory::release();
 
 				$run['updated']    = time();
-				$run['processed'] += count( $rows );
+				$run['processed'] += $written;
+				$run['skipped']    = array( ...$skipped, ...$left_out );
 				$run['last_id']    = (int) end( $post_ids );
 
 				// Properties published since the start may exceed the first estimate.
@@ -308,9 +317,21 @@ final class IndexRebuilder {
 	 * @throws RuntimeException When the tables cannot be cleaned or swapped, or the new state cannot be saved.
 	 */
 	private function finish( array $run ): RebuildProgress {
+		$skipped = $run['skipped'] ?? array();
+
+		// In a small catalog an error in every property stays below the limit.
+		if ( 0 === $run['processed'] && array() !== $skipped ) {
+			throw new RuntimeException( 'No property could be indexed. The reasons are in the PHP error log.' );
+		}
+
 		// The synchronization may have failed to delete a property hidden after its batch: the search must not get it back.
 		if ( ! $this->table->delete_all_unpublished( $run['is_direct'] ? $this->table->name() : $this->table->build_name() ) ) {
 			throw new RuntimeException( 'The new index cannot be cleaned of hidden properties.' );
+		}
+
+		// Saved before the swap, or a complete index could lack them silently. The old index keeps its own ones if the swap fails.
+		if ( ! $this->state->save_skipped( array_values( array_unique( array( ...$this->state->skipped(), ...$skipped ) ) ) ) ) {
+			throw new RuntimeException( 'The list of the properties left out cannot be saved.' );
 		}
 
 		if ( ! $run['is_direct'] && ! $this->table->swap() ) {
@@ -319,6 +340,7 @@ final class IndexRebuilder {
 
 		delete_option( self::RUN_OPTION );
 		update_option( IndexSchema::VERSION_OPTION, IndexSchema::VERSION );
+		$this->state->save_skipped( $skipped );
 
 		// The search still refuses: whoever runs the rebuild has to know, and the planned runs have to stay.
 		if ( ! $this->state->mark_complete( $run['started'] ) ) {
@@ -434,23 +456,89 @@ final class IndexRebuilder {
 			$run['total'],
 			$run['is_background'],
 			time() - $run['updated'] > self::ABANDONED_AFTER,
-			$is_done
+			$is_done,
+			$run['skipped'] ?? array()
 		);
 	}
 
 	/**
-	 * Frees what a batch has left in the object cache and, with SAVEQUERIES, in the query log.
+	 * Writes the rows of a batch. After a failure every property is tried alone, so that a broken one does not stop the others.
 	 *
-	 * @return void
+	 * @param string          $name     Table name.
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @param int             $limit    Properties that may be left out.
+	 * @return array{int, array<int, int>} Number of rows, and the IDs of the properties left out.
+	 *
+	 * @throws Throwable When the properties are not to blame.
 	 */
-	private function release_memory(): void {
+	private function write_batch( string $name, array $post_ids, int $limit ): array {
 		global $wpdb;
 
-		if ( wp_cache_supports( 'flush_runtime' ) ) {
-			wp_cache_flush_runtime();
+		try {
+			$rows = $this->builder->build_many( $post_ids );
+
+			if ( $this->table->write( $name, $rows, true ) ) {
+				return array( count( $rows ), array() );
+			}
+
+			$failure = new RuntimeException( 'A batch of the new index cannot be written.' );
+		} catch ( Throwable $failure ) {
+			$this->check_blame( $failure );
 		}
 
-		$wpdb->queries = array();
+		$written     = 0;
+		$left_out    = array();
+		$is_rejected = false;
+		$is_working  = false;
+
+		foreach ( $post_ids as $post_id ) {
+			try {
+				$rows = $this->builder->build_many( array( $post_id ) );
+
+				if ( $this->table->write( $name, $rows, true ) ) {
+					$written += count( $rows );
+					// A row that the synchronization has written earlier stays as it is, also in a full table.
+					$is_working = $is_working || ( array() !== $rows && $wpdb->rows_affected > 0 );
+					continue;
+				}
+
+				$is_rejected = true;
+				$cause       = '' === $wpdb->last_error ? 'The database gave no reason.' : $wpdb->last_error;
+			} catch ( Throwable $error ) {
+				$this->check_blame( $error );
+				$cause = sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
+			}
+
+			$left_out[] = $post_id;
+			error_log( "MB Real Estate index, property $post_id could not be indexed: $cause" ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the cause, also when the rebuild fails.
+
+			if ( count( $left_out ) > $limit ) {
+				throw $failure;
+			}
+		}
+
+		// Another new row of the batch proves that the database works, and that the rejected data is wrong.
+		if ( $is_rejected && ! $is_working ) {
+			throw $failure;
+		}
+
+		return array( $written, $left_out );
+	}
+
+	/**
+	 * Passes on an error that does not come from the property itself: its data could not be read.
+	 *
+	 * @param Throwable $error Error of the row builder.
+	 * @return void
+	 *
+	 * @throws Throwable The same error.
+	 */
+	private function check_blame( Throwable $error ): void {
+		global $wpdb;
+
+		if ( '' !== $wpdb->last_error || $error instanceof LanguagesLostException ) {
+			throw $error;
+		}
 	}
 
 	/**

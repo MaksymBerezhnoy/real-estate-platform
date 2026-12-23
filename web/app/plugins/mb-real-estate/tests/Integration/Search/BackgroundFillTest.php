@@ -35,6 +35,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 	use BreaksQueries;
 	use DetachSync;
+	use ReadsLog;
 	use RealTables;
 
 	/**
@@ -107,6 +108,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->state->mark_complete( microtime( true ) );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
 		delete_option( IndexRebuilder::RUN_OPTION );
+		delete_option( IndexState::SKIPPED_OPTION );
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		self::commit_transaction();
 
@@ -899,28 +901,52 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An Error counts like an exception: WordPress throws one for an unreadable term, a filter may do so for one property.
+	 * An error in one property neither stops the filling nor repeats it every hour: the search gets the others.
 	 *
 	 * @return void
 	 *
-	 * @throws TypeError Never: the background run catches it.
+	 * @throws TypeError Never: the rebuild catches it.
 	 */
-	public function test_error_in_one_property_is_limited(): void {
-		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
-
+	public function test_error_in_one_property_does_not_stop_the_filling(): void {
 		$bad   = $this->post_ids[1];
 		$break = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
+		add_filter( 'get_post_metadata', $break, 10, 2 );
+
+		try {
+			$this->run_planned();
+		} finally {
+			remove_filter( 'get_post_metadata', $break );
+		}
+
+		$this->assertTrue( $this->state->is_complete() );
+		$this->assertEqualsCanonicalizing( array( $this->post_ids[0], $this->post_ids[2] ), $this->search()?->ids );
+
+		$this->check_table( 2 * HOUR_IN_SECONDS );
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
+	 * An error in every property is a mistake in code: the filling gives up after a few attempts.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the rebuild catches it.
+	 */
+	public function test_error_in_every_property_is_limited(): void {
+		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
+
+		$break = fn ( mixed $value, int $id ): mixed => in_array( $id, $this->post_ids, true ) ? throw new TypeError( 'Wrong type.' ) : $value;
 		FakeCli::take();
 		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
 
-		$runs    = 0;
 		$problem = '';
 		add_filter( 'get_post_metadata', $break, 10, 2 );
 
 		try {
 			$messages = $this->log_of(
-				function () use ( &$runs, &$problem ): void {
-					$runs    = $this->run_planned();
+				function () use ( &$problem ): void {
+					$this->run_planned();
 					$problem = (string) $this->state->problem();
 					( new BackgroundFill( $this->rebuilder, $this->state, true ) )->fill_now();
 				}
@@ -929,11 +955,10 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 			remove_filter( 'get_post_metadata', $break );
 		}
 
-		// The first property is written, then every attempt fails.
-		$this->assertSame( 1 + BackgroundFill::MAX_ATTEMPTS, $runs );
-		$this->assertSame( IndexState::GAVE_UP . 'Wrong type.', $problem );
-		$this->assertStringContainsString( 'not rebuilt: Wrong type. (TypeError in ' . __FILE__, $messages );
-		$this->assertStringContainsString( 'Wrong type.', FakeCli::take()[0] );
+		$this->assertStringStartsWith( IndexState::GAVE_UP . 'No property could be indexed.', $problem );
+		$this->assertFalse( $this->state->is_filled() );
+		$this->assertStringContainsString( 'TypeError: Wrong type. in ' . __FILE__, $messages );
+		$this->assertStringContainsString( 'No property could be indexed.', FakeCli::take()[0] );
 	}
 
 	/**
@@ -1286,26 +1311,6 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	private function check_table( int $age ): void {
 		update_option( IndexSchema::CHECKED_OPTION, time() - $age );
 		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
-	}
-
-	/**
-	 * Runs code and returns what it has written to the PHP error log.
-	 *
-	 * @param callable $code Code to run.
-	 * @return string
-	 */
-	private function log_of( callable $code ): string {
-		$file    = wp_tempnam();
-		$old_log = ini_set( 'error_log', $file ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restored below.
-
-		try {
-			$code();
-
-			return implode( '', (array) file( $file ) );
-		} finally {
-			ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restores the setting.
-			wp_delete_file( $file );
-		}
 	}
 
 	/**
