@@ -65,18 +65,16 @@ const STRINGS = {
  * The catalog page: its elements as a visitor knows them, by role, label and text.
  */
 export class CatalogPage {
-	static async open( page, query = '' ) {
-		const response = await page.goto( `/properties/${ query }` );
+	static async open( page, query = '', path = '/properties/' ) {
+		const response = await page.goto( `${ path }${ query }` );
 		expect( response.status() ).toBe( 200 );
 
-		return CatalogPage.on( page );
+		return CatalogPage.on( page, path );
 	}
 
 	// Takes the page after a link or a form has led to the catalog.
-	static async on( page ) {
-		await expect( page ).toHaveURL(
-			( url ) => url.pathname === '/properties/'
-		);
+	static async on( page, path = '/properties/' ) {
+		await expect( page ).toHaveURL( ( url ) => url.pathname === path );
 		// The cards are counted when all of them are there.
 		await page.waitForLoadState();
 

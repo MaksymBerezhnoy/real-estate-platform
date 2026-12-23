@@ -18,6 +18,7 @@ use MB\RealEstate\Generator\Purger;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Generator\TableStatistics;
+use MB\RealEstate\I18n\LanguageSetup;
 use RuntimeException;
 use WP_CLI;
 
@@ -36,7 +37,7 @@ final class GenerateCommand {
 	 * Generates plausible properties with real streets, descriptions and photo galleries.
 	 *
 	 * When the site has Ukrainian, the default language, and English in Polylang, every property also gets an English version, so there
-	 * are twice as many posts. The English versions have no photos.
+	 * are twice as many posts.
 	 *
 	 * ## OPTIONS
 	 *
@@ -204,14 +205,17 @@ final class GenerateCommand {
 		// Bedrock keeps wp-content in web/app, two levels below the project root.
 		$directory = (string) ( $assoc_args['data-dir'] ?? dirname( WP_CONTENT_DIR, 2 ) . '/data' );
 
+		$has_english = EnglishVersions::are_possible();
+		$languages   = array( LanguageSetup::DEFAULT_LANGUAGE, ...( $has_english ? array( EnglishVersions::LANGUAGE ) : array() ) );
+
 		try {
-			$photos    = $skip_photos ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos' );
+			$photos    = $skip_photos ? null : new PhotoLibrary( $directory . '/photos.json', $directory . '/photos', $languages );
 			$generator = new Generator(
 				Reference::from_directory( $directory ),
 				StreetMap::from_directory( $directory ),
 				Descriptions::from_directory( $directory ),
 				$photos,
-				EnglishVersions::are_possible() ? Reference::from_directory( $directory, EnglishVersions::LANGUAGE ) : null
+				$has_english ? Reference::from_directory( $directory, EnglishVersions::LANGUAGE ) : null
 			);
 
 			$photos?->check();

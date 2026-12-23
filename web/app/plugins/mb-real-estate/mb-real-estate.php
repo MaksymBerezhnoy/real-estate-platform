@@ -17,6 +17,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate;
 
+use MB\RealEstate\Admin\IndexPage;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
@@ -60,6 +61,7 @@ use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -131,6 +133,7 @@ function boot(): void {
 		new CatalogMenuLink(),
 		new CatalogTerms(),
 		new PublicListings(),
+		new SearchEngineTags(),
 		new PropertyMeta(),
 		$access,
 		new ProtectedTerms( $access ),
@@ -146,6 +149,7 @@ function boot(): void {
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
 		$index_health,
 		new PropertyPanel( __DIR__ . '/build/editor' ),
+		new IndexPage( __DIR__ . '/build/admin' ),
 		new BlockSettings(),
 		new PropertiesController( $search ),
 		new IndexController( $rebuilder, $schema, $index_status, $index_health ),

@@ -15,7 +15,8 @@ use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexStatus;
 use MB\RealEstate\Search\RebuildProgress;
-use RuntimeException;
+use MB\RealEstate\Search\RebuildReplacedException;
+use MB\RealEstate\Search\RebuildRunningException;
 use Throwable;
 use WP_Error;
 use WP_REST_Controller;
@@ -141,7 +142,7 @@ final class IndexController extends WP_REST_Controller implements Service {
 	}
 
 	/**
-	 * Returns the state of the index. It counts all properties, so a page asks for it once, not after every step.
+	 * Returns the state of the index.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -172,17 +173,11 @@ final class IndexController extends WP_REST_Controller implements Service {
 			return $this->failure( $this->index_schema->error() ?? 'The table of the index cannot be checked, or another process is changing it.' );
 		}
 
-		$is_forced = (bool) $request->get_param( 'force' );
-
 		try {
-			return $this->respond( $this->rebuilder->start( $is_forced ) );
-		} catch ( RuntimeException $exception ) {
-			$running = $this->rebuilder->progress();
-
-			if ( ! $is_forced && null !== $running && ! $running->is_background && ! $running->is_abandoned ) {
-				return $this->error( 409, 'mbre_index_rebuild_running', __( 'Another rebuild of the index is running.', 'mb-real-estate' ), $exception->getMessage() );
-			}
-
+			return $this->respond( $this->rebuilder->start( (bool) $request->get_param( 'force' ) ) );
+		} catch ( RebuildRunningException $exception ) {
+			return $this->error( 409, 'mbre_index_rebuild_running', __( 'Another rebuild of the index is running.', 'mb-real-estate' ), $exception->getMessage() );
+		} catch ( Throwable $exception ) { // A filter of other code may throw an Error.
 			return $this->failure( $exception->getMessage(), $exception );
 		}
 	}
@@ -194,8 +189,6 @@ final class IndexController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function step( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		global $wpdb;
-
 		$token    = (string) $request->get_param( 'token' );
 		$deadline = microtime( true ) + $this->limit;
 
@@ -203,19 +196,13 @@ final class IndexController extends WP_REST_Controller implements Service {
 			do {
 				$progress = $this->rebuilder->step( $token );
 			} while ( ! $progress->is_done && microtime( true ) < $deadline );
+		} catch ( RebuildReplacedException $exception ) {
+			return $this->error( 409, 'mbre_index_rebuild_replaced', __( 'This rebuild was finished or replaced by another one.', 'mb-real-estate' ), $exception->getMessage() );
 		} catch ( Throwable $exception ) { // WordPress throws an Error when it cannot read a term.
-			$running = $this->rebuilder->progress();
-			// When the options cannot be read, it looks as if no rebuild were running.
-			$error = null === $running ? $wpdb->last_error : '';
-
-			if ( '' === $error && $token !== $running?->token ) {
-				return $this->error( 409, 'mbre_index_rebuild_replaced', __( 'This rebuild was finished or replaced by another one.', 'mb-real-estate' ), $exception->getMessage() );
-			}
-
 			// Otherwise the next rebuild would have to wait until this one counts as abandoned.
 			$this->rebuilder->discard( $token );
 
-			return $this->failure( '' === $error ? $exception->getMessage() : $error, $exception );
+			return $this->failure( $exception->getMessage(), $exception );
 		}
 
 		return $this->respond( $progress );
@@ -252,11 +239,11 @@ final class IndexController extends WP_REST_Controller implements Service {
 					'type'        => array( 'integer', 'null' ),
 				),
 				'rows'         => array(
-					'description' => __( 'Number of properties in the index, null when they cannot be counted.', 'mb-real-estate' ),
+					'description' => __( 'Number of properties in the index, null when they cannot be counted or there is no table.', 'mb-real-estate' ),
 					'type'        => array( 'integer', 'null' ),
 				),
 				'is_matching'  => array(
-					'description' => __( 'Whether both numbers are the same, null when one of them is unknown.', 'mb-real-estate' ),
+					'description' => __( 'Whether both numbers are the same, false when there is no table, null when one of them is unknown.', 'mb-real-estate' ),
 					'type'        => array( 'boolean', 'null' ),
 				),
 				'last_rebuild' => array(
