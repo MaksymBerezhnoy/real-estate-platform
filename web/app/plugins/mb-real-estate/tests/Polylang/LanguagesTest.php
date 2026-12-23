@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Cli\LanguagesCommand;
+use MB\RealEstate\I18n\CoreTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedContent;
 use MB\RealEstate\Meta\MetaKey;
@@ -41,6 +42,7 @@ use PLL_Sync_Post_Metas;
 use Polylang;
 use RuntimeException;
 use Throwable;
+use WP_Error;
 use WP_REST_Request;
 use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
@@ -96,10 +98,24 @@ final class LanguagesTest extends WP_UnitTestCase {
 		update_object_term_cache( array( $this->existing['property'] ), Property::POST_TYPE );
 		update_object_term_cache( array( $this->existing['district'] ), 'term' );
 
+		// The translations of WordPress are on the disk, and the command never reaches the network.
+		add_filter( 'get_available_languages', array( $this, 'add_translations' ) );
+		add_filter( 'translations_api', static fn (): WP_Error => new WP_Error( 'mbre_test', 'No network.' ) );
+
 		FakeCli::take();
-		$this->command = new LanguagesCommand( new LanguageSetup() );
+		$this->command = new LanguagesCommand( new LanguageSetup(), new CoreTranslations() );
 		$this->command->setup();
 		$this->start_polylang();
+	}
+
+	/**
+	 * Adds the translations of WordPress that the languages of the tests need.
+	 *
+	 * @param array<int, string> $locales Locales with a translation on the disk.
+	 * @return array<int, string>
+	 */
+	public function add_translations( array $locales ): array {
+		return array( ...$locales, 'uk', 'en_GB' );
 	}
 
 	/**
@@ -110,7 +126,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 	public function test_setup(): void {
 		$output = implode( "\n", FakeCli::take() );
 
-		$this->assertStringContainsString( 'Success: Created languages: uk, en.', $output );
+		$this->assertStringContainsString( 'Created languages: uk, en.', $output );
+		$this->assertStringContainsString( 'Success: Downloaded translations of WordPress: none.', $output );
 		$this->assertStringContainsString( 'The site language is not Ukrainian', $output );
 		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
 		$this->assertSame( array( 'uk', 'en_US' ), pll_languages_list( array( 'fields' => 'locale' ) ) );
@@ -152,8 +169,9 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->command->setup();
 
 		$output = FakeCli::take();
-		$this->assertCount( 1, $output );
-		$this->assertStringStartsWith( 'Success: Created languages: none. Ukrainian assigned to 0 posts and 0 terms', $output[0] );
+		$this->assertCount( 2, $output );
+		$this->assertStringStartsWith( 'Created languages: none. Ukrainian assigned to 0 posts and 0 terms', $output[0] );
+		$this->assertSame( 'Success: Downloaded translations of WordPress: none.', $output[1] );
 		$this->assertSame(
 			$languages,
 			get_terms(
@@ -166,6 +184,36 @@ final class LanguagesTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( $options, get_option( 'polylang' ) );
 		$this->assertSame( 'en', pll_get_post_language( $english ) );
+	}
+
+	/**
+	 * Without the translation of WordPress the command stops with an error, but first tells what it has changed.
+	 *
+	 * The next run finds no content without a language, so it could not repeat the warning about the index.
+	 *
+	 * @return void
+	 */
+	public function test_setup_needs_the_translation_of_wordpress(): void {
+		remove_filter( 'get_available_languages', array( $this, 'add_translations' ) );
+		wp_delete_object_term_relationships( $this->existing['property'], 'language' );
+		// Polylang keeps the list of posts without a language until a post changes.
+		clean_post_cache( $this->existing['property'] );
+		FakeCli::take();
+
+		try {
+			$this->command->setup();
+			$this->fail( 'The command has to stop.' );
+		} catch ( CommandStopped $exception ) {
+			$this->assertStringContainsString( 'WordPress could not download its translation', $exception->getMessage() );
+		}
+
+		$output = FakeCli::take();
+		$this->assertCount( 2, $output );
+		$this->assertStringStartsWith( 'Created languages: none. Ukrainian assigned to 1 posts and 0 terms', $output[0] );
+		$this->assertStringContainsString( 'the catalog stays empty until "wp mbre index rebuild"', $output[1] );
+		$this->start_polylang();
+		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
+		$this->assertSame( 'uk', pll_get_post_language( $this->existing['property'] ) );
 	}
 
 	/**

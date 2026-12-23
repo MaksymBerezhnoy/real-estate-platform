@@ -35,6 +35,7 @@ use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\PublicListings;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\CatalogTranslations;
+use MB\RealEstate\I18n\CoreTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\PreviewLanguage;
 use MB\RealEstate\I18n\TextDomain;
@@ -182,7 +183,7 @@ add_action( 'plugins_loaded', __NAMESPACE__ . '\\boot' );
 function register_commands( IndexCommand $index_command ): void {
 	\WP_CLI::add_command( 'mbre generate', GenerateCommand::class );
 	\WP_CLI::add_command( 'mbre index', $index_command );
-	\WP_CLI::add_command( 'mbre languages', new LanguagesCommand( new LanguageSetup() ) );
+	\WP_CLI::add_command( 'mbre languages', new LanguagesCommand( new LanguageSetup(), new CoreTranslations() ) );
 	// Bedrock keeps wp-content in web/app, two levels below the project root.
 	\WP_CLI::add_command( 'mbre pages', new PagesCommand( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' ) );
 }
