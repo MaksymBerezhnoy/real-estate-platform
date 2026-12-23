@@ -29,7 +29,7 @@ final class PagesCommand {
 	}
 
 	/**
-	 * Creates the page about the project, in Ukrainian and, when Polylang has the language, in English.
+	 * Creates the pages about the project, of agencies and of the mortgage, in Ukrainian and, when Polylang has the language, in English.
 	 *
 	 * Repeated runs create only what is missing. A page with a text of its own stays as it is.
 	 *
