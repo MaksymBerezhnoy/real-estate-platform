@@ -6,8 +6,8 @@
   },
   "city": { "slug": "kyiv", "name_uk": "Київ", "name_en": "Kyiv" },
   "property_types": [
-    { "slug": "apartment", "name_uk": "Квартира", "name_en": "Apartment", "weight": 85, "title_format_uk": "%1$d-кімнатна квартира, %2$s" },
-    { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15, "title_format_uk": "Будинок %3$s м², %2$s" }
+    { "slug": "apartment", "name_uk": "Квартира", "name_en": "Apartment", "weight": 85, "title_format_uk": "%1$d-кімнатна квартира, %2$s", "title_format_en": "%1$d-room apartment, %2$s" },
+    { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15, "title_format_uk": "Будинок %3$s м², %2$s", "title_format_en": "House %3$s m², %2$s" }
   ],
   "districts": [
     { "slug": "darnytskyi", "price_per_m2": 1200, "apartment_weight": 15, "house_weight": 20 },

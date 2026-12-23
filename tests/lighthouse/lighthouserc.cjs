@@ -42,9 +42,7 @@ const limits = ( { lcp, images } ) => ( {
 		{ maxNumericValue: 90 * KILOBYTE },
 	],
 	'categories:accessibility': [ 'error', { minScore: 1 } ],
-	// Measured 0.92: the pages have no meta description. One more failed audit gives less than 0.9. Raise
-	// the limit to 1 together with the description, otherwise one failed audit will pass.
-	'categories:seo': [ 'error', { minScore: 0.9 } ],
+	'categories:seo': [ 'error', { minScore: 1 } ],
 } );
 
 const page = ( path, assertions ) => ( {

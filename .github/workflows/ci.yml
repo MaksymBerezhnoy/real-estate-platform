@@ -96,7 +96,11 @@ jobs:
 
       # The same make-pot commands as "composer i18n", on the fresh build. Line numbers, the creation
       # date and the generator version are left out of the comparison: make-json reads only file names.
+      # The proxy does not exist: a command that needs the network fails here at once, not when a server is down.
       - name: Check the translation templates
+        env:
+          https_proxy: http://127.0.0.1:9
+          http_proxy: http://127.0.0.1:9
         run: |
           normalize() {
             sed -E -e '/^"(POT-Creation-Date|X-Generator): /d' -e '/^#: /s/:[0-9]+( |$)/\1/g' "$1"
@@ -104,7 +108,7 @@ jobs:
           check() {
             local directory=$1 domain=$2
             shift 2
-            wp i18n make-pot "$directory" "$RUNNER_TEMP/$domain.pot" --domain="$domain" --file-comment='This file is distributed under the GPL-2.0-or-later.' "$@"
+            wp --require="$GITHUB_WORKSPACE/bin/i18n-schema.php" i18n make-pot "$directory" "$RUNNER_TEMP/$domain.pot" --domain="$domain" --file-comment='This file is distributed under the GPL-2.0-or-later.' "$@"
             if ! diff <(normalize "$directory/languages/$domain.pot") <(normalize "$RUNNER_TEMP/$domain.pot"); then
               echo "::error::$domain.pot is out of date. Run npm run build and ddev composer i18n, translate the new strings in the .po file next to it, run ddev composer i18n again and commit the languages directory."
               return 1

@@ -101,6 +101,15 @@ final class PropertyGrid {
 
 			GridStatus::send( null === $panel->result, $panel->is_out_of_range() );
 
+			if ( GridStatus::is_own_page() ) {
+				/**
+				 * Fires when the filtered grid of the requested page has its answer, before the head of the page.
+				 *
+				 * @param GridPanel $panel Filters of the page and what the index answered.
+				 */
+				do_action( 'mbre_grid_page_shown', $panel );
+			}
+
 			return new GridView( $this->cards( array_values( $panel->result->ids ?? array() ), $block, $level, $sizes ), $panel );
 		}
 

@@ -39,10 +39,10 @@ final class StreetMap {
 	/**
 	 * Constructor.
 	 *
-	 * @param array<string, array<int, mixed>>                                         $districts District MultiPolygons by slug.
-	 * @param array<int, array{bounds: array<int, float>, polygon: array<int, mixed>}> $water     Water MultiPolygons with bounding boxes.
-	 * @param array<string, array<int, array{name: string, line: array<int, mixed>}>>  $streets   Street lines by district slug.
-	 * @param array<string, array{apartment: array<int, int>, house: array<int, int>}> $weights   Line lengths in meters by district slug.
+	 * @param array<string, array<int, mixed>>                                                         $districts District MultiPolygons by slug.
+	 * @param array<int, array{bounds: array<int, float>, polygon: array<int, mixed>}>                 $water     Water MultiPolygons with bounding boxes.
+	 * @param array<string, array<int, array{name: string, name_en: string, line: array<int, mixed>}>> $streets   Street lines by district slug.
+	 * @param array<string, array{apartment: array<int, int>, house: array<int, int>}>                 $weights   Line lengths in meters by district slug.
 	 */
 	private function __construct(
 		private readonly array $districts,
@@ -91,8 +91,9 @@ final class StreetMap {
 
 				$streets[ $properties['district'] ][] = array(
 					// The source mixes both apostrophes; the typographic one is used everywhere.
-					'name' => str_replace( "'", "\u{2019}", $properties['name_uk'] ),
-					'line' => $line,
+					'name'    => str_replace( "'", "\u{2019}", $properties['name_uk'] ),
+					'name_en' => str_replace( "'", "\u{2019}", $properties['name_en'] ),
+					'line'    => $line,
 				);
 
 				$weights[ $properties['district'] ]['apartment'][] = $is_numbered ? 0 : $length;
@@ -131,6 +132,7 @@ final class StreetMap {
 
 			return new Address(
 				$this->streets[ $district ][ $index ]['name'],
+				$this->streets[ $district ][ $index ]['name_en'],
 				// Odd numbers on one side of the street, even numbers on the other.
 				2 * (int) floor( $distance / ( 2 * self::METERS_PER_NUMBER ) ) + 1 + $side,
 				round( $point[1], 5 ),
