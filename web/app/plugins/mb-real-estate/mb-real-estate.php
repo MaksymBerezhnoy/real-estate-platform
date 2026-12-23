@@ -35,6 +35,7 @@ use MB\RealEstate\Grid\PublicListings;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\CatalogTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\I18n\PreviewLanguage;
 use MB\RealEstate\I18n\TextDomain;
 use MB\RealEstate\I18n\TranslatedContent;
 use MB\RealEstate\I18n\TranslatedPassword;
@@ -116,7 +117,7 @@ function boot(): void {
 
 	$schema       = new IndexSchema( $index_table, $index_state );
 	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
-	$index_health = new IndexHealth( $index_table, $index_state );
+	$index_health = new IndexHealth( $index_table, $index_state, $schema );
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -124,6 +125,7 @@ function boot(): void {
 		new TranslatedPassword(),
 		new TranslationAccess(),
 		new CatalogTranslations(),
+		new PreviewLanguage(),
 		new PropertyType(),
 		new Location(),
 		new Agency(),

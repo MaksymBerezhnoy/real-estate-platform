@@ -217,13 +217,15 @@ final class IndexSync implements Service {
 	}
 
 	/**
-	 * Describes an error for the log.
+	 * Describes an error for the log, with the one that came before it.
 	 *
 	 * @param Throwable $error Error.
 	 * @return string
 	 */
 	private function describe( Throwable $error ): string {
-		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
+		$previous = $error->getPrevious();
+
+		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() ) . ( null === $previous ? '' : ', after ' . $this->describe( $previous ) );
 	}
 
 	/**
@@ -239,7 +241,14 @@ final class IndexSync implements Service {
 			list( $rows, $errors ) = $this->build( $post_ids );
 
 			$not_built = array_keys( $errors );
-			$failed    = array( ...$this->remove( $not_built ), ...$this->rewrite( array_values( array_diff( $post_ids, $not_built ) ), $rows ) );
+
+			try {
+				$failed = $this->remove( $not_built );
+			} finally {
+				$not_written = $this->rewrite( array_values( array_diff( $post_ids, $not_built ) ), $rows );
+			}
+
+			array_push( $failed, ...$not_written );
 
 			return array( $failed, array_intersect_key( $errors, array_flip( $failed ) ) );
 		} catch ( Throwable $error ) {
@@ -258,14 +267,24 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	private function hide( array $post_ids ): void {
-		$delete = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
+		global $wpdb;
 
-		foreach ( array( fn (): array => $this->update_running_rebuild( $delete ), fn (): array => $delete( $this->table->name() ) ) as $step ) {
-			try {
-				$step();
-			} catch ( Throwable ) {
-				continue; // The first error is reported, with every property.
-			}
+		try {
+			$this->update_running_rebuild( fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids ) );
+		} catch ( Throwable ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- The first error is reported, and a rebuild cleans its table at the end.
+		}
+
+		// A query that is not sent leaves the error of an older one.
+		$wpdb->flush();
+
+		try {
+			$cause = $this->delete_unpublished( $this->table->name(), $post_ids ) ? null : $wpdb->last_error;
+		} catch ( Throwable $error ) {
+			$cause = $this->describe( $error );
+		}
+
+		if ( null !== $cause ) {
+			error_log( 'MB Real Estate index, hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Their IDs are in the last line.
 		}
 	}
 
@@ -315,9 +334,7 @@ final class IndexSync implements Service {
 			return array();
 		}
 
-		$update = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
-
-		return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
+		return $this->update_tables( fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids ) );
 	}
 
 	/**
@@ -333,9 +350,25 @@ final class IndexSync implements Service {
 		}
 
 		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
-		$update  = fn ( string $name ): array => $this->store( $name, $rows, $removed );
 
-		return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
+		return $this->update_tables( fn ( string $name ): array => $this->store( $name, $rows, $removed ) );
+	}
+
+	/**
+	 * Changes the table of a running rebuild and the live one. An error in the first does not spare the second.
+	 *
+	 * @param callable $update Changes the table with the given name and returns the failed IDs.
+	 * @phpstan-param callable(string): array<int, int> $update
+	 * @return array<int, int> IDs of the properties that could not be updated.
+	 */
+	private function update_tables( callable $update ): array {
+		try {
+			$failed = $this->update_running_rebuild( $update );
+		} finally {
+			$failed_live = $update( $this->table->name() );
+		}
+
+		return array( ...$failed, ...$failed_live );
 	}
 
 	/**
@@ -347,7 +380,7 @@ final class IndexSync implements Service {
 	 */
 	private function remove_unpublished( string $name, array $post_ids ): array {
 		// The statement reads the posts itself: when it cannot, it deletes nothing.
-		if ( ! $this->table->delete_unpublished( $name, $post_ids ) && ! $this->table->delete_unpublished( $name, $post_ids ) ) {
+		if ( ! $this->delete_unpublished( $name, $post_ids ) ) {
 			return $post_ids;
 		}
 
@@ -362,6 +395,17 @@ final class IndexSync implements Service {
 				}
 			)
 		);
+	}
+
+	/**
+	 * Deletes the rows of the properties that are not public any more. A failed statement is repeated once.
+	 *
+	 * @param string          $name     Table name.
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return bool Whether none of these rows is left.
+	 */
+	private function delete_unpublished( string $name, array $post_ids ): bool {
+		return $this->table->delete_unpublished( $name, $post_ids ) || $this->table->delete_unpublished( $name, $post_ids );
 	}
 
 	/**

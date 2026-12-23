@@ -28,12 +28,14 @@ final class IndexHealth implements Service {
 	/**
 	 * Constructor.
 	 *
-	 * @param IndexTable $table Index table.
-	 * @param IndexState $state Index completeness.
+	 * @param IndexTable  $table  Index table.
+	 * @param IndexState  $state  Index completeness.
+	 * @param IndexSchema $schema Index schema.
 	 */
 	public function __construct(
 		private readonly IndexTable $table,
 		private readonly IndexState $state,
+		private readonly IndexSchema $schema,
 	) {
 	}
 
@@ -100,13 +102,19 @@ final class IndexHealth implements Service {
 		}
 
 		if ( ! $has_table || ! $this->state->is_filled() ) {
+			$error = $this->schema->error();
+
 			return array(
 				'status'     => 'critical',
 				'label'      => __( 'The property search is not available', 'mb-real-estate' ),
 				'paragraphs' => array(
 					__( 'The search index is missing or not filled yet, so visitors cannot search for properties.', 'mb-real-estate' ),
-					$this->state->has_given_up() ? $this->failing_text() : __( 'It is filled automatically within a few minutes if WP-Cron works.', 'mb-real-estate' ),
-					...$this->details( $has_command ),
+					match ( true ) {
+						null !== $error => __( 'The index cannot be created and is tried again every few minutes. Check the database and the PHP error log.', 'mb-real-estate' ),
+						$this->state->has_given_up() => $this->failing_text(),
+						default => __( 'It is filled automatically within a few minutes if WP-Cron works.', 'mb-real-estate' ),
+					},
+					...$this->details( $has_command, $error ),
 				),
 			);
 		}
@@ -142,13 +150,14 @@ final class IndexHealth implements Service {
 	/**
 	 * Returns the last problem, its age and the command that repairs the index at once.
 	 *
-	 * @param bool $has_command Whether to name the command.
+	 * @param bool        $has_command Whether to name the command.
+	 * @param string|null $error       Error of the table, which comes before the stored problem.
 	 * @return list<string>
 	 */
-	private function details( bool $has_command ): array {
+	private function details( bool $has_command, ?string $error = null ): array {
 		$details   = array();
-		$problem   = $this->state->problem();
-		$timestamp = $this->state->problem_timestamp();
+		$problem   = $error ?? $this->state->problem();
+		$timestamp = null === $error ? $this->state->problem_timestamp() : null;
 
 		if ( null !== $problem && null !== $timestamp ) {
 			/* translators: 1: time difference, for example "2 hours". 2: technical message in English. */
