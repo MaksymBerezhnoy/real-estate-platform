@@ -1,0 +1,73 @@
+{
+  "count": 100000,
+  "commit": "90c1cd1",
+  "note": "IndexTable::delete_all_unpublished() after five restarts of the database, ms",
+  "runs": [
+    {
+      "rows": 97063,
+      "first": 4173.596,
+      "next": {
+        "median": 169.019,
+        "p95": 214.531
+      }
+    },
+    {
+      "rows": 97063,
+      "first": 807.278,
+      "next": {
+        "median": 216.514,
+        "p95": 329.705
+      }
+    },
+    {
+      "rows": 97063,
+      "first": 766.682,
+      "next": {
+        "median": 163.678,
+        "p95": 213.273
+      }
+    },
+    {
+      "rows": 97063,
+      "first": 603.218,
+      "next": {
+        "median": 170.644,
+        "p95": 289.697
+      }
+    },
+    {
+      "rows": 97063,
+      "first": 696.546,
+      "next": {
+        "median": 191.181,
+        "p95": 232.166
+      }
+    }
+  ],
+  "plan": [
+    {
+      "id": "1",
+      "select_type": "SIMPLE",
+      "table": "i",
+      "type": "index",
+      "possible_keys": null,
+      "key": "district_newest",
+      "key_len": "12",
+      "ref": null,
+      "rows": "63696",
+      "Extra": "Using index"
+    },
+    {
+      "id": "1",
+      "select_type": "SIMPLE",
+      "table": "p",
+      "type": "eq_ref",
+      "possible_keys": "PRIMARY,type_status_date,type_status_author",
+      "key": "PRIMARY",
+      "key_len": "8",
+      "ref": "mbre_bench.i.post_id",
+      "rows": "1",
+      "Extra": "Using where; Not exists"
+    }
+  ]
+}

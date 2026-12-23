@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T01:42:31+02:00\n"
+"POT-Creation-Date: 2026-12-23T02:02:58+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -324,7 +324,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:84
+#: mb-real-estate.php:83
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -441,20 +441,20 @@ msgstr[1] ""
 msgid "All districts"
 msgstr ""
 
-#: src/Grid/GridFilters.php:116
+#: src/Grid/GridFilters.php:115
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:126
+#: src/Grid/GridFilters.php:125
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:309
+#: src/Grid/GridFilters.php:310
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:313
+#: src/Grid/GridFilters.php:314
 #, php-format
 msgid "Up to %s"
 msgstr ""
@@ -678,87 +678,91 @@ msgstr ""
 msgid "The index could not be rebuilt."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:112
+#: src/Rest/PropertiesController.php:118
 msgid "The search takes its arguments from the URL only."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:119
-msgid "The property search is temporarily unavailable."
-msgstr ""
-
-#: src/Rest/PropertiesController.php:129
+#: src/Rest/PropertiesController.php:143
 msgid "The page number is larger than the number of pages."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:219
+#: src/Rest/PropertiesController.php:194
+msgid "The property search is temporarily unavailable."
+msgstr ""
+
+#: src/Rest/PropertiesController.php:248
 msgid "Property ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:223
+#: src/Rest/PropertiesController.php:252
 msgid "Property page URL."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:228
+#: src/Rest/PropertiesController.php:257
 msgid "Title as plain text."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:232
+#: src/Rest/PropertiesController.php:261
 msgid "Publication date in GMT."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:262
+#: src/Rest/PropertiesController.php:291
 msgid "Property type term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:263
+#: src/Rest/PropertiesController.php:292
 msgid "District term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:264
+#: src/Rest/PropertiesController.php:293
 msgid "Agency term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:266
+#: src/Rest/PropertiesController.php:295
 msgid "Number of rooms; 4 means four or more."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:269
+#: src/Rest/PropertiesController.php:298
 msgid "Lowest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:270
+#: src/Rest/PropertiesController.php:299
 msgid "Highest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:271
+#: src/Rest/PropertiesController.php:300
 msgid "Smallest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:272
+#: src/Rest/PropertiesController.php:301
 msgid "Largest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:273
+#: src/Rest/PropertiesController.php:302
 msgid "Lowest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:274
+#: src/Rest/PropertiesController.php:303
 msgid "Highest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:286
+#: src/Rest/PropertiesController.php:310
+msgid "Language of the properties; the default language of the site when it is missing."
+msgstr ""
+
+#: src/Rest/PropertiesController.php:325
 msgid "Words from the title or the address."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:292
+#: src/Rest/PropertiesController.php:331
 msgid "Sort order."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:298
+#: src/Rest/PropertiesController.php:337
 msgid "Page number."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:305
+#: src/Rest/PropertiesController.php:344
 msgid "Properties per page."
 msgstr ""
 

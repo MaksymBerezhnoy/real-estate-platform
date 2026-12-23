@@ -40,7 +40,6 @@ final class GridFilters {
 
 	/**
 	 * Labels by field and value. An empty value means "any", for the sort order the default one.
-	 * For the agency there is only the chosen one: the panel has no list of agencies.
 	 *
 	 * @var array<string, array<array-key, string>>
 	 */
@@ -65,12 +64,14 @@ final class GridFilters {
 	 *
 	 * @param array<array-key, mixed> $query        Untrusted, unslashed query string parameters.
 	 * @param SearchSort              $default_sort Sort order when none is chosen.
+	 * @param string                  $language     Language of the page.
 	 */
-	public function __construct( array $query, private readonly SearchSort $default_sort ) {
-		$this->query   = self::translate( $query );
+	public function __construct( array $query, private readonly SearchSort $default_sort, string $language ) {
+		$this->query   = self::translate( $query, $language );
 		$this->options = array(
 			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
 			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
+			// The panel has no list of agencies.
 			'agency'    => $this->chosen_term( Agency::TAXONOMY, 'agency' ),
 			'price_max' => $this->prices(),
 			'rooms'     => self::rooms(),
@@ -97,13 +98,11 @@ final class GridFilters {
 	/**
 	 * Returns the query string parameter of a field.
 	 *
-	 * The keys of the post type and the taxonomies are query vars and would change the main query:
-	 * mbre_agency is one, so the agency has another name.
-	 *
 	 * @param string $field Field.
 	 * @return string
 	 */
 	public static function name( string $field ): string {
+		// The key of a taxonomy is a query var: mbre_agency would change the main query.
 		return self::PREFIX . ( 'agency' === $field ? 'agency_id' : $field );
 	}
 
@@ -259,16 +258,17 @@ final class GridFilters {
 	/**
 	 * Replaces the chosen terms with their translations: the address may come from a page in another language.
 	 *
-	 * @param array<array-key, mixed> $query Query string parameters.
+	 * @param array<array-key, mixed> $query    Query string parameters.
+	 * @param string                  $language Language of the page.
 	 * @return array<array-key, mixed>
 	 */
-	private static function translate( array $query ): array {
+	private static function translate( array $query, string $language ): array {
 		foreach ( array( 'type', 'district' ) as $field ) {
 			$name  = self::name( $field );
 			$value = $query[ $name ] ?? '';
 
 			if ( is_string( $value ) && (string) (int) $value === $value ) {
-				$query[ $name ] = (string) TranslatedTerms::find( (int) $value );
+				$query[ $name ] = (string) TranslatedTerms::find( (int) $value, $language );
 			}
 		}
 
@@ -276,8 +276,7 @@ final class GridFilters {
 	}
 
 	/**
-	 * Returns the name of the term chosen in the query string. It may have no properties: ignoring it would
-	 * show the whole catalog instead of an empty result.
+	 * Returns the name of the term chosen in the query string, also of one without properties.
 	 *
 	 * @param string $taxonomy Taxonomy.
 	 * @param string $field    Field.
@@ -287,16 +286,18 @@ final class GridFilters {
 		$value = $this->query[ self::name( $field ) ] ?? '';
 		$term  = is_string( $value ) && (string) (int) $value === $value ? get_term( (int) $value, $taxonomy ) : null;
 
+		// Without its name the filter would be ignored, and the whole catalog shown instead of an empty result.
 		return $term instanceof WP_Term && self::is_filter( $term ) ? array( $term->term_id => $term->name ) : array();
 	}
 
 	/**
-	 * Checks whether the index can filter by a term. A location is a district when its parent is a city.
+	 * Checks whether the index can filter by a term.
 	 *
 	 * @param WP_Term $term Term.
 	 * @return bool
 	 */
 	private static function is_filter( WP_Term $term ): bool {
+		// A location is a district when its parent is a city.
 		return Location::TAXONOMY !== $term->taxonomy || 1 === count( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) );
 	}
 

@@ -82,6 +82,8 @@ final class BenchmarkReportTest extends TestCase {
 
 		// 20,000 properties are at the right edge, 800 ms is the highest line of the grid.
 		self::assertStringContainsString( '<polyline class="meta" points="97.0,326.5 610.0,70.0"/>', $chart );
+		self::assertStringContainsString( 'line.meta, polyline.meta { stroke-dasharray', $chart );
+		self::assertStringContainsString( '>A &lt;laptop&gt; &amp; a container; warm database</text>', $chart );
 		self::assertNotFalse( simplexml_load_string( $chart ) );
 	}
 
@@ -99,9 +101,10 @@ final class BenchmarkReportTest extends TestCase {
 		);
 
 		return array_fill_keys( array( 'published', 'attachments', 'meta_rows', 'purge_seconds', 'generate_seconds', 'rebuild_seconds', 'buffer_pool_mb' ), 1 )
-			+ array_fill_keys( array( 'date', 'commit', 'machine', 'database', 'php', 'object_cache' ), 'x' )
+			+ array_fill_keys( array( 'date', 'commit', 'database', 'php', 'object_cache' ), 'x' )
 			+ array(
 				'count'          => $count,
+				'machine'        => 'A <laptop> & a container',
 				'without_photos' => false,
 				'tables'         => array(),
 				'grid'           => array( 'Page only' => $time( 1 ) ),

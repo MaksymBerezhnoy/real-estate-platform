@@ -32,7 +32,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		list( $type, $city, $district ) = $this->create_terms();
 		self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
 
-		$filters = new GridFilters( array(), SearchSort::Newest );
+		$filters = new GridFilters( array(), SearchSort::Newest, 'en' );
 
 		$this->assertSame( array( '', $type ), array_keys( $filters->options['type'] ) );
 		$this->assertSame( array( '', $district ), array_keys( $filters->options['district'] ) );
@@ -61,7 +61,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		);
 		wp_set_object_terms( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $part, Location::TAXONOMY );
 
-		$this->assertEqualsCanonicalizing( array( '', $district, $other ), array_keys( ( new GridFilters( array(), SearchSort::Newest ) )->options['district'] ) );
+		$this->assertEqualsCanonicalizing( array( '', $district, $other ), array_keys( ( new GridFilters( array(), SearchSort::Newest, 'en' ) )->options['district'] ) );
 	}
 
 	/**
@@ -70,7 +70,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_parameters_are_not_query_vars(): void {
-		$filters = new GridFilters( array(), SearchSort::Newest );
+		$filters = new GridFilters( array(), SearchSort::Newest, 'en' );
 		$names   = array_map( array( GridFilters::class, 'name' ), array( ...array_keys( $filters->values ), 'page' ) );
 
 		// The test library drops the registered query vars from $wp.
@@ -87,7 +87,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 */
 	public function test_bad_page(): void {
 		foreach ( array( 'abc', '-2', '0', '1.5', '', array( '2' ) ) as $page ) {
-			$this->assertSame( 1, ( new GridFilters( array( 'mbre_page' => $page ), SearchSort::Newest ) )->criteria( 12 )->page );
+			$this->assertSame( 1, ( new GridFilters( array( 'mbre_page' => $page ), SearchSort::Newest, 'en' ) )->criteria( 12 )->page );
 		}
 	}
 
@@ -111,7 +111,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'mbre_text'      => "Сім'ї <b>",
 			'mbre_sort'      => 'price-asc',
 		);
-		$filters  = new GridFilters( $query + array( 'mbre_page' => '3' ), SearchSort::Newest );
+		$filters  = new GridFilters( $query + array( 'mbre_page' => '3' ), SearchSort::Newest, 'en' );
 		$criteria = $filters->criteria( 6 );
 
 		$this->assertSame( array( $type, $district, $agency, 100_000, 4, 3, 9 ), array( $criteria->type, $criteria->district, $criteria->agency, $criteria->price_max, $criteria->rooms, $criteria->floor_min, $criteria->floor_max ) );
@@ -149,13 +149,13 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $terms as $field => $term_id ) {
-			$filters = new GridFilters( array( GridFilters::name( $field ) => (string) $term_id ), SearchSort::Newest );
+			$filters = new GridFilters( array( GridFilters::name( $field ) => (string) $term_id ), SearchSort::Newest, 'en' );
 
 			$this->assertSame( (string) $term_id, $filters->values[ $field ] );
 			$this->assertSame( get_term( $term_id )->name, $filters->options[ $field ][ $term_id ] );
 			$this->assertSame( $term_id, $filters->criteria( 12 )->$field );
 			$this->assertTrue( $filters->is_active() );
-			$this->assertArrayNotHasKey( $term_id, ( new GridFilters( array(), SearchSort::Newest ) )->options[ $field ] );
+			$this->assertArrayNotHasKey( $term_id, ( new GridFilters( array(), SearchSort::Newest, 'en' ) )->options[ $field ] );
 		}
 	}
 
@@ -181,7 +181,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'agency'   => array( $type, $district, "0$agency", " $agency", "$agency.0", "-$agency", array( $agency ), $agency + 1000, '99999999999999999999' ),
 		) as $field => $values ) {
 			foreach ( $values as $value ) {
-				$filters = new GridFilters( array( GridFilters::name( $field ) => is_int( $value ) ? (string) $value : $value ), SearchSort::Newest );
+				$filters = new GridFilters( array( GridFilters::name( $field ) => is_int( $value ) ? (string) $value : $value ), SearchSort::Newest, 'en' );
 
 				$this->assertFalse( $filters->is_active(), "$field: " . wp_json_encode( $value ) );
 				$this->assertSame( 0, $filters->criteria( 12 )->$field );
@@ -200,7 +200,8 @@ final class GridFiltersTest extends WP_UnitTestCase {
 				'mbre_floor_min' => '007',
 				'mbre_floor_max' => '200',
 			),
-			SearchSort::Newest
+			SearchSort::Newest,
+			'en'
 		);
 
 		$this->assertSame( array( '7', '200' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
@@ -217,11 +218,11 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$this->assertSame( MetaKey::Floor->range()[1], $examples['max'] );
 
 		foreach ( $examples['right'] as $value ) {
-			$this->assertSame( array(), ( new GridFilters( array( 'mbre_floor_min' => $value ), SearchSort::Newest ) )->wrong_floors(), $value );
+			$this->assertSame( array(), ( new GridFilters( array( 'mbre_floor_min' => $value ), SearchSort::Newest, 'en' ) )->wrong_floors(), $value );
 		}
 
 		foreach ( $examples['wrong'] as $value ) {
-			$filters = new GridFilters( array( 'mbre_floor_max' => $value ), SearchSort::Newest );
+			$filters = new GridFilters( array( 'mbre_floor_max' => $value ), SearchSort::Newest, 'en' );
 
 			$this->assertSame( array( 'floor_max' ), array_keys( $filters->wrong_floors() ), $value );
 			$this->assertSame( '', $filters->values['floor_max'] );
@@ -244,12 +245,12 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			"5\n"                  => '',
 			str_repeat( '9', 100 ) => '',
 		) as $value => $shown ) {
-			$filters = new GridFilters( array( 'mbre_floor_min' => (string) $value ), SearchSort::Newest );
+			$filters = new GridFilters( array( 'mbre_floor_min' => (string) $value ), SearchSort::Newest, 'en' );
 
 			$this->assertSame( array( 'floor_min' => $shown ), $filters->wrong_floors(), (string) $value );
 		}
 
-		$this->assertSame( array( 'floor_min' => '' ), ( new GridFilters( array( 'mbre_floor_min' => array( '1' ) ), SearchSort::Newest ) )->wrong_floors() );
+		$this->assertSame( array( 'floor_min' => '' ), ( new GridFilters( array( 'mbre_floor_min' => array( '1' ) ), SearchSort::Newest, 'en' ) )->wrong_floors() );
 	}
 
 	/**
@@ -262,14 +263,14 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'mbre_floor_min' => '9',
 			'mbre_floor_max' => '3',
 		);
-		$filters  = new GridFilters( $query, SearchSort::Newest );
+		$filters  = new GridFilters( $query, SearchSort::Newest, 'en' );
 		$criteria = $filters->criteria( 12 );
 
 		$this->assertSame( array( 3, 9 ), array( $criteria->floor_min, $criteria->floor_max ) );
 		$this->assertSame( array( '9', '3' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
 		$this->assertSame( '?' . http_build_query( $query ), $filters->url( 1 ) );
 
-		$one_bound = ( new GridFilters( array( 'mbre_floor_min' => '9' ), SearchSort::Newest ) )->criteria( 12 );
+		$one_bound = ( new GridFilters( array( 'mbre_floor_min' => '9' ), SearchSort::Newest, 'en' ) )->criteria( 12 );
 		$this->assertSame( array( 9, 0 ), array( $one_bound->floor_min, $one_bound->floor_max ) );
 	}
 
@@ -282,7 +283,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_unknown_values_are_ignored( array $query ): void {
-		$filters  = new GridFilters( $query, SearchSort::AreaDescending );
+		$filters  = new GridFilters( $query, SearchSort::AreaDescending, 'en' );
 		$criteria = $filters->criteria( 12 );
 
 		$this->assertFalse( $filters->is_active() );

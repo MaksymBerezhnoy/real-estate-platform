@@ -69,7 +69,7 @@ final class BlockSettingsTest extends WP_UnitTestCase {
 
 		$this->assertSame( PropertyGridQuery::MAX_COUNT, $settings['maxCount'] );
 		$this->assertSame( array_column( SearchSort::cases(), 'value' ), array_keys( $sorts ) );
-		$this->assertSame( array_values( ( new GridFilters( array(), SearchSort::Newest ) )->options['sort'] ), array_values( $sorts ) );
+		$this->assertSame( array_values( ( new GridFilters( array(), SearchSort::Newest, 'en' ) )->options['sort'] ), array_values( $sorts ) );
 		$this->assertSame( array( 'maxCount' => AgencyList::MAX_COUNT ), $this->settings( 'agencies', 'mbreAgenciesSettings' ) );
 	}
 
