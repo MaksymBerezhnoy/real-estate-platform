@@ -444,6 +444,13 @@ same on every screen. Four similar properties, a grid in its similar mode, end t
 are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
 redirect to the catalog, and hides both behind a password.
 
+`Seo\PropertySchema` repeats the page for machines as JSON-LD in the words of schema.org: a `RealEstateListing`
+with the apartment or the house, its address, coordinates, area and rooms, the price and the agency, and a
+`BreadcrumbList` with the breadcrumbs the page shows. An empty field is left out, a sold property is
+`SoldOut`, and a property with a password has no data at all. The data takes no query of its own. Google has
+no special search result for a property, so the price will not appear there because of it: Google uses the
+breadcrumbs, and other services can read the rest.
+
 The card, the breadcrumbs and the search index name the same district: the second level of the locations,
 also for a property that has only a part of a district, and the one with the lowest ID when there are
 several. The index keeps the district it was built with: after a location is moved to another parent or
