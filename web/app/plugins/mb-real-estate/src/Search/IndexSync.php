@@ -187,40 +187,121 @@ final class IndexSync implements Service {
 		$post_ids      = array_keys( $this->changed );
 		$this->changed = array();
 
-		$rows   = $this->build( $post_ids );
-		$failed = $rows instanceof Throwable ? $this->remove( $post_ids ) : $this->rewrite( $post_ids, $rows );
+		list( $failed, $errors ) = $this->update( $post_ids );
 
-		if ( array() !== $failed ) {
-			$message = 'Some changed properties could not be updated. Their IDs are in the PHP error log.';
+		if ( array() === $failed ) {
+			return;
+		}
 
-			if ( $rows instanceof Throwable ) {
-				$message .= ' Cause: ' . $rows->getMessage();
-				error_log( sprintf( 'MB Real Estate index, %s: %s in %s:%d', $rows::class, $rows->getMessage(), $rows->getFile(), $rows->getLine() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
-			}
+		$message = 'Some changed properties could not be updated. Their IDs are in the PHP error log.';
 
+		if ( array() !== $errors ) {
+			$message .= ' Cause: ' . reset( $errors )->getMessage();
+		}
+
+		// One mistake may concern every property.
+		$causes = array_unique( array_map( array( $this, 'describe' ), $errors ) );
+
+		foreach ( $causes as $cause ) {
+			error_log( 'MB Real Estate index, ' . $cause ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
+		}
+
+		sort( $failed );
+		error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+
+		try {
 			$this->state->mark_incomplete( $message );
-			error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+		} catch ( Throwable $error ) {
+			error_log( 'MB Real Estate index, not marked as incomplete: ' . $this->describe( $error ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
 		}
 	}
 
 	/**
-	 * Builds the rows. A failed read is repeated once.
+	 * Describes an error for the log.
 	 *
-	 * WordPress itself throws an Error when it cannot read a term, and no error may stop the save.
+	 * @param Throwable $error Error.
+	 * @return string
+	 */
+	private function describe( Throwable $error ): string {
+		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
+	}
+
+	/**
+	 * Updates the rows. No error may stop the save, and nobody else would report these properties.
 	 *
 	 * @param array<int, int> $post_ids Property IDs.
-	 * @return array<int, array<string, int|float|string>>|Throwable Rows, or the second failure.
+	 * @return array{array<int, int>, array<int, Throwable>} IDs of the properties that could not be updated, and the known causes.
 	 */
-	private function build( array $post_ids ): array|Throwable {
+	private function update( array $post_ids ): array {
+		$errors = array();
+
 		try {
-			return $this->builder->build_many( $post_ids );
-		} catch ( Throwable ) {
+			list( $rows, $errors ) = $this->build( $post_ids );
+
+			$not_built = array_keys( $errors );
+			$failed    = array( ...$this->remove( $not_built ), ...$this->rewrite( array_values( array_diff( $post_ids, $not_built ) ), $rows ) );
+
+			return array( $failed, array_intersect_key( $errors, array_flip( $failed ) ) );
+		} catch ( Throwable $error ) {
+			$this->hide( $post_ids );
+
+			return array( $post_ids, array( $error, ...array_values( $errors ) ) );
+		}
+	}
+
+	/**
+	 * Deletes the rows of the properties that are not public any more after an error has stopped the update.
+	 *
+	 * The search must not find them, whatever happens to the others. An error in the table of a rebuild does not spare the live one.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return void
+	 */
+	private function hide( array $post_ids ): void {
+		$delete = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
+
+		foreach ( array( fn (): array => $this->update_running_rebuild( $delete ), fn (): array => $delete( $this->table->name() ) ) as $step ) {
 			try {
-				return $this->builder->build_many( $post_ids );
-			} catch ( Throwable $failure ) {
-				return $failure;
+				$step();
+			} catch ( Throwable ) {
+				continue; // The first error is reported, with every property.
 			}
 		}
+	}
+
+	/**
+	 * Builds the rows. After a second failure every property is built alone: the others have to be updated.
+	 *
+	 * WordPress itself throws an Error when it cannot read a term.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return array{array<int, array<string, int|float|string>>, array<int, Throwable>} Rows, and the failures by property ID.
+	 */
+	private function build( array $post_ids ): array {
+		try {
+			return array( $this->builder->build_many( $post_ids ), array() );
+		} catch ( Throwable ) {
+			try {
+				return array( $this->builder->build_many( $post_ids ), array() );
+			} catch ( Throwable $error ) {
+				if ( 1 === count( $post_ids ) ) {
+					return array( array(), array( $post_ids[0] => $error ) );
+				}
+			}
+		}
+
+		$rows   = array();
+		$errors = array();
+
+		foreach ( $post_ids as $post_id ) {
+			try {
+				array_push( $rows, ...$this->builder->build_many( array( $post_id ) ) );
+			} catch ( Throwable $error ) {
+				$errors[ $post_id ] = $error;
+			}
+		}
+
+		return array( $rows, $errors );
 	}
 
 	/**
@@ -230,6 +311,10 @@ final class IndexSync implements Service {
 	 * @return array<int, int> IDs of the properties that could not be updated.
 	 */
 	private function remove( array $post_ids ): array {
+		if ( array() === $post_ids ) {
+			return array();
+		}
+
 		$update = fn ( string $name ): array => $this->remove_unpublished( $name, $post_ids );
 
 		return array( ...$this->update_running_rebuild( $update ), ...$update( $this->table->name() ) );
@@ -243,6 +328,10 @@ final class IndexSync implements Service {
 	 * @return array<int, int> IDs of the properties that could not be updated.
 	 */
 	private function rewrite( array $post_ids, array $rows ): array {
+		if ( array() === $post_ids ) {
+			return array();
+		}
+
 		$removed = array_values( array_diff( $post_ids, array_column( $rows, 'post_id' ) ) );
 		$update  = fn ( string $name ): array => $this->store( $name, $rows, $removed );
 
@@ -293,8 +382,12 @@ final class IndexSync implements Service {
 
 		// The rebuild may rename the table right now. That is no failure: the live table is written next.
 		$suppressed = $wpdb->suppress_errors( true );
-		$failed     = $update( $name );
-		$wpdb->suppress_errors( $suppressed );
+
+		try {
+			$failed = $update( $name );
+		} finally {
+			$wpdb->suppress_errors( $suppressed );
+		}
 
 		return array() !== $failed && false !== $this->table->exists( $name ) ? $failed : array();
 	}

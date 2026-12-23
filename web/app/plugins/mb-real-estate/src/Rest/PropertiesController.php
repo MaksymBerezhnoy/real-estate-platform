@@ -10,8 +10,10 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Rest;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchSort;
@@ -62,9 +64,13 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	/**
 	 * Constructor.
 	 *
-	 * @param PropertySearch $search Property search.
+	 * @param PropertySearch $search   Property search.
+	 * @param IndexLanguage  $language Languages of the index.
 	 */
-	public function __construct( private readonly PropertySearch $search ) {
+	public function __construct(
+		private readonly PropertySearch $search,
+		private readonly IndexLanguage $language = new IndexLanguage(),
+	) {
 		$this->namespace = 'mbre/v1';
 		$this->rest_base = 'properties';
 	}
@@ -112,17 +118,25 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
 		}
 
-		$criteria = SearchCriteria::from_input( $request->get_params() );
-		$result   = $this->search->search( $criteria );
+		// The route does not know its languages then, and a cache would keep the default one for every address.
+		if ( $this->language->is_list_lost() ) {
+			return $this->unavailable();
+		}
+
+		$input = $request->get_params();
+		// Not the language of Polylang: it takes an encoded address of the REST API for a page and ignores the argument.
+		$language = $this->language->requested( $input['lang'] ?? null );
+
+		// As in the catalog: the ID may come from a page in another language.
+		foreach ( array( 'type', 'district' ) as $field ) {
+			$input[ $field ] = TranslatedTerms::find( (int) ( $input[ $field ] ?? 0 ), $language );
+		}
+
+		$criteria = SearchCriteria::from_input( $input );
+		$result   = $this->search->search( $criteria, $language );
 
 		if ( null === $result ) {
-			$error = new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
-
-			// A WP_Error cannot carry headers.
-			$response = rest_convert_error_to_response( $error );
-			$response->header( 'Retry-After', (string) self::RETRY_AFTER );
-
-			return $response;
+			return $this->unavailable();
 		}
 
 		if ( $result->total > 0 && $criteria->page > $result->total_pages ) {
@@ -167,6 +181,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			// A logged-in user gets the no-cache headers of WordPress.
 			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
 		}
+
+		return $response;
+	}
+
+	/**
+	 * Returns the answer of a search that does not work now.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function unavailable(): WP_REST_Response {
+		$error = new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
+
+		// A WP_Error cannot carry headers.
+		$response = rest_convert_error_to_response( $error );
+		$response->header( 'Retry-After', (string) self::RETRY_AFTER );
 
 		return $response;
 	}
@@ -274,6 +303,16 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			'floor_max' => array( 'description' => __( 'Highest floor; houses have none.', 'mb-real-estate' ) ) + $floor,
 		);
 
+		$languages = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
+		// Polylang reads the argument itself and would answer an unknown language with the default one.
+		$language = array() === $languages ? array() : array(
+			'lang' => array(
+				'description' => __( 'Language of the properties; the default language of the site when it is missing.', 'mb-real-estate' ),
+				'type'        => 'string',
+				'enum'        => $languages,
+			),
+		);
+
 		// 0 means "any" in every filter.
 		$filter = array(
 			'type'    => 'integer',
@@ -308,6 +347,6 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 				'maximum'     => SearchCriteria::MAX_PER_PAGE,
 				'default'     => SearchCriteria::PER_PAGE,
 			),
-		);
+		) + $language;
 	}
 }

@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -257,6 +256,23 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The message of an exception may hold anything. WordPress does not save invalid UTF-8, and the problem would be lost.
+	 *
+	 * @return void
+	 */
+	public function test_any_message_can_be_stored(): void {
+		( new IndexState() )->mark_complete( microtime( true ) );
+		( new IndexState() )->mark_incomplete( "Cause: \xC3\x28 " . str_repeat( 'ї', 5000 ) );
+		wp_cache_flush();
+
+		$problem = (string) ( new IndexState() )->problem();
+		$this->assertStringStartsWith( 'Cause: ', $problem );
+		$this->assertStringEndsWith( 'ї', $problem );
+		$this->assertTrue( wp_is_valid_utf8( $problem ) );
+		$this->assertSame( 500, mb_strlen( $problem ) );
+	}
+
+	/**
 	 * The time of the last problem is known until the index is complete.
 	 *
 	 * @return void
@@ -323,6 +339,6 @@ final class IndexStateTest extends WP_UnitTestCase {
 	 * @return bool
 	 */
 	private function can_search(): bool {
-		return null !== ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( SearchCriteria::from_input( array() ) );
+		return null !== ( new PropertySearch( new IndexTable(), new IndexState() ) )->search( SearchCriteria::from_input( array() ), 'en' );
 	}
 }
