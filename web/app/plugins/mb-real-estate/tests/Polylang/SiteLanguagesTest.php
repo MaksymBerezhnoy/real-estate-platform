@@ -23,6 +23,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
+use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use PLL_Admin;
@@ -46,6 +47,7 @@ use WP_UnitTestCase;
 final class SiteLanguagesTest extends WP_UnitTestCase {
 
 	use BreaksQueries;
+	use SourceBlocks;
 
 	private const SWITCHER = 'polylang/language-switcher';
 
@@ -234,6 +236,34 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$filters  = new GridFilters( array( 'mbre_district' => $district ), SearchSort::Newest, 'en' );
 
 		$this->assertSame( $district, $filters->values['district'] );
+	}
+
+	/**
+	 * Search engines get one address of a page, in its language: a district by the ID of the other one too.
+	 *
+	 * @return void
+	 */
+	public function test_canonical_addresses(): void {
+		$this->fill_index();
+		$this->register_source_blocks();
+
+		foreach ( array(
+			'uk' => '/',
+			'en' => '/en/',
+		) as $language => $home ) {
+			$this->visit( $language, $home );
+			$this->assertSame( array( $home ), $this->canonical_addresses() );
+
+			foreach ( $this->terms['podilskyi'] as $term_id ) {
+				$this->visit( $language, "{$home}properties/?mbre_district=$term_id" );
+				get_post_type_archive_template();
+				get_the_block_template_html();
+
+				$this->assertSame( array( "{$home}properties/?mbre_district={$this->terms['podilskyi'][ $language ]}" ), $this->canonical_addresses() );
+			}
+		}
+
+		$this->restore_built_blocks();
 	}
 
 	/**
@@ -637,6 +667,17 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		PLL()->model->clean_languages_cache();
 
 		return $post_id;
+	}
+
+	/**
+	 * Returns the canonical addresses in the head of the page.
+	 *
+	 * @return string[]
+	 */
+	private function canonical_addresses(): array {
+		preg_match_all( '/<link rel="canonical"[^>]+>/', get_echo( 'wp_head' ), $matches );
+
+		return $this->links( implode( '', $matches[0] ) );
 	}
 
 	/**

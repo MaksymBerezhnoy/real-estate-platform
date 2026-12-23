@@ -11,6 +11,7 @@ namespace MB\RealEstate\Cli;
 
 use DateTimeImmutable;
 use MB\RealEstate\Generator\Descriptions;
+use MB\RealEstate\Generator\EnglishVersions;
 use MB\RealEstate\Generator\Generator;
 use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Generator\Purger;
@@ -33,6 +34,9 @@ final class GenerateCommand {
 
 	/**
 	 * Generates plausible properties with real streets, descriptions and photo galleries.
+	 *
+	 * When the site has Ukrainian, the default language, and English in Polylang, every property also gets an English version, so there
+	 * are twice as many posts. The English versions have no photos.
 	 *
 	 * ## OPTIONS
 	 *
@@ -142,8 +146,9 @@ final class GenerateCommand {
 
 		WP_CLI::success(
 			sprintf(
-				'Created %d properties with seed %d in %d s, peak memory %d MB.',
+				'Created %d properties%s with seed %d in %d s, peak memory %d MB.',
 				$count,
+				EnglishVersions::are_possible() ? ', each in Ukrainian and English,' : '',
 				$seed,
 				(int) round( microtime( true ) - $started ),
 				(int) round( memory_get_peak_usage( true ) / MB_IN_BYTES )
@@ -205,7 +210,8 @@ final class GenerateCommand {
 				Reference::from_directory( $directory ),
 				StreetMap::from_directory( $directory ),
 				Descriptions::from_directory( $directory ),
-				$photos
+				$photos,
+				EnglishVersions::are_possible() ? Reference::from_directory( $directory, EnglishVersions::LANGUAGE ) : null
 			);
 
 			$photos?->check();
@@ -230,7 +236,8 @@ final class GenerateCommand {
 			return false;
 		}
 
-		WP_CLI::confirm( sprintf( 'Delete all %d properties with their galleries?', $existing ), $assoc_args );
+		$languages = EnglishVersions::are_possible() ? ' in all languages' : '';
+		WP_CLI::confirm( sprintf( 'Delete all %d properties%s with their galleries?', $existing, $languages ), $assoc_args );
 
 		$progress = make_progress_bar( 'Deleting properties', $existing );
 

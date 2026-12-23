@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T02:25:12+02:00\n"
+"POT-Creation-Date: 2026-12-23T02:39:24+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -324,7 +324,7 @@ msgstr ""
 msgid "Real estate agency"
 msgstr ""
 
-#: mb-real-estate.php:82
+#: mb-real-estate.php:83
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -846,6 +846,40 @@ msgstr ""
 #: src/Search/SearchSort.php:44
 msgid "Largest first"
 msgstr ""
+
+#: src/Seo/SearchEngineTags.php:131
+msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
+msgstr ""
+
+#. translators: %s: rooms, area, floor, price and address of a property.
+#: src/Seo/SearchEngineTags.php:158
+#, php-format
+msgid "Sold: %s."
+msgstr ""
+
+#. translators: %s: rooms, area, floor, price and address of a property.
+#: src/Seo/SearchEngineTags.php:158
+#, php-format
+msgid "For sale: %s."
+msgstr ""
+
+#: src/Seo/SearchEngineTags.php:174
+msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
+msgstr ""
+
+#. translators: %s: district.
+#: src/Seo/SearchEngineTags.php:181
+#, php-format
+msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
+msgstr ""
+
+#. translators: 1: district, 2: number of properties.
+#: src/Seo/SearchEngineTags.php:187
+#, php-format
+msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
+msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/Taxonomies/Agency.php:44
 msgid "Agencies"

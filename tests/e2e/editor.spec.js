@@ -43,10 +43,10 @@ test( 'an editor changes the price, and the previews of the blocks follow withou
 		new URL( baseURL ).hostname
 	);
 
-	// The oldest property is on the last page of the catalog, where no other test looks. Not a sold one:
+	// The oldest property is on the last page of the catalog, where no other test looks. In Ukrainian, not a sold one:
 	// it has no calculator.
 	const response = await page.request.get(
-		'/wp-json/wp/v2/properties?order=asc&per_page=20&_fields=id,meta'
+		'/wp-json/wp/v2/properties?lang=uk&order=asc&per_page=20&_fields=id,meta'
 	);
 	const properties = await response.json();
 	const { id, meta } = properties.find(

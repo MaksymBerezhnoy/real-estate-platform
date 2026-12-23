@@ -16,10 +16,10 @@ confirmed**: this is one data volume on a development machine with a warm cache.
   97,063 of the 100,000 properties are published, and only they are in the index. None has a
   password or a price or area of 0. The term tables were analyzed before the search was measured
   (see "Rebuild time"); the index queries do not read them.
-- English versions are not generated yet. The second language is a copy of every row with another
-  ID and language and a neutral text (`property 123`), so the index has 194,126 rows, but a text
-  search meets the words of one language only. `WP_Query` works without any second language,
-  which is in its favor.
+- The benchmark runs without Polylang, so there are no English versions. The second language is a
+  copy of every row with another ID and language and a neutral text (`property 123`), so the index
+  has 194,126 rows, but a text search meets the words of one language only. `WP_Query` works
+  without any second language, which is in its favor.
 - A catalog scenario is two queries: the number of matches and the first 12 IDs. A map scenario is
   one query for up to 500 points **without `ORDER BY`**: it stops at the 500th match, so the whole
   city is faster than a small area. Sold properties are hidden everywhere.

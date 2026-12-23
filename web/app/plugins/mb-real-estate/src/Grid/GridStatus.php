@@ -55,7 +55,7 @@ final class GridStatus {
 	 *
 	 * @return bool
 	 */
-	private static function is_own_page(): bool {
+	public static function is_own_page(): bool {
 		// Not in REST, feeds, WP-CLI or the editor preview.
 		if ( ! did_action( 'template_redirect' ) || is_feed() ) {
 			return false;
