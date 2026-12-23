@@ -233,6 +233,28 @@ final class IndexTable {
 	}
 
 	/**
+	 * Finds those of the given properties that belong in the live table, but have no row there.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return array<int, int> All of them when the database does not answer.
+	 */
+	public function missing( array $post_ids ): array {
+		global $wpdb;
+
+		if ( array() === $post_ids ) {
+			return array();
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $post_ids ), '%d' ) );
+		$sql          = "SELECT p.ID FROM {$wpdb->posts} p LEFT JOIN %i i ON i.post_id = p.ID WHERE p.ID IN ($placeholders) AND i.post_id IS NULL AND " . Property::public_sql( 'p' );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the posts table name, a prepared condition and placeholders.
+		$found = $wpdb->query( $wpdb->prepare( $sql, $this->name(), ...$post_ids ) );
+
+		return false === $found ? $post_ids : array_map( 'intval', wp_list_pluck( $wpdb->last_result, 'ID' ) );
+	}
+
+	/**
 	 * Returns the number of properties that belong in the index: published, without a password.
 	 *
 	 * It reads every published property: for WP-CLI, the start of a rebuild and the administrator, not for a page of the site.

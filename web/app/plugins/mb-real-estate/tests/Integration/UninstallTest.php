@@ -45,6 +45,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		'mbre_index_rebuild',
 		'mbre_index_rebuilt_at',
 		'mbre_index_schema_version',
+		'mbre_index_skipped',
 		'mbre_photo_metadata',
 	);
 
@@ -120,6 +121,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->table->drop( $this->table->name() . '_old' );
 		delete_option( PhotoLibrary::OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
+		delete_option( IndexState::SKIPPED_OPTION );
 
 		delete_option( IndexSchema::VERSION_OPTION );
 		( new IndexSchema( $this->table, $this->state ) )->ensure();

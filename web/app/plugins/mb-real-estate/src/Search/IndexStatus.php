@@ -60,7 +60,12 @@ final class IndexStatus {
 		$rows              = false === $has_table ? null : $this->table->count();
 		$is_filled         = false !== $has_table && $this->state->is_filled();
 		$is_matching       = null;
+		$skipped           = false === $has_table ? array() : $this->table->missing( $this->state->skipped() );
 		$problems          = array( $this->schema->error(), $this->state->problem() );
+
+		if ( array() !== $skipped ) {
+			$problems[] = self::skipped_text( $skipped );
+		}
 
 		if ( false !== $has_table && null === $rows ) {
 			$problems[] = 'The rows of the index cannot be counted.';
@@ -70,7 +75,10 @@ final class IndexStatus {
 			$is_matching = $rows === $published;
 		}
 
-		if ( false === $is_matching ) {
+		// The missing rows of these properties are a problem of their own: a rebuild does not add them.
+		$is_explained = array() !== $skipped && null !== $rows && $rows + count( $skipped ) === $published;
+
+		if ( false === $is_matching && ! $is_explained ) {
 			$is_running = null !== $progress && ! $progress->is_abandoned;
 			$problems[] = self::NOT_MATCHING . ( $is_running ? ' A rebuild is running.' : '' );
 		}
@@ -96,6 +104,16 @@ final class IndexStatus {
 			'last_problem'            => null === $problem_timestamp ? null : $this->utc( $problem_timestamp ),
 			'problems'                => array_values( array_filter( $problems ) ),
 		);
+	}
+
+	/**
+	 * Names the properties that a rebuild could not index.
+	 *
+	 * @param array<int, int> $post_ids Property IDs.
+	 * @return string
+	 */
+	public static function skipped_text( array $post_ids ): string {
+		return sprintf( 'Properties that could not be indexed: %s. The reasons are in the PHP error log.', implode( ', ', $post_ids ) );
 	}
 
 	/**

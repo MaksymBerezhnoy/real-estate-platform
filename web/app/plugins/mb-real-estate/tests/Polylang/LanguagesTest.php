@@ -19,6 +19,7 @@ use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\LanguagesLostException;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
@@ -1326,7 +1327,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->with_broken_queries( "'term_language'", static fn (): array => PLL()->model->get_languages_list() );
 		$this->assertSame( array(), pll_languages_list() );
 
-		$this->expectException( RuntimeException::class );
+		$this->expectException( LanguagesLostException::class );
 		$language->of_property( $english );
 	}
 

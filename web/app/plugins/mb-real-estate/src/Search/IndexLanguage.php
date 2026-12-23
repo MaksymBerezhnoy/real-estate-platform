@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
-use RuntimeException;
 use WP_Syntex\Polylang\Options\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,13 +36,13 @@ final class IndexLanguage {
 	 * @param int $post_id Property ID.
 	 * @return string
 	 *
-	 * @throws RuntimeException When Polylang cannot read its languages.
+	 * @throws LanguagesLostException When Polylang cannot read its languages.
 	 */
 	public function of_property( int $post_id ): string {
 		$language = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id ) : '';
 
 		if ( false === $language && $this->is_list_lost() ) {
-			throw new RuntimeException( 'The languages of Polylang cannot be read.' );
+			throw new LanguagesLostException( 'The languages of Polylang cannot be read.' );
 		}
 
 		return $this->code( $language );
