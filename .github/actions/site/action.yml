@@ -85,7 +85,7 @@ runs:
         COUNT: ${{ inputs.count }}
       run: wp mbre generate --count="$COUNT" --seed=1 --today=2026-12-01 --skip-photos
 
-    # Plain colored pictures. Three properties, because a sold one is not in the catalog.
+    # Plain colored pictures. Three properties in each language, because a sold one is not in the catalog.
     - name: Add photos to the newest properties
       shell: bash
       run: |
@@ -93,13 +93,14 @@ runs:
           php -r '$image = imagecreatetruecolor( 1200, 800 ); imagefill( $image, 0, 0, 5000000 * (int) $argv[1] ); imagejpeg( $image, $argv[2] );' \
             "$number" "$RUNNER_TEMP/photo-$number.jpg"
         done
-        # Only Ukrainian ones: the English version has the same date, and the tests open the Ukrainian catalog.
-        # On its own line: the shell does not notice a command that fails inside "for".
-        ids=$(wp post list --post_type=mbre_property --post_status=publish --lang=uk --orderby=date --order=DESC --posts_per_page=3 --format=ids)
-        [ -n "$ids" ] || { echo 'There are no published properties.' >&2; exit 1; }
-        for id in $ids; do
-          wp media import "$RUNNER_TEMP"/photo-1.jpg --post_id="$id" --featured_image
-          wp media import "$RUNNER_TEMP"/photo-[23].jpg --post_id="$id"
+        for language in uk en; do
+          # On its own line: the shell does not notice a command that fails inside "for".
+          ids=$(wp post list --post_type=mbre_property --post_status=publish --lang="$language" --orderby=date --order=DESC --posts_per_page=3 --format=ids)
+          [ -n "$ids" ] || { echo "There are no published properties in the language $language." >&2; exit 1; }
+          for id in $ids; do
+            wp media import "$RUNNER_TEMP"/photo-1.jpg --post_id="$id" --featured_image
+            wp media import "$RUNNER_TEMP"/photo-[23].jpg --post_id="$id"
+          done
         done
 
     # PHP's own server: WP-CLI brings the router for pretty permalinks, so there is nothing to

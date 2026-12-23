@@ -4,15 +4,26 @@ const site =
 	process.env.LIGHTHOUSE_BASE_URL ?? 'https://real-estate-platform.ddev.site';
 
 // The addresses of the properties change with the data, so one is found at run time.
-const property = execFileSync(
-	process.execPath,
-	[ `${ __dirname }/property-url.mjs`, site ],
-	{
-		encoding: 'utf8',
-		// Node.js does not trust the certificate of DDEV. Only this one public page is read.
-		env: { NODE_TLS_REJECT_UNAUTHORIZED: '0', NODE_NO_WARNINGS: '1' },
-	}
-);
+const property = ( home ) =>
+	execFileSync(
+		process.execPath,
+		[ `${ __dirname }/property-url.mjs`, `${ home }/properties/` ],
+		{
+			encoding: 'utf8',
+			// Node.js does not trust the certificate of DDEV. Only this one public page is read.
+			env: {
+				NODE_TLS_REJECT_UNAUTHORIZED: '0',
+				NODE_NO_WARNINGS: '1',
+			},
+		}
+	);
+
+// The home page, the catalog and a property in Ukrainian and in English.
+const url = [ site, `${ site }/en` ].flatMap( ( home ) => [
+	`${ home }/`,
+	`${ home }/properties/`,
+	property( home ),
+] );
 
 const KILOBYTE = 1024;
 
@@ -56,7 +67,7 @@ const page = ( path, assertions ) => ( {
 module.exports = {
 	ci: {
 		collect: {
-			url: [ `${ site }/`, `${ site }/properties/`, property ],
+			url,
 			numberOfRuns: 5,
 			settings: { chromeFlags: '--ignore-certificate-errors' },
 		},
@@ -70,6 +81,10 @@ module.exports = {
 				page( '/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				// Measured 1.5 s and 8 KB, three photos too.
 				page( '/property/', limits( { lcp: 2100, images: 20 } ) ),
+				// The same pages in English have limits of their own, so that a missing one is noticed.
+				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
+				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
+				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
 			],
 		},
 		upload: {
