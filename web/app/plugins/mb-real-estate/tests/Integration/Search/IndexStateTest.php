@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
-use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
@@ -340,6 +339,6 @@ final class IndexStateTest extends WP_UnitTestCase {
 	 * @return bool
 	 */
 	private function can_search(): bool {
-		return null !== ( new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() ) )->search( SearchCriteria::from_input( array() ) );
+		return null !== ( new PropertySearch( new IndexTable(), new IndexState() ) )->search( SearchCriteria::from_input( array() ), 'en' );
 	}
 }

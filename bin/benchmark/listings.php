@@ -29,16 +29,17 @@ global $wpdb;
 $runs = (int) getenv( 'MBRE_BENCH_RUNS' );
 
 // The grid of the home page: four newest properties. The queries are the ones that PropertySearch sends.
-$search   = new PropertySearch( new IndexTable(), new IndexState(), new IndexLanguage() );
+$search   = new PropertySearch( new IndexTable(), new IndexState() );
+$language = ( new IndexLanguage() )->current();
 $criteria = SearchCriteria::from_input( array( 'per_page' => 4 ) );
-$queries  = mbre_bench_queries( static fn () => $search->search( $criteria ), ( new IndexTable() )->name() );
+$queries  = mbre_bench_queries( static fn () => $search->search( $criteria, $language ), ( new IndexTable() )->name() );
 
 if ( 2 !== count( $queries ) || ! str_contains( $queries[0], 'COUNT(*)' ) ) {
 	WP_CLI::error( 'The search is expected to send a count and a page query.' );
 }
 
 $grid = array(
-	'Search, as it is' => mbre_bench_measure( static fn () => $search->search( $criteria ), $runs ),
+	'Search, as it is' => mbre_bench_measure( static fn () => $search->search( $criteria, $language ), $runs ),
 	'COUNT(*) only'    => mbre_bench_measure( static fn () => $wpdb->get_var( $queries[0] ), $runs ),
 	'Page only'        => mbre_bench_measure( static fn () => $wpdb->get_col( $queries[1] ), $runs ),
 );

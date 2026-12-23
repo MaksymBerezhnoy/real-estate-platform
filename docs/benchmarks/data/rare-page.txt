@@ -1,0 +1,7 @@
+# The page of a rare combination of filters, raw output, ms. A table with ten copies of the index of 10 thousand properties.
+
+{"lang":"uk","type_id":"4","district_id":"13","n":"10"} rows 193960
+count: {"median":0.767,"p95":0.789} range type_rooms_price 1120 Using index condition; Using where
+page as it is: {"median":50.299,"p95":69.028} range newest 90496 Using where
+page, IGNORE INDEX (newest): {"median":4.061,"p95":5.464} range district_newest 14080 Using where
+page, FORCE INDEX (type_rooms_price): {"median":1.033,"p95":1.801} range type_rooms_price 1120 Using index condition; Using where; Using filesort
