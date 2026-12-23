@@ -142,7 +142,7 @@ final class IndexController extends WP_REST_Controller implements Service {
 	}
 
 	/**
-	 * Returns the state of the index. It counts all properties, so a page asks for it once, not after every step.
+	 * Returns the state of the index.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -239,11 +239,11 @@ final class IndexController extends WP_REST_Controller implements Service {
 					'type'        => array( 'integer', 'null' ),
 				),
 				'rows'         => array(
-					'description' => __( 'Number of properties in the index, null when they cannot be counted.', 'mb-real-estate' ),
+					'description' => __( 'Number of properties in the index, null when they cannot be counted or there is no table.', 'mb-real-estate' ),
 					'type'        => array( 'integer', 'null' ),
 				),
 				'is_matching'  => array(
-					'description' => __( 'Whether both numbers are the same, null when one of them is unknown.', 'mb-real-estate' ),
+					'description' => __( 'Whether both numbers are the same, false when there is no table, null when one of them is unknown.', 'mb-real-estate' ),
 					'type'        => array( 'boolean', 'null' ),
 				),
 				'last_rebuild' => array(
