@@ -98,7 +98,7 @@ final class IndexSchema implements Service {
 			/**
 			 * Fires on the regular check when the index is complete.
 			 */
-			do_action( 'mbre_index_checked' );
+			do_action( 'mbre_index_is_complete' );
 			return;
 		}
 

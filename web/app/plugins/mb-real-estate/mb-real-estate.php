@@ -199,7 +199,13 @@ function activate(): void {
 	$index_state = new IndexState();
 
 	// Nobody has watched the properties since the deactivation. The first activation has no table yet.
-	if ( $index_state->is_complete() && false !== get_option( IndexSchema::VERSION_OPTION ) ) {
+	if ( false !== get_option( IndexSchema::VERSION_OPTION ) ) {
+		$rebuilder = new IndexRebuilder( new IndexTable(), $index_state, new RowBuilder() );
+
+		// Continued, an interrupted rebuild would miss the changes of the properties that it has passed.
+		$rebuilder->discard( $rebuilder->progress()->token ?? '' );
+
+		// Also for an index with another problem: a rebuild that could not be removed ends without removing a newer one.
 		$index_state->mark_incomplete( 'The plugin was not active: changes made meanwhile are missing.' );
 	}
 

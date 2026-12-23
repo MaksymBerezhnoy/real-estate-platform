@@ -157,8 +157,11 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
 - **Activation.** Nobody watches the properties while the plugin is not active, so every activation after
-  the first one plans a rebuild. The search answers from the old rows meanwhile, without the properties that are
-  not public any more.
+  the first one plans a rebuild from the beginning, also when another one was interrupted. Until it ends, the
+  REST search answers from the old rows, without the properties that are not public any more, and the property
+  grids do not use the index: they read the posts with `WP_Query`. On a site without cron this lasts until
+  `wp mbre index rebuild`. A search at the very moment of the check that deletes the rows of hidden properties may
+  still count one of them in `X-WP-Total`.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
   failing, until a rebuild succeeds, also when a save fails after it gave up. While the table cannot
