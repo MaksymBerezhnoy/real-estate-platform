@@ -588,7 +588,8 @@ from the server. A script module with strings would need `wp_set_script_module_t
 because WordPress registers block modules with the default domain.
 
 CI builds the scripts, runs the same `make-pot` commands with wp-cli 2.12.0 and fails when a committed
-template has other strings or files than the code. It ignores line numbers, the creation date and
+template has other strings or files than the code. The commands need no network: the list of translated `block.json`
+fields is a copy from WordPress, `bin/block-i18n.json`. The check ignores line numbers, the creation date and
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
