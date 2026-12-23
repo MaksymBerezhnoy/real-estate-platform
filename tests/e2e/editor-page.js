@@ -28,6 +28,17 @@ export class EditorPage {
 		return editor;
 	}
 
+	// Opens an empty page in a language. Nothing is saved until the editor saves it.
+	static async openNewPage( page, language ) {
+		await page.goto(
+			`/wp/wp-admin/post-new.php?post_type=page&new_lang=${ language }`
+		);
+		const editor = new EditorPage( page );
+		await editor.waitUntilReady();
+
+		return editor;
+	}
+
 	constructor( page ) {
 		const settings = page.getByRole( 'region', {
 			name: 'Editor settings',

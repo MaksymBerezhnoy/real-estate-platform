@@ -267,9 +267,8 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
   from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
   a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
-  address. When Polylang cannot read its languages, the answer is 503. Known limit: when only the translation of a
-  type or a district cannot be read, the given ID stays, and the answer may be an empty page that a cache keeps for
-  a minute. Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
+  address. When Polylang cannot read its languages, or the translation of the type or the district, the answer is 503.
+  Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
   the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
@@ -519,9 +518,9 @@ without a language in its settings: the search then looks for English rows.
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
-- **Previews in the editor.** The preview of a grid always shows properties in the default language, also on an
-  English page: the editor does not send the language of the page. The page itself shows its own language. Similar
-  properties follow the language of the property in both places.
+- **Previews in the editor.** The previews of the plugin's blocks show properties, types and districts in the
+  language of the edited page: the editor script of Polylang adds it to their requests. The site editor has no such
+  script, so a template shows the default language there. Similar properties follow the language of the property.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
@@ -739,7 +738,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
-  without a page load.
+  without a page load; on an English page the preview of the grid shows English properties.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
@@ -765,8 +764,8 @@ built blocks and this data:
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
-The test of the editor changes the oldest unsold property and adds blocks to its text, so it needs a site
-made for the tests, with the admin in English. It is skipped unless `E2E_ADMIN_PASSWORD` has the password
+The tests of the editor change the oldest unsold property and add blocks to its text, so they need a site
+made for the tests, with the admin in English. They are skipped unless `E2E_ADMIN_PASSWORD` has the password
 of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated

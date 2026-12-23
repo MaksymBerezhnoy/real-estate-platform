@@ -14,6 +14,7 @@ use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
+use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
@@ -28,6 +29,7 @@ use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use PLL_Admin;
 use PLL_Base;
+use PLL_Filter_REST_Routes;
 use PLL_Frontend;
 use PLL_Model;
 use PLL_REST_Request;
@@ -371,6 +373,110 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			$this->assertSame( array(), pll_languages_list() );
 			$this->assertSame( 503, $response->get_status() );
 			$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		}
+	}
+
+	/**
+	 * When the translation of a term cannot be read, nothing is cached, and the next request finds it again.
+	 *
+	 * @dataProvider data_term_filters
+	 *
+	 * @param string $field Filter.
+	 * @param string $slug  Term.
+	 * @return void
+	 */
+	public function test_search_without_the_translation_of_a_term( string $field, string $slug ): void {
+		$properties = $this->fill_index();
+		$arguments  = array(
+			'lang' => 'en',
+			$field => $this->terms[ $slug ]['uk'],
+		);
+		$response   = null;
+		wp_cache_flush();
+
+		$count = $this->with_broken_queries(
+			"'term_translations'",
+			function () use ( $arguments, &$response ): void {
+				$response = $this->request( $arguments );
+			}
+		);
+
+		$this->assertGreaterThan( 0, $count );
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertArrayHasKey( 'Retry-After', $response->get_headers() );
+		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		$this->assertSame( array( $properties['en'] ), $this->search( $arguments ) );
+	}
+
+	/**
+	 * Provides the filters whose terms are translated.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_term_filters(): array {
+		return array(
+			'type'     => array( 'type', 'apartment' ),
+			'district' => array( 'district', 'podilskyi' ),
+		);
+	}
+
+	/**
+	 * An earlier error of the database does not make a term without a translation an error.
+	 *
+	 * @return void
+	 */
+	public function test_earlier_error_is_not_of_the_translation(): void {
+		global $wpdb;
+
+		$term_id = $this->terms['pecherskyi']['uk'];
+		$this->assertSame( $term_id, TranslatedTerms::read( $term_id, 'en' ) );
+
+		$suppressed = $wpdb->suppress_errors( true );
+		$wpdb->query( 'SELECT ID FROM mbre_missing' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Leaves an error.
+		$wpdb->suppress_errors( $suppressed );
+
+		$this->assertNotSame( '', $wpdb->last_error );
+		$this->assertSame( $term_id, TranslatedTerms::read( $term_id, 'en' ) );
+	}
+
+	/**
+	 * The editor script of Polylang adds the language to the previews of our blocks, and the preview is drawn in it.
+	 *
+	 * @return void
+	 */
+	public function test_language_of_the_previews(): void {
+		$name = 'mbre/test-language';
+		$path = 'wp/v2/block-renderer/' . $name;
+		register_block_type( $name, array( 'render_callback' => static fn (): string => (string) pll_current_language() ) );
+
+		try {
+			wp_register_script( 'mbre-test-routes', 'https://example.org/test.js', array(), '1', true );
+			( new PLL_Filter_REST_Routes( PLL()->model ) )->add_inline_script( 'mbre-test-routes' );
+			$script = implode( '', array_filter( wp_scripts()->get_data( 'mbre-test-routes', 'before' ) ) );
+			$routes = json_decode( str_replace( 'window.pllFilteredRoutes = ', '', $script ), true );
+
+			$this->assertSame( $path, $routes[ $name ] ?? null );
+			$this->assertSame( 'wp/v2/search', $routes['search'] ?? null );
+			$this->assertNotContains( 'wp/v2/block-renderer/core/archives', $routes );
+
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+			foreach ( array( 'en', 'uk' ) as $language ) {
+				$this->start_polylang( PLL_REST_Request::class );
+				$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- As in request().
+				$request                   = new WP_REST_Request( 'GET', "/$path" );
+				$request->set_query_params(
+					array(
+						'context' => 'edit',
+						'lang'    => $language,
+					)
+				);
+
+				$this->assertSame( $language, rest_do_request( $request )->get_data()['rendered'] ?? null );
+			}
+		} finally {
+			unregister_block_type( $name );
+			wp_deregister_script( 'mbre-test-routes' );
 		}
 	}
 
