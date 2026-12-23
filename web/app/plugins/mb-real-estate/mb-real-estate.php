@@ -192,7 +192,14 @@ function activate(): void {
 	// The next request looks for the index table. A valid index keeps its rows.
 	delete_option( IndexSchema::CHECKED_OPTION );
 
-	if ( ! ( new IndexState() )->is_complete() ) {
+	$index_state = new IndexState();
+
+	// Nobody has watched the properties since the deactivation. The first activation has no table yet.
+	if ( $index_state->is_complete() && false !== get_option( IndexSchema::VERSION_OPTION ) ) {
+		$index_state->mark_incomplete( 'The plugin was not active: changes made meanwhile are missing.' );
+	}
+
+	if ( ! $index_state->is_complete() ) {
 		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
 	}
 

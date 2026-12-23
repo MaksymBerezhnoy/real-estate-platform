@@ -57,6 +57,7 @@ final class BackgroundFill implements Service {
 	public function register(): void {
 		add_action( 'mbre_index_recreated', array( $this, 'start' ) );
 		add_action( 'mbre_index_needs_rebuild', array( $this, 'resume' ) );
+		add_action( 'mbre_index_checked', array( $this->rebuilder, 'discard_abandoned' ) );
 		add_action( 'mbre_index_rebuilt', array( $this, 'cancel' ), 10, 0 );
 		add_action( self::HOOK, array( $this, 'run' ) );
 	}

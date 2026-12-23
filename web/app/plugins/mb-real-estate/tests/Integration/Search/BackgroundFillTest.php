@@ -971,7 +971,7 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->search( array( 'price_min' => 77 ) )?->total );
 
 		$this->run_planned();
-		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )->total );
 		$this->assertTrue( $this->state->is_complete() );
 	}
 

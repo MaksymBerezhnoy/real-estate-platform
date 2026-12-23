@@ -90,7 +90,15 @@ final class IndexSchema implements Service {
 			}
 		}
 
-		if ( null !== $this->error() || ! $this->ensure() || $this->state->is_complete() ) {
+		if ( null !== $this->error() || ! $this->ensure() ) {
+			return;
+		}
+
+		if ( $this->state->is_complete() ) {
+			/**
+			 * Fires on the regular check when the index is complete.
+			 */
+			do_action( 'mbre_index_checked' );
 			return;
 		}
 
