@@ -89,4 +89,8 @@ if ( is_only_suite( 'polylang', $GLOBALS['argv'] ?? array() ) ) {
 	tests_add_filter( 'muplugins_loaded', __NAMESPACE__ . '\\load_polylang' );
 }
 
+if ( is_only_suite( 'multisite', $GLOBALS['argv'] ?? array() ) ) {
+	define( 'WP_TESTS_MULTISITE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The constant of the test library.
+}
+
 require $mbre_tests_library . '/includes/bootstrap.php';
