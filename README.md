@@ -13,14 +13,14 @@ with the usual `WP_Query`. This was measured on a laptop, not on a server: [how,
 show](#measurement-methodology).
 
 - **Why it is built this way:** [Decisions](#decisions). **What comes next:** [Roadmap](#roadmap).
-- **To run it:** [Getting started](#getting-started), [Demo data](#demo-data), [Deployment](#deployment).
+- **To run it:** [Getting started](#getting-started), [Demo data](#demo-data),
+  [Page about the project](#page-about-the-project), [Deployment](#deployment).
 - **How it works:** [Search index](#search-index), [Object cache](#object-cache), [Blocks](#blocks),
   [Languages](#languages), [Search engines](#search-engines), [Security](#security).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
-The first of three stages, the catalog, is almost complete: a benchmark on a server and a page about the project are
-still to come. The plan is in [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in
-[docs/prototype/](docs/prototype/).
+The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The plan is in
+[docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
 ## Getting started
@@ -82,6 +82,32 @@ that join them are fast right away. A failure there is only a warning.
 
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
+
+## Page about the project
+
+`/about/` says what the project is, how fast it searches and what it does not have. A command creates it:
+
+```bash
+ddev wp mbre pages setup
+```
+
+On a site with both languages (see [Languages](#languages)) it creates an English page too and links the two. The
+command can be repeated: it creates only what is missing. It stops with an error when one of the two pages is in the
+trash or a page is in another language, and when a translation would have to be added to a page with a text of its
+own. It only warns about a page that is not published. The header and the footer link to the page in the language of
+the visitor, and have no link while it does not exist or is not published.
+
+- The text is the pattern `patterns/about.php` of the theme, translated like its other texts. The page itself only
+  names the pattern. The editor replaces it with its content when the page is saved there, and from then on the text
+  lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it is, so
+  a step of a deployment can repeat it.
+- The command looks for the pages by their addresses. The English one may be changed: the link between the languages
+  leads to that page. The Ukrainian one has to stay `about`, because the menus look for it and have no link without
+  it in either language. When both are changed or both pages are in the trash, or the only one of a site with one
+  language, the command creates the pages again.
+- The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
+  `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
+- The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.
 
 ## Decisions
 
@@ -713,7 +739,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.
 - The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
   properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
-  address, the longest field, is the last one. A property with a password has none.
+  address, the longest field, is the last one. The one of a page is its excerpt, a field that the plugin adds to the
+  editor of pages. A property or a page with a password has none.
 - A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
   action, and the tags take no query.
 
@@ -734,6 +761,7 @@ wp theme activate mb-real-estate-theme
 wp rewrite structure '/%postname%/'
 wp plugin activate polylang
 wp mbre languages setup
+wp mbre pages setup
 wp mbre index rebuild
 ```
 
@@ -863,7 +891,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
 - `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
-  from a property to the same one in the other language; an English property shows its photos with English texts.
+  from a property and from the page about the project to the same one in the other language; an English property shows
+  its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
@@ -908,11 +937,12 @@ uploads the report with the traces and the log of the web server: unpack the art
 
 ### Lighthouse
 
-`tests/lighthouse/` checks the home page, the catalog and a property with photos in both languages with Lighthouse
-CI: five runs of a simulated phone per page, and the median against the limits in `lighthouserc.cjs`. The largest
-paint, the layout shift, the response time of the server, the weight of images and scripts, accessibility
-and SEO fail the check; the blocking time only warns, because it depends on how busy the machine is. The
-check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes silently.
+`tests/lighthouse/` checks the home page, the catalog, a property with photos and the page about the project in both
+languages with Lighthouse CI: five runs of a simulated phone per page, and the median against the limits in
+`lighthouserc.cjs`. The largest paint, the layout shift, the response time of the server, the weight of images and
+scripts, accessibility and SEO fail the check; the blocking time only warns, because it depends on how busy the
+machine is. The check also fails when one of the pages redirects or has no limits, which Lighthouse CI itself passes
+silently.
 
 The limits are measured on the site of the `Lighthouse` job in GitHub Actions, so they catch a regression and
 do not describe a real server: PHP's built-in one compresses nothing, and the photos there are plain colored
@@ -1036,7 +1066,7 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 
 ## Roadmap
 
-**Stage 1, the catalog.** Still to come: the benchmark on a server and a page about the project.
+**Stage 1, the catalog.** Still to come: the benchmark on a server.
 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
 A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model

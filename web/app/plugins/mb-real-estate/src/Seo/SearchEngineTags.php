@@ -47,9 +47,19 @@ final class SearchEngineTags implements Service {
 	 * @return void
 	 */
 	public function register(): void {
+		add_action( 'init', array( $this, 'add_page_excerpts' ) );
 		add_action( 'mbre_grid_page_shown', array( $this, 'read_catalog' ) );
 		add_filter( 'wp_robots', array( $this, 'limit_robots' ) );
 		add_action( 'wp_head', array( $this, 'print_tags' ), 1 );
+	}
+
+	/**
+	 * Shows the excerpt in the editor of a page: it is the description of the page.
+	 *
+	 * @return void
+	 */
+	public function add_page_excerpts(): void {
+		add_post_type_support( 'page', 'excerpt' );
 	}
 
 	/**
@@ -136,6 +146,12 @@ final class SearchEngineTags implements Service {
 			$card = ( new PropertyCardFactory() )->create( get_queried_object_id() );
 
 			return null === $card ? '' : self::describe_property( $card );
+		}
+
+		if ( is_page() ) {
+			$page_id = get_queried_object_id();
+
+			return post_password_required( $page_id ) ? '' : wp_strip_all_tags( (string) get_post_field( 'post_excerpt', $page_id, 'raw' ), true );
 		}
 
 		return $this->is_catalog() && null !== $this->canonical ? self::describe_catalog( $this->panel ) : '';

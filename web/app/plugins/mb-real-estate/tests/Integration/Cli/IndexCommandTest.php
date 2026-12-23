@@ -409,6 +409,6 @@ final class IndexCommandTest extends WP_UnitTestCase {
 	public function test_commands_are_registered(): void {
 		\MB\RealEstate\register_commands( $this->command );
 
-		$this->assertSame( array( 'command mbre generate', 'command mbre index', 'command mbre languages' ), FakeCli::take() );
+		$this->assertSame( array( 'command mbre generate', 'command mbre index', 'command mbre languages', 'command mbre pages' ), FakeCli::take() );
 	}
 }

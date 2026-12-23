@@ -320,6 +320,44 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The excerpt of a page is its description, unless the page has a password. WordPress prints the address itself.
+	 *
+	 * @return void
+	 */
+	public function test_page_with_an_excerpt(): void {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_excerpt' => "About <b>\"Kyiv\"</b>\n& us",
+			)
+		);
+		$this->assertTrue( post_type_supports( 'page', 'excerpt' ) );
+
+		$this->go_to( get_permalink( $page_id ) );
+		list( $canonical, , $description ) = $this->read_head();
+		$this->assertSame( get_permalink( $page_id ), $canonical );
+		$this->assertSame( 'About "Kyiv" & us', $description );
+
+		foreach ( array(
+			array( array( 'post_excerpt' => str_repeat( 'я', 161 ) ), str_repeat( 'я', 159 ) . '…' ),
+			array( array( 'post_password' => 'secret' ), null ),
+			array(
+				array(
+					'post_password' => '',
+					'post_excerpt'  => '',
+				),
+				null,
+			),
+		) as list( $changes, $expected ) ) {
+			wp_update_post( array( 'ID' => $page_id ) + $changes );
+			$this->go_to( get_permalink( $page_id ) );
+			// A block of the page may leave another post behind.
+			$GLOBALS['post'] = self::factory()->post->create_and_get(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- WordPress restores it after the test.
+			$this->assertSame( $expected, $this->read_head()[2] );
+		}
+	}
+
+	/**
 	 * Opens a page of the catalog the way the template loader does.
 	 *
 	 * @param string $url Address.
