@@ -194,6 +194,28 @@ function mbre_menu( string $label, array $links, array $attributes ): string {
 }
 
 /**
+ * Lets the heading of the catalog follow the filters, which change the page without loading it.
+ *
+ * @param string $content Rendered heading.
+ * @return string
+ */
+function mbre_update_catalog_title( string $content ): string {
+	if ( ! str_contains( $content, 'mbre-catalog-title' ) ) {
+		return $content;
+	}
+
+	$tags = new WP_HTML_Tag_Processor( $content );
+
+	if ( $tags->next_tag( array( 'class_name' => 'mbre-catalog-title' ) ) ) {
+		$tags->set_attribute( 'data-wp-interactive', 'mbre/catalog-title' );
+		$tags->set_attribute( 'data-wp-router-region', 'mbre-catalog-title' );
+	}
+
+	return $tags->get_updated_html();
+}
+add_filter( 'render_block_core/heading', 'mbre_update_catalog_title' );
+
+/**
  * Makes the browser load the hero photo first.
  *
  * The cover block cannot save this attribute, and WordPress adds it only to images with a width and a height.

@@ -173,12 +173,7 @@ msgctxt "Pattern title"
 msgid "Catalog title"
 msgstr "Заголовок каталогу"
 
-#: patterns/catalog-title.php
-msgctxt "Pattern description"
-msgid "Main heading of the catalog."
-msgstr "Головний заголовок каталогу."
-
-#: patterns/catalog-title.php:16
+#: patterns/catalog-title.php:18
 msgid "Real estate for sale in Kyiv"
 msgstr "Нерухомість на продаж у Києві"
 
@@ -314,7 +309,7 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:280
+#: functions.php:298
 msgid "Language"
 msgstr "Мова"
 
@@ -488,3 +483,8 @@ msgstr "Розрахунок не є пропозицією банку."
 #: patterns/mortgage-page.php:27
 msgid "Choose a home in the catalog"
 msgstr "Обрати житло в каталозі"
+
+#: patterns/catalog-title.php
+msgctxt "Pattern description"
+msgid "Main heading of the catalog, with the chosen type and district."
+msgstr "Головний заголовок каталогу з вибраним типом і районом."

@@ -59,6 +59,61 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 	} );
 } );
 
+for ( const [ path, all, apartments, houses, type, page2 ] of [
+	[
+		'/properties/',
+		'Нерухомість на продаж у Києві',
+		'Квартири на продаж у Києві',
+		'Будинки на продаж у Києві',
+		'Будинок',
+		/ – сторінка 2 – /,
+	],
+	[
+		'/en/properties/',
+		'Real estate for sale in Kyiv',
+		'Apartments for sale in Kyiv',
+		'Houses for sale in Kyiv',
+		'House',
+		/ – Page 2 – /,
+	],
+] ) {
+	test( `the heading and the title of ${ path } name the chosen type`, async ( {
+		page,
+	} ) => {
+		const catalog = await CatalogPage.open( page, '', path );
+		const expectTitle = async ( text ) => {
+			await expect( catalog.heading ).toHaveText( text );
+			await expect( page ).toHaveTitle(
+				`${ text } – Real Estate Platform`
+			);
+		};
+		await expectTitle( all );
+
+		await test.step( 'they follow the filters without a page load', async () => {
+			await catalog.waitForScript();
+			await page.evaluate( () => ( window.isMarked = true ) );
+			await catalog.type.selectOption( type );
+			await expectTitle( houses );
+			await page.goBack();
+			await expectTitle( all );
+			await catalog.openPage( 2 );
+			await expect( catalog.heading ).toHaveText( all );
+			await expect( page ).toHaveTitle( page2 );
+			expect( await page.evaluate( () => window.isMarked ) ).toBe( true );
+		} );
+
+		await test.step( 'the links of the footer lead to the types', async () => {
+			for ( const text of [ apartments, houses ] ) {
+				await page
+					.getByRole( 'contentinfo' )
+					.getByRole( 'link', { name: text.split( ' ' )[ 0 ] } )
+					.click();
+				await expectTitle( text );
+			}
+		} );
+	} );
+}
+
 test( 'the catalog follows the typed text, and Back does not go through its letters', async ( {
 	page,
 } ) => {
