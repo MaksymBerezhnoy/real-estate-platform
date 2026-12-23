@@ -482,6 +482,61 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * When both tables throw, the log has both errors.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_errors_of_both_tables_are_logged(): void {
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break = static function ( string $query ): string {
+			if ( str_starts_with( $query, 'REPLACE' ) ) {
+				throw new TypeError( str_contains( $query, '_build`' ) ? 'Wrong build.' : 'Wrong query.' );
+			}
+
+			return str_starts_with( $query, 'SHOW TABLES' ) ? 'SELECT 1' : $query;
+		};
+		add_filter( 'query', $break );
+		$log = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+
+		$this->assertStringContainsString( 'TypeError: Wrong query.', $log );
+		$this->assertStringContainsString( 'TypeError: Wrong build.', $log );
+	}
+
+	/**
+	 * A deletion that fails without an error of the database is not explained with an old one.
+	 *
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_failed_deletion_without_a_cause_is_logged(): void {
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break = static function ( string $query ): string {
+			global $wpdb;
+
+			if ( str_starts_with( $query, 'REPLACE' ) ) {
+				$wpdb->last_error = 'Old error.';
+				throw new TypeError( 'Wrong query.' );
+			}
+
+			return preg_match( '/^(SHOW TABLES|DELETE)/', $query ) ? '' : $query;
+		};
+		add_filter( 'query', $break );
+		$log = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+
+		$this->assertStringContainsString( "still be in the search: The database gave no reason.\n", $log );
+		$this->assertStringNotContainsString( 'Old error.', $log );
+	}
+
+	/**
 	 * When one property cannot be built and another one not written, both causes are in the log.
 	 *
 	 * @return void

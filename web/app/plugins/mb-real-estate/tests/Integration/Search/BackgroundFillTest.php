@@ -807,7 +807,10 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
 		$this->assertSame( $token, $this->rebuilder->progress()?->token );
-		$this->assertSame( array( 1 ), $this->planned_attempts() );
+		$this->assertCount( 1, $this->planned_attempts() );
+
+		// If that process was killed, the index is not left empty for an hour.
+		$this->assertEqualsWithDelta( time() + IndexRebuilder::ABANDONED_AFTER, wp_next_scheduled( BackgroundFill::HOOK, array( 1 ) ), 10 );
 	}
 
 	/**

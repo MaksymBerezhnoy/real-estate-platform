@@ -286,7 +286,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Why the table cannot be created is only in the technical messages: Site Health does not know it.
+	 * Why the table cannot be created is both in the text and in the technical messages.
 	 *
 	 * @return void
 	 */
@@ -299,6 +299,7 @@ final class IndexControllerTest extends WP_UnitTestCase {
 		delete_transient( IndexSchema::ERROR_TRANSIENT );
 
 		$this->assertSame( 'critical', $data['summary']['status'] );
+		$this->assertContains( 'Last problem: The table cannot be created: CREATE command denied', $data['summary']['paragraphs'] );
 		$this->assertSame( array( null, false ), array( $data['rows'], $data['is_matching'] ) );
 		$this->assertContains( 'The table cannot be created: CREATE command denied', $data['problems'] );
 		$this->assert_schema( $response );
