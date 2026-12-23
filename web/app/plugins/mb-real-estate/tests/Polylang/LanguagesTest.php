@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Cli\LanguagesCommand;
+use MB\RealEstate\I18n\CoreTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedContent;
 use MB\RealEstate\Meta\MetaKey;
@@ -41,6 +42,7 @@ use PLL_Sync_Post_Metas;
 use Polylang;
 use RuntimeException;
 use Throwable;
+use WP_Error;
 use WP_REST_Request;
 use WP_Syntex\Polylang\Model\Languages;
 use WP_Syntex\Polylang\Options\Options;
@@ -96,10 +98,24 @@ final class LanguagesTest extends WP_UnitTestCase {
 		update_object_term_cache( array( $this->existing['property'] ), Property::POST_TYPE );
 		update_object_term_cache( array( $this->existing['district'] ), 'term' );
 
+		// The translations of WordPress are on the disk, and the command never reaches the network.
+		add_filter( 'get_available_languages', array( $this, 'add_translations' ) );
+		add_filter( 'translations_api', static fn (): WP_Error => new WP_Error( 'mbre_test', 'No network.' ) );
+
 		FakeCli::take();
-		$this->command = new LanguagesCommand( new LanguageSetup() );
+		$this->command = new LanguagesCommand( new LanguageSetup(), new CoreTranslations() );
 		$this->command->setup();
 		$this->start_polylang();
+	}
+
+	/**
+	 * Adds the translations of WordPress that the languages of the tests need.
+	 *
+	 * @param array<int, string> $locales Locales with a translation on the disk.
+	 * @return array<int, string>
+	 */
+	public function add_translations( array $locales ): array {
+		return array( ...$locales, 'uk', 'en_GB' );
 	}
 
 	/**
@@ -111,6 +127,7 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$output = implode( "\n", FakeCli::take() );
 
 		$this->assertStringContainsString( 'Success: Created languages: uk, en.', $output );
+		$this->assertStringContainsString( 'Downloaded translations of WordPress: none.', $output );
 		$this->assertStringContainsString( 'The site language is not Ukrainian', $output );
 		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
 		$this->assertSame( array( 'uk', 'en_US' ), pll_languages_list( array( 'fields' => 'locale' ) ) );
@@ -166,6 +183,26 @@ final class LanguagesTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( $options, get_option( 'polylang' ) );
 		$this->assertSame( 'en', pll_get_post_language( $english ) );
+	}
+
+	/**
+	 * Without the translation of WordPress the command stops with an error, and the languages stay.
+	 *
+	 * @return void
+	 */
+	public function test_setup_needs_the_translation_of_wordpress(): void {
+		remove_filter( 'get_available_languages', array( $this, 'add_translations' ) );
+		FakeCli::take();
+
+		try {
+			$this->command->setup();
+			$this->fail( 'The command has to stop.' );
+		} catch ( CommandStopped $exception ) {
+			$this->assertStringContainsString( 'WordPress could not download its translation "uk"', $exception->getMessage() );
+		}
+
+		$this->assertSame( array(), FakeCli::take() );
+		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
 	}
 
 	/**
