@@ -230,10 +230,11 @@ content check). On the unchanged site it passed.
 
 ### The speed of the runner
 
-Measured on 2026-12-23, when the site had Polylang and every property in two languages. By then the pages came close
-to the limits on slow runners: of 115 runs in two days, two failed only because of the time, and the same commit
-passed on another runner. Two runs on one runner differ by 6% at most, two runners by more than two times. So a
-repeated test on the same runner would not help, and higher limits would hide more on the fast ones.
+Measured on 2026-12-23, when the site had Polylang and every property in two languages. By then the pages came
+close to the limits on slow runners: of 115 runs in two days, two failed only because of the time. One of these
+commits was run again on another runner and passed. The catalog of two runs on one runner differs by 10% at
+most, two runners by more than two times. So a repeated test on the same runner would not help, and higher
+limits would hide more on the fast ones.
 
 `tests/load/run-scaled.sh` therefore measures the runner before the test and multiplies the limits. The measure is
 the median time in which WP-CLI starts WordPress without the plugins and the theme and renders 300 paragraphs, with
