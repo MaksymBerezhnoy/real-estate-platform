@@ -126,8 +126,8 @@ final class LanguagesTest extends WP_UnitTestCase {
 	public function test_setup(): void {
 		$output = implode( "\n", FakeCli::take() );
 
-		$this->assertStringContainsString( 'Success: Created languages: uk, en.', $output );
-		$this->assertStringContainsString( 'Downloaded translations of WordPress: none.', $output );
+		$this->assertStringContainsString( 'Created languages: uk, en.', $output );
+		$this->assertStringContainsString( 'Success: Downloaded translations of WordPress: none.', $output );
 		$this->assertStringContainsString( 'The site language is not Ukrainian', $output );
 		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
 		$this->assertSame( array( 'uk', 'en_US' ), pll_languages_list( array( 'fields' => 'locale' ) ) );
@@ -169,8 +169,9 @@ final class LanguagesTest extends WP_UnitTestCase {
 		$this->command->setup();
 
 		$output = FakeCli::take();
-		$this->assertCount( 1, $output );
-		$this->assertStringStartsWith( 'Success: Created languages: none. Ukrainian assigned to 0 posts and 0 terms', $output[0] );
+		$this->assertCount( 2, $output );
+		$this->assertStringStartsWith( 'Created languages: none. Ukrainian assigned to 0 posts and 0 terms', $output[0] );
+		$this->assertSame( 'Success: Downloaded translations of WordPress: none.', $output[1] );
 		$this->assertSame(
 			$languages,
 			get_terms(
@@ -186,23 +187,30 @@ final class LanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without the translation of WordPress the command stops with an error, and the languages stay.
+	 * Without the translation of WordPress the command stops with an error, but first tells what it has changed.
+	 *
+	 * The next run finds no content without a language, so it could not repeat the warning about the index.
 	 *
 	 * @return void
 	 */
 	public function test_setup_needs_the_translation_of_wordpress(): void {
 		remove_filter( 'get_available_languages', array( $this, 'add_translations' ) );
+		wp_delete_object_term_relationships( $this->existing['property'], 'language' );
 		FakeCli::take();
 
 		try {
 			$this->command->setup();
 			$this->fail( 'The command has to stop.' );
 		} catch ( CommandStopped $exception ) {
-			$this->assertStringContainsString( 'WordPress could not download its translation "uk"', $exception->getMessage() );
+			$this->assertStringContainsString( 'WordPress could not download its translation', $exception->getMessage() );
 		}
 
-		$this->assertSame( array(), FakeCli::take() );
+		$output = FakeCli::take();
+		$this->assertCount( 2, $output );
+		$this->assertStringStartsWith( 'Created languages: none. Ukrainian assigned to 1 posts and 0 terms', $output[0] );
+		$this->assertStringContainsString( 'the catalog stays empty until "wp mbre index rebuild"', $output[1] );
 		$this->assertSame( array( 'uk', 'en' ), pll_languages_list() );
+		$this->assertSame( 'uk', pll_get_post_language( $this->existing['property'] ) );
 	}
 
 	/**
