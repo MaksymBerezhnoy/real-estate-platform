@@ -620,6 +620,12 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - A label of an advertising campaign, such as `utm_source`, is an unknown parameter: the address with it stays out of the
   index, the clean one stays in.
 - The address of a district has the ID of its term. New demo data gives new IDs, and an old address gets `noindex`.
+- `mbre_term_links()` of the theme gives the districts this address, without the redirect of the term archive. The ID is read when
+  the page is rendered. The archive still redirects old links.
+- `Seo\CatalogAlternates` corrects the `hreflang` links of Polylang in the catalog. They lead to the canonical address of the same
+  page in the other language, and exist only when both pages are for the index: a filtered page, a district without a
+  translation or without properties in the other language, and a next page that the other language does not have get none. Apart
+  from the first page of the whole catalog this takes a search in the other language. The language switcher keeps the filters of the visitor.
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.
 - The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
   properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the

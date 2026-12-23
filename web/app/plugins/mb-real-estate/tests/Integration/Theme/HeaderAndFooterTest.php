@@ -123,7 +123,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	 */
 	public function test_addresses(): void {
 		update_option( 'home', 'http://example.org/kyiv-homes' );
-		$this->create_terms();
+		$term_ids = $this->create_terms();
 		ProjectTheme::activate();
 
 		$this->assertSame( array( '', '/properties/', '/#agencies', '/#mortgage' ), $this->paths( 'header' ) );
@@ -132,10 +132,11 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				'/property-type/apartment/',
 				'/property-type/house/',
 				'/properties/',
-				'/location/kyiv/podilskyi/',
-				'/location/kyiv/pecherskyi/',
-				'/location/kyiv/obolonskyi/',
-				'/location/kyiv/holosiivskyi/',
+				// Without the redirect of the archive. The first ID is the city.
+				"/properties/?mbre_district=$term_ids[1]",
+				"/properties/?mbre_district=$term_ids[2]",
+				"/properties/?mbre_district=$term_ids[3]",
+				"/properties/?mbre_district=$term_ids[4]",
 				'https://github.com/MaksymBerezhnoy/real-estate-platform',
 				'/#agencies',
 			),
