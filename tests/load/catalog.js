@@ -95,7 +95,9 @@ function readJson( path ) {
 // Reads what the visitors choose from. A SharedArray cannot hold it: it is filled before requests are allowed.
 export function setup() {
 	const terms = ( base ) =>
-		readJson( `wp/v2/${ base }?per_page=100&_fields=id,parent,count` )
+		readJson(
+			`wp/v2/${ base }?lang=uk&per_page=100&_fields=id,parent,count`
+		)
 			.json()
 			.filter( ( { count } ) => count > 0 );
 	const weigh = ( items ) =>

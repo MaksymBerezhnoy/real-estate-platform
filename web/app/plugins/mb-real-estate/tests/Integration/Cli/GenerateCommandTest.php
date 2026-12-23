@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\GenerateCommand;
 use MB\RealEstate\Generator\HistorySampler;
+use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
@@ -597,6 +598,28 @@ final class GenerateCommandTest extends WP_UnitTestCase {
 			$this->assertSame( array(), FakeCli::take() );
 			$this->assertSame( $existing, $this->property_ids() );
 		}
+	}
+
+	/**
+	 * A property type without the format of its titles stops the command before a reset deletes anything.
+	 *
+	 * @return void
+	 */
+	public function test_missing_title_format(): void {
+		$existing  = $this->create_properties();
+		$directory = $this->data_directory( 'market.json' );
+		$market    = wp_json_file_decode( dirname( __DIR__, 7 ) . '/data/market.json', array( 'associative' => true ) );
+		$this->forbid_new_posts();
+
+		$market['property_types'][0]['title_format_uk'] = ' ';
+		unset( $market['property_types'][1]['title_format_en'] );
+		file_put_contents( $directory . '/market.json', wp_json_encode( $market ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		$this->assertSame( 'Property type "apartment" has no "title_format_uk" in market.json.', $this->error_of( array( 'data-dir' => $directory ) + self::RESET ) );
+		$this->assertSame( $existing, $this->property_ids() );
+
+		$this->expectExceptionMessage( 'Property type "house" has no "title_format_en" in market.json.' );
+		Reference::from_directory( $directory, 'en' );
 	}
 
 	/**

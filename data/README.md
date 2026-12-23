@@ -6,8 +6,8 @@ source and license.
 ## Market reference
 
 [market.json](market.json) holds the numbers the generator draws from: the share of listings
-and the price per square meter of each district, the property types, and the list of agencies
-with their weights (a few large ones and many small ones).
+and the price per square meter of each district, the property types with the formats of the titles in
+Ukrainian and English, and the list of agencies with their weights (a few large ones and many small ones).
 
 The weights and prices are rough estimates chosen to make the catalog plausible. They are not
 market statistics. The agency names are fictional.
@@ -199,6 +199,10 @@ name is transliterated by the official Ukrainian system (Cabinet of Ministers re
 of 2010) and the street type word is replaced with its usual English equivalent, so
 `вулиця Юрія Іллєнка` becomes `Yuriia Illienka Street`. Such names are marked with
 `name_en_source: transliteration`.
+
+Known flaws of the English names, which the English versions of the properties show: in 109 names the ordinal is
+transliterated with its ending (`9-ta Abrykosova Street`), and 5 names keep the Ukrainian word for the street
+(`Anatoliya Solov'yanenka vulytsia`).
 
 ### License
 

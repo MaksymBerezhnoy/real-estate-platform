@@ -16,6 +16,7 @@
 // No strict_types: "wp eval-file" evaluates the file after code of its own.
 
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
@@ -94,8 +95,10 @@ if ( 'restore' === $action ) {
 	return;
 }
 
-// The newest properties: they are on the home page and on the first page of the catalog.
-$ids    = array_map( 'intval', $wpdb->get_col( "SELECT post_id FROM $index WHERE is_sold = 0 AND price > 0 ORDER BY published_at DESC, post_id DESC LIMIT 10" ) );
+// The newest properties: they are on the home page and on the first page of the catalog. In the language of the search
+// below: a price is shared with the other language, so the two versions would overwrite each other.
+$query  = "SELECT post_id FROM $index WHERE lang = %s AND is_sold = 0 AND price > 0 ORDER BY published_at DESC, post_id DESC LIMIT 10";
+$ids    = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $query, ( new IndexLanguage() )->current() ) ) );
 $backup = array();
 
 foreach ( $ids as $post_id ) {

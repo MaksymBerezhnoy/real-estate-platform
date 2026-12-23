@@ -48,6 +48,13 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+When the site has both languages (see [Languages](#languages)), every property also gets an English version with the
+same numbers, so `--count=10000` creates 20,000 posts. English versions need Ukrainian as the default language, as
+`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. The English
+versions have no photos yet. Properties that exist already are not translated. The two versions are linked last: a run
+that stops in the middle leaves complete properties, the last one perhaps without its other language or without the
+link. The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
+
 Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
 generated again, or from an editor in the media library.
@@ -535,6 +542,8 @@ languages differ or an old value comes back:
 - **Two languages open in two tabs.** The editor sends all fields together, so a tab opened before the other
   language was saved writes its old numbers to both. WordPress does not warn: these are two different posts.
   After saving one language, reload the tab of the other.
+- **Both languages saved at the same moment.** Each save copies its values to the other language, so the two may
+  exchange their prices and then differ until the next save.
 - **A value added outside the editor**, for example with `wp post meta update`, to a translation that was linked
   later and had no such value. If the other language has one, only the next save of this translation copies
   the new value, and a save of the other language replaces it.
@@ -588,7 +597,8 @@ from the server. A script module with strings would need `wp_set_script_module_t
 because WordPress registers block modules with the default domain.
 
 CI builds the scripts, runs the same `make-pot` commands with wp-cli 2.12.0 and fails when a committed
-template has other strings or files than the code. It ignores line numbers, the creation date and
+template has other strings or files than the code. The commands need no network: the list of translated `block.json`
+fields is a copy from WordPress, `bin/block-i18n.json`. The check ignores line numbers, the creation date and
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
