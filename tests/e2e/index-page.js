@@ -16,6 +16,12 @@ export class IndexPage {
 		this.startOverButton = this.root.getByRole( 'button', {
 			name: 'Start over',
 		} );
+		this.refreshButton = this.root.getByRole( 'button', {
+			name: 'Refresh',
+		} );
+		// What a screen reader is told, politely and at once.
+		this.announcement = page.locator( '#a11y-speak-polite' );
+		this.alert = page.locator( '#a11y-speak-assertive' );
 		this.published = this.number( 'Published properties' );
 		this.rows = this.number( 'Properties in the index' );
 	}

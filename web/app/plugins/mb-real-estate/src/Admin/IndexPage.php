@@ -58,6 +58,16 @@ final class IndexPage implements Service {
 	 * @return void
 	 */
 	public function render(): void {
+		if ( ! is_readable( $this->asset_file() ) ) {
+			printf(
+				'<div class="wrap"><h1>%s</h1><div class="notice notice-error"><p>%s</p></div></div>',
+				esc_html__( 'Property index', 'mb-real-estate' ),
+				esc_html__( 'The script of this page is not built. Run "npm run build" in the directory of the plugin.', 'mb-real-estate' )
+			);
+
+			return;
+		}
+
 		printf(
 			'<div class="wrap"><h1>%s</h1><div class="index_page__js"></div><noscript><p>%s</p></noscript></div>',
 			esc_html__( 'Property index', 'mb-real-estate' ),
@@ -72,7 +82,7 @@ final class IndexPage implements Service {
 	 * @return void
 	 */
 	public function enqueue( string $hook_suffix ): void {
-		$asset_file = $this->build_path . '/index-page.asset.php';
+		$asset_file = $this->asset_file();
 
 		if ( 'tools_page_' . self::SLUG !== $hook_suffix || ! is_readable( $asset_file ) ) {
 			return;
@@ -89,5 +99,14 @@ final class IndexPage implements Service {
 		);
 		wp_enqueue_style( 'wp-components' );
 		wp_set_script_translations( self::HANDLE, TextDomain::DOMAIN, dirname( MBRE_PLUGIN_FILE ) . '/languages' );
+	}
+
+	/**
+	 * Returns the path of the file that lists the dependencies of the script.
+	 *
+	 * @return string
+	 */
+	private function asset_file(): string {
+		return $this->build_path . '/index-page.asset.php';
 	}
 }

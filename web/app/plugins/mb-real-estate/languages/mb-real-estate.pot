@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T02:02:58+02:00\n"
+"POT-Creation-Date: 2026-12-23T02:18:43+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -329,11 +329,16 @@ msgid "MB Real Estate is not running: run \"composer install\" in the plugin dir
 msgstr ""
 
 #: src/Admin/IndexPage.php:50
-#: src/Admin/IndexPage.php:63
+#: src/Admin/IndexPage.php:64
+#: src/Admin/IndexPage.php:73
 msgid "Property index"
 msgstr ""
 
-#: src/Admin/IndexPage.php:64
+#: src/Admin/IndexPage.php:65
+msgid "The script of this page is not built. Run \"npm run build\" in the directory of the plugin."
+msgstr ""
+
+#: src/Admin/IndexPage.php:74
 msgid "This page needs JavaScript. You can also rebuild the index with \"wp mbre index rebuild\" in WP-CLI."
 msgstr ""
 
@@ -991,11 +996,15 @@ msgstr ""
 #. translators: 1: number of processed properties. 2: number of all properties.
 #: build/admin/index-page.js:2
 #, js-format
-msgid "%1$d of %2$d properties."
+msgid "%1$s of %2$s properties."
 msgstr ""
 
 #: build/admin/index-page.js:2
 msgid "The rebuild does not move: the server cannot save its progress."
+msgstr ""
+
+#: build/admin/index-page.js:2
+msgid "The server has stopped with an error. Its log has the details."
 msgstr ""
 
 #: build/admin/index-page.js:2
@@ -1023,7 +1032,7 @@ msgid "The index is being repaired in the background."
 msgstr ""
 
 #: build/admin/index-page.js:2
-msgid "A rebuild was started in another window or in WP-CLI."
+msgid "An unfinished rebuild was started earlier, in another window or in WP-CLI."
 msgstr ""
 
 #: build/admin/index-page.js:2

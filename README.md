@@ -148,8 +148,8 @@ short requests from the browser, so it needs neither WP-CLI nor WP-Cron:
 - the search works with the old index, if there is one, until the last request;
 - a repair in the background gives way. While a rebuild from WP-CLI or another window is running, the button is
   "Start over": it stops that one, and the command ends with an error;
-- closing the page does no harm: the rebuild stops, the live index stays. For five minutes it still looks like
-  running, then the button is "Rebuild" again;
+- closing the page does no harm: the rebuild stops, the live index stays. For five minutes the page shows it as
+  unfinished and offers "Start over", then the button is "Rebuild" again;
 - the page asks for the numbers when it opens and after a rebuild, not in between: counting reads every property;
 - a rebuild whose progress stays the same for three requests ends with an error.
 

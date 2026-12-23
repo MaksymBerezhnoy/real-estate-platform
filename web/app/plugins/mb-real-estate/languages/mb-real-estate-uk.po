@@ -1252,11 +1252,12 @@ msgid "Language of the properties; the default language of the site when it is m
 msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
 
 #: src/Admin/IndexPage.php:50
-#: src/Admin/IndexPage.php:63
+#: src/Admin/IndexPage.php:64
+#: src/Admin/IndexPage.php:73
 msgid "Property index"
 msgstr "Індекс об'єктів"
 
-#: src/Admin/IndexPage.php:64
+#: src/Admin/IndexPage.php:74
 msgid "This page needs JavaScript. You can also rebuild the index with \"wp mbre index rebuild\" in WP-CLI."
 msgstr "Для цієї сторінки потрібен JavaScript. Індекс також можна перебудувати командою \"wp mbre index rebuild\" у WP-CLI."
 
@@ -1288,12 +1289,6 @@ msgstr "Остання перебудова"
 msgid "Technical details"
 msgstr "Технічні подробиці"
 
-#. translators: 1: number of processed properties. 2: number of all properties.
-#: build/admin/index-page.js:2
-#, js-format
-msgid "%1$d of %2$d properties."
-msgstr "Оброблено об'єктів: %1$d з %2$d."
-
 #: build/admin/index-page.js:2
 msgid "The rebuild does not move: the server cannot save its progress."
 msgstr "Перебудова не просувається: сервер не може зберегти її стан."
@@ -1323,10 +1318,6 @@ msgid "The index is being repaired in the background."
 msgstr "Індекс відновлюється у фоновому режимі."
 
 #: build/admin/index-page.js:2
-msgid "A rebuild was started in another window or in WP-CLI."
-msgstr "Перебудову запущено в іншому вікні або у WP-CLI."
-
-#: build/admin/index-page.js:2
 msgid "The rebuild has started."
 msgstr "Перебудову розпочато."
 
@@ -1341,3 +1332,21 @@ msgstr "Перебудувати"
 #: build/admin/index-page.js:2
 msgid "Refresh"
 msgstr "Оновити"
+
+#: src/Admin/IndexPage.php:65
+msgid "The script of this page is not built. Run \"npm run build\" in the directory of the plugin."
+msgstr "Скрипт цієї сторінки не зібрано. Виконайте \"npm run build\" у каталозі плагіна."
+
+#. translators: 1: number of processed properties. 2: number of all properties.
+#: build/admin/index-page.js:2
+#, js-format
+msgid "%1$s of %2$s properties."
+msgstr "Оброблено об'єктів: %1$s з %2$s."
+
+#: build/admin/index-page.js:2
+msgid "The server has stopped with an error. Its log has the details."
+msgstr "Сервер зупинився з помилкою. Подробиці є в його журналі."
+
+#: build/admin/index-page.js:2
+msgid "An unfinished rebuild was started earlier, in another window or in WP-CLI."
+msgstr "Є незавершена перебудова: її запущено раніше, в іншому вікні або у WP-CLI."

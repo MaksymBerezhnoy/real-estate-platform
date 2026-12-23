@@ -1,8 +1,12 @@
 import { dateI18n, getSettings } from '@wordpress/date';
 import { __ } from '@wordpress/i18n';
 
+import { formatNumber } from './format-number';
+
 const getNumber = ( number ) =>
-	number ?? __( 'Could not be counted', 'mb-real-estate' );
+	number === null
+		? __( 'Could not be counted', 'mb-real-estate' )
+		: formatNumber( number );
 
 /**
  * The numbers of the index and its technical messages.
@@ -56,8 +60,8 @@ const Numbers = ( { status } ) => {
 						{ __( 'Technical details', 'mb-real-estate' ) }
 					</summary>
 					<ul>
-						{ status.problems.map( ( problem ) => (
-							<li key={ problem }>{ problem }</li>
+						{ status.problems.map( ( problem, index ) => (
+							<li key={ index }>{ problem }</li>
 						) ) }
 					</ul>
 				</details>

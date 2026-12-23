@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { formatNumber } from './format-number';
 import Numbers from './numbers';
 import { getPercent } from './percent';
 import { rebuild } from './rebuild';
@@ -22,28 +23,43 @@ const NOTICE_STATUS = {
 	critical: 'error',
 };
 
-const fetchStatus = () => apiFetch( { path: '/mbre/v1/index' } );
+// The first error stays: a failed rebuild matters more than the state that could not be read after it.
+const loadStatus = ( setStatus, setError ) =>
+	apiFetch( { path: '/mbre/v1/index' } ).then( setStatus, ( reason ) => {
+		setStatus( false );
+		setError( ( previous ) => previous ?? reason );
+	} );
 
 const send = ( path, data ) => apiFetch( { path, data, method: 'POST' } );
 
 const getCount = ( { processed, total } ) =>
 	sprintf(
 		/* translators: 1: number of processed properties. 2: number of all properties. */
-		__( '%1$d of %2$d properties.', 'mb-real-estate' ),
-		processed,
-		total
+		__( '%1$s of %2$s properties.', 'mb-real-estate' ),
+		formatNumber( processed ),
+		formatNumber( total )
 	);
 
-const getErrorMessage = ( { code, message } ) =>
-	code === 'mbre_index_rebuild_stalled'
-		? __(
+const getErrorMessage = ( { code, message } ) => {
+	switch ( code ) {
+		case 'mbre_index_rebuild_stalled':
+			return __(
 				'The rebuild does not move: the server cannot save its progress.',
 				'mb-real-estate'
-			)
-		: message;
+			);
+		// A fatal error of PHP: WordPress describes it in HTML.
+		case 'internal_server_error':
+			return __(
+				'The server has stopped with an error. Its log has the details.',
+				'mb-real-estate'
+			);
+		default:
+			return message;
+	}
+};
 
 const IndexPage = () => {
-	// The answer of the server, null until the first one.
+	// The answer of the server, null while the page waits for it, false when there is none.
 	const [ status, setStatus ] = useState( null );
 	// The rebuild started on this page, null when there was none.
 	const [ progress, setProgress ] = useState( null );
@@ -51,13 +67,14 @@ const IndexPage = () => {
 	const [ error, setError ] = useState( null );
 
 	useEffect( () => {
-		fetchStatus().then( setStatus, setError );
+		loadStatus( setStatus, setError );
 	}, [] );
 
-	const refresh = async () => {
+	const refresh = () => {
+		setStatus( null );
 		setProgress( null );
 		setError( null );
-		await fetchStatus().then( setStatus, setError );
+		loadStatus( setStatus, setError );
 	};
 
 	const start = async ( isForced ) => {
@@ -72,24 +89,26 @@ const IndexPage = () => {
 			setError( reason );
 		}
 
-		// Also after an error: the new index may be in place all the same. The first error stays.
-		await fetchStatus().then( setStatus, ( reason ) =>
-			setError( ( previous ) => previous ?? reason )
-		);
+		// The old state is not true any more, also after an error: the new index may be in place all the same.
+		setStatus( null );
+		loadStatus( setStatus, setError );
 	};
 
 	// Everything below follows from the three states.
 	const isWorking = progress !== null && ! progress.is_done;
-	const running = progress === null ? status?.running : null;
-	const isRunningElsewhere = Boolean( running ) && ! running.is_abandoned;
+	const isLoading = status === null;
+	const running =
+		status && status.running && ! status.running.is_abandoned
+			? status.running
+			: null;
 	// A repair in the background gives way by itself.
-	const isForced = isRunningElsewhere && ! running.is_background;
+	const isForced = running !== null && ! running.is_background;
 	// Site Health does not compare the numbers.
 	const isDifferent =
-		status?.summary.status === 'good' &&
+		status &&
+		status.summary.status === 'good' &&
 		status.is_matching === false &&
-		! isWorking &&
-		! isRunningElsewhere;
+		running === null;
 
 	return (
 		<Card>
@@ -111,10 +130,15 @@ const IndexPage = () => {
 						</Notice>
 					) }
 
-					{ ! status && ! error && <Spinner /> }
+					{ isLoading && <Spinner /> }
 
+					{ /* Silent: they would interrupt the announcement of the start, the end or an error. */ }
 					{ isDifferent && (
-						<Notice status="warning" isDismissible={ false }>
+						<Notice
+							status="warning"
+							spokenMessage=""
+							isDismissible={ false }
+						>
 							{ __(
 								'The search works, but its index and the site have different numbers of properties. Rebuild the index.',
 								'mb-real-estate'
@@ -125,14 +149,17 @@ const IndexPage = () => {
 					{ status && ! isDifferent && (
 						<Notice
 							status={ NOTICE_STATUS[ status.summary.status ] }
+							spokenMessage=""
 							isDismissible={ false }
 						>
 							<p>
 								<strong>{ status.summary.label }</strong>
 							</p>
-							{ status.summary.paragraphs.map( ( paragraph ) => (
-								<p key={ paragraph }>{ paragraph }</p>
-							) ) }
+							{ status.summary.paragraphs.map(
+								( paragraph, index ) => (
+									<p key={ index }>{ paragraph }</p>
+								)
+							) }
 						</Notice>
 					) }
 
@@ -165,7 +192,7 @@ const IndexPage = () => {
 						</div>
 					) }
 
-					{ isRunningElsewhere && (
+					{ running && ! isWorking && (
 						<p>
 							{ running.is_background
 								? __(
@@ -173,7 +200,7 @@ const IndexPage = () => {
 										'mb-real-estate'
 									)
 								: __(
-										'A rebuild was started in another window or in WP-CLI.',
+										'An unfinished rebuild was started earlier, in another window or in WP-CLI.',
 										'mb-real-estate'
 									) }{ ' ' }
 							{ getCount( running ) }
@@ -196,7 +223,7 @@ const IndexPage = () => {
 						<Button
 							__next40pxDefaultSize
 							variant="secondary"
-							disabled={ isWorking }
+							disabled={ isWorking || isLoading }
 							accessibleWhenDisabled
 							onClick={ refresh }
 						>

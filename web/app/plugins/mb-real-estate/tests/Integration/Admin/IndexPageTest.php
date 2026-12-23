@@ -66,6 +66,7 @@ final class IndexPageTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<h1>Property index</h1>', $html );
 		$this->assertStringContainsString( '<div class="index_page__js"></div>', $html );
 		$this->assertStringContainsString( '<noscript>', $html );
+		$this->assertStringNotContainsString( 'npm run build', $html );
 	}
 
 	/**
@@ -93,14 +94,18 @@ final class IndexPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without a build the page still opens.
+	 * Without a build the page says what to do.
 	 *
 	 * @return void
 	 */
 	public function test_missing_build(): void {
-		( new IndexPage( __DIR__ ) )->enqueue( 'tools_page_' . IndexPage::SLUG );
+		$page = new IndexPage( __DIR__ );
+		$page->enqueue( 'tools_page_' . IndexPage::SLUG );
+		$html = get_echo( array( $page, 'render' ) );
 
 		$this->assertFalse( wp_script_is( IndexPage::HANDLE ) );
+		$this->assertStringContainsString( 'npm run build', $html );
+		$this->assertStringNotContainsString( 'index_page__js', $html );
 	}
 
 	/**
