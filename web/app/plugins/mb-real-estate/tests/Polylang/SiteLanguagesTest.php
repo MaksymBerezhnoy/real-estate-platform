@@ -21,6 +21,7 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
+use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -264,6 +265,62 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->restore_built_blocks();
+	}
+
+	/**
+	 * The structured data of an English property is in English and takes no query in the theme: its menus have read the types.
+	 *
+	 * @return void
+	 */
+	public function test_structured_data(): void {
+		$post_id = $this->create_listing( 'en' );
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Apartment',
+			)
+		);
+		update_post_meta( $post_id, MetaKey::Address->value, 'Khoryva Street, 1' );
+		wp_update_term( $this->terms['kyiv']['en'], Location::TAXONOMY, array( 'name' => 'Kyiv' ) );
+		wp_update_term( $this->terms['podilskyi']['en'], Location::TAXONOMY, array( 'name' => 'Podilskyi District' ) );
+		$this->visit( 'en', '/en/' );
+		$url = (string) get_permalink( $post_id );
+		wp_cache_flush();
+
+		$this->visit( 'en', (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$this->assertSame( $post_id, get_queried_object_id() );
+		$schema = new PropertySchema();
+		add_filter( 'block_core_breadcrumbs_items', array( $schema, 'read_breadcrumbs' ), 20 );
+		get_single_template();
+		get_the_block_template_html();
+		$before = get_num_queries();
+		$html   = get_echo( array( $schema, 'print_schema' ) );
+
+		$this->assertSame( $before, get_num_queries() );
+		$this->assertSame( 1, preg_match( '/>(.*)<\/script>/s', $html, $matches ) );
+		list( $listing, $breadcrumbs ) = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR )['@graph'];
+
+		$this->assertStringContainsString( '/en/', $url );
+		$this->assertSame( array( $url, 'Apartment', 'en-US' ), array( $listing['url'], $listing['name'], $listing['inLanguage'] ) );
+		$this->assertSame(
+			array(
+				'@type'         => 'Apartment',
+				'@id'           => "$url#property",
+				'name'          => 'Apartment',
+				'address'       => array(
+					'@type'           => 'PostalAddress',
+					'streetAddress'   => 'Khoryva Street, 1',
+					'addressLocality' => 'Kyiv',
+					'addressCountry'  => 'UA',
+				),
+			),
+			$listing['mainEntity']
+		);
+		$this->assertSame( array( 'All Properties', 'Kyiv', 'Podilskyi District', 'Apartment' ), array_column( $breadcrumbs['itemListElement'], 'name' ) );
+
+		foreach ( array_column( $breadcrumbs['itemListElement'], 'item' ) as $address ) {
+			$this->assertStringStartsWith( home_url( '/en/' ), $address );
+		}
 	}
 
 	/**

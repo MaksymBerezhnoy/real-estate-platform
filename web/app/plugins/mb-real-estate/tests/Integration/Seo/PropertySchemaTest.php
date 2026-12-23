@@ -13,6 +13,7 @@ use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
@@ -83,17 +84,13 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 				'datePosted' => '2026-12-01T10:00:00+00:00',
 				'mainEntity' => array(
 					'@type'         => 'Apartment',
+					'@id'           => get_permalink( $post_id ) . '#property',
 					'name'          => 'Flat “A” & Co',
 					'address'       => array(
 						'@type'           => 'PostalAddress',
 						'streetAddress'   => 'Khoryva St, 1 "A"',
 						'addressLocality' => 'Kyiv',
 						'addressCountry'  => 'UA',
-					),
-					'geo'           => array(
-						'@type'     => 'GeoCoordinates',
-						'latitude'  => 50.4643,
-						'longitude' => 30.5189,
 					),
 					'floorSize'     => array(
 						'@type'    => 'QuantitativeValue',
@@ -107,6 +104,7 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 					'price'         => 85000,
 					'priceCurrency' => 'USD',
 					'availability'  => 'https://schema.org/InStock',
+					'itemOffered'   => array( '@id' => get_permalink( $post_id ) . '#property' ),
 					'seller'        => array(
 						'@type' => 'RealEstateAgent',
 						'name'  => 'Best & Co',
@@ -142,29 +140,29 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_empty_fields(): void {
-		$listing = $this->open( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ) )['RealEstateListing'];
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$listing = $this->open( $post_id )['RealEstateListing'];
 
-		$this->assertSame( array( '@type', 'name' ), array_keys( $listing['mainEntity'] ) );
+		$this->assertSame( array( '@type', '@id', 'name' ), array_keys( $listing['mainEntity'] ) );
 		$this->assertSame(
 			array(
 				'@type'        => 'Offer',
 				'availability' => 'https://schema.org/InStock',
+				'itemOffered'  => array( '@id' => get_permalink( $post_id ) . '#property' ),
 			),
 			$listing['offers']
 		);
 	}
 
 	/**
-	 * One coordinate is not a place, and a value out of its range is not a value.
+	 * A price that is not a number is not a price. A direct import may bypass the checks of the editor.
 	 *
 	 * @return void
 	 */
-	public function test_wrong_values(): void {
-		$post_id = $this->create_property( array( MetaKey::Longitude->value => 0 ) );
-		$this->assertArrayNotHasKey( 'geo', $this->open( $post_id )['RealEstateListing']['mainEntity'] );
-
-		// A direct import may bypass the checks of the editor.
+	public function test_wrong_price(): void {
 		global $wpdb;
+
+		$post_id = $this->create_property();
 		$wpdb->update( $wpdb->postmeta, array( 'meta_value' => 'free' ), array( 'post_id' => $post_id, 'meta_key' => MetaKey::Price->value ) ); // phpcs:ignore -- A test of a value past the WordPress functions.
 		wp_cache_flush();
 		$this->assertArrayNotHasKey( 'price', $this->open( $post_id )['RealEstateListing']['offers'] );
@@ -188,6 +186,23 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 				$this->open( $this->create_property() )['BreadcrumbList']['itemListElement']
 			)
 		);
+	}
+
+	/**
+	 * Of several blocks the first one that shows something counts.
+	 *
+	 * @return void
+	 */
+	public function test_several_breadcrumbs(): void {
+		$this->go_to( get_permalink( $this->create_property() ) );
+		$schema = new PropertySchema();
+		$first  = array( array( 'label' => 'First' ) );
+
+		$this->assertSame( array(), $schema->read_breadcrumbs( array() ) );
+		$this->assertSame( $first, $schema->read_breadcrumbs( $first ) );
+		$schema->read_breadcrumbs( array( array( 'label' => 'Second' ) ) );
+
+		$this->assertSame( array( 'First' ), array_column( $this->read( get_echo( array( $schema, 'print_schema' ) ) )['BreadcrumbList']['itemListElement'], 'name' ) );
 	}
 
 	/**
@@ -215,8 +230,7 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 
 		$this->assertSame( $title, $listing['RealEstateListing']['name'] );
 		$this->assertSame( $title, $listing['BreadcrumbList']['itemListElement'][3]['name'] );
-		$this->assertStringNotContainsString( 'alert( 1 )</script>', $html );
-		$this->assertStringNotContainsString( '<script>alert', $html );
+		$this->assertStringContainsString( 'Flat \u003C/script\u003E\u003Cscript\u003Ealert', $html );
 	}
 
 	/**
@@ -249,6 +263,31 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 		foreach ( array( '/', '/properties/', (string) wp_parse_url( get_permalink( self::factory()->post->create() ), PHP_URL_PATH ) ) as $path ) {
 			$this->go_to( home_url( $path ) );
 			$this->assertSame( array(), $this->read( get_echo( 'wp_head' ) ) );
+		}
+	}
+
+	/**
+	 * The archive of a term or of an author is not a property, even with the same ID.
+	 *
+	 * @return void
+	 */
+	public function test_archive_with_the_id_of_a_property(): void {
+		( new Feature() )->register_taxonomy();
+		flush_rewrite_rules( false );
+		$term_id = $this->create_term( Feature::TAXONOMY, 'Balcony' );
+		$user_id = self::factory()->user->create();
+
+		foreach ( array(
+			(string) get_term_link( $term_id, Feature::TAXONOMY ) => $term_id,
+			get_author_posts_url( $user_id ) => $user_id,
+		) as $url => $id ) {
+			$post_id = $this->create_property( array(), array( 'import_id' => (string) $id ) );
+			wp_set_object_terms( $post_id, $term_id, Feature::TAXONOMY );
+			$this->assertSame( $id, $post_id );
+			$this->go_to( $url );
+
+			$this->assertSame( $post_id, get_queried_object_id() );
+			$this->assertSame( array(), $this->read( get_echo( 'wp_head' ) ), $url );
 		}
 	}
 
@@ -300,6 +339,8 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 		}
 
 		$this->assertCount( 1, $matches[1] );
+		// WordPress only guards the script tags.
+		$this->assertStringNotContainsString( '<', $matches[1][0] );
 		$data = json_decode( $matches[1][0], true, 512, JSON_THROW_ON_ERROR );
 		$this->assertSame( 'https://schema.org', $data['@context'] );
 
@@ -342,8 +383,6 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 					MetaKey::Area->value      => 54.5,
 					MetaKey::Rooms->value     => 2,
 					MetaKey::Floor->value     => 5,
-					MetaKey::Latitude->value  => 50.4643,
-					MetaKey::Longitude->value => 30.5189,
 					MetaKey::Address->value   => 'Khoryva St, 1 "A"',
 				),
 			)

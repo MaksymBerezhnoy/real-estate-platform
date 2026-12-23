@@ -35,9 +35,9 @@ final class PropertySchema implements Service {
 	);
 
 	/**
-	 * Breadcrumbs that the page shows.
+	 * Breadcrumbs by the ID of the page that shows them.
 	 *
-	 * @var array<int, array<string, mixed>>
+	 * @var array<int, array<int, array<string, mixed>>>
 	 */
 	private array $breadcrumbs = array();
 
@@ -52,13 +52,15 @@ final class PropertySchema implements Service {
 	}
 
 	/**
-	 * Keeps the breadcrumbs of the page. A block theme renders the page before its head.
+	 * Keeps the first breadcrumbs of the page. A block theme renders the page before its head.
 	 *
 	 * @param array<int, array<string, mixed>> $items Breadcrumbs.
 	 * @return array<int, array<string, mixed>> The same breadcrumbs.
 	 */
 	public function read_breadcrumbs( array $items ): array {
-		$this->breadcrumbs = $items;
+		if ( array() !== $items ) {
+			$this->breadcrumbs[ get_queried_object_id() ] ??= $items;
+		}
 
 		return $items;
 	}
@@ -78,7 +80,7 @@ final class PropertySchema implements Service {
 
 		$data = array(
 			'@context' => 'https://schema.org',
-			'@graph'   => array_values( array_filter( array( self::listing( $card ), $this->breadcrumb_list() ) ) ),
+			'@graph'   => array_values( array_filter( array( self::listing( $card ), self::breadcrumb_list( $this->breadcrumbs[ $card->id ] ?? array() ) ) ) ),
 		);
 
 		// A title may contain a closing script tag. JSON_HEX_TAG writes "<" and ">" as codes.
@@ -98,6 +100,7 @@ final class PropertySchema implements Service {
 	private static function listing( PropertyCard $card ): array {
 		$price = self::meta( $card, MetaKey::Price );
 		$area  = self::meta( $card, MetaKey::Area );
+		$id    = "$card->url#property";
 
 		return self::filled(
 			array(
@@ -109,9 +112,9 @@ final class PropertySchema implements Service {
 				'mainEntity' => self::filled(
 					array(
 						'@type'         => self::type( $card ),
+						'@id'           => $id,
 						'name'          => $card->title,
 						'address'       => self::address( $card ),
-						'geo'           => self::coordinates( $card ),
 						'floorSize'     => $area > 0 ? array(
 							'@type'    => 'QuantitativeValue',
 							'value'    => $area,
@@ -126,6 +129,7 @@ final class PropertySchema implements Service {
 						'price'         => $price,
 						'priceCurrency' => $price > 0 ? 'USD' : null,
 						'availability'  => $card->is_sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+						'itemOffered'   => array( '@id' => $id ),
 						'seller'        => '' !== $card->agency ? array(
 							'@type' => 'RealEstateAgent',
 							'name'  => $card->agency,
@@ -174,31 +178,15 @@ final class PropertySchema implements Service {
 	}
 
 	/**
-	 * Returns the coordinates.
-	 *
-	 * @param PropertyCard $card Card of the property.
-	 * @return array<string, mixed>|null Null when one of them is not filled.
-	 */
-	private static function coordinates( PropertyCard $card ): ?array {
-		$latitude  = self::meta( $card, MetaKey::Latitude );
-		$longitude = self::meta( $card, MetaKey::Longitude );
-
-		return empty( $latitude ) || empty( $longitude ) ? null : array(
-			'@type'     => 'GeoCoordinates',
-			'latitude'  => $latitude,
-			'longitude' => $longitude,
-		);
-	}
-
-	/**
 	 * Returns the breadcrumbs of the page.
 	 *
+	 * @param array<int, array<string, mixed>> $breadcrumbs Breadcrumbs.
 	 * @return array<string, mixed>|null Null when the page shows none.
 	 */
-	private function breadcrumb_list(): ?array {
+	private static function breadcrumb_list( array $breadcrumbs ): ?array {
 		$items = array();
 
-		foreach ( array_values( $this->breadcrumbs ) as $index => $breadcrumb ) {
+		foreach ( array_values( $breadcrumbs ) as $index => $breadcrumb ) {
 			$items[] = self::filled(
 				array(
 					'@type'    => 'ListItem',
