@@ -304,10 +304,10 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->assertSame( array( $url, 'Apartment', 'en-US' ), array( $listing['url'], $listing['name'], $listing['inLanguage'] ) );
 		$this->assertSame(
 			array(
-				'@type'         => 'Apartment',
-				'@id'           => "$url#property",
-				'name'          => 'Apartment',
-				'address'       => array(
+				'@type'   => 'Apartment',
+				'@id'     => "$url#property",
+				'name'    => 'Apartment',
+				'address' => array(
 					'@type'           => 'PostalAddress',
 					'streetAddress'   => 'Khoryva Street, 1',
 					'addressLocality' => 'Kyiv',

@@ -379,11 +379,11 @@ final class PropertySchemaTest extends WP_UnitTestCase {
 				'post_date'     => '2026-12-01 10:00:00',
 				'post_date_gmt' => '2026-12-01 10:00:00',
 				'meta_input'    => $meta + array(
-					MetaKey::Price->value     => 85000,
-					MetaKey::Area->value      => 54.5,
-					MetaKey::Rooms->value     => 2,
-					MetaKey::Floor->value     => 5,
-					MetaKey::Address->value   => 'Khoryva St, 1 "A"',
+					MetaKey::Price->value   => 85000,
+					MetaKey::Area->value    => 54.5,
+					MetaKey::Rooms->value   => 2,
+					MetaKey::Floor->value   => 5,
+					MetaKey::Address->value => 'Khoryva St, 1 "A"',
 				),
 			)
 		);
