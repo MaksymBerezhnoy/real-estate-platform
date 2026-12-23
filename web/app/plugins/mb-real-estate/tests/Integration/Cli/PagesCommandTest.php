@@ -57,7 +57,7 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The command creates one page with the text of the theme, and only once.
+	 * The command creates the pages with the texts of the theme, and only once.
 	 *
 	 * @return void
 	 */
@@ -65,8 +65,16 @@ final class PagesCommandTest extends WP_UnitTestCase {
 		$this->command->setup();
 		$this->command->setup();
 
-		$this->assertSame( array( 'Success: Created http://example.org/about/', 'Success: Nothing to create.' ), FakeCli::take() );
-		$this->assertCount( 1, get_pages() );
+		$this->assertSame(
+			array(
+				'Success: Created http://example.org/about/',
+				'Success: Created http://example.org/agencies/',
+				'Success: Created http://example.org/mortgage/',
+				'Success: Nothing to create.',
+			),
+			FakeCli::take()
+		);
+		$this->assertCount( 3, get_pages() );
 
 		$page = get_page_by_path( 'about' );
 		$this->assertSame( 'Про проєкт', $page->post_title );
@@ -79,33 +87,45 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A page of somebody else with the same address stays as it is, and the command says so without a failure.
+	 * A page of somebody else with the same address stays as it is, and the other pages are created.
 	 *
+	 * @testWith ["about"]
+	 *           ["agencies"]
+	 *           ["mortgage"]
+	 *
+	 * @param string $slug Address of the page.
 	 * @return void
 	 */
-	public function test_foreign_page(): void {
-		$page = $this->create_with_the_address( 'page' );
+	public function test_foreign_page( string $slug ): void {
+		$page = $this->create_with_the_address( 'page', $slug );
 
 		$this->command->setup();
 
-		$this->assertSame( array( "Warning: The post $page->ID has a text of its own and is left as it is.", 'Success: Nothing to create.' ), FakeCli::take() );
-		$this->assertCount( 1, get_pages() );
+		$output = FakeCli::take();
+		$this->assertContains( "Warning: The post $page->ID has a text of its own and is left as it is.", $output );
+		$this->assertCount( 2, preg_grep( '~^Success: Created http://example\.org/[a-z]+/$~', $output ) );
+		$this->assertCount( 3, $output );
+		$this->assertCount( 3, get_pages() );
 		$this->assertEquals( $page->to_array(), get_post( $page->ID )->to_array() );
 	}
 
 	/**
-	 * With the address taken by a file the page is still missing, so the command fails.
+	 * With the address taken by a file the page is still missing, so the command fails before it creates any page.
 	 *
+	 * @testWith ["about"]
+	 *           ["mortgage"]
+	 *
+	 * @param string $slug Address of the file.
 	 * @return void
 	 */
-	public function test_file_with_the_address(): void {
-		$file = $this->create_with_the_address( 'attachment' );
+	public function test_file_with_the_address( string $slug ): void {
+		$file = $this->create_with_the_address( 'attachment', $slug );
 
 		try {
 			$this->command->setup();
 			$this->fail( 'The command has not stopped.' );
 		} catch ( CommandStopped $stopped ) {
-			$this->assertStringContainsString( "the post $file->ID has the address of the page \"about\" and is not a page", $stopped->getMessage() );
+			$this->assertStringContainsString( "the post $file->ID has the address of the page \"$slug\" and is not a page", $stopped->getMessage() );
 		}
 
 		$this->assertSame( array(), get_pages() );
@@ -130,16 +150,17 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Creates a post with the address of the page about the project.
+	 * Creates a post with the address of a page of the theme.
 	 *
 	 * @param string $post_type Post type.
+	 * @param string $slug      Slug.
 	 * @return WP_Post
 	 */
-	private function create_with_the_address( string $post_type ): WP_Post {
+	private function create_with_the_address( string $post_type, string $slug ): WP_Post {
 		return self::factory()->post->create_and_get(
 			array(
 				'post_type' => $post_type,
-				'post_name' => 'about',
+				'post_name' => $slug,
 			)
 		);
 	}

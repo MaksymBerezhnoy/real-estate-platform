@@ -148,6 +148,46 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every page of the theme exists in both languages at an address of its own, and search engines get both.
+	 *
+	 * @dataProvider data_pages_of_the_theme
+	 *
+	 * @param string $ukrainian Ukrainian address.
+	 * @param string $english   English address.
+	 * @return void
+	 */
+	public function test_pages_of_the_theme( string $ukrainian, string $english ): void {
+		ProjectTheme::activate();
+		$this->run_setup();
+		$addresses = array(
+			'uk' => $ukrainian,
+			'en' => $english,
+		);
+
+		foreach ( $addresses as $language => $address ) {
+			$translations = $this->translations( $language, $address );
+
+			$this->assertTrue( is_page(), $address );
+			$this->assertSame( $language, pll_get_post_language( get_queried_object_id() ) );
+			$this->assertNotSame( '', get_queried_object()->post_excerpt );
+			$this->assertSame( $addresses, $translations );
+		}
+	}
+
+	/**
+	 * Data for test_pages_of_the_theme().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_pages_of_the_theme(): array {
+		return array(
+			'about'    => array( '/about/', '/en/about-the-project/' ),
+			'agencies' => array( '/agencies/', '/en/real-estate-agencies/' ),
+			'mortgage' => array( '/mortgage/', '/en/mortgage-calculator/' ),
+		);
+	}
+
+	/**
 	 * The page about the project exists in both languages, and each links to its own one.
 	 *
 	 * @return void
@@ -211,7 +251,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 		wp_delete_post( $english, true );
 		$this->assertCount( 1, $about->create() );
-		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertCount( 2 * count( ThemePage::all( self::PAGES ) ), get_pages( array( 'lang' => '' ) ) );
 	}
 
 	/**
@@ -270,7 +310,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$before = array_map( 'get_post', $pages );
 
 		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), $this->run_setup() );
-		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertCount( 2 * count( ThemePage::all( self::PAGES ) ), get_pages( array( 'lang' => '' ) ) );
 		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
 
 		// Without the link there is something to do, and a text of its own is an error.
@@ -1132,12 +1172,16 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Runs the command that sets the pages up.
+	 * Runs the command that sets the pages up, with every page but the one about the project in place.
 	 *
 	 * @return array<int, string> Its output.
 	 */
 	private function run_setup(): array {
 		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
+
+		foreach ( array_diff_key( ThemePage::all( self::PAGES ), array( 'about' => true ) ) as $page ) {
+			$page->create();
+		}
 
 		FakeCli::take();
 		( new PagesCommand( self::PAGES ) )->setup();
