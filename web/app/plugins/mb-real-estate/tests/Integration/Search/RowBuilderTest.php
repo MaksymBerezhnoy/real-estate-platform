@@ -279,14 +279,18 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * When a parent location cannot be read, the block would be taken for a district.
+	 * When a parent location cannot be read, the block would be taken for a district. The reads that follow hide the error.
 	 *
+	 * @testWith [1]
+	 *           [2]
+	 *
+	 * @param int $count Number of properties, each in a district of its own. Only the first district cannot be read alone.
 	 * @return void
 	 */
-	public function test_failed_read_of_a_parent_location_gives_no_rows(): void {
+	public function test_failed_read_of_a_parent_location_gives_no_rows( int $count ): void {
 		global $wpdb;
 
-		$expected = $this->create_in_blocks( 1 );
+		$expected = $this->create_in_blocks( $count );
 		$break    = static fn ( string $query ): string => preg_match( '/WHERE t\.term_id (= |IN \()' . reset( $expected ) . '\b/', $query ) ? 'SELECT ID FROM mbre_missing' : $query;
 
 		$suppressed = $wpdb->suppress_errors( true );
@@ -303,6 +307,25 @@ final class RowBuilderTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( $expected, array_column( ( new RowBuilder() )->build_many( array_keys( $expected ) ), 'district_id', 'post_id' ) );
+	}
+
+	/**
+	 * A parent that is not in the database any more is no failed read: the rows are built, or no rebuild would ever end.
+	 *
+	 * @return void
+	 */
+	public function test_missing_parent_location_does_not_stop_the_batch(): void {
+		global $wpdb;
+
+		$expected = $this->create_in_blocks( 2 );
+		$post_id  = array_key_first( $expected );
+		$block_id = wp_get_object_terms( $post_id, Location::TAXONOMY, array( 'fields' => 'ids' ) )[0];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WordPress itself leaves no such parent.
+		$wpdb->update( $wpdb->term_taxonomy, array( 'parent' => PHP_INT_MAX ), array( 'term_id' => $block_id ) );
+		wp_cache_delete( $block_id, 'terms' );
+
+		$this->assertSame( array( $post_id => $block_id ) + $expected, array_column( ( new RowBuilder() )->build_many( array_keys( $expected ) ), 'district_id', 'post_id' ) );
 	}
 
 	/**
