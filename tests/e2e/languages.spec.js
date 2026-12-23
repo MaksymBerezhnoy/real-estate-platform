@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+
+import { CatalogPage } from './catalog-page.js';
+import { expect, test } from './fixtures.js';
+import { PropertyPage } from './property-page.js';
+
+const ENGLISH_CATALOG = '/en/properties/';
+
+// What the photos of the generated properties show, in English.
+const { categories } = JSON.parse(
+	readFileSync( new URL( '../../data/photos.json', import.meta.url ) )
+);
+const ALTS = Object.values( categories ).map( ( { alt_en: alt } ) => alt );
+
+const switchTo = ( page, language ) =>
+	page
+		.getByRole( 'banner' )
+		.getByRole( 'link', { name: language, exact: true } )
+		.click();
+
+test( 'the language switcher keeps the filters of the catalog and the property', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const total = await catalog.readTotal();
+
+	// The panel changes the page without a load, and the links of the switcher must follow.
+	await catalog.waitForScript();
+	await catalog.type.selectOption( 'Будинок' );
+	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+	const houses = await catalog.readTotal();
+	await catalog.rooms( '4+' ).check();
+	await expect.poll( () => catalog.readTotal() ).toBeLessThan( houses );
+	await catalog.expectBigHouses();
+
+	const bigHouses = await catalog.readTotal();
+	const prices = await catalog.readPrices();
+	const original = await catalog.read( catalog.cards.first() );
+
+	await switchTo( page, 'English' );
+	const english = await CatalogPage.on( page, ENGLISH_CATALOG );
+
+	await test.step( 'the English catalog has the same filters and properties', async () => {
+		await expect( english.type.locator( 'option:checked' ) ).toHaveText(
+			'House'
+		);
+		await expect( english.rooms( '4+' ) ).toBeChecked();
+		await english.expectBigHouses();
+		expect( await english.readTotal() ).toBe( bigHouses );
+		expect( await english.readPrices() ).toEqual( prices );
+	} );
+
+	await test.step( 'an English property leads to the same one in Ukrainian', async () => {
+		const property = await PropertyPage.open(
+			english,
+			english.cards.first()
+		);
+		await expect( property.type ).toHaveText( 'House' );
+
+		await switchTo( page, 'Українська' );
+		await expect( page ).toHaveURL( original.address );
+		await expect( property.heading ).toHaveText( original.title );
+	} );
+} );
+
+test( 'an English property shows its photos with English texts', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page, '', ENGLISH_CATALOG );
+	const property = await PropertyPage.open(
+		catalog,
+		catalog.cardWithPhotos()
+	);
+
+	const text = new RegExp( `: (${ ALTS.join( '|' ) })$` );
+	await expect( property.firstPhoto ).toHaveAccessibleName( text );
+
+	await expect( property.photo( 1 ) ).toBeAttached();
+	await property.firstPhoto.click();
+	await property.nextPhoto.click();
+	await expect( property.photo( 2 ) ).toHaveText( text );
+	const photo = property.viewer.getByRole( 'img' );
+	await expect( photo ).toBeVisible();
+	expect( ALTS ).toContain( await photo.getAttribute( 'alt' ) );
+} );

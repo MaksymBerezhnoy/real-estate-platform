@@ -138,6 +138,24 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only the texts of the languages in use must be there.
+	 *
+	 * @return void
+	 */
+	public function test_missing_text_of_a_language(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$manifest = $this->uploads . '/manifest.json';
+		$list     = wp_json_file_decode( $fixtures . '/photos.json', array( 'associative' => true ) );
+		unset( $list['categories']['kitchen']['alt_en'] );
+		file_put_contents( $manifest, wp_json_encode( $list ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file.
+
+		( new PhotoLibrary( $manifest, $fixtures . '/photos' ) )->check();
+
+		$this->expectExceptionMessage( 'Photo category "kitchen" has no "alt_en"' );
+		( new PhotoLibrary( $manifest, $fixtures . '/photos', array( 'uk', 'en' ) ) )->check();
+	}
+
+	/**
 	 * A photo without its text stops the command: it would report success otherwise.
 	 *
 	 * @return void

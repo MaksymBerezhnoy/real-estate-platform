@@ -117,11 +117,14 @@ final class Generator {
 		$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
 		$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms, $this->reference );
 
-		$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
+		$gallery = null === $this->photos ? array() : $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) );
+		$this->photos?->attach( $post_id, $gallery );
 
 		if ( null !== $this->english ) {
+			$english_id = $this->insert( $draft, $address, $description, $listing, $index, $english, $this->english );
+			$this->photos?->attach( $english_id, $gallery, EnglishVersions::LANGUAGE );
 			// Linked last: a run that stops here leaves complete properties, not a pair with gaps.
-			EnglishVersions::link_properties( $post_id, $this->insert( $draft, $address, $description, $listing, $index, $english, $this->english ) );
+			EnglishVersions::link_properties( $post_id, $english_id );
 		}
 	}
 
