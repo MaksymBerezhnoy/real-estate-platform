@@ -48,6 +48,13 @@ The same `--seed`, `--count` and `--today` always produce the same properties. U
   uses as its featured image is kept, as with any deletion of a property (see Blocks).
 - `--skip-photos` creates properties without galleries and does not need the photo set.
 
+When the site has both languages (see [Languages](#languages)), every property also gets an English version with the
+same numbers, so `--count=10000` creates 20,000 posts. English versions need Ukrainian as the default language, as
+`wp mbre languages setup` sets it. The types, districts and features get English versions too, once. The English
+versions have no photos yet. Properties that exist already are not translated. The two versions are linked last: a run
+that stops in the middle leaves complete properties, the last one perhaps without its other language or without the
+link. The benchmark on 10, 50 and 100 thousand properties runs without Polylang, so it has no English versions.
+
 Every generated photo gets an alternative text that says what it shows, such as "Kitchen", from
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
 generated again, or from an editor in the media library.
@@ -80,8 +87,9 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
-  every 300 properties. A failed read is repeated once; if it fails again, the old row stays, unless
-  the property is not public any more. Properties whose rows could not be updated are logged, and the
+  every 300 properties. A failed read is repeated once; if it fails again, the properties are read one
+  by one, so that a broken one does not keep back the others. Its old row stays, unless the property is
+  not public any more. Properties whose rows could not be updated are logged, and the
   index is marked as not complete.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):
@@ -127,7 +135,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Language.** A row has the language of the property in Polylang. While Polylang is not active, it is the
   site language from the settings, not the one of `switch_to_locale()`: rebuild the index after
   changing it. A `WPLANG` constant without the option is ignored: the language is then `en`. Polylang
-  language codes must have two letters: the column holds no more.
+  language codes must have two letters: the column holds no more. When Polylang cannot read its languages, no
+  row is written: every property would otherwise get the default one.
 
 ```bash
 ddev wp mbre index rebuild   # rebuild the index; the search keeps the old one until the end
@@ -167,8 +176,8 @@ cache groups non-persistent during a rebuild: WordPress cannot switch them back,
 later in the same process would keep its old copy in the shared cache.
 
 [Benchmark on 97 thousand published properties](docs/benchmarks/property-index.md).
-[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: the script is ready,
-the numbers from a development machine and from a server are not measured yet.
+[10, 50 and 100 thousand properties](docs/benchmarks/scaling.md), the search and whole pages: measured in a container on
+a laptop, not on a server. The run on a server is not done yet.
 
 Deleting the plugin removes this derived data: the index tables, the plugin's options and its cron
 event ([`uninstall.php`](web/app/plugins/mb-real-estate/uninstall.php)). Properties, terms, meta and
@@ -255,8 +264,14 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   Make a property that must really be closed `private`, each language on its own: that hides the page, the fields and the photos in the
   REST API. The number of its photos can still be found: `/wp/v2/media?parent=<id>` counts them in `X-WP-Total`,
   and with `search` that helps to guess their titles. The web server still serves the files.
-- **Language.** There is no `lang` argument. Without Polylang the answer is in the site language. With
-  it, the language is the one that Polylang reports for the request, otherwise its default one.
+- **Language.** With Polylang the argument `lang` (`uk` or `en`) chooses the language of the properties, and an
+  unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
+  from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
+  a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
+  address. When Polylang cannot read its languages, the answer is 503. Known limit: when only the translation of a
+  type or a district cannot be read, the given ID stays, and the answer may be an empty page that a cache keeps for
+  a minute. Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
+  the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
@@ -268,7 +283,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **The URL is the cache key.** The endpoint reads its arguments, `_fields` included, only from the
   URL: a GET with a JSON body, which WordPress would read first, gets 400. The body does not depend
   on the user, the cookies or `Accept-Language`. WordPress adds `Vary: Origin`, and nothing else is
-  needed. A language argument, when the search gets one, must come from the URL too.
+  needed.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
@@ -469,7 +484,7 @@ without a language in its settings: the search then looks for English rows.
 - **Translated:** properties, property types, locations and features, besides the posts, pages, categories
   and tags that Polylang always translates.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
-  files of the media library.
+  files of the media library. The number of properties of an agency therefore counts both languages.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
   coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
   below. A new translation starts with the address of the original, and after that each language keeps its own
@@ -505,6 +520,9 @@ without a language in its settings: the search then looks for English rows.
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
+- **Previews in the editor.** The preview of a grid always shows properties in the default language, also on an
+  English page: the editor does not send the language of the page. The page itself shows its own language. Similar
+  properties follow the language of the property in both places.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
@@ -525,6 +543,8 @@ languages differ or an old value comes back:
 - **Two languages open in two tabs.** The editor sends all fields together, so a tab opened before the other
   language was saved writes its old numbers to both. WordPress does not warn: these are two different posts.
   After saving one language, reload the tab of the other.
+- **Both languages saved at the same moment.** Each save copies its values to the other language, so the two may
+  exchange their prices and then differ until the next save.
 - **A value added outside the editor**, for example with `wp post meta update`, to a translation that was linked
   later and had no such value. If the other language has one, only the next save of this translation copies
   the new value, and a save of the other language replaces it.
@@ -578,10 +598,35 @@ from the server. A script module with strings would need `wp_set_script_module_t
 because WordPress registers block modules with the default domain.
 
 CI builds the scripts, runs the same `make-pot` commands with wp-cli 2.12.0 and fails when a committed
-template has other strings or files than the code. It ignores line numbers, the creation date and
+template has other strings or files than the code. The commands need no network: the list of translated `block.json`
+fields is a copy from WordPress, `bin/block-i18n.json`. The check ignores line numbers, the creation date and
 the `X-Generator` header, so a moved line or another wp-cli version needs no regeneration; a new,
 changed or removed string does. An integration test checks that every string of both `.po` files
 is translated and that the `.l10n.php` and JSON files match them.
+
+## Search engines
+
+`Seo\SearchEngineTags` prints what search engines read in the head of a page. WordPress itself prints the
+canonical address of a property and the sitemap, but none for the home page, which is a template without a page.
+
+| Page of the catalog | In the index | Canonical address |
+| --- | --- | --- |
+| The whole catalog and its next pages | yes | its own, without `mbre_page=1` |
+| One district and its next pages | yes | the catalog with the ID of the district in the language of the page |
+| Any other parameter, known or not, alone or next to a district | `noindex, follow` | none |
+| A district that is unknown, empty or without properties, and a page after the last one | `noindex, follow` | none |
+
+- The quick links of the home page and its district tiles lead to the districts, each with its own properties, so these pages
+  are worth finding. The other filters and the sort order only show parts of the same list.
+- A label of an advertising campaign, such as `utm_source`, is an unknown parameter: the address with it stays out of the
+  index, the clean one stays in.
+- The address of a district has the ID of its term. New demo data gives new IDs, and an old address gets `noindex`.
+- While the search index cannot answer, the tags stay and the status is 503: search engines come again.
+- The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
+  properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
+  address, the longest field, is the last one. A property with a password has none.
+- A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
+  action, and the tags take no query.
 
 ## Security
 

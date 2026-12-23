@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Generator;
 
 use DateTimeImmutable;
+use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Support\BatchMemory;
@@ -45,18 +46,20 @@ final class Generator {
 	 * @param StreetMap         $streets      Streets and boundaries.
 	 * @param Descriptions      $descriptions Pre-written descriptions.
 	 * @param PhotoLibrary|null $photos       Photo set, null to create properties without galleries.
+	 * @param Reference|null    $english      Reference data in English, null to create no English versions.
 	 */
 	public function __construct(
 		private readonly Reference $reference,
 		private readonly StreetMap $streets,
 		private readonly Descriptions $descriptions,
 		private readonly ?PhotoLibrary $photos = null,
+		private readonly ?Reference $english = null,
 	) {
 		$this->sampler = new PropertySampler( $reference );
 	}
 
 	/**
-	 * Creates the given number of properties.
+	 * Creates the given number of properties, each with its English version when there is English reference data.
 	 *
 	 * @param int               $count Number of properties.
 	 * @param int               $seed  Random seed.
@@ -68,6 +71,7 @@ final class Generator {
 	 */
 	public function run( int $count, int $seed, DateTimeImmutable $today, ?callable $tick = null ): void {
 		$terms   = $this->seed_terms();
+		$english = null === $this->english ? array() : $this->translate_terms( $terms, $this->english );
 		$planner = new GalleryPlanner();
 		$history = new HistorySampler( $today );
 
@@ -78,7 +82,7 @@ final class Generator {
 
 		try {
 			for ( $index = 0; $index < $count; $index++ ) {
-				$this->create( $seed, $index, $terms, $planner, $history );
+				$this->create( $seed, $index, $terms, $english, $planner, $history );
 
 				if ( 0 === ( $index + 1 ) % self::BATCH ) {
 					BatchMemory::release();
@@ -99,20 +103,26 @@ final class Generator {
 	 * @param int                               $seed    Random seed.
 	 * @param int                               $index   Zero-based property index.
 	 * @param array<string, array<string, int>> $terms   Term IDs by taxonomy and slug.
+	 * @param array<string, array<string, int>> $english English term IDs by taxonomy and the same slug.
 	 * @param GalleryPlanner                    $planner Gallery planner.
 	 * @param HistorySampler                    $history History sampler.
 	 * @return void
 	 */
-	private function create( int $seed, int $index, array $terms, GalleryPlanner $planner, HistorySampler $history ): void {
+	private function create( int $seed, int $index, array $terms, array $english, GalleryPlanner $planner, HistorySampler $history ): void {
 		$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
 		$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
 
 		$description = $this->descriptions->pick( $draft, Dice::stream( $seed, $index, 'description' ) );
 
 		$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
-		$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms );
+		$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms, $this->reference );
 
 		$this->photos?->attach( $post_id, $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) ) );
+
+		if ( null !== $this->english ) {
+			// Linked last: a run that stops here leaves complete properties, not a pair with gaps.
+			EnglishVersions::link_properties( $post_id, $this->insert( $draft, $address, $description, $listing, $index, $english, $this->english ) );
+		}
 	}
 
 	/**
@@ -142,6 +152,54 @@ final class Generator {
 		}
 
 		return $terms;
+	}
+
+	/**
+	 * Creates the missing English versions of the reference terms. Agencies have none: both languages share them.
+	 *
+	 * @param array<string, array<string, int>> $terms   Ukrainian term IDs by taxonomy and slug.
+	 * @param Reference                         $english Reference data in English.
+	 * @return array<string, array<string, int>> English term IDs by taxonomy and the same slug.
+	 */
+	private function translate_terms( array $terms, Reference $english ): array {
+		$city = $english->city;
+		$kyiv = $this->translate_term( $this->ensure_term( Location::TAXONOMY, $city['slug'], $city['name'] ), Location::TAXONOMY, $city['slug'], $city['name'] );
+
+		foreach ( $english->property_types as $slug => $type ) {
+			$terms[ PropertyType::TAXONOMY ][ $slug ] = $this->translate_term( $terms[ PropertyType::TAXONOMY ][ $slug ], PropertyType::TAXONOMY, $slug, $type['name'] );
+		}
+
+		foreach ( $english->districts as $slug => $district ) {
+			$terms[ Location::TAXONOMY ][ $slug ] = $this->translate_term( $terms[ Location::TAXONOMY ][ $slug ], Location::TAXONOMY, $slug, $district['name'], $kyiv );
+		}
+
+		foreach ( $english->features as $key => $feature ) {
+			$terms[ Feature::TAXONOMY ][ $key ] = $this->translate_term( $terms[ Feature::TAXONOMY ][ $key ], Feature::TAXONOMY, $feature['slug'], $feature['name'] );
+		}
+
+		return $terms;
+	}
+
+	/**
+	 * Returns the English version of a term, creating it when there is none.
+	 *
+	 * @param int    $term_id   Ukrainian term ID.
+	 * @param string $taxonomy  Taxonomy name.
+	 * @param string $slug      Slug of the Ukrainian term.
+	 * @param string $name      English name.
+	 * @param int    $parent_id English parent term ID.
+	 * @return int
+	 */
+	private function translate_term( int $term_id, string $taxonomy, string $slug, string $name, int $parent_id = 0 ): int {
+		$english = EnglishVersions::of_term( $term_id );
+
+		if ( 0 === $english ) {
+			// It exists without a link when an earlier run was stopped between the two.
+			$english = $this->ensure_term( $taxonomy, "$slug-en", $name, $parent_id );
+			EnglishVersions::link_terms( $term_id, $english );
+		}
+
+		return $english;
 	}
 
 	/**
@@ -180,27 +238,32 @@ final class Generator {
 	}
 
 	/**
-	 * Saves one property with its meta and terms.
+	 * Saves one property in one language with its meta and terms.
 	 *
-	 * @param PropertyDraft                                     $draft Sampled parameters.
-	 * @param Address                                           $address Address with coordinates.
-	 * @param array{text: string, features: array<int, string>} $description Description text and feature keys.
-	 * @param History                                           $history Publication date, status and previous price.
-	 * @param int                                               $index Zero-based property index.
-	 * @param array<string, array<string, int>>                 $terms Term IDs by taxonomy and slug.
+	 * @param PropertyDraft                                                      $draft Sampled parameters.
+	 * @param Address                                                            $address Address with coordinates.
+	 * @param array{text: string, text_en: string, features: array<int, string>} $description Description texts and feature keys.
+	 * @param History                                                            $history Publication date, status and previous price.
+	 * @param int                                                                $index Zero-based property index.
+	 * @param array<string, array<string, int>>                                  $terms Term IDs by taxonomy and slug, in the same language.
+	 * @param Reference                                                          $reference Reference data in the language of the property.
 	 * @return int Property ID.
 	 *
 	 * @throws RuntimeException When the property cannot be saved.
 	 */
-	private function insert( PropertyDraft $draft, Address $address, array $description, History $history, int $index, array $terms ): int {
+	private function insert( PropertyDraft $draft, Address $address, array $description, History $history, int $index, array $terms, Reference $reference ): int {
+		$is_english = $reference === $this->english;
+		$label      = $is_english ? $address->label_en() : $address->label();
+		$text       = $is_english ? $description['text_en'] : $description['text'];
+
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => Property::POST_TYPE,
 				'post_status'  => $history->is_draft ? 'draft' : 'publish',
 				'post_date'    => $history->published->format( 'Y-m-d H:i:s' ),
-				'post_title'   => sprintf( $this->reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $address->label(), $draft->area ),
-				'post_content' => sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $description['text'] ) ),
-				'post_name'    => sprintf( '%s-%s-%06d', $draft->type, $draft->district, $index + 1 ),
+				'post_title'   => sprintf( $reference->property_types[ $draft->type ]['title_format'], $draft->rooms, $label, $draft->area ),
+				'post_content' => sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $text ) ),
+				'post_name'    => sprintf( '%s-%s-%06d%s', $draft->type, $draft->district, $index + 1, $is_english ? '-en' : '' ),
 				'meta_input'   => array(
 					MetaKey::Price->value         => $draft->price,
 					MetaKey::PreviousPrice->value => $history->previous_price,
@@ -209,7 +272,7 @@ final class Generator {
 					MetaKey::Rooms->value         => $draft->rooms,
 					MetaKey::Floor->value         => $draft->floor,
 					MetaKey::FloorsTotal->value   => $draft->floors_total,
-					MetaKey::Address->value       => $address->label(),
+					MetaKey::Address->value       => $label,
 					MetaKey::Latitude->value      => $address->latitude,
 					MetaKey::Longitude->value     => $address->longitude,
 				),
@@ -220,6 +283,11 @@ final class Generator {
 		if ( is_wp_error( $post_id ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( $post_id->get_error_message() );
+		}
+
+		if ( null !== $this->english ) {
+			// Before the terms: Polylang replaces those of another language.
+			pll_set_post_language( $post_id, $is_english ? EnglishVersions::LANGUAGE : LanguageSetup::DEFAULT_LANGUAGE );
 		}
 
 		wp_set_object_terms( $post_id, $terms[ PropertyType::TAXONOMY ][ $draft->type ], PropertyType::TAXONOMY );

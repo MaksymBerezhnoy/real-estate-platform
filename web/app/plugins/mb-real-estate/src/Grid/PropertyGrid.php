@@ -11,6 +11,7 @@ namespace MB\RealEstate\Grid;
 
 use MB\RealEstate\Card\CardCache;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchSort;
 use WP_Block;
@@ -31,12 +32,14 @@ final class PropertyGrid {
 	 * @param PropertyGridQuery $query    Properties of a grid without the panel.
 	 * @param SimilarProperties $similar  Properties similar to the current one.
 	 * @param string            $template Path to the block template.
+	 * @param IndexLanguage     $language Language of the page.
 	 */
 	public function __construct(
 		private readonly PropertySearch $search,
 		private readonly PropertyGridQuery $query,
 		private readonly SimilarProperties $similar,
 		private readonly string $template,
+		private readonly IndexLanguage $language = new IndexLanguage(),
 	) {
 	}
 
@@ -93,9 +96,19 @@ final class PropertyGrid {
 		}
 
 		if ( ! empty( $attributes['showFilters'] ) ) {
-			$panel = $this->panel( new GridFilters( $query, $sort ), $count );
+			$language = $this->language->current();
+			$panel    = $this->panel( new GridFilters( $query, $sort, $language ), $count, $language );
 
 			GridStatus::send( null === $panel->result, $panel->is_out_of_range() );
+
+			if ( GridStatus::is_own_page() ) {
+				/**
+				 * Fires when the filtered grid of the requested page has its answer, before the head of the page.
+				 *
+				 * @param GridPanel $panel Filters of the page and what the index answered.
+				 */
+				do_action( 'mbre_grid_page_shown', $panel );
+			}
 
 			return new GridView( $this->cards( array_values( $panel->result->ids ?? array() ), $block, $level, $sizes ), $panel );
 		}
@@ -108,12 +121,13 @@ final class PropertyGrid {
 	 *
 	 * @param GridFilters $filters  Filters.
 	 * @param int         $per_page Properties per page.
+	 * @param string      $language Language of the page.
 	 * @return GridPanel
 	 */
-	private function panel( GridFilters $filters, int $per_page ): GridPanel {
+	private function panel( GridFilters $filters, int $per_page, string $language ): GridPanel {
 		$criteria = $filters->criteria( $per_page );
 
-		return new GridPanel( wp_unique_prefixed_id( 'mbre-property-grid-' ), $filters, $criteria, $this->search->search( $criteria ) );
+		return new GridPanel( wp_unique_prefixed_id( 'mbre-property-grid-' ), $filters, $criteria, $this->search->search( $criteria, $language ) );
 	}
 
 	/**

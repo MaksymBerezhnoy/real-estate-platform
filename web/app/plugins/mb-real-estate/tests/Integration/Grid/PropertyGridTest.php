@@ -127,7 +127,7 @@ final class PropertyGridTest extends WP_UnitTestCase {
 	 */
 	public function test_panel_without_an_answer(): void {
 		foreach ( array( false, true ) as $index => $is_out_of_range ) {
-			$filters = new GridFilters( array( 'mbre_page' => (string) ( $index + 1 ) ), SearchSort::Newest );
+			$filters = new GridFilters( array( 'mbre_page' => (string) ( $index + 1 ) ), SearchSort::Newest, 'en' );
 			$panel   = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), null );
 
 			$this->assertSame( 'The search is not available right now', $panel->found() );

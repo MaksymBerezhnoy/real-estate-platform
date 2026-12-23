@@ -130,6 +130,9 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'floor_min', 'floor_max', 'text', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
 
+		// Without Polylang the site has one language, and a language in the address changes nothing.
+		$this->assertCount( 3, $this->found( array( 'lang' => 'xx' ) ) );
+
 		$schema = $help['schema'];
 		$this->assertSame( array_keys( $items[0] ), array_keys( $schema['properties'] ) );
 		$this->assertTrue( rest_validate_value_from_schema( $items[0], $schema ) );

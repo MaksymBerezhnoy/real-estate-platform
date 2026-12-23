@@ -267,7 +267,7 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:116
+#: src/Grid/GridFilters.php:115
 msgid "All types"
 msgstr "Усі типи"
 
@@ -275,16 +275,16 @@ msgstr "Усі типи"
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:126
+#: src/Grid/GridFilters.php:125
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:309
+#: src/Grid/GridFilters.php:310
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:313
+#: src/Grid/GridFilters.php:314
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -416,83 +416,83 @@ msgstr "У кошику об'єктів не знайдено."
 msgid "All Properties"
 msgstr "Усі об'єкти"
 
-#: src/Rest/PropertiesController.php:119
+#: src/Rest/PropertiesController.php:194
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об'єктів тимчасово недоступний."
 
-#: src/Rest/PropertiesController.php:129
+#: src/Rest/PropertiesController.php:143
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:219
+#: src/Rest/PropertiesController.php:248
 msgid "Property ID."
 msgstr "ID об'єкта."
 
-#: src/Rest/PropertiesController.php:223
+#: src/Rest/PropertiesController.php:252
 msgid "Property page URL."
 msgstr "URL сторінки об'єкта."
 
-#: src/Rest/PropertiesController.php:228
+#: src/Rest/PropertiesController.php:257
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:232
+#: src/Rest/PropertiesController.php:261
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:262
+#: src/Rest/PropertiesController.php:291
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:263
+#: src/Rest/PropertiesController.php:292
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:264
+#: src/Rest/PropertiesController.php:293
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:266
+#: src/Rest/PropertiesController.php:295
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:269
+#: src/Rest/PropertiesController.php:298
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:270
+#: src/Rest/PropertiesController.php:299
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:271
+#: src/Rest/PropertiesController.php:300
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:272
+#: src/Rest/PropertiesController.php:301
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:273
+#: src/Rest/PropertiesController.php:302
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:274
+#: src/Rest/PropertiesController.php:303
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:286
+#: src/Rest/PropertiesController.php:325
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:292
+#: src/Rest/PropertiesController.php:331
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:298
+#: src/Rest/PropertiesController.php:337
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:305
+#: src/Rest/PropertiesController.php:344
 msgid "Properties per page."
 msgstr "Об'єктів на сторінці."
 
@@ -672,7 +672,7 @@ msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
 msgstr "Показує опубліковані об'єкти у вигляді сітки карток."
 
-#: src/Rest/PropertiesController.php:112
+#: src/Rest/PropertiesController.php:118
 msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
@@ -1254,3 +1254,42 @@ msgstr "Незавершена перебудова або null, якщо її �
 #: src/Rest/IndexController.php:278
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
+
+#: src/Rest/PropertiesController.php:310
+msgid "Language of the properties; the default language of the site when it is missing."
+msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
+
+#: src/Seo/SearchEngineTags.php:131
+msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
+msgstr "Квартири та будинки на продаж у Києві від агентств нерухомості: ціни, фото, райони та іпотечний калькулятор."
+
+#. translators: %s: rooms, area, floor, price and address of a property.
+#: src/Seo/SearchEngineTags.php:158
+#, php-format
+msgid "Sold: %s."
+msgstr "Продано: %s."
+
+#. translators: %s: rooms, area, floor, price and address of a property.
+#: src/Seo/SearchEngineTags.php:158
+#, php-format
+msgid "For sale: %s."
+msgstr "Продається: %s."
+
+#: src/Seo/SearchEngineTags.php:174
+msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
+msgstr "Усі квартири та будинки на продаж у Києві з цінами та фото. Вибір за районом, ціною, кількістю кімнат і поверхом."
+
+#. translators: %s: district.
+#: src/Seo/SearchEngineTags.php:181
+#, php-format
+msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
+msgstr "%s, Київ: квартири та будинки на продаж, з цінами та фото."
+
+#. translators: 1: district, 2: number of properties.
+#: src/Seo/SearchEngineTags.php:187
+#, php-format
+msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
+msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
+msgstr[0] "%1$s, Київ: %2$s об'єкт на продаж. Квартири та будинки з цінами та фото."
+msgstr[1] "%1$s, Київ: %2$s об'єкти на продаж. Квартири та будинки з цінами та фото."
+msgstr[2] "%1$s, Київ: %2$s об'єктів на продаж. Квартири та будинки з цінами та фото."
