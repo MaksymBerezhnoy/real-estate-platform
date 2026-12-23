@@ -151,13 +151,34 @@ created and is still empty is filled directly. Only one rebuild runs at a time; 
 no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
 `mbre_index_rebuilt` fires at the end with the number of rows and the duration.
 
-A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
+**Admin page.** "Tools → Property index" shows an administrator the text of Site Health, both numbers, the time
+of the last rebuild and, folded, the technical messages. "Rebuild" does the same as `wp mbre index rebuild`, in
+short requests from the browser, so it needs neither WP-CLI nor WP-Cron:
+
+- the search works with the old index, if there is one, until the last request;
+- a repair in the background gives way. While a rebuild from WP-CLI or another window is running, the button is
+  "Start over": it stops that one, and the command ends with an error;
+- closing the page does no harm: the rebuild stops, the live index stays. For five minutes the page shows it as
+  unfinished and offers "Start over", then the button is "Rebuild" again;
+- the page asks for the numbers when it opens and after a rebuild, not in between: counting reads every property;
+- a rebuild whose progress stays the same for three requests ends with an error.
+
+The page is a React component in `web/app/plugins/mb-real-estate/admin/index-page/`: `rebuild.js` sends the
+requests, `index-page.js` shows the state.
+
+**REST.** A user with `manage_options` can see the index and rebuild it over REST too. A visitor gets 401, any other
 user 403, and a login cookie counts only with the REST nonce of WordPress (action `wp_rest`) in `X-WP-Nonce`.
 WordPress checks it for every REST request with a cookie, so the plugin has no `wp_verify_nonce()` of its own.
 
-- `GET /wp-json/mbre/v1/index` returns the text of Site Health, the numbers of properties and rows, the time of
-  the last rebuild, the one that is running and the technical messages. It counts all properties: do not call
-  it after every step.
+- `GET /wp-json/mbre/v1/index` returns the state. It counts all properties: do not call it after every step.
+  - `summary`: the text of Site Health, plain and translated: `status`, `label`, `paragraphs`;
+  - `published`, `rows`: the numbers of properties and rows, null when they cannot be counted. `rows` is also
+    null when there is no table;
+  - `is_matching`: whether they are the same; false when there is no table, null when a number is unknown;
+  - `last_rebuild`: an RFC 3339 date in UTC such as `2026-12-22T21:05:00+00:00`, unlike the `Y-m-d H:i:s UTC`
+    of the command; null when there was none or it cannot be read;
+  - `running`: null or `processed`, `total`, `is_background`, `is_abandoned`;
+  - `problems`: technical messages in English, an empty list when there are none.
 - `POST /wp-json/mbre/v1/index/rebuild` starts a rebuild and returns a `token`. `force` works like `--force`.
 - `POST /wp-json/mbre/v1/index/rebuild/step` with the `token` does about two seconds of batches. The client
   repeats it until `is_done`. Between the requests nothing runs, so it does not need WP-Cron.
@@ -742,6 +763,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
   without a page load.
+- `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
+  rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
 Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
@@ -767,8 +790,8 @@ built blocks and this data:
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
-The test of the editor changes the oldest unsold property and adds blocks to its text, so it needs a site
-made for the tests, with the admin in English. It is skipped unless `E2E_ADMIN_PASSWORD` has the password
+The test of the editor changes the oldest unsold property and adds blocks to its text, and the test of the index
+page rebuilds the index, so they need a site made for the tests, with the admin in English. They are skipped unless `E2E_ADMIN_PASSWORD` has the password
 of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
 The `Playwright` job in GitHub Actions builds a site of its own with `.github/actions/site`: 200 generated
