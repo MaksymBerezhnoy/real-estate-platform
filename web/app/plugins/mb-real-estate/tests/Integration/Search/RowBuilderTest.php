@@ -257,14 +257,24 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The parents of the locations are read for the whole batch, one level at a time.
+	 * The locations are read for the whole batch, one level at a time, also when the cache holds only the IDs of the first level.
 	 *
+	 * @testWith [false]
+	 *           [true]
+	 *
+	 * @param bool $is_cached Whether the IDs of the terms are in the cache.
 	 * @return void
 	 */
-	public function test_districts_of_a_batch_take_one_query_per_level(): void {
+	public function test_districts_of_a_batch_take_one_query_per_level( bool $is_cached ): void {
 		$expected = $this->create_in_blocks( 3 );
-		$queries  = 0;
-		$counter  = static function ( string $query ) use ( &$queries ): string {
+
+		if ( $is_cached ) {
+			update_object_term_cache( array_keys( $expected ), Property::POST_TYPE );
+			wp_cache_flush_group( 'terms' );
+		}
+
+		$queries = 0;
+		$counter = static function ( string $query ) use ( &$queries ): string {
 			$queries += (int) str_contains( $query, 'WHERE t.term_id' );
 
 			return $query;

@@ -11,10 +11,13 @@ namespace MB\RealEstate\Tests\Multisite;
 
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\LocationSync;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Tests\Integration\Search\DetachSync;
 use MB\RealEstate\Tests\Integration\Search\RealTables;
 use WP_UnitTestCase;
@@ -199,6 +202,44 @@ final class IndexSyncTest extends WP_UnitTestCase {
 
 		switch_to_blog( $this->site_id );
 		$this->assertStringStartsWith( 'Some changed properties could not be updated.', (string) $state->problem() );
+	}
+
+	/**
+	 * A location moved on another site changes the rows of that site.
+	 *
+	 * @return void
+	 */
+	public function test_moved_location_belongs_to_its_site(): void {
+		global $wpdb;
+
+		$locations = new LocationSync( $this->table, new IndexState(), $this->sync, new IndexRebuilder( $this->table, new IndexState(), new RowBuilder() ) );
+		$locations->register();
+
+		switch_to_blog( $this->site_id );
+		$create   = static fn ( int $parent_id ): int => self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $parent_id,
+			)
+		);
+		$city     = $create( 0 );
+		$old      = $create( $city );
+		$new      = $create( $city );
+		$block    = $create( $old );
+		$post_id  = $this->create_property( 100 );
+		$district = $wpdb->prepare( 'SELECT district_id FROM %i WHERE post_id = %d', $this->table->name(), $post_id );
+		wp_set_object_terms( $post_id, $block, Location::TAXONOMY );
+		$this->sync->flush();
+		$this->assertSame( (string) $old, $wpdb->get_var( $district ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+
+		wp_update_term( $block, Location::TAXONOMY, array( 'parent' => $new ) );
+		restore_current_blog();
+		$locations->flush();
+		$this->assertFalse( ms_is_switched() );
+		$this->sync->flush();
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( (string) $new, $wpdb->get_var( $district ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 	}
 
 	/**

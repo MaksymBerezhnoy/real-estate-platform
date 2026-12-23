@@ -177,6 +177,9 @@ final class IndexRebuilder {
 	public function start( bool $force = false, bool $is_background = false ): RebuildProgress {
 		return $this->with_lock(
 			function () use ( $force, $is_background ): RebuildProgress {
+				// This process may have read the locations before another one has moved them.
+				BatchMemory::release();
+
 				$run     = $this->load();
 				$running = null === $run ? null : $this->describe( $run );
 
@@ -279,6 +282,17 @@ final class IndexRebuilder {
 		}
 
 		return $progress;
+	}
+
+	/**
+	 * Checks whether a rebuild is not finished yet, also an abandoned one.
+	 *
+	 * @return bool
+	 *
+	 * @throws RuntimeException When the state cannot be read.
+	 */
+	public function is_running(): bool {
+		return null !== $this->load();
 	}
 
 	/**

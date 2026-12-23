@@ -10,9 +10,10 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\LocationSync;
 
 /**
- * Removes the synchronization from the hooks. The test library restores them after the test.
+ * Removes the synchronization of the properties and of the locations from the hooks. The test library restores them after the test.
  */
 trait DetachSync {
 
@@ -26,7 +27,7 @@ trait DetachSync {
 		foreach ( $GLOBALS['wp_filter'] as $name => $hook ) {
 			foreach ( $hook->callbacks as $priority => $callbacks ) {
 				foreach ( $callbacks as $callback ) {
-					if ( $name !== $keep && is_array( $callback['function'] ) && $callback['function'][0] instanceof IndexSync ) {
+					if ( $name !== $keep && is_array( $callback['function'] ) && ( $callback['function'][0] instanceof IndexSync || $callback['function'][0] instanceof LocationSync ) ) {
 						remove_filter( $name, $callback['function'], $priority );
 					}
 				}

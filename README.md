@@ -148,13 +148,21 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   by one, so that a broken one does not keep back the others. Its old row stays, unless the property is
   not public any more. Properties whose rows could not be updated are logged, and the
   index is marked as not complete.
+- **Moved locations.** The district of a property depends on the tree of the locations. When a location gets another
+  parent or is deleted, also as a translation that Polylang changes, `LocationSync` looks at the end of the request for
+  the properties of this location and of those below it whose rows have another district, and passes them to the
+  synchronization. A new name finds none when every property has one location, as in the demo data. A property with a city
+  and a district, or with two districts, has the district of only one of them in its row, so a change of the other one,
+  also of its name, finds it and writes the same row again. If more than 5000 properties are found, or they cannot be
+  read, the index is marked as not complete, and the repair writes the rows within about an hour. The same mark follows
+  every change of the locations during a rebuild, because the new table may get rows with the old districts: another
+  repair comes about an hour later.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):
-  - another parent of a location term, or a deleted district: properties of its child locations keep
-    the old district;
   - `set_post_type()` and `delete_post_meta_by_key()`;
-  - two concurrent saves of one property: the request that read it first may write last;
-  - direct SQL and imports that skip the WordPress API;
+  - two concurrent saves of one property: the request that read it first may write last. The same goes for a save of a
+    property while its location is moved, and for two moves of one location that overlap;
+  - direct SQL and imports that skip the WordPress API, or change the locations under `wp_suspend_cache_invalidation()`;
   - the last batch of a killed process (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
@@ -191,15 +199,18 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   read, when no new row of a batch can be written, when more than ten properties fail or when none could be indexed. So a
   rejected row that is alone in its batch, such as the last one, still stops the rebuild. If the database stops taking
   rows in the middle of a batch, after a new one, up to ten correct properties may be left out: they are named in the
-  same places, and the next rebuild or a save adds them.
+  same places, and the next rebuild or a save adds them. If a batch with a rejected row is written, but the same step then
+  fails for another reason, its next attempts fail too: the good rows are already there, so none of them is new. The
+  old index stays, and the rebuild that starts from the beginning about an hour later succeeds.
 - **Activation.** Nobody watches the properties while the plugin is not active, so every activation after
   the first one plans a rebuild from the beginning, also when another one was interrupted. Until it ends, the
   REST search answers from the old rows, without the properties that are not public any more, and the property
   grids do not use the index: they read the posts with `WP_Query`. On a site without cron this lasts until
   `wp mbre index rebuild`. A search at the very moment of the check that deletes the rows of hidden properties may
   still count one of them in `X-WP-Total`. If a step of an older rebuild runs at the moment of the
-  activation, that rebuild goes on to its end, and the correct rows come with the repair about an hour later. The wait is
-  the same when a background run that has outlived the activation cancels the planned rebuild.
+  activation, that rebuild goes on to its end, and the correct rows come with the repair about an hour later. When a
+  background run that has outlived the activation cancels the planned rebuild, the wait is up to an hour after the last
+  finished rebuild.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
   failing, until a rebuild succeeds, also when a save fails after it gave up. While the table cannot
@@ -561,9 +572,8 @@ price will not appear there because of it: Google uses the breadcrumbs, and othe
 
 The card, the breadcrumbs and the search index name the same district: the second level of the locations,
 also for a property that has only a part of a district, and the one with the lowest ID when there are
-several. The index keeps the district it was built with: after a location is moved to another parent or
-deleted, run `wp mbre index rebuild`. Until then the page shows the new district, and the search finds the
-property by the old one.
+several. After a location is moved to another parent or deleted, the index gets the new district at the end of
+the same request (see "Moved locations").
 
 The agencies block shows the agencies with the most published properties, three by default, each with a link
 from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a

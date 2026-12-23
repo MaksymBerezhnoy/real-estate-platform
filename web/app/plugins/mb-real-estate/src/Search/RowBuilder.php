@@ -77,14 +77,13 @@ final class RowBuilder {
 	}
 
 	/**
-	 * Loads the terms of the properties with one query, or none after a query for the properties themselves.
-	 *
-	 * A persistent cache may hold only their IDs. Read one by one later, a term that cannot be read would look like none.
+	 * Loads the terms of the properties with one query at most.
 	 *
 	 * @param array<int, int> $post_ids Property IDs, with their term IDs in the cache.
 	 * @return void
 	 */
 	private function prime_terms( array $post_ids ): void {
+		// A persistent cache may hold only the IDs. Read one by one later, a term that cannot be read would look like none.
 		$term_ids = array();
 
 		foreach ( get_object_taxonomies( Property::POST_TYPE ) as $taxonomy ) {
