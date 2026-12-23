@@ -84,7 +84,7 @@ final class PropertyTerms implements Service {
 	}
 
 	/**
-	 * Returns the main term. Of several terms the oldest one, with the lowest ID, wins, as in the search index.
+	 * Returns the main term. Of several terms the oldest one, with the lowest ID, wins, also in the search index.
 	 *
 	 * @param int    $post_id  Property ID.
 	 * @param string $taxonomy Taxonomy name.
@@ -99,16 +99,28 @@ final class PropertyTerms implements Service {
 	}
 
 	/**
-	 * Returns the district. Of several districts the one with the lowest ID wins, as in the search index.
+	 * Returns the district, the same one as in the search index.
 	 *
 	 * @param int $post_id Property ID.
 	 * @return WP_Term|null Null when the property has no location or only a city.
 	 */
 	public static function district( int $post_id ): ?WP_Term {
-		$district_ids = array_filter( array_map( array( self::class, 'district_id' ), self::find( $post_id, Location::TAXONOMY ) ) );
-		$district     = array() === $district_ids ? null : get_term( min( $district_ids ), Location::TAXONOMY );
+		$district_id = self::main_district_id( $post_id );
+		$district    = 0 === $district_id ? null : get_term( $district_id, Location::TAXONOMY );
 
 		return $district instanceof WP_Term ? $district : null;
+	}
+
+	/**
+	 * Returns the ID of the district. Of several districts the lowest ID wins.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return int 0 when the property has no location or only a city.
+	 */
+	public static function main_district_id( int $post_id ): int {
+		$district_ids = array_filter( array_map( array( self::class, 'district_id' ), self::find( $post_id, Location::TAXONOMY ) ) );
+
+		return array() === $district_ids ? 0 : min( $district_ids );
 	}
 
 	/**
@@ -127,9 +139,11 @@ final class PropertyTerms implements Service {
 	 * Primes the parents of the locations, all of one level with one query.
 	 *
 	 * @param int[] $post_ids Property IDs, with their terms in the cache.
-	 * @return void
+	 * @return bool False when the parents of a level could not be read.
 	 */
-	public static function prime_parents( array $post_ids ): void {
+	public static function prime_parents( array $post_ids ): bool {
+		global $wpdb;
+
 		$terms  = array_merge( ...array_map( static fn ( int $post_id ): array => self::find( $post_id, Location::TAXONOMY ), array_values( $post_ids ) ) );
 		$primed = array();
 
@@ -138,10 +152,17 @@ final class PropertyTerms implements Service {
 			$parent_ids = array_diff( array_unique( array_filter( $parent_ids ) ), $primed );
 
 			if ( array() === $parent_ids ) {
-				return;
+				return true;
 			}
 
+			// Cached parents need no query, and the error of an earlier one would still be here.
+			$wpdb->flush();
 			_prime_term_caches( $parent_ids, false );
+
+			// Before any other read: the next query removes the error.
+			if ( '' !== $wpdb->last_error ) {
+				return false;
+			}
 
 			$primed = array( ...$primed, ...$parent_ids );
 			$terms  = array_map( 'get_term', $parent_ids );

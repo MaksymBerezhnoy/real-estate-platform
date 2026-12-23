@@ -200,7 +200,20 @@ function activate(): void {
 	// The next request looks for the index table. A valid index keeps its rows.
 	delete_option( IndexSchema::CHECKED_OPTION );
 
-	if ( ! ( new IndexState() )->is_complete() ) {
+	$index_state = new IndexState();
+
+	// Nobody has watched the properties since the deactivation. The first activation has no table yet.
+	if ( false !== get_option( IndexSchema::VERSION_OPTION ) ) {
+		$rebuilder = new IndexRebuilder( new IndexTable(), $index_state, new RowBuilder() );
+
+		// Continued, an interrupted rebuild would miss the changes of the properties that it has passed.
+		$rebuilder->discard( $rebuilder->progress()->token ?? '' );
+
+		// Also for an index with another problem: a rebuild that could not be removed ends without removing a newer one.
+		$index_state->mark_incomplete( 'The plugin was not active: changes made meanwhile are missing.' );
+	}
+
+	if ( ! $index_state->is_complete() ) {
 		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
 	}
 

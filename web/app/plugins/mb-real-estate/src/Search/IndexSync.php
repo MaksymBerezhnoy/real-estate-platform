@@ -31,9 +31,9 @@ final class IndexSync implements Service {
 	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, IndexLanguage::TAXONOMY );
 
 	/**
-	 * Changed properties, with the IDs as keys.
+	 * Changed properties by site ID, with the property IDs as keys. switch_to_blog() may change several sites in a request.
 	 *
-	 * @var array<int, true>
+	 * @var array<int, array<int, true>>
 	 */
 	private array $changed = array();
 
@@ -75,17 +75,20 @@ final class IndexSync implements Service {
 	 * Marks a property as changed.
 	 *
 	 * A bulk operation writes a full batch before the next property, so a killed process loses one
-	 * batch at most.
+	 * batch per site at most.
 	 *
 	 * @param int $post_id Property ID.
 	 * @return void
 	 */
 	public function mark( int $post_id ): void {
-		if ( count( $this->changed ) >= $this->batch && ! isset( $this->changed[ $post_id ] ) ) {
-			$this->flush();
+		$site_id = get_current_blog_id();
+		$changed = $this->changed[ $site_id ] ?? array();
+
+		if ( count( $changed ) >= $this->batch && ! isset( $changed[ $post_id ] ) ) {
+			$this->flush_site( $site_id );
 		}
 
-		$this->changed[ $post_id ] = true;
+		$this->changed[ $site_id ][ $post_id ] = true;
 	}
 
 	/**
@@ -180,12 +183,31 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function flush(): void {
-		if ( array() === $this->changed ) {
-			return;
-		}
+		foreach ( array_keys( $this->changed ) as $site_id ) {
+			if ( ! is_multisite() || get_current_blog_id() === $site_id ) {
+				$this->flush_site( $site_id );
+				continue;
+			}
 
-		$post_ids      = array_keys( $this->changed );
-		$this->changed = array();
+			switch_to_blog( $site_id );
+
+			try {
+				$this->flush_site( $site_id );
+			} finally {
+				restore_current_blog();
+			}
+		}
+	}
+
+	/**
+	 * Updates the index of the current site.
+	 *
+	 * @param int $site_id ID of the current site.
+	 * @return void
+	 */
+	private function flush_site( int $site_id ): void {
+		$post_ids = array_keys( $this->changed[ $site_id ] );
+		unset( $this->changed[ $site_id ] );
 
 		list( $failed, $errors ) = $this->update( $post_ids );
 
@@ -203,17 +225,30 @@ final class IndexSync implements Service {
 		$causes = array_unique( array_map( array( $this, 'describe' ), $errors ) );
 
 		foreach ( $causes as $cause ) {
-			error_log( 'MB Real Estate index, ' . $cause ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of a mistake in code.
+			$this->log( $cause );
 		}
 
 		sort( $failed );
-		error_log( 'MB Real Estate index, not updated: ' . implode( ', ', array_unique( $failed ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The only trace of the IDs.
+		$this->log( 'not updated: ' . implode( ', ', array_unique( $failed ) ) );
 
 		try {
 			$this->state->mark_incomplete( $message );
 		} catch ( Throwable $error ) {
-			error_log( 'MB Real Estate index, not marked as incomplete: ' . $this->describe( $error ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
+			$this->log( 'not marked as incomplete: ' . $this->describe( $error ) );
 		}
+	}
+
+	/**
+	 * Writes to the PHP error log, the only trace of the failed properties and of a mistake in code.
+	 *
+	 * @param string $message Message.
+	 * @return void
+	 */
+	private function log( string $message ): void {
+		// The IDs of properties repeat between the sites of a network.
+		$site = is_multisite() ? 'site ' . get_current_blog_id() . ', ' : '';
+
+		error_log( 'MB Real Estate index, ' . $site . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- See above.
 	}
 
 	/**
@@ -284,7 +319,7 @@ final class IndexSync implements Service {
 		}
 
 		if ( null !== $cause ) {
-			error_log( 'MB Real Estate index, hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Their IDs are in the last line.
+			$this->log( 'hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) );
 		}
 	}
 

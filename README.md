@@ -140,7 +140,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
-  every 300 properties. A failed read is repeated once; if it fails again, the properties are read one
+  every 300 properties. After `switch_to_blog()` a changed property belongs to that site, and its row goes to
+  the table of that site. A failed read is repeated once; if it fails again, the properties are read one
   by one, so that a broken one does not keep back the others. Its old row stays, unless the property is
   not public any more. Properties whose rows could not be updated are logged, and the
   index is marked as not complete.
@@ -151,7 +152,6 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   - `set_post_type()` and `delete_post_meta_by_key()`;
   - two concurrent saves of one property: the request that read it first may write last;
   - direct SQL and imports that skip the WordPress API;
-  - changes made while the plugin was inactive;
   - the last batch of a killed process (Ctrl+C during the generator).
 - **Migrations.** The option `mbre_index_schema_version` holds the schema version. When the code
   expects another one, the table is dropped and created again: the data is derived, so there is
@@ -180,6 +180,12 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   fail. To repair it at once, run `wp mbre index rebuild`. A property that is not public any more
   does not wait for the repair: if its row could not be deleted, the next check deletes it, so it may
   stay in the search for up to five minutes. All this needs visits to the site or a system cron.
+- **Activation.** Nobody watches the properties while the plugin is not active, so every activation after
+  the first one plans a rebuild from the beginning, also when another one was interrupted. Until it ends, the
+  REST search answers from the old rows, without the properties that are not public any more, and the property
+  grids do not use the index: they read the posts with `WP_Query`. On a site without cron this lasts until
+  `wp mbre index rebuild`. A search at the very moment of the check that deletes the rows of hidden properties may
+  still count one of them in `X-WP-Total`.
 - **Site Health.** The test "Property search index" (Tools → Site Health) is critical when the search
   does not answer, a recommendation when some rows may be outdated, and names a repair that keeps
   failing, until a rebuild succeeds, also when a save fails after it gave up. While the table cannot
@@ -201,8 +207,10 @@ ddev wp mbre index status    # versions, rows, problems, running and last rebuil
 A rebuild goes in batches into a second table, which then replaces the live one with a single
 `RENAME TABLE`. Properties saved meanwhile are written to both tables. A table that was just
 created and is still empty is filled directly. Only one rebuild runs at a time; one that has made
-no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. The action
-`mbre_index_rebuilt` fires at the end with the number of rows and the duration.
+no step for five minutes counts as abandoned and is replaced by the next; `--force` takes over earlier. Beside a
+complete index the check that runs every five minutes removes an abandoned rebuild with its table: every save would
+be written to that table too. The action `mbre_index_rebuilt` fires at the end with the number of rows and the
+duration.
 
 **Admin page.** "Tools → Property index" shows an administrator the text of Site Health, both numbers, the time
 of the last rebuild and, folded, the technical messages. "Rebuild" does the same as `wp mbre index rebuild`, in
@@ -827,22 +835,24 @@ be moved to other code.
 
 ## Tests
 
-PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in three suites:
+PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in four suites:
 
 - `unit`: plain PHP classes, WordPress is not loaded;
 - `integration`: `WP_UnitTestCase` tests on a real WordPress from `web/wp/` with the plugin
   loaded, against a separate database;
 - `polylang`: the same with Polylang. It runs in its own process, because a loaded plugin cannot be
-  unloaded and the integration suite tests the site without it.
+  unloaded and the integration suite tests the site without it;
+- `multisite`: tests on a network of two sites, in its own process too.
 
 ```bash
 ddev composer test               # all suites
 ddev composer test:unit          # unit suite only, no database
 ddev composer test:integration   # integration suite only
 ddev composer test:polylang      # polylang suite only
+ddev composer test:multisite     # multisite suite only
 ```
 
-The last two suites use the `db_tests` database, which `ddev start` creates next to the
+The last three suites use the `db_tests` database, which `ddev start` creates next to the
 site's database. Every run reinstalls the WordPress tables in it, so no cleanup is needed, and
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and

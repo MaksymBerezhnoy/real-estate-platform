@@ -12,11 +12,10 @@ namespace MB\RealEstate\Search;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
-use MB\RealEstate\Taxonomies\Location;
+use MB\RealEstate\Taxonomies\PropertyTerms;
 use MB\RealEstate\Taxonomies\PropertyType;
 use RuntimeException;
 use WP_Post;
-use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -63,11 +62,36 @@ final class RowBuilder {
 			$this->check_read( $public_ids );
 			update_object_term_cache( $public_ids, Property::POST_TYPE );
 			$this->check_read( $public_ids );
+			$this->prime_terms( $public_ids );
+			$this->check_read( $public_ids );
+
+			// Without its parent a location below a district would be taken for one.
+			if ( ! PropertyTerms::prime_parents( $public_ids ) ) {
+				$this->fail_read( $public_ids );
+			}
 
 			return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
 		} finally {
 			wp_suspend_cache_addition( $is_suspended );
 		}
+	}
+
+	/**
+	 * Loads the terms of the properties with one query, or none after a query for the properties themselves.
+	 *
+	 * A persistent cache may hold only their IDs. Read one by one later, a term that cannot be read would look like none.
+	 *
+	 * @param array<int, int> $post_ids Property IDs, with their term IDs in the cache.
+	 * @return void
+	 */
+	private function prime_terms( array $post_ids ): void {
+		$term_ids = array();
+
+		foreach ( get_object_taxonomies( Property::POST_TYPE ) as $taxonomy ) {
+			array_push( $term_ids, ...array_merge( ...array_values( array_filter( wp_cache_get_multiple( $post_ids, $taxonomy . '_relationships' ) ) ) ) );
+		}
+
+		_prime_term_caches( array_unique( $term_ids ), false );
 	}
 
 	/**
@@ -81,10 +105,20 @@ final class RowBuilder {
 	private function check_read( array $post_ids ): void {
 		global $wpdb;
 
-		if ( '' === $wpdb->last_error ) {
-			return;
+		if ( '' !== $wpdb->last_error ) {
+			$this->fail_read( $post_ids );
 		}
+	}
 
+	/**
+	 * Forgets what a failed query has left in the cache and reports the failure.
+	 *
+	 * @param array<int, int> $post_ids Properties that were read.
+	 * @return never
+	 *
+	 * @throws RuntimeException Always.
+	 */
+	private function fail_read( array $post_ids ): never {
 		// The empty result is cached, also the one of the term query. clean_object_term_cache() does nothing during an import.
 		$this->forget_cached( $post_ids );
 		wp_cache_set_terms_last_changed();
@@ -125,9 +159,9 @@ final class RowBuilder {
 		return array(
 			'post_id'      => $post->ID,
 			'lang'         => $this->language->of_property( $post->ID ),
-			'type_id'      => $this->term_id( $post, PropertyType::TAXONOMY ),
-			'district_id'  => $this->district_id( $post ),
-			'agency_id'    => $this->term_id( $post, Agency::TAXONOMY ),
+			'type_id'      => PropertyTerms::main( $post->ID, PropertyType::TAXONOMY )->term_id ?? 0,
+			'district_id'  => PropertyTerms::main_district_id( $post->ID ),
+			'agency_id'    => PropertyTerms::main( $post->ID, Agency::TAXONOMY )->term_id ?? 0,
 			'price'        => $this->meta( $post, MetaKey::Price ),
 			'area'         => $this->meta( $post, MetaKey::Area ),
 			'rooms'        => $this->meta( $post, MetaKey::Rooms ),
@@ -150,52 +184,5 @@ final class RowBuilder {
 	 */
 	private function meta( WP_Post $post, MetaKey $key ): int|float|string|bool {
 		return $key->sanitize( get_post_meta( $post->ID, $key->value, true ) );
-	}
-
-	/**
-	 * Returns the ID of the property's term. Of several terms the oldest one, with the lowest ID, wins.
-	 *
-	 * @param WP_Post $post     Property.
-	 * @param string  $taxonomy Taxonomy name.
-	 * @return int 0 when there is no term.
-	 */
-	private function term_id( WP_Post $post, string $taxonomy ): int {
-		$term_ids = array_column( $this->terms( $post, $taxonomy ), 'term_id' );
-
-		return array() === $term_ids ? 0 : min( $term_ids );
-	}
-
-	/**
-	 * Returns the district ID: the second level of the location taxonomy, also for a deeper term.
-	 * Of several districts the one with the lowest ID wins.
-	 *
-	 * @param WP_Post $post Property.
-	 * @return int 0 when the property has no location or only a city.
-	 */
-	private function district_id( WP_Post $post ): int {
-		$district_ids = array();
-
-		foreach ( $this->terms( $post, Location::TAXONOMY ) as $term ) {
-			$path = array( $term->term_id, ...( 0 === $term->parent ? array() : get_ancestors( $term->term_id, Location::TAXONOMY, 'taxonomy' ) ) );
-
-			if ( count( $path ) > 1 ) {
-				$district_ids[] = (int) $path[ count( $path ) - 2 ];
-			}
-		}
-
-		return array() === $district_ids ? 0 : min( $district_ids );
-	}
-
-	/**
-	 * Returns the property's terms.
-	 *
-	 * @param WP_Post $post     Property.
-	 * @param string  $taxonomy Taxonomy name.
-	 * @return array<int, WP_Term>
-	 */
-	private function terms( WP_Post $post, string $taxonomy ): array {
-		$terms = get_the_terms( $post, $taxonomy );
-
-		return is_array( $terms ) ? $terms : array();
 	}
 }

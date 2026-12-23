@@ -257,6 +257,154 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The parents of the locations are read for the whole batch, one level at a time.
+	 *
+	 * @return void
+	 */
+	public function test_districts_of_a_batch_take_one_query_per_level(): void {
+		$expected = $this->create_in_blocks( 3 );
+		$queries  = 0;
+		$counter  = static function ( string $query ) use ( &$queries ): string {
+			$queries += (int) str_contains( $query, 'WHERE t.term_id' );
+
+			return $query;
+		};
+
+		add_filter( 'query', $counter );
+		$rows = ( new RowBuilder() )->build_many( array_keys( $expected ) );
+		remove_filter( 'query', $counter );
+
+		$this->assertSame( $expected, array_column( $rows, 'district_id', 'post_id' ) );
+		$this->assertSame( 3, $queries, 'The blocks, their districts and the city.' );
+	}
+
+	/**
+	 * When a parent location cannot be read, the block would be taken for a district. The reads that follow hide the error.
+	 *
+	 * @testWith [1]
+	 *           [2]
+	 *
+	 * @param int $count Number of properties, each in a district of its own. Only the first district cannot be read alone.
+	 * @return void
+	 */
+	public function test_failed_read_of_a_parent_location_gives_no_rows( int $count ): void {
+		global $wpdb;
+
+		$expected = $this->create_in_blocks( $count );
+		$break    = static fn ( string $query ): string => preg_match( '/WHERE t\.term_id (= |IN \()' . reset( $expected ) . '\b/', $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+
+		$suppressed = $wpdb->suppress_errors( true );
+		add_filter( 'query', $break );
+
+		try {
+			( new RowBuilder() )->build_many( array_keys( $expected ) );
+			$this->fail( 'The failure is hidden.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $break );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( $expected, array_column( ( new RowBuilder() )->build_many( array_keys( $expected ) ), 'district_id', 'post_id' ) );
+	}
+
+	/**
+	 * A persistent cache may hold only the IDs of the terms of a property. A failed read of a term is not a property without one.
+	 *
+	 * @testWith ["mbre_location", 1]
+	 *           ["mbre_location", 2]
+	 *           ["mbre_property_type", 1]
+	 *           ["mbre_property_type", 2]
+	 *           ["mbre_agency", 1]
+	 *           ["mbre_agency", 2]
+	 *
+	 * @param string $taxonomy Taxonomy of the terms.
+	 * @param int    $count    Number of properties, each with a term of its own. Only the first term cannot be read alone.
+	 * @return void
+	 */
+	public function test_failed_read_of_a_term_gives_no_rows( string $taxonomy, int $count ): void {
+		global $wpdb;
+
+		$post_ids = self::factory()->post->create_many( $count, array( 'post_type' => Property::POST_TYPE ) );
+		$term_ids = self::factory()->term->create_many( $count, array( 'taxonomy' => $taxonomy ) );
+
+		foreach ( $post_ids as $index => $post_id ) {
+			wp_set_object_terms( $post_id, $term_ids[ $index ], $taxonomy );
+		}
+
+		update_object_term_cache( $post_ids, Property::POST_TYPE );
+		wp_cache_delete_multiple( $term_ids, 'terms' );
+
+		$break      = static fn ( string $query ): string => preg_match( "/WHERE t\.term_id (= |IN \(([^)]*,)?){$term_ids[0]}\b/", $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		$message    = 'The failure is hidden.';
+		add_filter( 'query', $break );
+
+		try {
+			( new RowBuilder() )->build_many( $post_ids );
+		} catch ( RuntimeException $exception ) {
+			$message = $exception->getMessage();
+		} finally {
+			remove_filter( 'query', $break );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $message );
+	}
+
+	/**
+	 * A parent that is not in the database any more is no failed read: the rows are built, or no rebuild would ever end.
+	 *
+	 * @return void
+	 */
+	public function test_missing_parent_location_does_not_stop_the_batch(): void {
+		global $wpdb;
+
+		$expected = $this->create_in_blocks( 2 );
+		$post_id  = array_key_first( $expected );
+		$block_id = wp_get_object_terms( $post_id, Location::TAXONOMY, array( 'fields' => 'ids' ) )[0];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WordPress itself leaves no such parent.
+		$wpdb->update( $wpdb->term_taxonomy, array( 'parent' => PHP_INT_MAX ), array( 'term_id' => $block_id ) );
+		wp_cache_delete( $block_id, 'terms' );
+
+		$this->assertSame( array( $post_id => $block_id ) + $expected, array_column( ( new RowBuilder() )->build_many( array_keys( $expected ) ), 'district_id', 'post_id' ) );
+	}
+
+	/**
+	 * Creates properties in blocks of different districts of one city, with no term in the cache.
+	 *
+	 * @param int $count Number of properties.
+	 * @return array<int, int> District IDs by property ID.
+	 */
+	private function create_in_blocks( int $count ): array {
+		$create    = static fn ( int $parent_id ): int => self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $parent_id,
+			)
+		);
+		$city      = $create( 0 );
+		$term_ids  = array( $city );
+		$districts = array();
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$district = $create( $city );
+			$block    = $create( $district );
+			$post_id  = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+			wp_set_object_terms( $post_id, $block, Location::TAXONOMY );
+
+			$districts[ $post_id ] = $district;
+			array_push( $term_ids, $district, $block );
+		}
+
+		wp_cache_delete_multiple( $term_ids, 'terms' );
+
+		return $districts;
+	}
+
+	/**
 	 * An import may suspend additions to the cache. The meta is read once all the same: a later read could fail unseen.
 	 *
 	 * @return void
