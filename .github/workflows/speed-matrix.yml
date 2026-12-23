@@ -1,0 +1,71 @@
+name: Speed matrix
+
+# Temporary: measures the runners for the limits of the k6 job. Never merged.
+on:
+  push:
+    branches:
+      - chore/k6-speed-matrix
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    name: Runner ${{ matrix.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
+
+      - uses: ./.github/actions/site
+        id: site
+        with:
+          count: 7000
+
+      - name: Install k6
+        env:
+          K6_URL: https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/k6.tar.gz" "$K6_URL"
+          echo "$K6_SHA256  $RUNNER_TEMP/k6.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/k6.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/bin"
+
+      - name: Measure
+        shell: bash
+        env:
+          BASE_URL: ${{ steps.site.outputs.url }}
+          WP: wp
+          RATE: 2
+          LIMIT_FACTOR: 100
+        run: |
+          mkdir report
+          lscpu | grep -E 'Model name|^CPU\(s\)|L3' | tee report/cpu.txt
+          speed() {
+            for _ in 1 2 3; do php tests/load/machine-speed.php measure; done | tr '\n' ' ' | tee -a report/speed.txt
+            # Four at a time, as the web server.
+            for _ in 1 2 3 4; do php tests/load/machine-speed.php measure & done | sort -n | tr '\n' ' ' | tee -a report/speed4.txt
+            echo | tee -a report/speed.txt report/speed4.txt
+          }
+          speed
+          tests/load/run.sh --summary-export=report/same-1.json > report/same-1.txt 2>&1
+          speed
+          tests/load/run.sh --summary-export=report/same-2.json > report/same-2.txt 2>&1
+          speed
+          # Every search in the index 60 ms slower.
+          echo '<?php add_filter( "query", static function ( $sql ) { if ( str_starts_with( ltrim( $sql ), "SELECT" ) && str_contains( $sql, "mbre_property_index" ) ) { usleep( 60000 ); } return $sql; } );' > web/app/mu-plugins/slow-index.php
+          tests/load/run.sh --summary-export=report/slow.json > report/slow.txt 2>&1
+          speed
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: speed-${{ matrix.number }}
+          path: report/
+          retention-days: 7
