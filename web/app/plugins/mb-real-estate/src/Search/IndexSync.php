@@ -217,13 +217,15 @@ final class IndexSync implements Service {
 	}
 
 	/**
-	 * Describes an error for the log.
+	 * Describes an error for the log, with the one that came before it.
 	 *
 	 * @param Throwable $error Error.
 	 * @return string
 	 */
 	private function describe( Throwable $error ): string {
-		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() );
+		$previous = $error->getPrevious();
+
+		return sprintf( '%s: %s in %s:%d', $error::class, $error->getMessage(), $error->getFile(), $error->getLine() ) . ( null === $previous ? '' : ', after ' . $this->describe( $previous ) );
 	}
 
 	/**
@@ -272,6 +274,9 @@ final class IndexSync implements Service {
 		} catch ( Throwable ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- The first error is reported, and a rebuild cleans its table at the end.
 		}
 
+		// A query that is not sent leaves the error of an older one.
+		$wpdb->flush();
+
 		try {
 			$cause = $this->delete_unpublished( $this->table->name(), $post_ids ) ? null : $wpdb->last_error;
 		} catch ( Throwable $error ) {
@@ -279,7 +284,7 @@ final class IndexSync implements Service {
 		}
 
 		if ( null !== $cause ) {
-			error_log( 'MB Real Estate index, hidden properties may still be in the search: ' . $cause ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Their IDs are in the next line.
+			error_log( 'MB Real Estate index, hidden properties may still be in the search: ' . ( '' === $cause ? 'The database gave no reason.' : $cause ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Their IDs are in the last line.
 		}
 	}
 
