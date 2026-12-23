@@ -967,7 +967,8 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
   stops when they return different properties or totals. Only the map has no code yet: its query is a part of the
   script, and the results of the two sides are not compared.
 - **One visitor at a time:** median and 95th percentile of 21 runs after one that does not count. Pages are
-  requested with the object cache emptied before every request and with a filled one. OPcache and the memory of the database are warm in both cases.
+  requested with the object cache emptied before every request and with a filled one. OPcache and
+  the memory of the database are warm in both cases.
 - **The production environment** without debugging, and no other tests while the times are taken.
 - **Many visitors at once** are a separate test: a [k6 scenario](#load-test) with a mix of pages, pauses and properties
   being saved. Its report: [with and without Redis](docs/benchmarks/object-cache.md).
@@ -996,9 +997,9 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 **Stage 1, the catalog.** Still to come: the benchmark on a server and a page about the project.
 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
-A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model does not
-search, its answer passes the same checks as any request, and the key stays on the server. That route gets a limit of
-requests per address.
+A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model
+does not search, its answer passes the same checks as any request, and the key stays on the server. That route gets a
+limit of requests per address.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
