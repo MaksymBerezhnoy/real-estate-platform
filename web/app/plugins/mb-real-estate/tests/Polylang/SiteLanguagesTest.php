@@ -135,6 +135,24 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An English page names the district in English, also when the address has the ID of the Ukrainian one.
+	 *
+	 * @return void
+	 */
+	public function test_title_of_a_district(): void {
+		$this->visit( 'en', '/en/' );
+
+		$name = get_term( $this->terms['podilskyi']['en'] )->name;
+		$this->assertNotSame( get_term( $this->terms['podilskyi']['uk'] )->name, $name );
+
+		foreach ( $this->terms['podilskyi'] as $term_id ) {
+			$filters = new GridFilters( array( 'mbre_district' => (string) $term_id ), SearchSort::Newest, 'en' );
+
+			$this->assertSame( "Real estate for sale in Kyiv: $name", CatalogTitle::text( $filters ) );
+		}
+	}
+
+	/**
 	 * The links of the theme stay in the language of the page, and a term without a translation has none.
 	 *
 	 * @return void

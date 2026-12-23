@@ -200,6 +200,10 @@ function mbre_menu( string $label, array $links, array $attributes ): string {
  * @return string
  */
 function mbre_update_catalog_title( string $content ): string {
+	if ( ! str_contains( $content, 'mbre-catalog-title' ) ) {
+		return $content;
+	}
+
 	$tags = new WP_HTML_Tag_Processor( $content );
 
 	if ( $tags->next_tag( array( 'class_name' => 'mbre-catalog-title' ) ) ) {

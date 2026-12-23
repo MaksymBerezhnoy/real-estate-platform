@@ -97,6 +97,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '/about/', $html );
 		// The region ID is a counter: a single grid has the same one on every page of the catalog.
 		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region="mbre-property-grid-' ) );
+		$this->assertSame( 1, substr_count( $html, 'data-wp-router-region="mbre-catalog-title"' ) );
 	}
 
 	/**

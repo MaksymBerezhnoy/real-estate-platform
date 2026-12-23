@@ -195,6 +195,9 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 			'district and type'             => array( '?mbre_district={podilskyi}&mbre_type={apartment}', 'Apartments for sale in Kyiv' . $district ),
 			'other filters are not named'   => array( '?mbre_type={house}&mbre_rooms=2&mbre_text=street', 'Houses for sale in Kyiv' ),
 			'city, which is not a district' => array( '?mbre_district={kyiv}', $all ),
+			'district as a list'            => array( '?mbre_district[]={podilskyi}', $all ),
+			// WordPress would add the number to the title, and the grid shows the first page.
+			'page of WordPress'             => array( '?page=2', $all ),
 		);
 	}
 
