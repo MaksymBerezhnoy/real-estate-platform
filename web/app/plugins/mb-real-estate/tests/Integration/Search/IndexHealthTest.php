@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Search\IndexHealth;
+use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use WP_UnitTestCase;
@@ -113,6 +114,49 @@ final class IndexHealthTest extends WP_UnitTestCase {
 		$this->assertSame( 'recommended', $result['status'] );
 		$this->assertStringContainsString( 'keeps failing', $result['description'] );
 		$this->assertStringNotContainsString( 'repaired automatically', $result['description'] );
+	}
+
+	/**
+	 * A save that fails after the repair gave up does not bring back the promise of an automatic repair.
+	 *
+	 * @return void
+	 */
+	public function test_failed_write_after_giving_up_promises_nothing(): void {
+		$this->state->mark_incomplete( IndexState::GAVE_UP . 'Test.' );
+		$this->state->mark_incomplete( 'A failed write.' );
+
+		$description = $this->check()['description'];
+
+		$this->assertStringContainsString( 'keeps failing', $description );
+		$this->assertStringContainsString( 'A failed write.', $description );
+		$this->assertStringNotContainsString( 'repaired automatically', $description );
+	}
+
+	/**
+	 * While the table cannot be created, nothing fills it: the text names the error of the database instead.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 *
+	 * @param bool $has_given_up Whether the filling gave up before.
+	 * @return void
+	 */
+	public function test_table_that_cannot_be_created_is_named( bool $has_given_up ): void {
+		$this->state->mark_not_filled();
+
+		if ( $has_given_up ) {
+			$this->state->mark_incomplete( IndexState::GAVE_UP . 'Test.' );
+		}
+
+		set_transient( IndexSchema::ERROR_TRANSIENT, 'The table cannot be created: <b>disk full</b>', MINUTE_IN_SECONDS );
+		$result = $this->check();
+
+		$this->assertSame( 'critical', $result['status'] );
+		$this->assertStringContainsString( 'cannot be created and is tried again every few minutes', $result['description'] );
+		$this->assertStringContainsString( 'Last problem: The table cannot be created: &lt;b&gt;disk full&lt;/b&gt;', $result['description'] );
+		$this->assertStringNotContainsString( 'filled automatically', $result['description'] );
+		$this->assertStringNotContainsString( 'keeps failing', $result['description'] );
+		$this->assertStringNotContainsString( (string) $this->state->problem(), $result['description'] );
 	}
 
 	/**

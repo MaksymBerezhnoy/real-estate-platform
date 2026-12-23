@@ -413,6 +413,75 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An error in the table of a rebuild does not keep the new price from the live one.
+	 *
+	 * @testWith ["REPLACE", false]
+	 *           ["DELETE", true]
+	 *
+	 * @param string $statement Statement that fails in the table of the rebuild.
+	 * @param bool   $has_bad   Whether another property of the request cannot be built, so that its row is only checked.
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_live_row_is_updated_when_the_table_of_a_rebuild_throws( string $statement, bool $has_bad ): void {
+		$bad  = $has_bad ? $this->create_indexed() : 0;
+		$good = $this->create_indexed();
+		update_post_meta( $good, MetaKey::Price->value, 80000 );
+
+		if ( $has_bad ) {
+			update_post_meta( $bad, MetaKey::Price->value, 80000 );
+		}
+
+		$break_meta = static fn ( mixed $value, int $id ): mixed => $id === $bad ? throw new TypeError( 'Wrong type.' ) : $value;
+		$break      = static function ( string $query ) use ( $statement ): string {
+			if ( str_starts_with( $query, $statement ) && str_contains( $query, '_build`' ) ) {
+				throw new TypeError( 'Wrong query.' );
+			}
+
+			return str_starts_with( $query, 'SHOW TABLES' ) ? 'SELECT 1' : $query;
+		};
+		add_filter( 'get_post_metadata', $break_meta, 10, 2 );
+		add_filter( 'query', $break );
+		$log = $this->flush_with_broken( 'no such query' )[1];
+		remove_filter( 'query', $break );
+		remove_filter( 'get_post_metadata', $break_meta );
+
+		$this->assertSame( '80000', $this->row( $good )?->price );
+		$this->assertStringContainsString( 'TypeError: Wrong query.', $log );
+		$this->assertStringContainsString( 'not updated: ', $log );
+	}
+
+	/**
+	 * The log tells when a hidden property may still be in the search, and only then.
+	 *
+	 * @testWith ["no such query", false, ""]
+	 *           ["DELETE i FROM", false, "mbre_missing"]
+	 *           ["no such query", true, "TypeError: Wrong deletion."]
+	 *
+	 * @param string $broken    Part of the queries that the database refuses.
+	 * @param bool   $is_thrown Whether the deletion throws an error.
+	 * @param string $cause     Expected cause, empty when nothing is to be reported.
+	 * @return void
+	 *
+	 * @throws TypeError Never: the synchronization catches it.
+	 */
+	public function test_failed_deletion_of_hidden_properties_is_logged( string $broken, bool $is_thrown, string $cause ): void {
+		$post_id = $this->create_indexed();
+		update_post_meta( $post_id, MetaKey::Price->value, 80000 );
+
+		$break_deletion = static fn ( string $query ): string => $is_thrown && str_starts_with( $query, 'DELETE i FROM' ) ? throw new TypeError( 'Wrong deletion.' ) : $query;
+		$break          = $this->break_writes();
+		add_filter( 'query', $break_deletion );
+		$log = $this->flush_with_broken( $broken )[1];
+		remove_filter( 'query', $break_deletion );
+		remove_filter( 'query', $break );
+
+		$this->assertSame( '' === $cause ? 0 : 1, preg_match_all( '/hidden properties may still be in the search: .*' . preg_quote( $cause, '/' ) . '/', $log ) );
+		$this->assertStringEndsWith( "not updated: $post_id\n", $log );
+	}
+
+	/**
 	 * When one property cannot be built and another one not written, both causes are in the log.
 	 *
 	 * @return void

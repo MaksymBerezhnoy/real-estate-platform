@@ -773,7 +773,27 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The last attempt removes only its own rebuild. A slow step of WP-CLI looks abandoned while it holds the lock.
+	 * The time of the last rebuild is read again: another process may have finished one since this one has cached it.
+	 *
+	 * @return void
+	 */
+	public function test_repair_waits_after_a_rebuild_of_another_process(): void {
+		global $wpdb;
+
+		$this->fill_and_forget( 2 * HOUR_IN_SECONDS );
+		$this->lose_price( $this->post_ids[0], 77 );
+		get_option( IndexRebuilder::REBUILT_OPTION );
+		$wpdb->update( $wpdb->options, array( 'option_value' => time() ), array( 'option_name' => IndexRebuilder::REBUILT_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Another process does not change the cache of this one.
+
+		$this->fill()->resume();
+
+		$this->assertSame( array(), $this->planned_attempts() );
+	}
+
+	/**
+	 * The last attempt leaves the rebuild of another process and does not say that it gave up: that one may still end well.
+	 *
+	 * A slow step of WP-CLI looks abandoned while it holds the lock.
 	 *
 	 * @return void
 	 */
@@ -785,8 +805,9 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 
 		$this->with_broken_queries( 'GET_LOCK', fn () => $this->fill()->run( BackgroundFill::MAX_ATTEMPTS ), 1, 1 );
 
-		$this->assertStringStartsWith( IndexState::GAVE_UP, (string) $this->state->problem() );
+		$this->assertSame( IndexState::NOT_FILLED, $this->state->problem() );
 		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+		$this->assertSame( array( 1 ), $this->planned_attempts() );
 	}
 
 	/**
