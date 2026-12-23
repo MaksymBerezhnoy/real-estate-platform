@@ -9,7 +9,6 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Rest;
 
-use Error;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Search\BackgroundFill;
@@ -524,14 +523,15 @@ final class IndexControllerTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_error_during_the_start(): void {
-		$break = static function (): never {
-			throw new Error( 'A broken filter.' );
-		};
-		add_filter( 'pre_update_option_mbre_index_rebuild', $break );
-		$this->assert_error( 500, 'mbre_index_rebuild_failed', 'A broken filter.', $this->post( self::START ) );
-		remove_filter( 'pre_update_option_mbre_index_rebuild', $break );
+		$filter   = static fn ( string $value ): string => $value; // The state is an array.
+		add_filter( 'pre_update_option_mbre_index_rebuild', $filter );
+		$response = $this->post( self::START );
+		remove_filter( 'pre_update_option_mbre_index_rebuild', $filter );
 
-		$this->assertStringContainsString( 'A broken filter. (Error in ', (string) file_get_contents( $this->log ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$this->assertSame( 500, $response->get_status() );
+		$this->assertSame( 'mbre_index_rebuild_failed', $response->get_data()['code'] );
+		$this->assertStringContainsString( 'must be of type string, array given', $response->get_data()['data']['details'] );
+		$this->assertStringContainsString( ' (TypeError in ', (string) file_get_contents( $this->log ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
 		$this->assertSame( 200, $this->post( self::START )->get_status() );
 	}
 
