@@ -39,6 +39,11 @@ final class IndexState {
 	public const GAVE_UP = 'The background filling gave up: ';
 
 	/**
+	 * Characters of a problem that are stored: the message of an exception may hold a whole query.
+	 */
+	private const MAX_LENGTH = 500;
+
+	/**
 	 * Checks whether the table holds the whole catalog, possibly with outdated rows.
 	 *
 	 * @return bool
@@ -147,7 +152,8 @@ final class IndexState {
 		}
 
 		$problem = array(
-			'reason' => $reason,
+			// WordPress refuses to save invalid UTF-8: the problem would be lost.
+			'reason' => mb_substr( wp_check_invalid_utf8( $reason, true ), 0, self::MAX_LENGTH ),
 			'since'  => microtime( true ),
 		);
 
