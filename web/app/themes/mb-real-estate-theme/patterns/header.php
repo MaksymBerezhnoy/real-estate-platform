@@ -21,7 +21,8 @@ $mbre_menu = mbre_menu(
 		...mbre_about_links(),
 	),
 	array(
-		'style'  => array(
+		'className' => 'mbre-menu',
+		'style'     => array(
 			'layout'  => array( 'selfStretch' => 'fill' ),
 			'spacing' => array(
 				'blockGap' => array(
@@ -30,7 +31,7 @@ $mbre_menu = mbre_menu(
 				),
 			),
 		),
-		'layout' => array(
+		'layout'    => array(
 			'type'     => 'flex',
 			'flexWrap' => 'wrap',
 		),

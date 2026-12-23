@@ -92,8 +92,8 @@ foreach ( $mbre_times as list( $mbre_search, $mbre_before, $mbre_after ) ) {
 <h2 class="wp-block-heading"><?php echo wp_kses( __( 'Read more', 'mb-real-estate-theme' ), array() ); ?></h2>
 <!-- /wp:heading -->
 
-<!-- wp:list -->
-<ul class="wp-block-list">
+<!-- wp:list {"style":{"typography":{"lineHeight":"2"}}} -->
+<ul style="line-height:2" class="wp-block-list">
 <?php
 foreach ( $mbre_links as $mbre_url => $mbre_text ) {
 	?>

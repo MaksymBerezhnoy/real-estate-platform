@@ -235,6 +235,24 @@ function mbre_add_language_styles(): void {
 add_action( 'init', 'mbre_add_language_styles' );
 
 /**
+ * Adds the styles of the main menu.
+ *
+ * @return void
+ */
+function mbre_add_menu_styles(): void {
+	wp_enqueue_block_style(
+		'core/navigation',
+		array(
+			'handle' => 'mbre-menu',
+			'src'    => get_theme_file_uri( 'assets/css/menu.css' ),
+			'path'   => get_theme_file_path( 'assets/css/menu.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+		)
+	);
+}
+add_action( 'init', 'mbre_add_menu_styles' );
+
+/**
  * Adds the styles of the property page, and of its template in the site editor.
  *
  * @return void

@@ -1,0 +1,11 @@
+/*
+ * Two columns on a phone. In a wrapping row the last link would jump to another line, and the page with it, when
+ * the font of the site replaces a wider or a narrower one.
+ */
+@media (max-width: 599px) {
+
+	.mbre-menu .wp-block-navigation__container {
+		display: grid;
+		grid-template-columns: repeat(2, max-content);
+	}
+}
