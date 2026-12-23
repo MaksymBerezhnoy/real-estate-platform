@@ -189,6 +189,24 @@ final class LocationRebuildTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A process that has read the locations before another one moves them starts a rebuild with the new tree.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_does_not_start_with_old_locations(): void {
+		global $wpdb;
+
+		get_term( $this->tree['block'] );
+		// Past the cache of this process, as a change in another one.
+		$wpdb->update( $wpdb->term_taxonomy, array( 'parent' => $this->tree['obolon'] ), array( 'term_id' => $this->tree['block'] ) );
+		$this->assertSame( $this->tree['podil'], get_term( $this->tree['block'] )->parent );
+
+		$this->finish( $this->rebuilder->start()->token );
+
+		$this->assertSame( array_fill( 0, 3, $this->tree['obolon'] ), $this->districts() );
+	}
+
+	/**
 	 * The index with the wrong rows is not complete, and the next rebuild makes it right.
 	 *
 	 * @return void

@@ -212,15 +212,16 @@ final class LocationSyncTest extends WP_UnitTestCase {
 	/**
 	 * A check that cannot read the database leaves the work to the repair and lets the request end.
 	 *
-	 * @testWith ["SELECT term_id FROM"]
-	 *           ["WHERE t.term_id IN"]
-	 *           ["SELECT DISTINCT i.post_id"]
-	 *           ["mbre_index_rebuild"]
+	 * @testWith ["SELECT term_id FROM", "The locations or their properties cannot be read."]
+	 *           ["WHERE t.term_id IN", "The locations or their properties cannot be read."]
+	 *           ["SELECT DISTINCT i.post_id", "The locations or their properties cannot be read."]
+	 *           ["mbre_index_rebuild", "The state of the index rebuild cannot be read."]
 	 *
 	 * @param string $query Part of the query that fails.
+	 * @param string $cause Message of the error.
 	 * @return void
 	 */
-	public function test_failed_check_is_left_to_the_repair( string $query ): void {
+	public function test_failed_check_is_left_to_the_repair( string $query, string $cause ): void {
 		$this->create_property( $this->tree['block'] );
 		$this->move( $this->tree['block'], $this->tree['obolon'] );
 		wp_cache_delete_multiple( $this->tree, 'terms' );
@@ -237,9 +238,9 @@ final class LocationSyncTest extends WP_UnitTestCase {
 		}
 
 		$this->assertGreaterThan( 0, $count );
-		$this->assertStringContainsString( 'MB Real Estate index, locations not checked: RuntimeException: ', $log );
+		$this->assertStringContainsString( "MB Real Estate index, locations not checked: RuntimeException: $cause", $log );
 		$this->assertFalse( $this->state->is_complete() );
-		$this->assertStringStartsWith( 'The properties of the changed locations could not be checked.', (string) $this->state->problem() );
+		$this->assertSame( "The properties of the changed locations could not be checked. Cause: $cause", $this->state->problem() );
 	}
 
 	/**
