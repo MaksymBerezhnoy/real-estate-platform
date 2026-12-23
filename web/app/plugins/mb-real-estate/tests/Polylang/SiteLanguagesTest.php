@@ -692,13 +692,17 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Writes the rows of properties.
+	 * Makes the index hold these properties and no others.
 	 *
 	 * @param int[] $post_ids Property IDs.
 	 * @return void
 	 */
 	private function write_index( array $post_ids ): void {
+		global $wpdb;
+
 		$table = new IndexTable();
+		// The plugin writes changed properties in batches and counts them over all tests, so any of them may get its rows.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table->name() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The table of the plugin, rolled back after the test.
 		$table->write( $table->name(), ( new RowBuilder() )->build_many( $post_ids ) );
 		( new IndexState() )->mark_complete( microtime( true ) );
 	}
