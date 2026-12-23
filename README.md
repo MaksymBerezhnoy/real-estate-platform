@@ -474,8 +474,16 @@ The property page is the template `single-mbre_property.html` of the theme. The 
 stand between the facts and the description, so on a phone they come before the long text. Two columns only
 put the same blocks side by side; the order in the document, for the keyboard and screen readers, is the
 same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
-are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
-redirect to the catalog, and hides both behind a password.
+are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads
+both straight to the catalog, and hides them behind a password. The city has the address of the whole catalog.
+
+`Seo\PropertySchema` repeats the page for machines as JSON-LD in the words of schema.org: a `RealEstateListing`
+with the apartment or the house, its address, area and rooms, the price and the agency, and a `BreadcrumbList`
+with the breadcrumbs the page shows. An empty field is left out, a sold property is `SoldOut`, and a property with
+a password has no data at all. The coordinates join the data together with the map: until then the page does not
+show them. The data takes no query of its own with the template of this theme, on an English page too: the gallery and the menu
+with the types have already read what it needs. A template without them adds queries. Google has no special search result for a property, so the
+price will not appear there because of it: Google uses the breadcrumbs, and other services can read the rest.
 
 The card, the breadcrumbs and the search index name the same district: the second level of the locations,
 also for a property that has only a part of a district, and the one with the lowest ID when there are
@@ -648,6 +656,12 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - A label of an advertising campaign, such as `utm_source`, is an unknown parameter: the address with it stays out of the
   index, the clean one stays in.
 - The address of a district has the ID of its term. New demo data gives new IDs, and an old address gets `noindex`.
+- `mbre_term_links()` of the theme gives the districts this address, without the redirect of the term archive. The ID is read when
+  the page is rendered. The archive still redirects old links.
+- `Seo\CatalogAlternates` corrects the `hreflang` links of Polylang in the catalog. They lead to the canonical address of the same
+  page in the other language, and exist only when both pages are for the index: a filtered page, a catalog without its grid, a district without a
+  translation or without properties in the other language, and a next page that the other language does not have get none. Apart
+  from the first page of the whole catalog this takes a search in the other language. The language switcher keeps the filters of the visitor.
 - While the search index cannot answer, the tags stay and the status is 503: search engines come again.
 - The descriptions of the home page and the catalog are texts of the plugin. The one of a district has the number of its
   properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
