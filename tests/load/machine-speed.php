@@ -13,12 +13,13 @@
 
 declare( strict_types=1 );
 
-// From 24 runs of the load test on 12 runners of GitHub on 2026-12-23, see "The speed of the runner" in
-// docs/benchmarks/object-cache.md. The runners took 292 to 535 ms.
+// From 42 runs of the load test on 21 runners of GitHub on 2026-12-23, see "The speed of the runner" in
+// docs/benchmarks/object-cache.md. The runners took 292 to 566 ms.
 const MBRE_SPEED_REFERENCE = 460;  // The time in ms with which the limits stay as they are.
-const MBRE_SPEED_LOWEST    = 0.5;  // The smallest and the largest factor. A machine beyond them was never measured.
-const MBRE_SPEED_HIGHEST   = 1.25;
-const MBRE_SPEED_CHANGE    = 0.15; // Largest change during the test. It was 6% at most.
+const MBRE_SPEED_FLOOR     = 0.8;  // The smallest factor that is used: the pages of a fast machine vary more.
+const MBRE_SPEED_LOWEST    = 0.5;  // A machine beyond these two is faster or slower than any that was measured.
+const MBRE_SPEED_HIGHEST   = 1.3;
+const MBRE_SPEED_CHANGE    = 0.15; // Largest change during the test. It was 7% at most.
 const MBRE_SPEED_PROCESSES = 4;    // As many as the web server of the job has: they share the cores.
 const MBRE_SPEED_ROUNDS    = 8;
 const MBRE_SPEED_WORK      = 'echo strlen( do_blocks( str_repeat( "<!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph -->", 300 ) ) ), count( get_posts() );';
@@ -81,6 +82,7 @@ if ( 'factor' === $action ) {
 	$speed   = (float) ( $argv[2] ?? 0 );
 	$base    = (float) ( $argv[3] ?? 1 );
 	$machine = round( $speed / MBRE_SPEED_REFERENCE, 3 );
+	$factor  = max( MBRE_SPEED_FLOOR, $machine );
 
 	// The limits stay in one place, the k6 script.
 	if ( ! preg_match( '/^const LIMITS = \{(.+)\};$/m', (string) file_get_contents( __DIR__ . '/catalog.js' ), $found ) ) {
@@ -88,16 +90,16 @@ if ( 'factor' === $action ) {
 	}
 	preg_match_all( '/(\w+): (\d+)/', $found[1], $limits, PREG_SET_ORDER );
 
-	fwrite( STDERR, sprintf( "Machine: %s ms to start WordPress, %s ms on the reference machine, factor %s (allowed %s to %s).\n", $speed, MBRE_SPEED_REFERENCE, $machine, MBRE_SPEED_LOWEST, MBRE_SPEED_HIGHEST ) );
+	fwrite( STDERR, sprintf( "Machine: %s ms to start WordPress, %s ms on the reference machine, ratio %s (allowed %s to %s), factor %s.\n", $speed, MBRE_SPEED_REFERENCE, $machine, MBRE_SPEED_LOWEST, MBRE_SPEED_HIGHEST, $factor ) );
 	foreach ( $limits as list( , $kind, $limit ) ) {
-		fwrite( STDERR, sprintf( "  %-9s p95 limit %d ms, on this machine %d ms\n", $kind, round( $limit * $base ), round( $limit * $base * $machine ) ) );
+		fwrite( STDERR, sprintf( "  %-9s p95 limit %d ms, on this machine %d ms\n", $kind, round( $limit * $base ), round( $limit * $base * $factor ) ) );
 	}
 
 	if ( $machine < MBRE_SPEED_LOWEST || $machine > MBRE_SPEED_HIGHEST ) {
 		mbre_speed_fail( 'runner speed out of range, rerun the job.' );
 	}
 
-	echo round( $base * $machine, 4 ) . "\n";
+	echo round( $base * $factor, 4 ) . "\n";
 	exit;
 }
 

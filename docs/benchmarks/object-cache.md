@@ -190,14 +190,14 @@ The `k6` job runs the same scenario with saves, but two new visitors per second,
 `.github/actions/site`: PHP's built-in server with four processes, no Redis. Measured on 2026-12-17 on
 throwaway branches.
 
-**The limits.** 28 runs of the unchanged site with 5,000 and 7,000 properties on 17 runners, p95 in ms. One
+**The limits**, which are now multiplied by [the speed of the runner](#the-speed-of-the-runner). 28 runs of the unchanged site with 5,000 and 7,000 properties on 17 runners, p95 in ms. One
 factor fits all four kinds. The runners differ almost by two, so a limit closer to the numbers would fail
 without a reason. The home page gets only 22 requests in a run, so its p95 is close to the slowest one.
 
 | | Catalog | Endpoint | Property | Home |
 | --- | ---: | ---: | ---: | ---: |
 | Lowest and highest p95 | 44-85 | 26-48 | 41-77 | 41-86 |
-| Limit, `LIMIT_FACTOR=0.8` | 120 | 80 | 120 | 120 |
+| Limit, `LIMIT_FACTOR=0.8`, before it is multiplied by the speed of the runner | 120 | 80 | 120 | 120 |
 
 In the runs with the old query of the home page, below, the catalog reached 87 ms, the endpoint 53 and a
 property 81: a little more than in this table and still under the limits.
@@ -222,11 +222,59 @@ content check). On the unchanged site it passed.
 
 **What it cannot see:**
 
-- a slowdown that leaves a page under its limit: on a fast runner up to about 75 ms per page. 30 ms more per
-  query of the index went over the limits in all four runs, 60 ms as well;
+- a slowdown that leaves a page under its limit, see the next section for how much that is;
+- a slowdown of WordPress itself or of PHP, for example with a new version: the limits follow it;
 - a query that becomes slow only with more than 7,000 properties;
 - filters and deep pages that the 600 requests of this seed do not ask for;
 - anything about Redis, about many visitors at a time, and about images, scripts and styles.
+
+### The speed of the runner
+
+Measured on 2026-12-23, when the site had Polylang and every property in two languages. By then the pages came close
+to the limits on slow runners: of 115 runs in two days, two failed only because of the time, and the same commit
+passed on another runner. Two runs on one runner differ by 6% at most, two runners by more than two times. So a
+repeated test on the same runner would not help, and higher limits would hide more on the fast ones.
+
+`tests/load/run-scaled.sh` therefore measures the runner before the test and multiplies the limits. The measure is
+the median time in which WP-CLI starts WordPress without the plugins and the theme and renders 300 paragraphs, with
+four processes at once. 460 ms leave the limits as they are.
+
+42 runs of the unchanged site on 21 runners with seven processor models, 292 to 566 ms:
+
+| | Catalog | Endpoint | Property | Home |
+| --- | ---: | ---: | ---: | ---: |
+| Lowest and highest p95, ms | 56-122 | 32-68 | 58-116 | 49-125 |
+| Correlation with the measure | 0.92 | 0.90 | 0.89 | 0.89 |
+| Standard deviation of the p95 | 18% | 18% | 18% | 17% |
+| The same after dividing by the measure | 7% | 8% | 9% | 8% |
+
+How many of these 42 runs would fail if the pages were slower, in ms on a runner of middle speed, half of it for
+the endpoint:
+
+| Limits | +0 | +10 | +20 | +30 | +40 | +60 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 120 and 80 ms on every runner | 2 | 4 | 7 | 15 | 23 | 40 |
+| Multiplied by the speed, at least by 0.8 | 0 | 0 | 7 | 38 | 40 | 42 |
+
+This is a calculation with the measured times. Three more runs had every query of the index really 60 ms slower:
+all three failed, with 292 to 296 ms for the catalog.
+
+- **Other measures were worse.** A loop of PHP calculations fitted the AMD processors, but called two Intel models
+  faster than they are with pages: the limit was 1% above the p95 there. The start of PHP alone, compiling code and
+  calculations in the database fitted worse too.
+- **The factor stays at 0.8 or more.** On one fast runner the measure changed between 318 and 357 ms, and without
+  this floor its catalog page was 2% under the limit. Now the smallest distance is 12%.
+- **On the slowest runners the limit is above 120 ms**, up to 148 ms in these runs and 156 ms at most.
+- **The numbers were chosen with these 42 runs.** 18 of them were made to check the reference of 460 ms, before the
+  floor was added. The most common slow processor, AMD EPYC 7763, is there with one runner only.
+
+**Polylang made the pages slower.** On the same runner the p95 of the catalog grew by about 23% when Polylang came:
+from 20.6 to 25.3 ms for every second that the build of the scripts takes in the same job. Method: 25 runs before
+and 50 after, with the build time from the log as the speed of the runner, because these runs had no other measure.
+English versions of all properties added nothing that can be seen (25.6). The cause was not looked for.
+
+**The time of the job.** The generator now takes 230 to 716 seconds, the whole job up to 14 minutes. Its timeout is
+25 minutes.
 
 ## Limits of these numbers
 

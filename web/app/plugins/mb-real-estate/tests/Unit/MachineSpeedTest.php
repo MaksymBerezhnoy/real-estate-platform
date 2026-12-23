@@ -57,7 +57,7 @@ final class MachineSpeedTest extends TestCase {
 	}
 
 	/**
-	 * The reference machine keeps the limits, a faster one gets lower ones, and both are printed.
+	 * The reference machine keeps the limits, a faster one gets lower ones down to 80%, and both are printed.
 	 *
 	 * @return void
 	 */
@@ -70,10 +70,15 @@ final class MachineSpeedTest extends TestCase {
 		self::assertStringContainsString( 'catalog   p95 limit 120 ms, on this machine 120 ms', $output );
 		self::assertStringContainsString( 'api       p95 limit 80 ms, on this machine 80 ms', $output );
 
-		list( $status, $output ) = $this->run_command( $script . 0.75 * $this->reference . ' 0.8' );
+		list( $status, $output ) = $this->run_command( $script . 0.9 * $this->reference . ' 0.8' );
 		self::assertSame( 0, $status, $output );
-		self::assertStringEndsWith( "\n0.6", $output );
-		self::assertStringContainsString( 'home      p95 limit 120 ms, on this machine 90 ms', $output );
+		self::assertStringEndsWith( "\n0.72", $output );
+		self::assertStringContainsString( 'home      p95 limit 120 ms, on this machine 108 ms', $output );
+
+		list( $status, $output ) = $this->run_command( $script . 0.6 * $this->reference . ' 0.8' );
+		self::assertSame( 0, $status, $output );
+		self::assertStringEndsWith( "\n0.64", $output );
+		self::assertStringContainsString( 'home      p95 limit 120 ms, on this machine 96 ms', $output );
 	}
 
 	/**
