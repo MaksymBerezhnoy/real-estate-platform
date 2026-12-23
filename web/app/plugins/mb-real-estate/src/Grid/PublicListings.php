@@ -47,10 +47,12 @@ final class PublicListings implements Service {
 	 * @return void
 	 */
 	public function skip_total_of_feed( WP_Query $query ): void {
-		$is_of_properties = $query->is_post_type_archive( Property::POST_TYPE ) || $query->is_tax( array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY ) );
+		if ( is_admin() || ! $query->is_main_query() || ! $query->is_feed() ) {
+			return;
+		}
 
 		// Neither the templates of WordPress nor its answer 404 use the total of a feed.
-		if ( $query->is_main_query() && $query->is_feed() && $is_of_properties ) {
+		if ( $query->is_post_type_archive( Property::POST_TYPE ) || $query->is_tax( array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, Feature::TAXONOMY ) ) ) {
 			$query->set( 'no_found_rows', true );
 		}
 	}

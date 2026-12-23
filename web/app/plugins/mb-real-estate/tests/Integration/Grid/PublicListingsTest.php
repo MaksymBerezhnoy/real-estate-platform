@@ -152,6 +152,7 @@ final class PublicListingsTest extends WP_UnitTestCase {
 		$this->assertSame( array( $this->public_id ), $this->listed_ids() );
 		$this->assertSame( array( $is_counted ), $lists );
 		$this->assertCount( $is_counted ? 1 : 0, $total );
+		$this->assertSame( $is_counted ? 1 : 0, $GLOBALS['wp_query']->found_posts );
 	}
 
 	/**
@@ -163,6 +164,8 @@ final class PublicListingsTest extends WP_UnitTestCase {
 		return array(
 			'catalog, feed'      => array( '/properties/feed/', false ),
 			'catalog, Atom feed' => array( '/properties/feed/atom/', false ),
+			'type, feed'         => array( '/property-type/apartment/feed/', false ),
+			'location, feed'     => array( '/location/podilskyi/feed/', false ),
 			'agency, feed'       => array( '/agency/agency/feed/', false ),
 			'feature, feed'      => array( '/feature/balcony/feed/', false ),
 			'feature'            => array( '/feature/balcony/', true ),
