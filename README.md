@@ -103,6 +103,10 @@ The header and the footer link to the pages in the language of the visitor, and 
 page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home
 page, and there is no link to the page about the project.
 
+The header is one row at every width. Below 600 px the links are in the overlay of the core navigation block, opened
+with a button: no script of our own, and `assets/css/menu.css` keeps the links on the page when scripts are off. From
+600 to 767 px the site name gives its place to the links: only the sign is shown, and screen readers read the name.
+
 - The text is a pattern of the theme, such as `patterns/about.php`, translated like its other texts. The page itself
   only names the pattern. The editor replaces it with its content when the page is saved there, and from then on the
   text lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it
