@@ -372,7 +372,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 			$this->assertSame( array(), pll_languages_list() );
 			$this->assertSame( 503, $response->get_status() );
-			$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+			$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? null );
 		}
 	}
 
@@ -404,7 +404,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->assertGreaterThan( 0, $count );
 		$this->assertSame( 503, $response->get_status() );
 		$this->assertArrayHasKey( 'Retry-After', $response->get_headers() );
-		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? null );
 		$this->assertSame( array( $properties['en'] ), $this->search( $arguments ) );
 	}
 
@@ -440,14 +440,12 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The editor script of Polylang adds the language to the previews of our blocks, and the preview is drawn in it.
+	 * The editor script of Polylang gets the routes of our previews, to add the language to their requests.
 	 *
 	 * @return void
 	 */
-	public function test_language_of_the_previews(): void {
-		$name = 'mbre/test-language';
-		$path = 'wp/v2/block-renderer/' . $name;
-		register_block_type( $name, array( 'render_callback' => static fn (): string => (string) pll_current_language() ) );
+	public function test_routes_of_the_previews(): void {
+		$this->register_source_blocks();
 
 		try {
 			wp_register_script( 'mbre-test-routes', 'https://example.org/test.js', array(), '1', true );
@@ -455,28 +453,42 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 			$script = implode( '', array_filter( wp_scripts()->get_data( 'mbre-test-routes', 'before' ) ) );
 			$routes = json_decode( str_replace( 'window.pllFilteredRoutes = ', '', $script ), true );
 
-			$this->assertSame( $path, $routes[ $name ] ?? null );
+			$this->assertSame( 'wp/v2/block-renderer/mbre/property-grid', $routes['mbre/property-grid'] ?? null );
 			$this->assertSame( 'wp/v2/search', $routes['search'] ?? null );
 			$this->assertNotContains( 'wp/v2/block-renderer/core/archives', $routes );
+		} finally {
+			wp_deregister_script( 'mbre-test-routes' );
+			$this->restore_built_blocks();
+		}
+	}
 
-			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+	/**
+	 * The preview of the grid shows the language of its request, and without one the default language.
+	 *
+	 * @return void
+	 */
+	public function test_preview_of_the_grid(): void {
+		$properties = $this->fill_index();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->register_source_blocks();
 
-			foreach ( array( 'en', 'uk' ) as $language ) {
+		try {
+			foreach ( array(
+				'en' => 'en',
+				'uk' => 'uk',
+				''   => 'uk',
+			) as $requested => $shown ) {
 				$this->start_polylang( PLL_REST_Request::class );
 				$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- As in request().
-				$request                   = new WP_REST_Request( 'GET', "/$path" );
-				$request->set_query_params(
-					array(
-						'context' => 'edit',
-						'lang'    => $language,
-					)
-				);
+				$request                   = new WP_REST_Request( 'GET', '/wp/v2/block-renderer/mbre/property-grid' );
+				$request->set_query_params( array( 'context' => 'edit' ) + array_filter( array( 'lang' => $requested ) ) );
+				$html = rest_do_request( $request )->get_data()['rendered'] ?? '';
 
-				$this->assertSame( $language, rest_do_request( $request )->get_data()['rendered'] ?? null );
+				$this->assertSame( 1, substr_count( $html, '<article' ), "Language \"$requested\"" );
+				$this->assertStringContainsString( 'href="' . esc_url( (string) get_permalink( $properties[ $shown ] ) ) . '"', $html );
 			}
 		} finally {
-			unregister_block_type( $name );
-			wp_deregister_script( 'mbre-test-routes' );
+			$this->restore_built_blocks();
 		}
 	}
 

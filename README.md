@@ -295,7 +295,7 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
-  off. A `HEAD` request gets the same header. An error or a 503 gets none, and a logged-in user
+  off. A `HEAD` request gets the same header. A 503 gets `no-store`, another error none, and a logged-in user
   gets the no-cache headers of WordPress instead (WordPress sends them after ours, so they would win
   anyway). A request with `X-HTTP-Method-Override` or `?_method=` gets `Cache-Control: no-store`:
   sent as `HEAD`, it has no body, and a cache must not keep that for the URL. An `_envelope` response carries no HTTP `Cache-Control`: WordPress
@@ -536,13 +536,15 @@ without a language in its settings: the search then looks for English rows.
   who can edit posts.
 - **Language switcher:** the block of Polylang in the header, shown when both languages have content. In the
   catalog it keeps the filters, also those changed without a page load, and starts from the first page; a district
-  or a type from the address of one language is replaced with its translation. A page without a translation leads
+  or a type from the address of one language is replaced with its translation. Known limit: when the database fails to
+  read that translation, the catalog may say that nothing is found with the status 200, unlike the search endpoint. A page without a translation leads
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
 - **Previews in the editor.** The previews of the plugin's blocks show properties, types and districts in the
-  language of the edited page: the editor script of Polylang adds it to their requests. The site editor has no such
-  script, so a template shows the default language there. Similar properties follow the language of the property.
+  language of the edited page: the editor script of Polylang adds it to their requests. The site editor has no
+  field with the language of the page, so the script sends the default one: an English page opened there gets previews in
+  Ukrainian too. Similar properties follow the language of the property.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 

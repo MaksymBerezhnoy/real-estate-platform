@@ -201,6 +201,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		// A WP_Error cannot carry headers.
 		$response = rest_convert_error_to_response( $error );
 		$response->header( 'Retry-After', (string) self::RETRY_AFTER );
+		$response->header( 'Cache-Control', 'no-store' );
 
 		return $response;
 	}
