@@ -321,14 +321,13 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   unknown one gets 400. Without it the answer is in the default language. The IDs of a type and a district may come
   from either language: they are replaced with their translations, as in the catalog. Only the argument counts, not
   a cookie or the language that Polylang has chosen for the request, because a cache keeps the answer by its
-  address. When Polylang cannot read its languages, the answer is 503. Known limit: when only the translation of a
-  type or a district cannot be read, the given ID stays, and the answer may be an empty page that a cache keeps for
-  a minute. Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
+  address. When Polylang cannot read its languages, or the translation of the type or the district, the answer is 503.
+  Without Polylang there is no such argument: it is ignored, like any unknown one, and the answer is in
   the site language.
 - **Caching.** A found page for a visitor has `Cache-Control: public, max-age=60`, so a browser or
   a CDN may reuse it: the index follows a save at once, and the price is that a change shows up to
   60 seconds later. The filter `mbre_search_cache_max_age` changes the seconds; 0 turns the header
-  off. A `HEAD` request gets the same header. An error or a 503 gets none, and a logged-in user
+  off. A `HEAD` request gets the same header. A 503 gets `no-store`, another error none, and a logged-in user
   gets the no-cache headers of WordPress instead (WordPress sends them after ours, so they would win
   anyway). A request with `X-HTTP-Method-Override` or `?_method=` gets `Cache-Control: no-store`:
   sent as `HEAD`, it has no body, and a cache must not keep that for the URL. An `_envelope` response carries no HTTP `Cache-Control`: WordPress
@@ -461,7 +460,9 @@ What does not redirect - the archive of a feature, every feed, a search inside a
 address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
 would name the district or the agency of a property that its own page hides. `PublicListings` adds this condition
 to the main query and to the sitemap for every visitor, so editors and those who know the password find such a property in the
-admin or by its address.
+admin or by its address. The feeds of the catalog and of a term do not count their properties: a feed has no use for
+the total. For the feed of the catalog MariaDB would read every published property to get it. The feed of a term, and every
+feed on a site with Polylang, still reads all of its matches to sort them: the condition on terms groups the list.
 
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
@@ -504,6 +505,14 @@ put the same blocks side by side; the order in the document, for the keyboard an
 same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
 are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, whose links
 redirect to the catalog, and hides both behind a password.
+
+`Seo\PropertySchema` repeats the page for machines as JSON-LD in the words of schema.org: a `RealEstateListing`
+with the apartment or the house, its address, area and rooms, the price and the agency, and a `BreadcrumbList`
+with the breadcrumbs the page shows. An empty field is left out, a sold property is `SoldOut`, and a property with
+a password has no data at all. The coordinates join the data together with the map: until then the page does not
+show them. With this theme the data takes no query of its own, on an English page too: the slug of a translated type comes
+from the Ukrainian one, which the menu of the footer has read. Google has no special search result for a property, so the
+price will not appear there because of it: Google uses the breadcrumbs, and other services can read the rest.
 
 The card, the breadcrumbs and the search index name the same district: the second level of the locations,
 also for a property that has only a part of a district, and the one with the lowest ID when there are
@@ -569,13 +578,15 @@ without a language in its settings: the search then looks for English rows.
   who can edit posts.
 - **Language switcher:** the block of Polylang in the header, shown when both languages have content. In the
   catalog it keeps the filters, also those changed without a page load, and starts from the first page; a district
-  or a type from the address of one language is replaced with its translation. A page without a translation leads
+  or a type from the address of one language is replaced with its translation. Known limit: when the database fails to
+  read that translation, the catalog may say that nothing is found with the status 200, unlike the search endpoint. A page without a translation leads
   to the other home page. The theme finds districts and types by their Ukrainian slug and links to the translation,
   so a term without one has no link in the other language. A header that was saved in the site editor is a copy
   without the switcher until it is reset, as described in the section about the theme.
-- **Previews in the editor.** The preview of a grid always shows properties in the default language, also on an
-  English page: the editor does not send the language of the page. The page itself shows its own language. Similar
-  properties follow the language of the property in both places.
+- **Previews in the editor.** The previews of the plugin's blocks show properties, types and districts in the
+  language of the edited page: the editor script of Polylang adds it to their requests. The site editor has no
+  field with the language of the page, so the script sends the default one: an English page opened there gets previews in
+  Ukrainian too. Similar properties follow the language of the property.
 - **Links between the languages of the catalog:** Polylang counts every property on each request to hide the
   link to an empty language. The plugin only checks that there is one, and the load test guards it.
 
@@ -830,7 +841,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
-  without a page load.
+  without a page load; on an English page the preview of the grid shows English properties.
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
@@ -858,7 +869,7 @@ built blocks and this data:
 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
-The test of the editor changes the oldest unsold property and adds blocks to its text, and the test of the index
+The tests of the editor change the oldest unsold property and add blocks to its text, and the test of the index
 page rebuilds the index, so they need a site made for the tests, with the admin in English. They are skipped unless `E2E_ADMIN_PASSWORD` has the password
 of the user `admin` and the address of the site is `127.0.0.1` or `localhost`. The other tests only read.
 
