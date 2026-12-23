@@ -223,6 +223,22 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A language without a label of its own in the switcher gets its code.
+	 *
+	 * @return void
+	 */
+	public function test_label_of_another_language(): void {
+		ProjectTheme::activate();
+
+		$link = '<li><a lang="%1$s" hreflang="%1$s" href="/"><span class="pll-switcher-label">%2$s</span></a></li>';
+		$html = '<nav class="pll-switcher"><ul>' . sprintf( $link, 'uk', 'Українська' ) . sprintf( $link, 'pt-BR', 'Português &amp; more' ) . '</ul></nav>';
+		$html = mbre_prepare_language_switcher( $html );
+
+		$this->assertStringContainsString( '<a aria-label="UA, Українська" lang="uk" hreflang="uk" href="/"><span class="pll-switcher-label">UA</span></a>', $html );
+		$this->assertStringContainsString( '<a aria-label="PT, Português &amp; more" lang="pt-BR" hreflang="pt-BR" href="/"><span class="pll-switcher-label">PT</span></a>', $html );
+	}
+
+	/**
 	 * Without the plugin the catalog link leads to the home page.
 	 *
 	 * @return void

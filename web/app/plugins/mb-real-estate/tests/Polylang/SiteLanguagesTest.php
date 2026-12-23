@@ -352,6 +352,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	/**
 	 * The switcher marks the current language and appears only when both languages have content.
 	 *
+	 * Its short labels are not codes of languages, so the names for screen readers have the languages in full.
+	 *
 	 * @return void
 	 */
 	public function test_switcher(): void {
@@ -362,8 +364,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->visit( 'uk', '/' );
 		$html = ProjectTheme::render_part( 'header' );
 
-		$this->assertMatchesRegularExpression( '~<a lang="uk" hreflang="uk" href="[^"]+/" aria-current="true"><span[^>]*>Українська<~', $html );
-		$this->assertMatchesRegularExpression( '~<a lang="en-US" hreflang="en-US" href="[^"]+/en/"><span[^>]*>English<~', $html );
+		$this->assertMatchesRegularExpression( '~<a aria-label="UA, Українська" lang="uk" hreflang="uk" href="[^"]+/" aria-current="true"><span[^>]*>UA<~', $html );
+		$this->assertMatchesRegularExpression( '~<a aria-label="EN, English" lang="en-US" hreflang="en-US" href="[^"]+/en/"><span[^>]*>EN<~', $html );
 
 		$tags = new WP_HTML_Tag_Processor( $html );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-languages' ) ) );
