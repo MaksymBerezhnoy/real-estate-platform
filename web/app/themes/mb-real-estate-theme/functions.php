@@ -98,7 +98,7 @@ function mbre_read_pages( array $query ): array {
 }
 
 /**
- * Finds the published pages of the theme in the language of the page.
+ * Finds the pages of the theme that every visitor can read, in the language of the page.
  *
  * It always looks for all of them, so the footer gets from the cache what the header has read.
  *
@@ -128,7 +128,7 @@ function mbre_find_pages(): array {
 		}
 	}
 
-	return array_filter( $pages, static fn ( WP_Post $page ): bool => 'publish' === $page->post_status );
+	return array_filter( $pages, static fn ( WP_Post $page ): bool => 'publish' === $page->post_status && '' === $page->post_password );
 }
 
 /**

@@ -224,6 +224,20 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 			$this->assertSame( array( "http://example.org/$slug/" ), $matches[1], $part );
 		}
 
+		// The page is published, but visitors get a form for the password.
+		foreach ( array(
+			'secret' => $fallback,
+			''       => "http://example.org/$slug/",
+		) as $password => $address ) {
+			wp_update_post(
+				array(
+					'ID'            => $page_id,
+					'post_password' => $password,
+				)
+			);
+			$expect( $address );
+		}
+
 		wp_trash_post( $page_id );
 		$expect( $fallback );
 	}

@@ -100,8 +100,8 @@ address, or a translation would have to be added to a page with a text of its ow
 is not published.
 
 The header and the footer link to the pages in the language of the visitor, and the header marks the open one. While a
-page does not exist or is not published, "Agencies" and "Mortgage" lead to the sections of the home page, and there is
-no link to the page about the project.
+page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home
+page, and there is no link to the page about the project.
 
 - The text is a pattern of the theme, such as `patterns/about.php`, translated like its other texts. The page itself
   only names the pattern. The editor replaces it with its content when the page is saved there, and from then on the
@@ -704,9 +704,13 @@ The names of colors and sizes in `theme.json` stay English, only the editor show
 
 Change the texts of the header, the footer and the templates in their patterns, not in the site editor. The
 editor replaces a pattern with its content in the language of the administrator, so a part or a template saved
-there goes to the database and is no longer translated. To return to the file of the theme, open Appearance →
-Editor, then Patterns → Template Parts for a part or Templates for a template, and choose Reset in its menu.
-Or delete the copy, here of the header and of the home page:
+there goes to the database and is no longer translated. Its links stay as they were too. A header or a footer
+saved before the pages of agencies and the mortgage had links leads to the sections of the home page until it is
+reset. One saved since then links to the pages themselves, and WordPress drops such a link while its page is not
+published, instead of leading to the section.
+
+To return to the file of the theme, open Appearance → Editor, then Patterns → Template Parts for a part or
+Templates for a template, and choose Reset in its menu. Or delete the copy, here of the header and of the home page:
 
 ```bash
 ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
