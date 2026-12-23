@@ -82,6 +82,23 @@ for ( const site of SITES ) {
 		}
 	} );
 
+	test( `the menu button of ${ path } stays at the edge without the languages`, async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 375, height: 812 } );
+		await page.goto( path );
+		const banner = page.getByRole( 'banner' );
+		const button = banner.getByRole( 'button', { name: open } );
+		const { x } = await button.boundingBox();
+
+		// The switcher is not there without Polylang and on a site with one language.
+		await banner
+			.getByRole( 'navigation', { name: language, exact: true } )
+			.evaluate( ( switcher ) => switcher.remove() );
+
+		expect( ( await button.boundingBox() ).x ).toBeCloseTo( x, 0 );
+	} );
+
 	test( `the menu of ${ path } works on a phone with the keyboard`, async ( {
 		page,
 	} ) => {
