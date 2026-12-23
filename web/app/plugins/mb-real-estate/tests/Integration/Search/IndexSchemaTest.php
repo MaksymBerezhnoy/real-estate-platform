@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
+use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexSchema;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
@@ -287,12 +288,13 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Activating the plugin keeps the rows of a valid index.
+	 * Activating the plugin keeps the rows of a valid index: the search answers until they are rebuilt.
 	 *
 	 * @return void
 	 */
 	public function test_activation_keeps_the_index(): void {
-		$this->table->write( $this->table->name(), array( self::row( 1 ) ) );
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		$this->table->write( $this->table->name(), array( self::row( $post_id ) ) );
 
 		\MB\RealEstate\activate();
 		$this->schema->maybe_upgrade();

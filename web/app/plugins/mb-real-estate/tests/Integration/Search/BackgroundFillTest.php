@@ -955,6 +955,169 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property changed while the plugin was inactive gets its new row after the activation, a hidden one leaves the search at once.
+	 *
+	 * @return void
+	 */
+	public function test_changes_without_the_plugin_are_found_after_the_activation(): void {
+		$this->fill_and_forget( 0 );
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77 );
+		self::protect( $this->post_ids[1] );
+
+		\MB\RealEstate\activate();
+		$this->assertSame( array( 1 ), $this->planned_attempts( 0 ) );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->assertEqualsCanonicalizing( array( $this->post_ids[0], $this->post_ids[2] ), $this->search()?->ids );
+		$this->assertSame( 0, $this->search( array( 'price_min' => 77 ) )?->total );
+
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The first request after the activation removes hidden properties, however recent the last check is.
+	 *
+	 * @return void
+	 */
+	public function test_activation_does_not_wait_for_the_next_check(): void {
+		$this->fill_and_forget( 0 );
+		self::protect( $this->post_ids[1] );
+		update_option( IndexSchema::CHECKED_OPTION, time() );
+
+		\MB\RealEstate\activate();
+		( new IndexSchema( $this->table, $this->state ) )->maybe_upgrade();
+
+		$this->assertSame( 2, $this->table->count() );
+	}
+
+	/**
+	 * A rebuild interrupted by the deactivation starts from the beginning: a property that it has passed may have changed.
+	 *
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $is_filled Whether the index was filled before that rebuild.
+	 * @return void
+	 */
+	public function test_interrupted_rebuild_starts_again_after_the_activation( bool $is_filled ): void {
+		$this->interrupt_rebuild( $is_filled );
+
+		\MB\RealEstate\activate();
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertSame( $is_filled, $this->state->is_filled() );
+
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * A step that is still working keeps its rebuild: the result does not count as complete, and a repair follows.
+	 *
+	 * @return void
+	 */
+	public function test_rebuild_working_during_the_activation_is_repaired(): void {
+		$this->interrupt_rebuild( true );
+		$busy = static fn ( string $query ): string => str_contains( $query, 'GET_LOCK' ) ? 'SELECT 0' : $query;
+
+		add_filter( 'query', $busy );
+		\MB\RealEstate\activate();
+		remove_filter( 'query', $busy );
+
+		$this->run_planned();
+		$this->assertNull( $this->rebuilder->progress() );
+		$this->assertFalse( $this->state->is_complete() );
+
+		update_option( IndexRebuilder::REBUILT_OPTION, time() - 2 * HOUR_IN_SECONDS );
+		$this->check_table( HOUR_IN_SECONDS );
+		$this->run_planned();
+		$this->assertSame( 1, $this->search( array( 'price_min' => 77 ) )?->total );
+		$this->assertTrue( $this->state->is_complete() );
+	}
+
+	/**
+	 * The first activation has nothing to repair: the table does not exist yet.
+	 *
+	 * @return void
+	 */
+	public function test_first_activation_reports_no_problem(): void {
+		$this->state->mark_complete( microtime( true ) );
+		delete_option( IndexSchema::VERSION_OPTION );
+
+		\MB\RealEstate\activate();
+
+		$this->assertNull( $this->state->problem() );
+	}
+
+	/**
+	 * A rebuild that nobody continues, such as one in a closed browser tab, does not stay beside a complete index.
+	 *
+	 * @testWith [true, true, false]
+	 *           [true, false, true]
+	 *           [false, true, false]
+	 *
+	 * @param bool $has_run       Whether the rebuild is recorded, not only its table.
+	 * @param bool $is_abandoned  Whether it has made no step for a while.
+	 * @param bool $is_left_alone Whether the table is expected to stay.
+	 * @return void
+	 */
+	public function test_abandoned_rebuild_is_removed_from_a_complete_index( bool $has_run, bool $is_abandoned, bool $is_left_alone ): void {
+		$this->fill_and_forget( 0 );
+		$this->rebuilder->start();
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - ( $is_abandoned ? IndexRebuilder::ABANDONED_AFTER + 1 : 0 );
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		if ( ! $has_run ) {
+			delete_option( IndexRebuilder::RUN_OPTION );
+		}
+
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertSame( $is_left_alone, $this->table->exists( $this->table->build_name() ) );
+		$this->assertSame( $is_left_alone, null !== $this->rebuilder->progress() );
+		$this->assertSame( 3, $this->search()?->total );
+	}
+
+	/**
+	 * A slow filling in the background is not abandoned: the next cron run continues it.
+	 *
+	 * @return void
+	 */
+	public function test_slow_filling_is_continued(): void {
+		$token          = $this->rebuilder->start( false, true )->token;
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - HOUR_IN_SECONDS;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$this->check_table( HOUR_IN_SECONDS );
+
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+	}
+
+	/**
+	 * A step that is still working holds the lock, however long it takes: its table stays.
+	 *
+	 * @return void
+	 */
+	public function test_locked_rebuild_is_not_removed(): void {
+		$this->fill_and_forget( 0 );
+		$token          = $this->rebuilder->start()->token;
+		$run            = get_option( IndexRebuilder::RUN_OPTION );
+		$run['updated'] = time() - HOUR_IN_SECONDS;
+		update_option( IndexRebuilder::RUN_OPTION, $run );
+
+		$busy = static fn ( string $query ): string => str_contains( $query, 'GET_LOCK' ) ? 'SELECT 0' : $query;
+		add_filter( 'query', $busy );
+		$this->check_table( HOUR_IN_SECONDS );
+		remove_filter( 'query', $busy );
+
+		$this->assertSame( $token, $this->rebuilder->progress()?->token );
+		$this->assertTrue( $this->table->exists( $this->table->build_name() ) );
+	}
+
+	/**
 	 * The usual request makes no query for an index that is not filled.
 	 *
 	 * @return void
@@ -993,6 +1156,28 @@ final class BackgroundFillTest extends WP_UnitTestCase {
 		$this->rebuilder->run();
 		wp_unschedule_hook( BackgroundFill::HOOK );
 		update_option( IndexRebuilder::REBUILT_OPTION, time() - $age );
+	}
+
+	/**
+	 * Deactivates the plugin during a background rebuild and changes the price of the property that it has passed.
+	 *
+	 * @param bool $is_filled Whether the index was filled before that rebuild.
+	 * @return void
+	 */
+	private function interrupt_rebuild( bool $is_filled ): void {
+		( new PropertyMeta() )->register_meta();
+
+		if ( $is_filled ) {
+			$this->fill_and_forget( 0 );
+			$this->state->mark_incomplete( 'Test.' );
+		}
+
+		$this->rebuilder->step( $this->rebuilder->start( false, true )->token );
+		$this->assertSame( 1, $this->rebuilder->progress()?->processed );
+
+		\MB\RealEstate\deactivate();
+		( new Property() )->register_post_type();
+		update_post_meta( $this->post_ids[0], MetaKey::Price->value, 77 );
 	}
 
 	/**
