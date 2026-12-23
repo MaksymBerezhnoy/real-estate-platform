@@ -63,6 +63,7 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Seo\CatalogAlternates;
+use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
@@ -148,6 +149,7 @@ function boot(): void {
 		new PhotosField( new GalleryWriter() ),
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ), array( 'property-grid' => array( $property_grid, 'render' ) ) ),
 		new PropertyBreadcrumbs(),
+		new PropertySchema(),
 		$schema,
 		new IndexSync( $index_table, $index_state, $row_builder ),
 		new BackgroundFill( $rebuilder, $index_state, $is_cli ),
