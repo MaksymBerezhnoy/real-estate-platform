@@ -31,9 +31,9 @@ final class IndexSync implements Service {
 	private const TAXONOMIES = array( PropertyType::TAXONOMY, Location::TAXONOMY, Agency::TAXONOMY, IndexLanguage::TAXONOMY );
 
 	/**
-	 * Changed properties, with the IDs as keys.
+	 * Changed properties by site ID, with the property IDs as keys. switch_to_blog() may change several sites in a request.
 	 *
-	 * @var array<int, true>
+	 * @var array<int, array<int, true>>
 	 */
 	private array $changed = array();
 
@@ -81,11 +81,14 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function mark( int $post_id ): void {
-		if ( count( $this->changed ) >= $this->batch && ! isset( $this->changed[ $post_id ] ) ) {
-			$this->flush();
+		$site_id = get_current_blog_id();
+		$changed = $this->changed[ $site_id ] ?? array();
+
+		if ( count( $changed ) >= $this->batch && ! isset( $changed[ $post_id ] ) ) {
+			$this->flush_site( $site_id );
 		}
 
-		$this->changed[ $post_id ] = true;
+		$this->changed[ $site_id ][ $post_id ] = true;
 	}
 
 	/**
@@ -180,12 +183,31 @@ final class IndexSync implements Service {
 	 * @return void
 	 */
 	public function flush(): void {
-		if ( array() === $this->changed ) {
-			return;
-		}
+		foreach ( array_keys( $this->changed ) as $site_id ) {
+			if ( ! is_multisite() || get_current_blog_id() === $site_id ) {
+				$this->flush_site( $site_id );
+				continue;
+			}
 
-		$post_ids      = array_keys( $this->changed );
-		$this->changed = array();
+			switch_to_blog( $site_id );
+
+			try {
+				$this->flush_site( $site_id );
+			} finally {
+				restore_current_blog();
+			}
+		}
+	}
+
+	/**
+	 * Updates the index of the current site.
+	 *
+	 * @param int $site_id ID of the current site.
+	 * @return void
+	 */
+	private function flush_site( int $site_id ): void {
+		$post_ids = array_keys( $this->changed[ $site_id ] );
+		unset( $this->changed[ $site_id ] );
 
 		list( $failed, $errors ) = $this->update( $post_ids );
 

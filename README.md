@@ -88,7 +88,8 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
   changed; its row is written once, at the end of the request. The block editor saves meta and
   terms after `save_post`, so a row built in that hook would be stale. A bulk operation writes
-  every 300 properties. A failed read is repeated once; if it fails again, the properties are read one
+  every 300 properties. After `switch_to_blog()` a changed property belongs to that site, and its row goes to
+  the table of that site. A failed read is repeated once; if it fails again, the properties are read one
   by one, so that a broken one does not keep back the others. Its old row stays, unless the property is
   not public any more. Properties whose rows could not be updated are logged, and the
   index is marked as not complete.
@@ -743,16 +744,18 @@ PHPUnit tests live in `web/app/plugins/mb-real-estate/tests/` in three suites:
 - `integration`: `WP_UnitTestCase` tests on a real WordPress from `web/wp/` with the plugin
   loaded, against a separate database;
 - `polylang`: the same with Polylang. It runs in its own process, because a loaded plugin cannot be
-  unloaded and the integration suite tests the site without it.
+  unloaded and the integration suite tests the site without it;
+- `multisite`: tests on a network of two sites, in its own process too.
 
 ```bash
 ddev composer test               # all suites
 ddev composer test:unit          # unit suite only, no database
 ddev composer test:integration   # integration suite only
 ddev composer test:polylang      # polylang suite only
+ddev composer test:multisite     # multisite suite only
 ```
 
-The last two suites use the `db_tests` database, which `ddev start` creates next to the
+The last three suites use the `db_tests` database, which `ddev start` creates next to the
 site's database. Every run reinstalls the WordPress tables in it, so no cleanup is needed, and
 the site's `.env` and database are never touched. Outside DDEV, point the tests at another
 database with `WP_TESTS_DB_NAME`, `WP_TESTS_DB_USER`, `WP_TESTS_DB_PASSWORD` and

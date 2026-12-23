@@ -2,7 +2,8 @@
 <!--
 	PHPUnit 9.6: the WordPress test library does not run on PHPUnit 10 and later.
 	`composer test` runs all suites, `composer test:unit` runs the unit suite without WordPress.
-	The polylang suite needs a process of its own: only there the bootstrap loads Polylang.
+	The polylang and multisite suites need processes of their own: only there the bootstrap loads Polylang or
+	installs a network of sites.
 -->
 <phpunit
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -25,6 +26,9 @@
 		</testsuite>
 		<testsuite name="polylang">
 			<directory suffix="Test.php">web/app/plugins/mb-real-estate/tests/Polylang</directory>
+		</testsuite>
+		<testsuite name="multisite">
+			<directory suffix="Test.php">web/app/plugins/mb-real-estate/tests/Multisite</directory>
 		</testsuite>
 	</testsuites>
 </phpunit>

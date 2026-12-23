@@ -78,11 +78,13 @@
     "analyse": "phpstan analyse --memory-limit=1G --no-progress",
     "test": [
       "phpunit --testsuite unit,integration",
-      "@test:polylang"
+      "@test:polylang",
+      "@test:multisite"
     ],
     "test:unit": "phpunit --testsuite unit",
     "test:integration": "phpunit --testsuite integration",
     "test:polylang": "phpunit --testsuite polylang",
+    "test:multisite": "phpunit --testsuite multisite",
     "i18n": [
       "wp --require=bin/i18n-schema.php i18n make-pot web/app/plugins/mb-real-estate web/app/plugins/mb-real-estate/languages/mb-real-estate.pot --domain=mb-real-estate --file-comment='This file is distributed under the GPL-2.0-or-later.' --exclude='node_modules,vendor,tests,languages,admin/**/*.js,blocks/**/*.js,editor/**/*.js,build/**/*.php,build/**/block.json'",
       "wp i18n update-po web/app/plugins/mb-real-estate/languages/mb-real-estate.pot",
@@ -115,6 +117,7 @@
     "test:unit": "Run the unit tests, which do not load WordPress",
     "test:integration": "Run the integration tests against WordPress and the test database",
     "test:polylang": "Run the tests that need Polylang, against the same test database",
+    "test:multisite": "Run the tests that need a network of sites, against the same test database",
     "check": "Run every check that CI runs"
   }
 }

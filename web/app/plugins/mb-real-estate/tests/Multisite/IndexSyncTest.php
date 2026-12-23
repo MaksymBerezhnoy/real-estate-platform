@@ -1,0 +1,198 @@
+<?php
+/**
+ * Tests of the index synchronization in a network of sites.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Tests\Multisite;
+
+use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexSync;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Tests\Integration\Search\DetachSync;
+use MB\RealEstate\Tests\Integration\Search\RealTables;
+use WP_UnitTestCase;
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- The tests look at the table itself.
+
+/**
+ * Two sites, each with its own index table.
+ */
+final class IndexSyncTest extends WP_UnitTestCase {
+
+	use DetachSync;
+	use RealTables;
+
+	/**
+	 * Index table of the current site.
+	 *
+	 * @var IndexTable
+	 */
+	private IndexTable $table;
+
+	/**
+	 * Synchronization under test, with batches of two properties.
+	 *
+	 * @var IndexSync
+	 */
+	private IndexSync $sync;
+
+	/**
+	 * Second site.
+	 *
+	 * @var int
+	 */
+	private int $site_id;
+
+	/**
+	 * Properties of the main site.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $post_ids = array();
+
+	/**
+	 * Creates the second site with its index table.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:multisite".' );
+		}
+
+		$this->use_real_tables();
+		$this->detach_sync();
+
+		$this->table   = new IndexTable();
+		$this->sync    = new IndexSync( $this->table, new IndexState(), new RowBuilder(), 2 );
+		$this->site_id = self::factory()->blog->create();
+		$this->sync->register();
+
+		switch_to_blog( $this->site_id );
+		$this->table->create( $this->table->name() );
+		restore_current_blog();
+	}
+
+	/**
+	 * Deletes what the table changes have committed.
+	 *
+	 * @return void
+	 */
+	public function tear_down(): void {
+		if ( ! is_multisite() ) {
+			parent::tear_down();
+			return;
+		}
+
+		while ( ms_is_switched() ) {
+			restore_current_blog();
+		}
+
+		foreach ( $this->post_ids as $post_id ) {
+			wp_delete_post( $post_id, true );
+		}
+
+		$this->sync->flush();
+
+		switch_to_blog( $this->site_id );
+		$this->table->drop( $this->table->name() );
+		restore_current_blog();
+		wp_delete_site( $this->site_id );
+		self::commit_transaction();
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Properties with the same ID on two sites get their rows in the tables of their own sites.
+	 *
+	 * @return void
+	 */
+	public function test_every_site_gets_its_own_row(): void {
+		$post_id = $this->create_property( 100 );
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( $post_id, $this->create_property( 200, $post_id ) );
+		restore_current_blog();
+
+		$this->sync->flush();
+
+		$this->assertFalse( ms_is_switched() );
+		$this->assertSame( array( $post_id => 100 ), $this->prices() );
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( array( $post_id => 200 ), $this->prices() );
+	}
+
+	/**
+	 * A full batch is one of a single site: the other one keeps waiting for the end of the request.
+	 *
+	 * @return void
+	 */
+	public function test_full_batch_belongs_to_one_site(): void {
+		$this->create_property( 100 );
+
+		switch_to_blog( $this->site_id );
+		$this->create_property( 200 );
+		$this->create_property( 300 );
+		$this->assertSame( array(), $this->prices() );
+
+		$this->create_property( 400 );
+		$this->assertSame( array( 200, 300 ), array_values( $this->prices() ) );
+		restore_current_blog();
+		$this->assertSame( array(), $this->prices() );
+
+		$this->sync->flush();
+		$this->assertSame( array( 100 ), array_values( $this->prices() ) );
+
+		switch_to_blog( $this->site_id );
+		$this->assertSame( array( 200, 300, 400 ), array_values( $this->prices() ) );
+	}
+
+	/**
+	 * Creates a property on the current site.
+	 *
+	 * @param int $price   Price.
+	 * @param int $post_id Its ID, 0 for the next free one.
+	 * @return int
+	 */
+	private function create_property( int $price, int $post_id = 0 ): int {
+		$post_id = self::factory()->post->create(
+			array(
+				'import_id'  => $post_id,
+				'post_type'  => Property::POST_TYPE,
+				'meta_input' => array( MetaKey::Price->value => $price ),
+			)
+		);
+
+		if ( ! ms_is_switched() ) {
+			$this->post_ids[] = $post_id;
+		}
+
+		return $post_id;
+	}
+
+	/**
+	 * Returns the indexed prices of the current site by property ID.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @return array<int, int>
+	 */
+	private function prices(): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT post_id, price FROM %i ORDER BY post_id', $this->table->name() ), ARRAY_A );
+
+		return array_map( 'intval', array_column( $rows, 'price', 'post_id' ) );
+	}
+}
