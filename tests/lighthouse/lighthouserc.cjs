@@ -18,15 +18,20 @@ const property = ( home ) =>
 		}
 	);
 
-// The home page, the catalog, a property and the page about the project in Ukrainian and in English.
+// The home page, the catalog, a property and the pages of the theme in Ukrainian and in English.
 const url = [
-	[ site, 'about' ],
-	[ `${ site }/en`, 'about-the-project' ],
-].flatMap( ( [ home, about ] ) => [
+	[ site, 'about', 'agencies', 'mortgage' ],
+	[
+		`${ site }/en`,
+		'about-the-project',
+		'real-estate-agencies',
+		'mortgage-calculator',
+	],
+].flatMap( ( [ home, ...pages ] ) => [
 	`${ home }/`,
 	`${ home }/properties/`,
 	property( home ),
-	`${ home }/${ about }/`,
+	...pages.map( ( slug ) => `${ home }/${ slug }/` ),
 ] );
 
 const KILOBYTE = 1024;
@@ -87,10 +92,20 @@ module.exports = {
 				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
 				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
-				// Measured 1.4 s in both languages: text without a single image.
+				// The pages of the theme. Measured 1.4 s on all six: there is not a single image.
 				page( '/about/$', limits( { lcp: 1900, images: 0 } ) ),
 				page(
 					'/en/about-the-project/$',
+					limits( { lcp: 1900, images: 0 } )
+				),
+				page( '/agencies/$', limits( { lcp: 1900, images: 0 } ) ),
+				page(
+					'/en/real-estate-agencies/$',
+					limits( { lcp: 1900, images: 0 } )
+				),
+				page( '/mortgage/$', limits( { lcp: 1900, images: 0 } ) ),
+				page(
+					'/en/mortgage-calculator/$',
 					limits( { lcp: 1900, images: 0 } )
 				),
 			],

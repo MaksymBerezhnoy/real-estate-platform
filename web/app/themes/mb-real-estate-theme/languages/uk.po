@@ -131,11 +131,11 @@ msgstr "Шапка сайту"
 msgid "Main navigation"
 msgstr "Головна навігація"
 
-#: patterns/header.php:19
+#: patterns/header.php:22
 msgid "Agencies"
 msgstr "Агентства"
 
-#: patterns/header.php:20
+#: patterns/header.php:23
 msgid "Mortgage"
 msgstr "Іпотека"
 
@@ -314,11 +314,12 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:225
+#: functions.php:280
 msgid "Language"
 msgstr "Мова"
 
-#: functions.php:101
+#: patterns/footer.php:45
+#: patterns/header.php:24
 msgid "About the project"
 msgstr "Про проєкт"
 

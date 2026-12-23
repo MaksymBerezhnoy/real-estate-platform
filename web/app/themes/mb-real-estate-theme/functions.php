@@ -79,26 +79,81 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 }
 
 /**
- * Returns the link to the page about the project in the language of the page.
+ * Reads pages in every language and status, all at once.
  *
- * @return array<array{string, string, int}> Text, address and page ID, or nothing when there is no such page.
+ * @param array<string, mixed> $query Slugs or IDs to look for.
+ * @return WP_Post[]
+ */
+function mbre_read_pages( array $query ): array {
+	return get_posts(
+		$query + array(
+			'post_type'              => 'page',
+			'post_status'            => 'any',
+			'posts_per_page'         => -1,
+			'update_post_meta_cache' => false,
+			// Without it Polylang looks only in the language of the page.
+			'lang'                   => '',
+		)
+	);
+}
+
+/**
+ * Finds the pages of the theme that every visitor can read, in the language of the page.
+ *
+ * It always looks for all of them, so the footer gets from the cache what the header has read.
+ *
+ * @return array<string, WP_Post> Pages by the slug of the Ukrainian one.
  *
  * @phpstan-impure
  */
-function mbre_about_links(): array {
-	$page    = get_page_by_path( 'about' );
-	$page_id = null === $page ? 0 : $page->ID;
+function mbre_find_pages(): array {
+	$pages = mbre_read_pages(
+		array(
+			// The Ukrainian addresses in data/pages.json, which is not a part of the theme. Tests fail when the two differ.
+			'post_name__in' => array( 'about', 'agencies', 'mortgage' ),
+			'post_parent'   => 0,
+		)
+	);
+	$pages = array_column( $pages, null, 'post_name' );
 
-	if ( 0 !== $page_id && function_exists( 'pll_get_post' ) && false !== pll_current_language() ) {
-		$page_id = (int) pll_get_post( $page_id );
+	if ( function_exists( 'pll_get_post' ) && false !== pll_current_language() ) {
+		$ids = array_filter( array_map( static fn ( WP_Post $page ): int => (int) pll_get_post( $page->ID ), $pages ) );
+
+		// On a Ukrainian page these are the same pages.
+		if ( wp_list_pluck( $pages, 'ID' ) !== $ids ) {
+			// WordPress finds every page for an empty list.
+			$found = array() === $ids ? array() : mbre_read_pages( array( 'post__in' => array_values( $ids ) ) );
+			$found = array_column( $found, null, 'ID' );
+			$pages = array_filter( array_map( static fn ( int $id ): ?WP_Post => $found[ $id ] ?? null, $ids ) );
+		}
 	}
 
-	// An attachment can have this address too.
-	if ( 0 === $page_id || 'page' !== get_post_type( $page_id ) || 'publish' !== get_post_status( $page_id ) ) {
-		return array();
+	return array_filter( $pages, static fn ( WP_Post $page ): bool => 'publish' === $page->post_status && '' === $page->post_password );
+}
+
+/**
+ * Returns links to the pages of the theme in the language of the page.
+ *
+ * A link to a page that visitors cannot open keeps the address it came with, or is left out when it has none.
+ *
+ * @param array<string, array{0: string, 1?: string}> $links Texts and other addresses by the slug of the Ukrainian page.
+ * @return array<string, array{0: string, 1: string, 2?: int}> Texts, addresses and page IDs by slug.
+ *
+ * @phpstan-impure
+ */
+function mbre_page_links( array $links ): array {
+	$pages  = mbre_find_pages();
+	$result = array();
+
+	foreach ( $links as $slug => $link ) {
+		if ( isset( $pages[ $slug ] ) ) {
+			$result[ $slug ] = array( $link[0], (string) get_permalink( $pages[ $slug ] ), $pages[ $slug ]->ID );
+		} elseif ( isset( $link[1] ) ) {
+			$result[ $slug ] = $link;
+		}
 	}
 
-	return array( array( __( 'About the project', 'mb-real-estate-theme' ), (string) get_permalink( $page_id ), $page_id ) );
+	return $result;
 }
 
 /**

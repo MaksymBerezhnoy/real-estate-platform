@@ -99,17 +99,18 @@ before any change, when one of two linked pages is in the trash, a page is in an
 address, or a translation would have to be added to a page with a text of its own. It only warns about a page that
 is not published.
 
-The header and the footer link to the page about the project in the language of the visitor, and have no link while
-it does not exist or is not published. "Agencies" and "Mortgage" still lead to the sections of the home page.
+The header and the footer link to the pages in the language of the visitor, and the header marks the open one. While a
+page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home
+page, and there is no link to the page about the project.
 
 - The text is a pattern of the theme, such as `patterns/about.php`, translated like its other texts. The page itself
   only names the pattern. The editor replaces it with its content when the page is saved there, and from then on the
   text lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it
   is, so a step of a deployment can repeat it.
 - The command looks for the pages by their addresses. The English one may be changed: the link between the languages
-  leads to that page. The Ukrainian `about` has to stay, because the menus look for it and have no link without it
-  in either language. When both are changed or both pages are in the trash, or the only one of a site with one
-  language, the command creates the pages again.
+  leads to that page. The Ukrainian `about`, `agencies` and `mortgage` have to stay: the menus look for them, and
+  without one its link is as if there were no page in either language. When both are changed or both pages are in the
+  trash, or the only one of a site with one language, the command creates the pages again.
 - The patterns, addresses, titles and descriptions for search engines are in `data/pages.json`. The English
   addresses are `/en/about-the-project/`, `/en/real-estate-agencies/` and `/en/mortgage-calculator/`: only the paid
   version of Polylang allows the same one in two languages.
@@ -703,9 +704,13 @@ The names of colors and sizes in `theme.json` stay English, only the editor show
 
 Change the texts of the header, the footer and the templates in their patterns, not in the site editor. The
 editor replaces a pattern with its content in the language of the administrator, so a part or a template saved
-there goes to the database and is no longer translated. To return to the file of the theme, open Appearance →
-Editor, then Patterns → Template Parts for a part or Templates for a template, and choose Reset in its menu.
-Or delete the copy, here of the header and of the home page:
+there goes to the database and is no longer translated. Its links stay as they were too. A header or a footer
+saved before the pages of agencies and the mortgage had links leads to the sections of the home page until it is
+reset. One saved since then links to the pages themselves, and WordPress drops such a link while its page is not
+published, instead of leading to the section.
+
+To return to the file of the theme, open Appearance → Editor, then Patterns → Template Parts for a part or
+Templates for a template, and choose Reset in its menu. Or delete the copy, here of the header and of the home page:
 
 ```bash
 ddev wp post list --post_type=wp_template_part --name=header --fields=ID,post_name,post_modified
@@ -910,11 +915,12 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
-- `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
-  `/en/` opens in English.
+- `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
+  and `/en/` opens in English.
 - `languages.spec.js`: the language switcher shows short labels, keeps the filters of the catalog, chosen without a
-  page load too, and leads from a property and from the page about the project to the same one in the other
-  language; an English property shows its photos with English texts.
+  page load too, and leads from a property to the same one in the other language; the same goes for the pages of
+  agencies, the mortgage and the project, which the menus open and mark; an English property shows its photos with
+  English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
@@ -959,7 +965,7 @@ uploads the report with the traces and the log of the web server: unpack the art
 
 ### Lighthouse
 
-`tests/lighthouse/` checks the home page, the catalog, a property with photos and the page about the project in both
+`tests/lighthouse/` checks the home page, the catalog, a property with photos and the three pages of the theme in both
 languages with Lighthouse CI: five runs of a simulated phone per page, and the median against the limits in
 `lighthouserc.cjs`. The largest paint, the layout shift, the response time of the server, the weight of images and
 scripts, accessibility and SEO fail the check; the blocking time only warns, because it depends on how busy the

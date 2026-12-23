@@ -248,7 +248,57 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 		wp_delete_post( $pages[1], true );
 		$this->visit( 'en', '/en/' );
-		$this->assertSame( array(), mbre_about_links() );
+		$this->assertSame( array( '/en/properties/', '/en/#agencies', '/en/#mortgage' ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 1 ) );
+	}
+
+	/**
+	 * The header and the footer lead to the pages in the language of the visitor, each one apart from the others.
+	 *
+	 * @dataProvider data_links_to_the_pages
+	 *
+	 * @param string   $language Language of the visitor.
+	 * @param string   $home     Home page.
+	 * @param string[] $pages    Addresses of the pages of agencies, the mortgage and the project.
+	 * @return void
+	 */
+	public function test_links_to_the_pages_of_the_theme( string $language, string $home, array $pages ): void {
+		ProjectTheme::activate();
+		$this->run_command();
+		list( $agencies, $mortgage, $about ) = $pages;
+
+		$this->visit( $language, $agencies );
+		$header = ProjectTheme::render_part( 'header' );
+		// After the title of the site and the catalog. The switcher comes last.
+		$this->assertSame( $pages, array_slice( $this->links( $header ), 2, 3 ) );
+		$this->assertStringContainsString( 'href="' . home_url( $agencies ) . '" aria-current="page"', $header );
+		$this->assertSame( 1, substr_count( $header, 'aria-current="page"' ) );
+		$this->assertSame( array( $about, $agencies ), array_values( array_intersect( $this->links( ProjectTheme::render_part( 'footer' ) ), $pages ) ) );
+
+		// A draft in the other language does not take the page away from this one.
+		foreach ( array( $agencies, 'uk' === $language ? '/en/mortgage-calculator/' : '/mortgage/' ) as $address ) {
+			wp_update_post(
+				array(
+					'ID'          => get_page_by_path( basename( $address ) )->ID,
+					'post_status' => 'draft',
+				)
+			);
+		}
+
+		$this->visit( $language, $mortgage );
+		$this->assertSame( array( "$home#agencies", $mortgage, $about ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
+		$this->assertContains( "$home#agencies", $this->links( ProjectTheme::render_part( 'footer' ) ) );
+	}
+
+	/**
+	 * Data for test_links_to_the_pages_of_the_theme().
+	 *
+	 * @return array<string, array{string, string, string[]}>
+	 */
+	public static function data_links_to_the_pages(): array {
+		return array(
+			'Ukrainian' => array( 'uk', '/', array( '/agencies/', '/mortgage/', '/about/' ) ),
+			'English'   => array( 'en', '/en/', array( '/en/real-estate-agencies/', '/en/mortgage-calculator/', '/en/about-the-project/' ) ),
+		);
 	}
 
 	/**
@@ -418,6 +468,33 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( $queries[1], $queries[4] );
+	}
+
+	/**
+	 * Links to three pages take as many queries as a link to one, and the footer repeats none of the header.
+	 *
+	 * @return void
+	 */
+	public function test_queries_of_the_links_to_pages(): void {
+		ProjectTheme::activate();
+		$this->run_command();
+		$this->visit( 'en', '/en/' );
+		$links   = array_fill_keys( array( 'about', 'agencies', 'mortgage' ), array( 'Text' ) );
+		$queries = array();
+
+		foreach ( array( 1, 3 ) as $count ) {
+			wp_cache_flush();
+			PLL()->model->get_languages_list();
+			$before = get_num_queries();
+			$this->assertCount( $count, mbre_page_links( array_slice( $links, 0, $count ) ) );
+			$queries[ $count ] = get_num_queries() - $before;
+		}
+
+		$this->assertSame( $queries[1], $queries[3] );
+
+		$before = get_num_queries();
+		$this->assertCount( 2, mbre_page_links( array_slice( $links, 0, 2 ) ) );
+		$this->assertSame( $before, get_num_queries() );
 	}
 
 	/**

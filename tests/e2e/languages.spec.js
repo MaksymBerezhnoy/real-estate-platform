@@ -113,33 +113,70 @@ test( 'an English property shows its photos with English texts', async ( {
 	expect( ALTS ).toContain( await photo.getAttribute( 'alt' ) );
 } );
 
-test( 'the page about the project leads to the same page in the other language', async ( {
-	page,
-} ) => {
-	const link = ( landmark, name ) =>
-		page.getByRole( landmark ).getByRole( 'link', { name, exact: true } );
-	const expectPage = async ( path, title ) => {
-		await expect( page ).toHaveURL( path );
-		await expect( page.getByRole( 'heading', { level: 1 } ) ).toHaveText(
-			title
-		);
-	};
+// The names of the links in the header and in the footer, and the title.
+for ( const [ ukrainian, english ] of [
+	[
+		{ path: '/about/', title: 'Про проєкт', footer: 'Про проєкт' },
+		{
+			path: '/en/about-the-project/',
+			title: 'About the project',
+			footer: 'About the project',
+		},
+	],
+	[
+		{ path: '/agencies/', title: 'Агентства', footer: 'Агентствам' },
+		{
+			path: '/en/real-estate-agencies/',
+			title: 'Agencies',
+			footer: 'For agencies',
+		},
+	],
+	[
+		{ path: '/mortgage/', title: 'Іпотека' },
+		{ path: '/en/mortgage-calculator/', title: 'Mortgage' },
+	],
+] ) {
+	test( `the header, the footer and the languages lead to ${ ukrainian.path } and its translation`, async ( {
+		page,
+	} ) => {
+		const link = ( landmark, name ) =>
+			page
+				.getByRole( landmark )
+				.getByRole( 'link', { name, exact: true } );
+		const expectPage = async ( { path, title } ) => {
+			await expect( page ).toHaveURL( path );
+			await expect(
+				page.getByRole( 'heading', { level: 1 } )
+			).toHaveText( title );
+			// The header marks the page, and only it.
+			await expect(
+				page.getByRole( 'banner' ).locator( 'a[aria-current="page"]' )
+			).toHaveText( [ title ] );
+		};
 
-	await page.goto( '/' );
-	await link( 'banner', 'Про проєкт' ).click();
-	await expectPage( '/about/', 'Про проєкт' );
-	await expect( link( 'banner', 'Про проєкт' ) ).toHaveAttribute(
-		'aria-current',
-		'page'
-	);
+		await page.goto( '/' );
+		await link( 'banner', ukrainian.title ).click();
+		await expectPage( ukrainian );
 
-	await switchTo( page, ENGLISH );
-	await expectPage( '/en/about-the-project/', 'About the project' );
+		await switchTo( page, ENGLISH );
+		await expectPage( english );
 
-	await page.goto( '/en/' );
-	await link( 'contentinfo', 'About the project' ).click();
-	await expectPage( '/en/about-the-project/', 'About the project' );
+		await page.goto( '/en/' );
+		await link( 'banner', english.title ).click();
+		await expectPage( english );
 
-	await switchTo( page, UKRAINIAN );
-	await expectPage( '/about/', 'Про проєкт' );
-} );
+		await switchTo( page, UKRAINIAN );
+		await expectPage( ukrainian );
+
+		for ( const [ home, target ] of [
+			[ '/', ukrainian ],
+			[ '/en/', english ],
+		] ) {
+			if ( target.footer ) {
+				await page.goto( home );
+				await link( 'contentinfo', target.footer ).click();
+				await expectPage( target );
+			}
+		}
+	} );
+}
