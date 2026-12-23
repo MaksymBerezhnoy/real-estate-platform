@@ -1,0 +1,42 @@
+{
+	"about": {
+		"pattern": "mb-real-estate-theme/about",
+		"uk": {
+			"slug": "about",
+			"title": "Про проєкт",
+			"description": "Демонстраційний каталог продажу квартир і будинків у Києві на WordPress: як він влаштований, як швидко шукає і чого в ньому немає."
+		},
+		"en": {
+			"slug": "about-the-project",
+			"title": "About the project",
+			"description": "A demo catalog of apartments and houses for sale in Kyiv, built on WordPress: how it works, how fast it searches and what it does not have."
+		}
+	},
+	"agencies": {
+		"pattern": "mb-real-estate-theme/agencies-page",
+		"template": "wide-page",
+		"uk": {
+			"slug": "agencies",
+			"title": "Агентства",
+			"description": "Усі агентства демонстраційного каталогу нерухомості Києва та їхні квартири й будинки на продаж."
+		},
+		"en": {
+			"slug": "real-estate-agencies",
+			"title": "Agencies",
+			"description": "Every agency of the demo real estate catalog of Kyiv, with its apartments and houses for sale."
+		}
+	},
+	"mortgage": {
+		"pattern": "mb-real-estate-theme/mortgage-page",
+		"uk": {
+			"slug": "mortgage",
+			"title": "Іпотека",
+			"description": "Іпотечний калькулятор: щомісячний платіж за квартиру чи будинок у Києві за ціною, першим внеском, строком і ставкою."
+		},
+		"en": {
+			"slug": "mortgage-calculator",
+			"title": "Mortgage",
+			"description": "A mortgage calculator: the monthly payment for an apartment or a house in Kyiv by its price, down payment, term and rate."
+		}
+	}
+}

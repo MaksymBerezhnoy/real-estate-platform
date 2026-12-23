@@ -20,9 +20,9 @@ defined( 'ABSPATH' ) || exit;
 final class AgencyList {
 
 	/**
-	 * Largest number of agencies in the block.
+	 * Largest number of agencies in the block. The demo catalog has 20, and its page of agencies shows them all.
 	 */
-	public const MAX_COUNT = 12;
+	public const MAX_COUNT = 24;
 
 	/**
 	 * Returns the agencies with the most published properties; equal ones go by name.

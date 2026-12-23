@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:86
+#: mb-real-estate.php:89
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1251,34 +1251,34 @@ msgstr "Технічні повідомлення англійською."
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
 
-#: src/Seo/SearchEngineTags.php:131
+#: src/Seo/SearchEngineTags.php:141
 msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
 msgstr "Квартири та будинки на продаж у Києві від агентств нерухомості: ціни, фото, райони та іпотечний калькулятор."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:158
+#: src/Seo/SearchEngineTags.php:174
 #, php-format
 msgid "Sold: %s."
 msgstr "Продано: %s."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:158
+#: src/Seo/SearchEngineTags.php:174
 #, php-format
 msgid "For sale: %s."
 msgstr "Продається: %s."
 
-#: src/Seo/SearchEngineTags.php:174
+#: src/Seo/SearchEngineTags.php:190
 msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
 msgstr "Усі квартири та будинки на продаж у Києві з цінами та фото. Вибір за районом, ціною, кількістю кімнат і поверхом."
 
 #. translators: %s: district.
-#: src/Seo/SearchEngineTags.php:181
+#: src/Seo/SearchEngineTags.php:197
 #, php-format
 msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
 msgstr "%s, Київ: квартири та будинки на продаж, з цінами та фото."
 
 #. translators: 1: district, 2: number of properties.
-#: src/Seo/SearchEngineTags.php:187
+#: src/Seo/SearchEngineTags.php:203
 #, php-format
 msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
 msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."

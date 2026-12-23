@@ -14,7 +14,7 @@ show](#measurement-methodology).
 
 - **Why it is built this way:** [Decisions](#decisions). **What comes next:** [Roadmap](#roadmap).
 - **To run it:** [Getting started](#getting-started), [Demo data](#demo-data),
-  [Page about the project](#page-about-the-project), [Deployment](#deployment).
+  [Pages of the theme](#pages-of-the-theme), [Deployment](#deployment).
 - **How it works:** [Search index](#search-index), [Object cache](#object-cache), [Blocks](#blocks),
   [Languages](#languages), [Search engines](#search-engines), [Security](#security).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
@@ -83,31 +83,39 @@ that join them are fast right away. A failure there is only a warning.
 The properties, agencies and descriptions are fictional. The sources and licenses of the
 reference data are listed in [data/README.md](data/README.md).
 
-## Page about the project
+## Pages of the theme
 
-`/about/` says what the project is, how fast it searches and what it does not have. A command creates it:
+Three pages have an address of their own and a text from the theme. `/about/` says what the project is, how fast it
+searches and what it does not have, `/agencies/` shows every agency that has properties, and `/mortgage/` has the
+calculator. One command creates them:
 
 ```bash
 ddev wp mbre pages setup
 ```
 
-On a site with both languages (see [Languages](#languages)) it creates an English page too and links the two. The
-command can be repeated: it creates only what is missing. It stops with an error when one of the two pages is in the
-trash or a page is in another language, and when a translation would have to be added to a page with a text of its
-own. It only warns about a page that is not published. The header and the footer link to the page in the language of
-the visitor, and have no link while it does not exist or is not published.
+On a site with both languages (see [Languages](#languages)) it creates an English page for each and links the two.
+The command can be repeated: it creates only what is missing. It checks every page first and stops with an error,
+before any change, when one of two linked pages is in the trash, a page is in another language, a file has taken the
+address, or a translation would have to be added to a page with a text of its own. It only warns about a page that
+is not published.
 
-- The text is the pattern `patterns/about.php` of the theme, translated like its other texts. The page itself only
-  names the pattern. The editor replaces it with its content when the page is saved there, and from then on the text
-  lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it is, so
-  a step of a deployment can repeat it.
+The header and the footer link to the page about the project in the language of the visitor, and have no link while
+it does not exist or is not published. "Agencies" and "Mortgage" still lead to the sections of the home page.
+
+- The text is a pattern of the theme, such as `patterns/about.php`, translated like its other texts. The page itself
+  only names the pattern. The editor replaces it with its content when the page is saved there, and from then on the
+  text lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it
+  is, so a step of a deployment can repeat it.
 - The command looks for the pages by their addresses. The English one may be changed: the link between the languages
-  leads to that page. The Ukrainian one has to stay `about`, because the menus look for it and have no link without
-  it in either language. When both are changed or both pages are in the trash, or the only one of a site with one
+  leads to that page. The Ukrainian `about` has to stay, because the menus look for it and have no link without it
+  in either language. When both are changed or both pages are in the trash, or the only one of a site with one
   language, the command creates the pages again.
-- The addresses, titles and descriptions for search engines are in `data/about-page.json`. The English address is
-  `/en/about-the-project/`: only the paid version of Polylang allows the same one in two languages.
-- The times on the page are from [the report](docs/benchmarks/scaling.md): change them together.
+- The patterns, addresses, titles and descriptions for search engines are in `data/pages.json`. The English
+  addresses are `/en/about-the-project/`, `/en/real-estate-agencies/` and `/en/mortgage-calculator/`: only the paid
+  version of Polylang allows the same one in two languages.
+- The page of agencies has no pagination: the block shows 24 agencies at most, and the demo catalog has 20. A
+  catalog with more agencies needs it.
+- The times on the page about the project are from [the report](docs/benchmarks/scaling.md): change them together.
 
 ## Decisions
 
@@ -575,10 +583,10 @@ also for a property that has only a part of a district, and the one with the low
 several. After a location is moved to another parent or deleted, the index gets the new district at the end of
 the same request (see "Moved locations").
 
-The agencies block shows the agencies with the most published properties, three by default, each with a link
-from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
-term includes sold properties, which the catalog does not show. The districts on the home page are a
-pattern of the theme, not a block, because their photos belong to fixed districts.
+The agencies block shows the agencies with the most published properties, three by default and 24 at most, each with
+a link from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
+term includes sold properties, which the catalog does not show. The districts on the home page are a pattern of the
+theme, not a block, because their photos belong to fixed districts.
 
 ## Languages
 
@@ -686,9 +694,9 @@ in the plugin and `mb-real-estate-theme` in the theme. The Ukrainian translation
 The theme has the same files without JSON in `web/app/themes/mb-real-estate-theme/languages/`. WordPress
 names the files of a theme after the locale only, `uk.po` and `uk.l10n.php`, and finds the directory
 itself. An HTML template cannot call a translation function, so a template or a part with text takes it
-from a PHP pattern in `patterns/`. WordPress caches the list of patterns until the `Version` in `style.css`
-changes: raise it when you add a pattern, otherwise a live site shows nothing in its place. Print
-a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
+from a PHP pattern in `patterns/`. WordPress caches the list of patterns for half an hour, or until the `Version`
+in `style.css` changes: raise it when you add a pattern, otherwise a live site may show nothing in its place at
+first. Print a text in a pattern with `wp_kses( ..., array() )`, not `esc_html()`: that one turns `'` into an entity,
 which WordPress does not make typographic. Tests fail on Ukrainian text and on links from the root of
 the domain in the files of the theme, and on a text without a Ukrainian translation.
 The names of colors and sizes in `theme.json` stay English, only the editor shows them.
@@ -782,6 +790,7 @@ wp mbre index rebuild
   needed on the server, without Node.js and `node_modules/`.
 - `.env` comes first: `WP_ENV='production'`, the address, the database and new salts. In this environment errors are
   not shown and nobody can change files from the admin.
+- After every deployment run `wp mbre pages setup`: a new version may bring a page, and what is already there stays.
 - After every deployment run `wp mbre index rebuild`: the search keeps answering from the old table meanwhile, unless
   the update has changed its structure.
 - With `DISABLE_WP_CRON` a system cron has to run `wp cron event run --due-now` every few minutes: the repair of the

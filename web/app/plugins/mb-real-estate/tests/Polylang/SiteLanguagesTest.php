@@ -17,7 +17,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
-use MB\RealEstate\Pages\AboutPage;
+use MB\RealEstate\Pages\ThemePage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
@@ -59,6 +59,11 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	use SourceBlocks;
 
 	private const SWITCHER = 'polylang/language-switcher';
+
+	/**
+	 * File with the pages.
+	 */
+	private const PAGES = __DIR__ . '/../../../../../../data/pages.json';
 
 	/**
 	 * Terms by slug and language. Only the Pecherskyi district has no translation.
@@ -143,6 +148,72 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every page of the theme exists in both languages at an address of its own, and search engines get both.
+	 *
+	 * @dataProvider data_pages_of_the_theme
+	 *
+	 * @param string $ukrainian Ukrainian address.
+	 * @param string $english   English address.
+	 * @return void
+	 */
+	public function test_pages_of_the_theme( string $ukrainian, string $english ): void {
+		ProjectTheme::activate();
+		$this->run_setup();
+		$addresses = array(
+			'uk' => $ukrainian,
+			'en' => $english,
+		);
+
+		foreach ( $addresses as $language => $address ) {
+			$translations = $this->translations( $language, $address );
+
+			$this->assertTrue( is_page(), $address );
+			$this->assertSame( $language, pll_get_post_language( get_queried_object_id() ) );
+			$this->assertNotSame( '', get_queried_object()->post_excerpt );
+			$this->assertSame( $addresses, $translations );
+		}
+	}
+
+	/**
+	 * On a site without the pages the command creates all of them and links them in pairs.
+	 *
+	 * @return void
+	 */
+	public function test_setup_of_every_page(): void {
+		ProjectTheme::activate();
+
+		$output = $this->run_command();
+
+		$created = array();
+		foreach ( self::data_pages_of_the_theme() as list( $ukrainian, $english ) ) {
+			$created[] = 'Success: Created ' . home_url( $ukrainian ) . ' and ' . home_url( $english );
+
+			$pages = array(
+				'uk' => get_page_by_path( basename( $ukrainian ) )->ID,
+				'en' => get_page_by_path( basename( $english ) )->ID,
+			);
+			$this->assertEquals( $pages, pll_get_post_translations( $pages['uk'] ) );
+			$this->assertEquals( $pages, pll_get_post_translations( $pages['en'] ) );
+		}
+
+		$this->assertSame( $created, $output );
+		$this->assertCount( 6, get_pages( array( 'lang' => '' ) ) );
+	}
+
+	/**
+	 * Data for test_pages_of_the_theme().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_pages_of_the_theme(): array {
+		return array(
+			'about'    => array( '/about/', '/en/about-the-project/' ),
+			'agencies' => array( '/agencies/', '/en/real-estate-agencies/' ),
+			'mortgage' => array( '/mortgage/', '/en/mortgage-calculator/' ),
+		);
+	}
+
+	/**
 	 * The page about the project exists in both languages, and each links to its own one.
 	 *
 	 * @return void
@@ -199,14 +270,14 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		remove_filter( 'pre_insert_term', $refuse );
-		$this->assertSame( array( 'Success: Linked the two pages.' ), $this->run_setup() );
+		$this->assertSame( array( 'Success: Linked the two pages "about".' ), $this->run_setup() );
 		$this->assertSame( array( 'Success: Nothing to create.' ), $this->run_setup() );
 		$english = pll_get_post( get_page_by_path( 'about' )->ID, 'en' );
 		$this->assertSame( get_page_by_path( 'about-the-project' )->ID, $english );
 
 		wp_delete_post( $english, true );
 		$this->assertCount( 1, $about->create() );
-		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertCount( 2 * count( ThemePage::all( self::PAGES ) ), get_pages( array( 'lang' => '' ) ) );
 	}
 
 	/**
@@ -244,7 +315,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		return array(
 			'text of its own'            => array( 'Text.', 'uk', 'has the address' ),
 			'text of its own in English' => array( 'Text.', 'en', 'has to be in the language "uk"' ),
-			'another language'           => array( '<!-- wp:pattern {"slug":"' . AboutPage::PATTERN . '"} /-->', 'en', 'has to be in the language "uk"' ),
+			'another language'           => array( '<!-- wp:pattern {"slug":"mb-real-estate-theme/about"} /-->', 'en', 'has to be in the language "uk"' ),
 		);
 	}
 
@@ -265,7 +336,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$before = array_map( 'get_post', $pages );
 
 		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), $this->run_setup() );
-		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertCount( 2 * count( ThemePage::all( self::PAGES ) ), get_pages( array( 'lang' => '' ) ) );
 		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
 
 		// Without the link there is something to do, and a text of its own is an error.
@@ -1127,15 +1198,28 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Runs the command that sets the pages up.
+	 * Runs the command that sets the pages up, with every page but the one about the project in place.
 	 *
 	 * @return array<int, string> Its output.
 	 */
 	private function run_setup(): array {
+		foreach ( array_diff_key( ThemePage::all( self::PAGES ), array( 'about' => true ) ) as $page ) {
+			$page->create();
+		}
+
+		return $this->run_command();
+	}
+
+	/**
+	 * Runs the command that sets the pages up.
+	 *
+	 * @return array<int, string> Its output.
+	 */
+	private function run_command(): array {
 		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
 
 		FakeCli::take();
-		( new PagesCommand( $this->about_page() ) )->setup();
+		( new PagesCommand( self::PAGES ) )->setup();
 
 		return FakeCli::take();
 	}
@@ -1158,10 +1242,10 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	/**
 	 * Returns the page about the project with its real texts.
 	 *
-	 * @return AboutPage
+	 * @return ThemePage
 	 */
-	private function about_page(): AboutPage {
-		return new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' );
+	private function about_page(): ThemePage {
+		return ThemePage::all( self::PAGES )['about'];
 	}
 
 	/**

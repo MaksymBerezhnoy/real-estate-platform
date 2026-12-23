@@ -1,14 +1,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MB Real Estate 0.5.0\n"
+"Project-Id-Version: MB Real Estate 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/theme/mb-real-estate-theme\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T14:08:41+02:00\n"
+"POT-Creation-Date: 2026-12-23T14:35:23+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -181,6 +181,29 @@ msgstr ""
 msgid "Read more"
 msgstr ""
 
+#: patterns/agencies-page.php
+msgctxt "Pattern title"
+msgid "Agencies page"
+msgstr ""
+
+#: patterns/agencies-page.php
+msgctxt "Pattern description"
+msgid "Text of the page of agencies: every agency of the demo catalog."
+msgstr ""
+
+#: patterns/agencies-page.php:17
+msgid "Agencies that sell apartments and houses in this catalog. The ones with the most properties come first."
+msgstr ""
+
+#: patterns/agencies-page.php:21
+msgid "This is a demo catalog: the agencies are invented, like the properties."
+msgstr ""
+
+#: patterns/agencies-page.php:25
+#: patterns/agencies.php:18
+msgid "Agencies in the catalog"
+msgstr ""
+
 #: patterns/agencies.php
 msgctxt "Pattern title"
 msgid "Agencies"
@@ -189,10 +212,6 @@ msgstr ""
 #: patterns/agencies.php
 msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
-msgstr ""
-
-#: patterns/agencies.php:18
-msgid "Agencies in the catalog"
 msgstr ""
 
 #: patterns/agencies.php:22
@@ -369,6 +388,29 @@ msgstr ""
 msgid "Districts:"
 msgstr ""
 
+#: patterns/mortgage-page.php
+msgctxt "Pattern title"
+msgid "Mortgage page"
+msgstr ""
+
+#: patterns/mortgage-page.php
+msgctxt "Pattern description"
+msgid "Text of the page of the mortgage: the calculator and a link to the catalog."
+msgstr ""
+
+#: patterns/mortgage-page.php:16
+#: patterns/mortgage.php:23
+msgid "Enter the price of the home, then change the down payment, the term and the rate."
+msgstr ""
+
+#: patterns/mortgage-page.php:22
+msgid "The calculator is not an offer from a bank."
+msgstr ""
+
+#: patterns/mortgage-page.php:27
+msgid "Choose a home in the catalog"
+msgstr ""
+
 #: patterns/mortgage.php
 msgctxt "Pattern title"
 msgid "Mortgage calculator"
@@ -381,10 +423,6 @@ msgstr ""
 
 #: patterns/mortgage.php:19
 msgid "Calculate your monthly payment"
-msgstr ""
-
-#: patterns/mortgage.php:23
-msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr ""
 
 #: patterns/new-properties.php
