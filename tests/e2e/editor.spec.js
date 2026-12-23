@@ -34,6 +34,30 @@ test.skip(
 	'Two browsers would change the same property at the same time.'
 );
 
+test( 'the preview of the grid on an English page shows English properties', async ( {
+	page,
+	baseURL,
+} ) => {
+	expect( password, 'E2E_ADMIN_PASSWORD has to be set' ).toBeTruthy();
+	expect( LOCAL_HOSTS, 'E2E_BASE_URL has to be a local site' ).toContain(
+		new URL( baseURL ).hostname
+	);
+
+	await EditorPage.logIn( page, password );
+	const editor = await EditorPage.openNewPage( page, 'en' );
+	await editor.addBlocks( [ 'mbre/property-grid', { count: 3 } ] );
+
+	const links = editor
+		.block( 'mbre/property-grid' )
+		.getByRole( 'article' )
+		.getByRole( 'heading' )
+		.getByRole( 'link' );
+	await expect( links ).toHaveCount( 3, PREVIEW );
+	for ( const link of await links.all() ) {
+		await expect( link ).toHaveAttribute( 'href', /\/en\/property\// );
+	}
+} );
+
 test( 'an editor changes the price, and the previews of the blocks follow without a page load', async ( {
 	page,
 	baseURL,

@@ -498,7 +498,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 	private function assert_unavailable( WP_REST_Response $response ): void {
 		$this->assertSame( array( 503, 'mbre_search_unavailable' ), array( $response->get_status(), $response->get_data()['code'] ) );
 		$this->assertSame( '60', $response->get_headers()['Retry-After'] );
-		$this->assertArrayNotHasKey( 'Cache-Control', $response->get_headers() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 	}
 
 	/**

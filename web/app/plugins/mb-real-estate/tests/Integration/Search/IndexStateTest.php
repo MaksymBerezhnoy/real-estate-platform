@@ -72,6 +72,34 @@ final class IndexStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A later problem does not hide that the repair gave up: only a finished rebuild or a new table does.
+	 *
+	 * @return void
+	 */
+	public function test_giving_up_outlives_the_next_problem(): void {
+		$state = new IndexState();
+		$state->mark_complete( microtime( true ) );
+		$state->mark_incomplete( 'A failed write.' );
+		$this->assertFalse( $state->has_given_up() );
+
+		$state->mark_incomplete( IndexState::GAVE_UP . 'Test.' );
+		$started = microtime( true );
+		$state->mark_incomplete( 'A failed write.' );
+		$this->assertTrue( $state->has_given_up() );
+		$this->assertSame( 'A failed write.', $state->problem() );
+
+		// The write failed during this rebuild.
+		$state->mark_complete( $started );
+		$this->assertFalse( $state->has_given_up() );
+		$this->assertSame( 'A failed write.', $state->problem() );
+		$this->assertGreaterThanOrEqual( (int) $started, $state->problem_timestamp() );
+
+		$state->mark_incomplete( IndexState::GAVE_UP . 'Test.' );
+		$state->mark_not_filled();
+		$this->assertFalse( $state->has_given_up() );
+	}
+
+	/**
 	 * A process that has read the options before the filling ended does not take the flag back.
 	 *
 	 * @return void
