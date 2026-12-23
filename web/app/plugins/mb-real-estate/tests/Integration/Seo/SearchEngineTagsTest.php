@@ -248,7 +248,10 @@ final class SearchEngineTagsTest extends WP_UnitTestCase {
 			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $thousands_separator;
 			do_action( 'mbre_grid_page_shown', new GridPanel( 'grid-1', $filters, $filters->criteria( 20 ), new SearchResult( array(), 8325, 417, true ) ) );
 
-			$this->assertStringStartsWith( "Podilskyi & \"Co\", Kyiv: 8\u{00A0}325 properties for sale.", (string) $this->read_head()[2] );
+			// The HTML as it is: the tag processor of read_head() would turn the entity into the same space.
+			$head = get_echo( 'wp_head' );
+			$this->assertStringContainsString( "Kyiv: 8\u{00A0}325 properties for sale.", $head );
+			$this->assertStringNotContainsString( '&nbsp;', $head );
 		} finally {
 			$GLOBALS['wp_locale']->number_format['thousands_sep'] = $separator;
 		}
