@@ -241,6 +241,70 @@ final class LocationSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An import may suspend additions to the cache. The locations are read once all the same: a later read could fail unseen.
+	 *
+	 * @return void
+	 */
+	public function test_locations_are_read_once_when_cache_additions_are_suspended(): void {
+		$post_id = $this->create_property( $this->tree['block'] );
+		$this->move( $this->tree['block'], $this->tree['obolon'] );
+		wp_cache_delete_multiple( $this->tree, 'terms' );
+		wp_suspend_cache_addition( true );
+
+		try {
+			$reads        = $this->with_broken_queries( 'WHERE t.term_id', array( $this->locations, 'flush' ), 2 );
+			$is_suspended = wp_suspend_cache_addition();
+		} finally {
+			wp_suspend_cache_addition( false );
+		}
+
+		$this->sync->flush();
+
+		$this->assertSame( $this->tree['obolon'], $this->district_of( $post_id ) );
+		$this->assertSame( 1, $reads );
+		$this->assertTrue( $is_suspended );
+	}
+
+	/**
+	 * The limit counts the properties of all the changed districts together.
+	 *
+	 * @return void
+	 */
+	public function test_limit_counts_all_districts_together(): void {
+		$block    = $this->create_location( $this->tree['obolon'] );
+		$post_ids = array(
+			$this->create_property( $this->tree['block'] ),
+			$this->create_property( $this->tree['block'] ),
+			$this->create_property( $block ),
+		);
+
+		$this->move( $this->tree['block'], $this->tree['obolon'] );
+		$this->move( $block, $this->tree['podil'] );
+		$this->end_request();
+
+		$this->assertSame( array( $this->tree['podil'], $this->tree['podil'], $this->tree['obolon'] ), array_map( array( $this, 'district_of' ), $post_ids ) );
+		$this->assertFalse( $this->state->is_complete() );
+	}
+
+	/**
+	 * A property with a city next to its district is written again after every change of the city, with the same district.
+	 *
+	 * @return void
+	 */
+	public function test_property_with_a_city_and_a_district_keeps_the_district(): void {
+		$post_id = $this->create_property( $this->tree['podil'] );
+		wp_set_object_terms( $post_id, array( $this->tree['city'], $this->tree['podil'] ), Location::TAXONOMY );
+		$this->end_request();
+		$this->forge_price( $post_id );
+
+		wp_update_term( $this->tree['city'], Location::TAXONOMY, array( 'name' => 'Київ' ) );
+		$this->end_request();
+
+		$this->assertFalse( $this->is_forged( $post_id ) );
+		$this->assertSame( $this->tree['podil'], $this->district_of( $post_id ) );
+	}
+
+	/**
 	 * Creates a location.
 	 *
 	 * @param int $parent_id Parent location, 0 for a city.
