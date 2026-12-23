@@ -79,7 +79,7 @@ module.exports = {
 				page( '/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				// Measured 1.5 s and 8 KB, three photos too.
 				page( '/property/', limits( { lcp: 2100, images: 20 } ) ),
-				// The same pages in English have limits of their own, so that a missing one is noticed.
+				// The same pages in English. Measured 3.9, 2.1 and 1.5 s with the same photos.
 				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
 				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
 				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
