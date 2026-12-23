@@ -273,6 +273,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_structured_data(): void {
+		$this->register_source_blocks();
 		$post_id = $this->create_listing( 'en' );
 		wp_update_post(
 			array(
@@ -321,6 +322,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		foreach ( array_column( $breadcrumbs['itemListElement'], 'item' ) as $address ) {
 			$this->assertStringStartsWith( home_url( '/en/' ), $address );
 		}
+
+		$this->restore_built_blocks();
 	}
 
 	/**
