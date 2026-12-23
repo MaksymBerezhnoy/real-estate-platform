@@ -248,7 +248,40 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 		wp_delete_post( $pages[1], true );
 		$this->visit( 'en', '/en/' );
-		$this->assertSame( array(), mbre_about_links() );
+		$this->assertSame( array( '/en/properties/', '/en/#agencies', '/en/#mortgage' ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 1 ) );
+	}
+
+	/**
+	 * The header and the footer lead to the pages in the language of the visitor, each one apart from the others.
+	 *
+	 * @return void
+	 */
+	public function test_links_to_the_pages_of_the_theme(): void {
+		ProjectTheme::activate();
+		$this->run_command();
+		$expect = function ( string $language, string $path, array $header, array $footer ): void {
+			$this->visit( $language, $path );
+			// After the title of the site and the catalog. The switcher comes last.
+			$this->assertSame( $header, array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
+			$this->assertSame( $footer, array_values( array_intersect( $this->links( ProjectTheme::render_part( 'footer' ) ), $footer ) ) );
+			$this->assertStringContainsString( 'href="' . home_url( $path ) . '" aria-current="page"', ProjectTheme::render_part( 'header' ) );
+		};
+
+		$expect( 'uk', '/agencies/', array( '/agencies/', '/mortgage/', '/about/' ), array( '/about/', '/agencies/' ) );
+		$expect( 'en', '/en/mortgage-calculator/', array( '/en/real-estate-agencies/', '/en/mortgage-calculator/', '/en/about-the-project/' ), array( '/en/about-the-project/', '/en/real-estate-agencies/' ) );
+
+		foreach ( array( 'real-estate-agencies', 'mortgage' ) as $slug ) {
+			wp_update_post(
+				array(
+					'ID'          => get_page_by_path( $slug )->ID,
+					'post_status' => 'draft',
+				)
+			);
+		}
+
+		// A draft in one language does not take the page away from the other.
+		$expect( 'uk', '/agencies/', array( '/agencies/', '/#mortgage', '/about/' ), array( '/about/', '/agencies/' ) );
+		$expect( 'en', '/en/mortgage-calculator/', array( '/en/#agencies', '/en/mortgage-calculator/', '/en/about-the-project/' ), array( '/en/about-the-project/', '/en/#agencies' ) );
 	}
 
 	/**
@@ -418,6 +451,33 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( $queries[1], $queries[4] );
+	}
+
+	/**
+	 * Links to three pages take as many queries as a link to one, and the footer repeats none of the header.
+	 *
+	 * @return void
+	 */
+	public function test_queries_of_the_links_to_pages(): void {
+		ProjectTheme::activate();
+		$this->run_command();
+		$this->visit( 'en', '/en/' );
+		$links   = array_fill_keys( array( 'about', 'agencies', 'mortgage' ), array( 'Text' ) );
+		$queries = array();
+
+		foreach ( array( 1, 3 ) as $count ) {
+			wp_cache_flush();
+			PLL()->model->get_languages_list();
+			$before = get_num_queries();
+			$this->assertCount( $count, mbre_page_links( array_slice( $links, 0, $count ) ) );
+			$queries[ $count ] = get_num_queries() - $before;
+		}
+
+		$this->assertSame( $queries[1], $queries[3] );
+
+		$before = get_num_queries();
+		$this->assertCount( 2, mbre_page_links( array_slice( $links, 0, 2 ) ) );
+		$this->assertSame( $before, get_num_queries() );
 	}
 
 	/**

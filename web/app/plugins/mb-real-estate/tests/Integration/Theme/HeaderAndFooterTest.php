@@ -182,44 +182,113 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The header and the footer lead to the page about the project only while visitors can read it.
+	 * A link leads to its page only while visitors can read it. Before that it leads to the home page or is not there.
 	 *
+	 * @dataProvider data_pages
+	 *
+	 * @param string                $slug     Slug of the page.
+	 * @param array<string, string> $names    Names of the link by template part.
+	 * @param string|null           $fallback Address of the link without the page.
 	 * @return void
 	 */
-	public function test_page_about_the_project(): void {
-		ProjectTheme::activate();
-		$this->assertSame( array(), mbre_about_links() );
+	public function test_links_to_pages( string $slug, array $names, ?string $fallback ): void {
+		$expect = function ( ?string $address ) use ( $names ): void {
+			foreach ( $names as $part => $name ) {
+				$this->assertSame( $address, $this->addresses( $part )[ $name ] ?? null, $part );
+			}
+		};
+		$expect( $fallback );
+
+		$file_id = self::factory()->attachment->create( array( 'post_name' => $slug ) );
+		$this->assertNotNull( get_page_by_path( $slug ) );
+		$expect( $fallback );
+		wp_delete_attachment( $file_id, true );
 
 		$page_id = self::factory()->post->create(
 			array(
 				'post_type'   => 'page',
-				'post_name'   => 'about',
+				'post_name'   => $slug,
 				'post_status' => 'draft',
 			)
 		);
-		$this->assertSame( array(), mbre_about_links() );
+		$expect( $fallback );
 
 		wp_publish_post( $page_id );
-		$this->assertSame( array( array( 'About the project', 'http://example.org/about/', $page_id ) ), mbre_about_links() );
+		$expect( "http://example.org/$slug/" );
 
-		$this->go_to( 'http://example.org/about/' );
+		$this->go_to( "http://example.org/$slug/" );
 
-		foreach ( array( 'header', 'footer' ) as $part ) {
-			$this->assertMatchesRegularExpression( '~<a [^>]*href="http://example.org/about/" aria-current="page">~', ProjectTheme::render_part( $part ) );
+		foreach ( array_keys( $names ) as $part ) {
+			$this->activate_again();
+			preg_match_all( '~<a [^>]*href="([^"]+)" aria-current="page">~', ProjectTheme::render_part( $part ), $matches );
+			$this->assertSame( array( "http://example.org/$slug/" ), $matches[1], $part );
 		}
+
+		wp_trash_post( $page_id );
+		$expect( $fallback );
 	}
 
 	/**
-	 * A file with the address of the page is not the page.
+	 * Data for test_links_to_pages().
+	 *
+	 * @return array<string, array{string, array<string, string>, string|null}>
+	 */
+	public static function data_pages(): array {
+		return array(
+			'about'    => array(
+				'about',
+				array(
+					'header' => 'About the project',
+					'footer' => 'About the project',
+				),
+				null,
+			),
+			'agencies' => array(
+				'agencies',
+				array(
+					'header' => 'Agencies',
+					'footer' => 'For agencies',
+				),
+				'http://example.org/#agencies',
+			),
+			'mortgage' => array( 'mortgage', array( 'header' => 'Mortgage' ), 'http://example.org/#mortgage' ),
+		);
+	}
+
+	/**
+	 * A page with the same slug under another page is not the page of the menu.
 	 *
 	 * @return void
 	 */
-	public function test_file_with_the_address_of_the_page(): void {
-		ProjectTheme::activate();
-		self::factory()->attachment->create( array( 'post_name' => 'about' ) );
+	public function test_page_under_another_page(): void {
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_name'   => 'agencies',
+				'post_parent' => self::factory()->post->create( array( 'post_type' => 'page' ) ),
+			)
+		);
 
-		$this->assertNotNull( get_page_by_path( 'about' ) );
-		$this->assertSame( array(), mbre_about_links() );
+		$this->assertSame( 'http://example.org/#agencies', $this->addresses( 'header' )['Agencies'] );
+	}
+
+	/**
+	 * The links keep their order when only some of the pages exist.
+	 *
+	 * @return void
+	 */
+	public function test_order_of_the_links(): void {
+		foreach ( array( 'about', 'mortgage' ) as $slug ) {
+			self::factory()->post->create(
+				array(
+					'post_type' => 'page',
+					'post_name' => $slug,
+				)
+			);
+		}
+
+		$this->assertSame( array( 'Buy', 'Agencies', 'Mortgage', 'About the project' ), array_keys( $this->addresses( 'header' ) ) );
+		$this->assertSame( array( 'All properties', 'About the project', 'Code on GitHub', 'For agencies' ), array_keys( $this->addresses( 'footer' ) ) );
 	}
 
 	/**
@@ -291,6 +360,29 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 
 		// WordPress reads the IDs and then the terms, for each of the two taxonomies, and the city once.
 		$this->assertCount( 5, $queries, implode( "\n", $queries ) );
+	}
+
+	/**
+	 * Runs the patterns again: WordPress runs the file of each once.
+	 *
+	 * @return void
+	 */
+	private function activate_again(): void {
+		ProjectTheme::deactivate();
+		ProjectTheme::activate();
+	}
+
+	/**
+	 * Returns the menu links of a template part as they are now.
+	 *
+	 * @param string $part Template part.
+	 * @return array<string, string> Addresses by name.
+	 */
+	private function addresses( string $part ): array {
+		$this->activate_again();
+		preg_match_all( '/ href="([^"]+)"[^>]*><span class="wp-block-navigation-item__label">([^<]+)/', ProjectTheme::render_part( $part ), $matches );
+
+		return array_combine( $matches[2], $matches[1] );
 	}
 
 	/**
