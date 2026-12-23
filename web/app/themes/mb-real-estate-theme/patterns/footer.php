@@ -42,6 +42,7 @@ $mbre_menus           = array(
 	array(
 		__( 'Project', 'mb-real-estate-theme' ),
 		array(
+			...mbre_about_links(),
 			array( __( 'Code on GitHub', 'mb-real-estate-theme' ), 'https://github.com/MaksymBerezhnoy/real-estate-platform' ),
 			array( __( 'For agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ),
 		),

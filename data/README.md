@@ -12,6 +12,11 @@ Ukrainian and English, and the list of agencies with their weights (a few large 
 The weights and prices are rough estimates chosen to make the catalog plausible. They are not
 market statistics. The agency names are fictional.
 
+## Page about the project
+
+[about-page.json](about-page.json) holds the address, the title and the description of the page about the project in
+Ukrainian and English, written for this project. `wp mbre pages setup` creates the pages from it.
+
 ## Features
 
 [features.json](features.json) holds the Ukrainian and English names of the 33 property features

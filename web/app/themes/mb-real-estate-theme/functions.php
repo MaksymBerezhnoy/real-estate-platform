@@ -79,23 +79,56 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 }
 
 /**
+ * Returns the link to the page about the project in the language of the page.
+ *
+ * @return array<array{string, string, int}> Text, address and page ID, or nothing when there is no such page.
+ *
+ * @phpstan-impure
+ */
+function mbre_about_links(): array {
+	$page    = get_page_by_path( 'about' );
+	$page_id = null === $page ? 0 : $page->ID;
+
+	if ( 0 !== $page_id && function_exists( 'pll_get_post' ) && false !== pll_current_language() ) {
+		$page_id = (int) pll_get_post( $page_id );
+	}
+
+	// An attachment can have this address too.
+	if ( 0 === $page_id || 'page' !== get_post_type( $page_id ) || 'publish' !== get_post_status( $page_id ) ) {
+		return array();
+	}
+
+	return array( array( __( 'About the project', 'mb-real-estate-theme' ), (string) get_permalink( $page_id ), $page_id ) );
+}
+
+/**
  * Returns the markup of a menu for a pattern.
  *
- * @param string                       $label      Name of the menu for screen readers.
- * @param array<array{string, string}> $links      Texts and addresses.
- * @param array<string, mixed>         $attributes Attributes of the navigation block.
+ * @param string                                      $label      Name of the menu for screen readers.
+ * @param array<array{0: string, 1: string, 2?: int}> $links Texts, addresses and, for a page, its ID.
+ * @param array<string, mixed>                        $attributes Attributes of the navigation block.
  * @return string
  */
 function mbre_menu( string $label, array $links, array $attributes ): string {
 	$blocks = '';
 
-	foreach ( $links as list( $text, $url ) ) {
-		$link    = array(
+	foreach ( $links as $item ) {
+		$link = array(
 			// Not esc_html(): WordPress makes an apostrophe typographic only while it is not an entity.
-			'label' => wp_kses( $text, array() ),
-			'url'   => $url,
+			'label' => wp_kses( $item[0], array() ),
+			'url'   => $item[1],
 			'kind'  => 'custom',
 		);
+
+		if ( isset( $item[2] ) ) {
+			// WordPress marks the link to the current page by its ID.
+			$link = array(
+				'id'   => $item[2],
+				'kind' => 'post-type',
+				'type' => 'page',
+			) + $link;
+		}
+
 		$blocks .= "\n" . get_comment_delimited_block_content( 'core/navigation-link', $link, '' ) . "\n";
 	}
 
@@ -203,6 +236,24 @@ function mbre_add_language_styles(): void {
 	);
 }
 add_action( 'init', 'mbre_add_language_styles' );
+
+/**
+ * Adds the styles of the main menu.
+ *
+ * @return void
+ */
+function mbre_add_menu_styles(): void {
+	wp_enqueue_block_style(
+		'core/navigation',
+		array(
+			'handle' => 'mbre-menu',
+			'src'    => get_theme_file_uri( 'assets/css/menu.css' ),
+			'path'   => get_theme_file_path( 'assets/css/menu.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+		)
+	);
+}
+add_action( 'init', 'mbre_add_menu_styles' );
 
 /**
  * Adds the styles of the property page, and of its template in the site editor.

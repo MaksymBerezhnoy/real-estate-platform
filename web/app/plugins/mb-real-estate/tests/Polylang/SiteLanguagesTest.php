@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Polylang;
 
+use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Grid\GridFilters;
 use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
@@ -16,6 +17,7 @@ use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Pages\AboutPage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
@@ -27,6 +29,7 @@ use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
+use MB\RealEstate\Tests\Integration\Cli\FakeCli;
 use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use PLL_Admin;
@@ -36,8 +39,10 @@ use PLL_Frontend;
 use PLL_Model;
 use PLL_REST_Request;
 use Polylang;
+use RuntimeException;
 use WP_Block;
 use WP_Block_Type_Registry;
+use WP_Error;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -135,6 +140,187 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$links = array_column( mbre_term_links( Location::TAXONOMY, array_fill_keys( array( 'podilskyi', 'pecherskyi' ), 'Text' ) ), 1 );
 
 		$this->assertSame( array( home_url( "/properties/?mbre_district={$this->terms['podilskyi']['uk']}" ), home_url( "/properties/?mbre_district={$this->terms['pecherskyi']['uk']}" ) ), $links );
+	}
+
+	/**
+	 * The page about the project exists in both languages, and each links to its own one.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$about = $this->about_page();
+		$pages = $about->create();
+
+		$this->assertSame( array( home_url( '/about/' ), home_url( '/en/about-the-project/' ) ), array_map( 'get_permalink', $pages ) );
+		$this->assertSame( array( 'uk', 'en' ), array_map( 'pll_get_post_language', $pages ) );
+		$this->assertSame( $pages[1], pll_get_post( $pages[0], 'en' ) );
+		$this->assertNull( $about->create() );
+
+		// An editor gives one of the pages another address.
+		foreach ( array( array( $pages[0], 'pro-nas' ), array( $pages[0], 'about' ), array( $pages[1], 'about-us' ) ) as list( $page_id, $slug ) ) {
+			wp_update_post(
+				array(
+					'ID'        => $page_id,
+					'post_name' => $slug,
+				)
+			);
+			$this->assertNull( $about->create() );
+		}
+
+		$this->visit( 'en', '/en/' );
+		$this->assertContains( '/en/about-us/', $this->links( ProjectTheme::render_part( 'header' ) ) );
+		$this->assertContains( '/en/about-us/', $this->links( ProjectTheme::render_part( 'footer' ) ) );
+
+		$this->visit( 'uk', '/' );
+		$this->assertContains( '/about/', $this->links( ProjectTheme::render_part( 'header' ) ) );
+
+		wp_delete_post( $pages[1], true );
+		$this->visit( 'en', '/en/' );
+		$this->assertSame( array(), mbre_about_links() );
+	}
+
+	/**
+	 * A repeated run finishes a failed one, and creates the English page of a site that had one language.
+	 *
+	 * @return void
+	 */
+	public function test_unfinished_page_about_the_project(): void {
+		ProjectTheme::activate();
+		$about  = $this->about_page();
+		$refuse = static fn ( mixed $term, string $taxonomy ): mixed => 'post_translations' === $taxonomy ? new WP_Error( 'mbre_test', 'No group.' ) : $term;
+		add_filter( 'pre_insert_term', $refuse, 10, 2 );
+
+		try {
+			$about->create();
+			$this->fail( 'The failure of the link is not reported.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( 'cannot be linked', $exception->getMessage() );
+		}
+
+		remove_filter( 'pre_insert_term', $refuse );
+		$this->assertSame( array( 'Success: Linked the two pages.' ), $this->run_setup() );
+		$this->assertSame( array( 'Success: Nothing to create.' ), $this->run_setup() );
+		$english = pll_get_post( get_page_by_path( 'about' )->ID, 'en' );
+		$this->assertSame( get_page_by_path( 'about-the-project' )->ID, $english );
+
+		wp_delete_post( $english, true );
+		$this->assertCount( 1, $about->create() );
+		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+	}
+
+	/**
+	 * A page that is not ready to be the page about the project gets no translation, and the message says why.
+	 *
+	 * @dataProvider data_wrong_pages
+	 *
+	 * @param string $content  Content.
+	 * @param string $language Language.
+	 * @param string $message  Part of the message.
+	 * @return void
+	 */
+	public function test_wrong_page_about_the_project( string $content, string $language, string $message ): void {
+		ProjectTheme::activate();
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_name'    => 'about',
+				'post_content' => $content,
+			)
+		);
+		pll_set_post_language( $page_id, $language );
+
+		$this->assert_not_created( "the post $page_id $message" );
+		$this->assertCount( 1, get_pages( array( 'lang' => '' ) ) );
+		$this->assertSame( array( $language => $page_id ), pll_get_post_translations( $page_id ) );
+	}
+
+	/**
+	 * Data for test_wrong_page_about_the_project().
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function data_wrong_pages(): array {
+		return array(
+			'text of its own'            => array( 'Text.', 'uk', 'has the address' ),
+			'text of its own in English' => array( 'Text.', 'en', 'has to be in the language "uk"' ),
+			'another language'           => array( '<!-- wp:pattern {"slug":"' . AboutPage::PATTERN . '"} /-->', 'en', 'has to be in the language "uk"' ),
+		);
+	}
+
+	/**
+	 * A page saved in the editor has blocks in the place of the pattern. The setup leaves it alone and does not fail.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project_saved_in_the_editor(): void {
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_update_post(
+			array(
+				'ID'           => $pages[0],
+				'post_content' => '<!-- wp:paragraph --><p>Text.</p><!-- /wp:paragraph -->',
+			)
+		);
+		$before = array_map( 'get_post', $pages );
+
+		$this->assertSame( array( "Warning: The post $pages[0] has a text of its own and is left as it is.", 'Success: Nothing to create.' ), $this->run_setup() );
+		$this->assertCount( 2, get_pages( array( 'lang' => '' ) ) );
+		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
+
+		// Without the link there is something to do, and a text of its own is an error.
+		pll_save_post_translations( array( 'en' => $pages[1] ) );
+		$this->assertSame( 0, (int) pll_get_post( $pages[0], 'en' ) );
+		$this->assert_not_created( "the post $pages[0] has the address" );
+		$this->assertSame( 0, (int) pll_get_post( $pages[0], 'en' ) );
+		$this->assertEquals( $before, array_map( 'get_post', $pages ) );
+
+		// The same without its translation.
+		wp_delete_post( $pages[1], true );
+		$this->assert_not_created( "the post $pages[0] has the address" );
+	}
+
+	/**
+	 * Nobody can open a draft, so the setup names it.
+	 *
+	 * @return void
+	 */
+	public function test_draft_about_the_project(): void {
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_update_post(
+			array(
+				'ID'          => $pages[0],
+				'post_status' => 'draft',
+			)
+		);
+
+		$this->assertSame( array( "Warning: The post $pages[0] is not published: visitors cannot open it.", 'Success: Nothing to create.' ), $this->run_setup() );
+		$this->assertSame( 'draft', get_post_status( $pages[0] ) );
+	}
+
+	/**
+	 * Polylang counts a page in the trash as a translation, so the command asks what to do with it.
+	 *
+	 * @return void
+	 */
+	public function test_page_about_the_project_in_the_trash(): void {
+		ProjectTheme::activate();
+		$pages = $this->about_page()->create();
+		wp_trash_post( $pages[0] );
+
+		$this->assert_not_created( "the post $pages[0] is in the trash" );
+		$this->assertNull( get_page_by_path( 'about' ) );
+
+		wp_delete_post( $pages[0], true );
+		$created = $this->about_page()->create();
+		$this->assertCount( 1, $created );
+		$this->assertSame( $pages[1], pll_get_post( $created[0], 'en' ) );
+
+		// WordPress changes the addresses of both, so the command does not find them.
+		wp_trash_post( $created[0] );
+		wp_trash_post( $pages[1] );
+		$this->assertCount( 2, (array) $this->about_page()->create() );
 	}
 
 	/**
@@ -936,6 +1122,44 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		return ( new Polylang() )->init_context( $context, $model );
+	}
+
+	/**
+	 * Runs the command that sets the pages up.
+	 *
+	 * @return array<int, string> Its output.
+	 */
+	private function run_setup(): array {
+		require_once dirname( __DIR__ ) . '/fixtures/wp-cli.php';
+
+		FakeCli::take();
+		( new PagesCommand( $this->about_page() ) )->setup();
+
+		return FakeCli::take();
+	}
+
+	/**
+	 * Checks that the page about the project is not created.
+	 *
+	 * @param string $message Part of the message.
+	 * @return void
+	 */
+	private function assert_not_created( string $message ): void {
+		try {
+			$this->about_page()->create();
+			$this->fail( 'The problem is not reported.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertStringContainsString( $message, $exception->getMessage() );
+		}
+	}
+
+	/**
+	 * Returns the page about the project with its real texts.
+	 *
+	 * @return AboutPage
+	 */
+	private function about_page(): AboutPage {
+		return new AboutPage( dirname( WP_CONTENT_DIR, 2 ) . '/data/about-page.json' );
 	}
 
 	/**
