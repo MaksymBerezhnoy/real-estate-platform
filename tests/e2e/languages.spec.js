@@ -1,8 +1,16 @@
+import { readFileSync } from 'node:fs';
+
 import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
 import { PropertyPage } from './property-page.js';
 
 const ENGLISH_CATALOG = '/en/properties/';
+
+// What the photos of the generated properties show, in English.
+const { categories } = JSON.parse(
+	readFileSync( new URL( '../../data/photos.json', import.meta.url ) )
+);
+const ALTS = Object.values( categories ).map( ( { alt_en: alt } ) => alt );
 
 const switchTo = ( page, language ) =>
 	page
@@ -55,16 +63,23 @@ test( 'the language switcher keeps the filters of the catalog and the property',
 	} );
 } );
 
-test( 'an English property shows its photos', async ( { page } ) => {
+test( 'an English property shows its photos with English texts', async ( {
+	page,
+} ) => {
 	const catalog = await CatalogPage.open( page, '', ENGLISH_CATALOG );
 	const property = await PropertyPage.open(
 		catalog,
 		catalog.cardWithPhotos()
 	);
 
+	const text = new RegExp( `: (${ ALTS.join( '|' ) })$` );
+	await expect( property.firstPhoto ).toHaveAccessibleName( text );
+
 	await expect( property.photo( 1 ) ).toBeAttached();
 	await property.firstPhoto.click();
 	await property.nextPhoto.click();
-	await expect( property.photo( 2 ) ).toBeAttached();
-	await expect( property.viewer.getByRole( 'img' ) ).toBeVisible();
+	await expect( property.photo( 2 ) ).toHaveText( text );
+	const photo = property.viewer.getByRole( 'img' );
+	await expect( photo ).toBeVisible();
+	expect( ALTS ).toContain( await photo.getAttribute( 'alt' ) );
 } );

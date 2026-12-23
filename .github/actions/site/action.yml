@@ -94,12 +94,13 @@ runs:
             "$number" "$RUNNER_TEMP/photo-$number.jpg"
         done
         for language in uk en; do
+          alt=$(jq --exit-status --raw-output ".categories.kitchen.alt_$language" data/photos.json)
           # On its own line: the shell does not notice a command that fails inside "for".
           ids=$(wp post list --post_type=mbre_property --post_status=publish --lang="$language" --orderby=date --order=DESC --posts_per_page=3 --format=ids)
           [ -n "$ids" ] || { echo "There are no published properties in the language $language." >&2; exit 1; }
           for id in $ids; do
-            wp media import "$RUNNER_TEMP"/photo-1.jpg --post_id="$id" --featured_image
-            wp media import "$RUNNER_TEMP"/photo-[23].jpg --post_id="$id"
+            wp media import "$RUNNER_TEMP"/photo-1.jpg --post_id="$id" --alt="$alt" --featured_image
+            wp media import "$RUNNER_TEMP"/photo-[23].jpg --post_id="$id" --alt="$alt"
           done
         done
 

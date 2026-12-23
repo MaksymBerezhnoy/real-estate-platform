@@ -736,7 +736,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `menu.spec.js`: every link of the header and the footer leads to an existing Ukrainian page or section, and
   `/en/` opens in English.
 - `languages.spec.js`: the language switcher keeps the filters of the catalog, chosen without a page load too, and leads
-  from a property to the same one in the other language; an English property shows its photos.
+  from a property to the same one in the other language; an English property shows its photos with English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
   price and the calculator of a property come before its description.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
