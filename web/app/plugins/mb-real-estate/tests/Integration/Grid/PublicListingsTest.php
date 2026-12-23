@@ -91,7 +91,6 @@ final class PublicListingsTest extends WP_UnitTestCase {
 			$this->go_to( home_url( $url ) );
 
 			$this->assertSame( array( $this->public_id ), $this->listed_ids(), "Role: $role" );
-			$this->assertSame( 1, $GLOBALS['wp_query']->found_posts );
 		}
 	}
 
@@ -122,6 +121,89 @@ final class PublicListingsTest extends WP_UnitTestCase {
 			'taxonomy and term'      => array( '/?taxonomy=' . Feature::TAXONOMY . '&term=balcony' ),
 			'year, feed'             => array( "/2024/?post_type=$type&feed=rss2" ),
 		);
+	}
+
+	/**
+	 * A feed of properties shows no total, so it does not count: that would read every property. Other lists do.
+	 *
+	 * @dataProvider data_counted_lists
+	 *
+	 * @param string $url        Address from the site root.
+	 * @param bool   $is_counted Whether the total is counted.
+	 * @return void
+	 */
+	public function test_total( string $url, bool $is_counted ): void {
+		$lists = array();
+		$total = array();
+		add_filter(
+			'query',
+			static function ( string $sql ) use ( &$lists, &$total ): string {
+				if ( str_contains( $sql, 'LENGTH(' ) ) {
+					$lists[] = str_contains( $sql, 'SQL_CALC_FOUND_ROWS' );
+				} elseif ( str_contains( $sql, 'FOUND_ROWS()' ) ) {
+					$total[] = $sql;
+				}
+
+				return $sql;
+			}
+		);
+		$this->go_to( home_url( $url ) );
+
+		$this->assertSame( array( $this->public_id ), $this->listed_ids() );
+		$this->assertSame( array( $is_counted ), $lists );
+		$this->assertCount( $is_counted ? 1 : 0, $total );
+		$this->assertSame( $is_counted ? 1 : 0, $GLOBALS['wp_query']->found_posts );
+	}
+
+	/**
+	 * Data for test_total().
+	 *
+	 * @return array<string, array{string, bool}>
+	 */
+	public static function data_counted_lists(): array {
+		return array(
+			'catalog, feed'      => array( '/properties/feed/', false ),
+			'catalog, Atom feed' => array( '/properties/feed/atom/', false ),
+			'type, feed'         => array( '/property-type/apartment/feed/', false ),
+			'location, feed'     => array( '/location/podilskyi/feed/', false ),
+			'agency, feed'       => array( '/agency/agency/feed/', false ),
+			'feature, feed'      => array( '/feature/balcony/feed/', false ),
+			'feature'            => array( '/feature/balcony/', true ),
+			'search, feed'       => array( '/?s=title&feed=rss2', true ),
+		);
+	}
+
+	/**
+	 * The next pages of a feed work without the total, and the page after the last one is missing.
+	 *
+	 * @return void
+	 */
+	public function test_pages_of_a_feed(): void {
+		$ids = array( $this->create_property( '' ), $this->create_property( '' ), $this->public_id );
+		update_option( 'posts_per_rss', 1 );
+
+		foreach ( $ids as $index => $post_id ) {
+			wp_update_post(
+				array(
+					'ID'        => $post_id,
+					'post_date' => sprintf( '2024-04-%d 10:00:00', 20 - $index ),
+				)
+			);
+		}
+
+		foreach ( array( '/properties/feed/', '/feature/balcony/feed/' ) as $feed ) {
+			foreach ( $ids as $index => $post_id ) {
+				$url = home_url( 0 === $index ? $feed : add_query_arg( 'paged', $index + 1, $feed ) );
+				$this->go_to( $url );
+
+				$this->assertFalse( is_404(), $url );
+				$this->assertSame( array( $post_id ), $this->listed_ids(), $url );
+				$this->assertSame( $url, redirect_canonical( $url, false ) ?? $url );
+			}
+
+			$this->go_to( home_url( add_query_arg( 'paged', 4, $feed ) ) );
+			$this->assertTrue( is_404() );
+		}
 	}
 
 	/**
