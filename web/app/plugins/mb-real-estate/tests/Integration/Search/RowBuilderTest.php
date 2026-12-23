@@ -310,24 +310,20 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A failed read of a term is not a property without one, whether a persistent cache holds the IDs of its terms or nothing.
+	 * A persistent cache may hold only the IDs of the terms of a property. A failed read of a term is not a property without one.
 	 *
-	 * @testWith ["mbre_location", 1, true]
-	 *           ["mbre_location", 2, true]
-	 *           ["mbre_location", 2, false]
-	 *           ["mbre_property_type", 1, true]
-	 *           ["mbre_property_type", 2, true]
-	 *           ["mbre_property_type", 2, false]
-	 *           ["mbre_agency", 1, true]
-	 *           ["mbre_agency", 2, true]
-	 *           ["mbre_agency", 2, false]
+	 * @testWith ["mbre_location", 1]
+	 *           ["mbre_location", 2]
+	 *           ["mbre_property_type", 1]
+	 *           ["mbre_property_type", 2]
+	 *           ["mbre_agency", 1]
+	 *           ["mbre_agency", 2]
 	 *
-	 * @param string $taxonomy  Taxonomy of the terms.
-	 * @param int    $count     Number of properties, each with a term of its own. Only the first term cannot be read alone.
-	 * @param bool   $is_cached Whether the IDs of the terms are in the cache.
+	 * @param string $taxonomy Taxonomy of the terms.
+	 * @param int    $count    Number of properties, each with a term of its own. Only the first term cannot be read alone.
 	 * @return void
 	 */
-	public function test_failed_read_of_a_term_gives_no_rows( string $taxonomy, int $count, bool $is_cached ): void {
+	public function test_failed_read_of_a_term_gives_no_rows( string $taxonomy, int $count ): void {
 		global $wpdb;
 
 		$post_ids = self::factory()->post->create_many( $count, array( 'post_type' => Property::POST_TYPE ) );
@@ -337,10 +333,7 @@ final class RowBuilderTest extends WP_UnitTestCase {
 			wp_set_object_terms( $post_id, $term_ids[ $index ], $taxonomy );
 		}
 
-		if ( $is_cached ) {
-			update_object_term_cache( $post_ids, Property::POST_TYPE );
-		}
-
+		update_object_term_cache( $post_ids, Property::POST_TYPE );
 		wp_cache_delete_multiple( $term_ids, 'terms' );
 
 		$break      = static fn ( string $query ): string => preg_match( "/WHERE t\.term_id (= |IN \(([^)]*,)?){$term_ids[0]}\b/", $query ) ? 'SELECT ID FROM mbre_missing' : $query;

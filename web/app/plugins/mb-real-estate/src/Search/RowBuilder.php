@@ -62,6 +62,8 @@ final class RowBuilder {
 			$this->check_read( $public_ids );
 			update_object_term_cache( $public_ids, Property::POST_TYPE );
 			$this->check_read( $public_ids );
+			$this->prime_terms( $public_ids );
+			$this->check_read( $public_ids );
 
 			// Without its parent a location below a district would be taken for one.
 			if ( ! PropertyTerms::prime_parents( $public_ids ) ) {
@@ -72,6 +74,24 @@ final class RowBuilder {
 		} finally {
 			wp_suspend_cache_addition( $is_suspended );
 		}
+	}
+
+	/**
+	 * Loads the terms of the properties with one query, or none after a query for the properties themselves.
+	 *
+	 * A persistent cache may hold only their IDs. Read one by one later, a term that cannot be read would look like none.
+	 *
+	 * @param array<int, int> $post_ids Property IDs, with their term IDs in the cache.
+	 * @return void
+	 */
+	private function prime_terms( array $post_ids ): void {
+		$term_ids = array();
+
+		foreach ( get_object_taxonomies( Property::POST_TYPE ) as $taxonomy ) {
+			array_push( $term_ids, ...array_merge( ...array_values( array_filter( wp_cache_get_multiple( $post_ids, $taxonomy . '_relationships' ) ) ) ) );
+		}
+
+		_prime_term_caches( array_unique( $term_ids ), false );
 	}
 
 	/**
