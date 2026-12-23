@@ -4,6 +4,7 @@ import { expect, test } from './fixtures.js';
 const PHONE_HEIGHT = 72;
 const ROW_HEIGHT = 73;
 const TOUCH_TARGET = 44;
+const LANGUAGE_TARGET = 40;
 
 const SITES = [
 	{
@@ -40,7 +41,7 @@ for ( const site of SITES ) {
 	test( `the header of ${ path } is one row at every width`, async ( {
 		page,
 	} ) => {
-		for ( const width of [ 320, 375, 599, 600, 767, 768, 1440 ] ) {
+		for ( const width of [ 320, 375, 599, 600, 767, 768, 960, 1440 ] ) {
 			await test.step( `${ width } px`, async () => {
 				await page.setViewportSize( { width, height: 812 } );
 				await page.goto( path );
@@ -58,19 +59,44 @@ for ( const site of SITES ) {
 					banner.getByLabel( language, { exact: true } )
 				).toBeInViewport( { ratio: 1 } );
 
+				const languages = banner
+					.getByRole( 'navigation', { name: language, exact: true } )
+					.getByRole( 'link' );
+				await expect( languages ).toHaveCount( 2 );
+				for ( const link of await languages.all() ) {
+					const box = await link.boundingBox();
+					expect( box.width ).toBeGreaterThanOrEqual(
+						LANGUAGE_TARGET
+					);
+					expect( box.height ).toBeGreaterThanOrEqual(
+						LANGUAGE_TARGET
+					);
+				}
+
+				// Also the hidden ones: a button or a link that is not in the page would pass for hidden.
+				const button = banner.getByRole( 'button', {
+					name: open,
+					includeHidden: true,
+				} );
+				await expect( button ).toHaveCount( 1 );
+
 				if ( width < 600 ) {
-					const button = banner.getByRole( 'button', { name: open } );
 					await expect( button ).toBeInViewport( { ratio: 1 } );
 					const box = await button.boundingBox();
 					expect( box.width ).toBeGreaterThanOrEqual( TOUCH_TARGET );
 					expect( box.height ).toBeGreaterThanOrEqual( TOUCH_TARGET );
-					await expect(
-						banner.getByRole( 'link', { name: links[ 0 ] } )
-					).toBeHidden();
+
+					for ( const name of links ) {
+						const link = banner.getByRole( 'link', {
+							name,
+							exact: true,
+							includeHidden: true,
+						} );
+						await expect( link ).toHaveCount( 1 );
+						await expect( link ).toBeHidden();
+					}
 				} else {
-					await expect(
-						banner.getByRole( 'button', { name: open } )
-					).toBeHidden();
+					await expect( button ).toBeHidden();
 
 					for ( const name of links ) {
 						await expect(
@@ -79,6 +105,36 @@ for ( const site of SITES ) {
 					}
 				}
 			} );
+		}
+	} );
+
+	test( `the languages of ${ path } come before the menu button on a phone`, async ( {
+		page,
+		browserName,
+	} ) => {
+		await page.setViewportSize( { width: 375, height: 812 } );
+		await page.goto( path );
+		const banner = page.getByRole( 'banner' );
+		const button = banner.getByRole( 'button', { name: open } );
+		const languages = banner
+			.getByRole( 'navigation', { name: language, exact: true } )
+			.getByRole( 'link' );
+
+		const last = await languages.last().boundingBox();
+		expect( last.x + last.width ).toBeLessThanOrEqual(
+			( await button.boundingBox() ).x
+		);
+
+		// Only Chromium knows "reading-flow". In the HTML the button is before the languages.
+		if ( browserName === 'chromium' ) {
+			await banner
+				.getByRole( 'link', { name: 'Real Estate Platform' } )
+				.focus();
+
+			for ( const next of [ ...( await languages.all() ), button ] ) {
+				await page.keyboard.press( 'Tab' );
+				await expect( next ).toBeFocused();
+			}
 		}
 	} );
 

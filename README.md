@@ -938,6 +938,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
   and `/en/` opens in English.
+- `header.spec.js`: the header is one row at eight widths; on a phone the menu opens and closes with the keyboard,
+  its links and its button are large enough, and without JavaScript the links are there without the button.
 - `languages.spec.js`: the language switcher shows short labels, keeps the filters of the catalog, chosen without a
   page load too, and leads from a property to the same one in the other language; the same goes for the pages of
   agencies, the mortgage and the project, which the menus open and mark; an English property shows its photos with

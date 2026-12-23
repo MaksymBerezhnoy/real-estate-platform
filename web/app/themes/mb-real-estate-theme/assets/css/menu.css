@@ -7,9 +7,13 @@
 	gap: var(--wp--preset--spacing--70);
 }
 
-/* Only the name of the site may shrink. */
+/* Only the name of the site may shrink: the switcher keeps its width, and a link of the menu stays on one line. */
 .mbre-header .mbre-languages {
 	flex: none;
+}
+
+.mbre-header .wp-block-navigation-item__content {
+	white-space: nowrap;
 }
 
 /* The name of the site may take two lines, but it does not make the row higher. */
@@ -32,8 +36,9 @@
 @media (min-width: 600px) and (max-width: 767px) {
 
 	.mbre-header .wp-block-site-title a {
-		gap: 0;
-		font-size: 0;
+		overflow: hidden;
+		width: 36px;
+		white-space: nowrap;
 	}
 }
 
@@ -45,8 +50,9 @@
 		reading-flow: flex-visual;
 	}
 
-	.mbre-header .mbre-languages {
-		margin-inline-start: auto;
+	/* Not on the switcher: a site with one language has none. */
+	.mbre-header .wp-block-site-title {
+		margin-inline-end: auto;
 	}
 
 	.mbre-header .mbre-languages.pll-switcher a {
@@ -58,7 +64,7 @@
 		order: 1;
 	}
 
-	/* The icon, not the empty space around it, ends where the content of the page ends. */
+	/* The icon, not the empty space around it, ends where the content of the page ends: (44px - 24px) / 2. */
 	.mbre-menu .wp-block-navigation__responsive-container-open {
 		align-items: center;
 		justify-content: center;
