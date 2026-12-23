@@ -991,10 +991,15 @@ Run it only against a local or a test site.
 
 Arguments go to `k6 run`: `tests/load/run.sh --summary-export=summary.json`.
 
-The `k6` job in GitHub Actions runs the same command with saves on every pull request: 7,000 generated
-properties, two new visitors per second for a minute, `LIMIT_FACTOR=0.8`, no Redis. It notices a search that
-became 60 ms slower per query, but not a small slowdown, and it is not a required check. The summary of k6 is
-an artifact of the run for seven days.
+The `k6` job in GitHub Actions runs the same scenario with saves on every pull request: 7,000 generated
+properties in two languages, two new visitors per second for a minute, no Redis. The slowest runners need about
+twice the time of the fastest, so `tests/load/run-scaled.sh` measures how long WordPress without the plugins and
+the theme needs to start and multiplies the limits, 120 ms for a page and 80 ms for the endpoint, by 0.8 to 1.3.
+When the start takes less than 230 or more than 598 ms (292 to 566 were measured), or changes by more than 15%
+during the test, the job ends with "rerun the job" instead of a result. The job notices a search that became 60
+ms slower per query, but not a small slowdown, and it is not a required check. The summary of k6 is an artifact
+of the run for seven days. The numbers are in [The speed of the
+runner](docs/benchmarks/object-cache.md#the-speed-of-the-runner).
 
 With 9.7 thousand properties on a development machine, p50 / p95 in ms:
 
@@ -1103,3 +1108,5 @@ are added. The photo of the home page is listed in
 The project skeleton (`config/`, `web/index.php`, `web/wp-config.php`, the mu-plugin autoloader)
 comes from [Bedrock](https://roots.io/bedrock/) by Roots, MIT license:
 [licenses/bedrock-LICENSE.md](licenses/bedrock-LICENSE.md).
+
+`bin/block-i18n.json` comes from [WordPress](https://wordpress.org/), GPL-2.0-or-later.
