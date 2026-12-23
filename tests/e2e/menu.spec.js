@@ -12,10 +12,10 @@ const LINKS = {
 		[ 'Квартири', '/property-type/apartment/' ],
 		[ 'Будинки', '/property-type/house/' ],
 		[ /^Усі об.єкти$/, '/properties/' ],
-		[ 'Подільський', '/location/kyiv/podilskyi/' ],
-		[ 'Печерський', '/location/kyiv/pecherskyi/' ],
-		[ 'Оболонський', '/location/kyiv/obolonskyi/' ],
-		[ 'Голосіївський', '/location/kyiv/holosiivskyi/' ],
+		[ 'Подільський', '/properties/?mbre_district=' ],
+		[ 'Печерський', '/properties/?mbre_district=' ],
+		[ 'Оболонський', '/properties/?mbre_district=' ],
+		[ 'Голосіївський', '/properties/?mbre_district=' ],
 		[ 'Про проєкт', '/about/' ],
 		[ 'Агентствам', '/#agencies' ],
 	],
@@ -36,7 +36,10 @@ test( 'the links of the header and the footer lead to Ukrainian pages', async ( 
 					.getByRole( landmark )
 					.getByRole( 'link', { name, exact: true } );
 				const url = new URL( await link.getAttribute( 'href' ), home );
-				expect( url.href ).toBe( new URL( address, home ).href );
+				// The ID of a district is new on every site.
+				expect( url.href.replace( /(?<==)\d+$/, '' ) ).toBe(
+					new URL( address, home ).href
+				);
 
 				if ( url.hash ) {
 					await expect( page.locator( url.hash ) ).toBeAttached();
@@ -45,7 +48,14 @@ test( 'the links of the header and the footer lead to Ukrainian pages', async ( 
 
 				const response = await page.request.get( url.href );
 				expect( response.status() ).toBe( 200 );
-				expect( await response.text() ).toContain( '<html lang="uk"' );
+				const html = await response.text();
+				expect( html ).toContain( '<html lang="uk"' );
+
+				if ( url.search ) {
+					expect( html ).toContain(
+						`<meta name="description" content="${ name }`
+					);
+				}
 			} );
 		}
 	}

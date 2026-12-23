@@ -180,17 +180,17 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		$city     = get_term( $district->parent );
 		$expected = array(
 			'All Properties' => $catalog,
-			'Kyiv'           => get_term_link( $city ),
-			'Podil'          => get_term_link( $district ),
+			'Kyiv'           => $catalog,
+			'Podil'          => "$catalog?mbre_district={$district->term_id}",
 		);
 
 		$html = $this->open( $post_id );
 		$this->assertSame( $expected, $this->breadcrumbs( $html ) );
 		$this->assertStringContainsString( '<span aria-current="page">Flat</span>', $html );
 
-		// The addresses of the terms redirect to the catalog.
+		// The archives of the terms redirect to the same addresses.
 		$this->assertSame( $catalog, CatalogTerms::url( $city ) );
-		$this->assertSame( "$catalog?mbre_district={$district->term_id}", CatalogTerms::url( $district ) );
+		$this->assertSame( $expected['Podil'], CatalogTerms::url( $district ) );
 
 		// The name of the city may come first in the alphabet.
 		wp_set_object_terms( $post_id, array( $city->term_id, $district->term_id ), Location::TAXONOMY );

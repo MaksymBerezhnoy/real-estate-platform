@@ -7,6 +7,8 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\Grid\CatalogTerms;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -65,7 +67,8 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 	}
 
 	foreach ( array_intersect_key( $texts, $terms ) as $slug => $text ) {
-		$url = get_term_link( $terms[ $slug ] );
+		// The archive of a district redirects to the catalog, and search engines keep that address.
+		$url = 'mbre_location' === $taxonomy ? CatalogTerms::url( $terms[ $slug ] ) : get_term_link( $terms[ $slug ] );
 
 		if ( is_string( $url ) ) {
 			$links[ $slug ] = array( $text, $url );
