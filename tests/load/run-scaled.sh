@@ -6,15 +6,16 @@
 set -euo pipefail
 
 dir="$(cd "$(dirname "$0")" && pwd)"
+read -ra wp <<< "${WP:-wp}"
 speed() { php "$dir/machine-speed.php" "$@"; }
 
-before="$(speed measure)"
+before="$(speed measure "${wp[@]}")"
 factor="$(speed factor "$before" "${LIMIT_FACTOR:-1}")"
 
 status=0
 LIMIT_FACTOR="$factor" "$dir/run.sh" "$@" || status=$?
 
 # Also after a failure: it says whether the failure can be trusted.
-speed compare "$before" "$(speed measure)" || status=1
+speed compare "$before" "$(speed measure "${wp[@]}")" || status=1
 
 exit "$status"

@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 final class MachineSpeedTest extends TestCase {
 
 	/**
-	 * Time of the fixed work on the reference machine.
+	 * Time in ms on the reference machine.
 	 *
 	 * @var int
 	 */
@@ -36,15 +36,24 @@ final class MachineSpeedTest extends TestCase {
 	}
 
 	/**
-	 * The work takes time that can be compared.
+	 * The time of a command is measured. A command that fails gives no speed.
 	 *
 	 * @return void
 	 */
 	public function test_measure(): void {
-		list( $status, $output ) = $this->run_command( 'php ' . self::directory() . '/machine-speed.php measure' );
+		$script = 'php ' . self::directory() . '/machine-speed.php measure ';
+
+		$command = sys_get_temp_dir() . '/' . uniqid( 'mbre-wp-' );
+		file_put_contents( $command, "#!/usr/bin/env bash\nsleep 0.05\n" );
+		chmod( $command, 0755 );
+		list( $status, $output ) = $this->run_command( $script . $command );
+		file_put_contents( $command, "#!/usr/bin/env bash\nexit 1\n" );
+		list( $failed ) = $this->run_command( $script . $command );
+		unlink( $command );
 
 		self::assertSame( 0, $status, $output );
-		self::assertGreaterThan( 1, (float) $output );
+		self::assertGreaterThanOrEqual( 50, (int) $output );
+		self::assertSame( 1, $failed );
 	}
 
 	/**
