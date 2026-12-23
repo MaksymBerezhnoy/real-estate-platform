@@ -168,7 +168,7 @@ MariaDB reads every published row instead of the key alone. With 100 thousand pr
 instead of 24, the number of sitemap pages 195 ms instead of 21. The list of one sitemap page does not suffer.
 `no_found_rows` solves it for the feed, which has no use for the total: 0.4 ms with the condition. The whole feed takes
 406 ms with an empty object cache and 8 ms with a filled one, but every saved post makes the cached queries
-stale. The number of sitemap pages needs the total, so there only a cached number or a key would help.
+stale. The feeds skip the total since this measurement. The number of sitemap pages needs it, so there only a cached number or a key would help.
 
 **The property page** with 100 thousand properties takes 59 ms with a filled object cache and 47 ms with an empty one, and
 its two remaining queries take 30.5 ms. That a filled cache is slower is not explained.

@@ -407,7 +407,8 @@ What does not redirect - the archive of a feature, every feed, a search inside a
 address - lists only public properties, as the catalog and the sitemap do: published and without a password. A list by a term
 would name the district or the agency of a property that its own page hides. `PublicListings` adds this condition
 to the main query and to the sitemap for every visitor, so editors and those who know the password find such a property in the
-admin or by its address.
+admin or by its address. The feeds of the catalog and of a term do not count their properties: a feed has no use for
+the total, and with the condition MariaDB would read every published property to get it.
 
 A property grid with the filter panel sets the status of its page: 503 with `Retry-After: 60` while
 the search index cannot answer, and 404 for a page number after the last one. Both are sent with
