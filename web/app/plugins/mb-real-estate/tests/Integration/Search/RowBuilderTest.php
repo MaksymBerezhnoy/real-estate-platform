@@ -310,6 +310,57 @@ final class RowBuilderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed read of a term is not a property without one, whether a persistent cache holds the IDs of its terms or nothing.
+	 *
+	 * @testWith ["mbre_location", 1, true]
+	 *           ["mbre_location", 2, true]
+	 *           ["mbre_location", 2, false]
+	 *           ["mbre_property_type", 1, true]
+	 *           ["mbre_property_type", 2, true]
+	 *           ["mbre_property_type", 2, false]
+	 *           ["mbre_agency", 1, true]
+	 *           ["mbre_agency", 2, true]
+	 *           ["mbre_agency", 2, false]
+	 *
+	 * @param string $taxonomy  Taxonomy of the terms.
+	 * @param int    $count     Number of properties, each with a term of its own. Only the first term cannot be read alone.
+	 * @param bool   $is_cached Whether the IDs of the terms are in the cache.
+	 * @return void
+	 */
+	public function test_failed_read_of_a_term_gives_no_rows( string $taxonomy, int $count, bool $is_cached ): void {
+		global $wpdb;
+
+		$post_ids = self::factory()->post->create_many( $count, array( 'post_type' => Property::POST_TYPE ) );
+		$term_ids = self::factory()->term->create_many( $count, array( 'taxonomy' => $taxonomy ) );
+
+		foreach ( $post_ids as $index => $post_id ) {
+			wp_set_object_terms( $post_id, $term_ids[ $index ], $taxonomy );
+		}
+
+		if ( $is_cached ) {
+			update_object_term_cache( $post_ids, Property::POST_TYPE );
+		}
+
+		wp_cache_delete_multiple( $term_ids, 'terms' );
+
+		$break      = static fn ( string $query ): string => preg_match( "/WHERE t\.term_id (= |IN \(([^)]*,)?){$term_ids[0]}\b/", $query ) ? 'SELECT ID FROM mbre_missing' : $query;
+		$suppressed = $wpdb->suppress_errors( true );
+		$message    = 'The failure is hidden.';
+		add_filter( 'query', $break );
+
+		try {
+			( new RowBuilder() )->build_many( $post_ids );
+		} catch ( RuntimeException $exception ) {
+			$message = $exception->getMessage();
+		} finally {
+			remove_filter( 'query', $break );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		$this->assertSame( 'The posts, the meta or the terms of the properties cannot be read.', $message );
+	}
+
+	/**
 	 * A parent that is not in the database any more is no failed read: the rows are built, or no rebuild would ever end.
 	 *
 	 * @return void
