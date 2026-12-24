@@ -113,7 +113,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The page goes from the main things to the details, and the price comes before the description.
+	 * The page goes from the main things to the details: the price comes right after the address.
 	 *
 	 * @dataProvider data_order
 	 *
@@ -127,7 +127,7 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		$html     = $this->open( $this->create_property() );
 		$position = 0;
 
-		foreach ( array( 'wp-block-breadcrumbs', 'mbre-property-gallery ', '<h1', 'mbre-property-summary--facts', 'mbre-property-summary--price', 'id="mortgage"', 'About text', 'mbre-property-summary--features' ) as $part ) {
+		foreach ( array( 'wp-block-breadcrumbs', 'mbre-property-gallery ', '<h1', 'mbre-property-summary--address', 'mbre-property-summary--price', 'mbre-property-summary--facts', 'About text', 'mbre-property-summary--features', 'id="mortgage"' ) as $part ) {
 			$found = strpos( $html, $part );
 
 			$this->assertIsInt( $found, $part );
@@ -137,7 +137,10 @@ final class PropertyPageTest extends WP_UnitTestCase {
 
 		preg_match_all( '/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $html, $headings );
 		$this->assertSame( array( '1', '2', '2', '2' ), $headings[1] );
-		$this->assertSame( array( 'Flat', 'Mortgage calculator', $title, 'Features' ), array_map( static fn ( string $heading ): string => html_entity_decode( wp_strip_all_tags( $heading ), ENT_QUOTES ), $headings[2] ) );
+		$this->assertSame( array( 'Flat', $title, 'Features', 'Mortgage calculator' ), array_map( static fn ( string $heading ): string => html_entity_decode( wp_strip_all_tags( $heading ), ENT_QUOTES ), $headings[2] ) );
+
+		// The theme places the panel with the price by its own class, which the block also has in the site editor.
+		$this->assertMatchesRegularExpression( '/<div class="(?=[^"]*mbre-property-summary--price)[^"]*mbre-property__price/', $html );
 
 		// The browser tests find the description by this class.
 		$this->assertMatchesRegularExpression( '/<div class="[^"]*property_description__js[^"]*">\s*<p[^>]*>About text/', $html );
@@ -288,8 +291,9 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	public function test_missing_data(): void {
 		$bare = self::factory()->post->create(
 			array(
-				'post_type'  => Property::POST_TYPE,
-				'post_title' => 'Bare',
+				'post_type'    => Property::POST_TYPE,
+				'post_title'   => 'Bare',
+				'post_content' => '',
 			)
 		);
 		$html = $this->open( $bare );
@@ -297,6 +301,8 @@ final class PropertyPageTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/<h1[^>]*>Bare</', $html );
 		$this->assertStringNotContainsString( 'mbre-property-summary', $html );
 		$this->assertCount( 1, $this->breadcrumbs( $html ) );
+		// The styles of the theme hide the heading of the description by this: nothing else is next to it.
+		$this->assertMatchesRegularExpression( '/<div class="[^"]*mbre-property__description[^"]*">\s*<h2[^>]*>[^<]*<\/h2>\s*<\/div>/', $html );
 
 		$draft = $this->create_property( array(), array( 'post_status' => 'draft' ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -317,7 +323,8 @@ final class PropertyPageTest extends WP_UnitTestCase {
 	 */
 	public function test_similar_properties( bool $is_sold ): void {
 		$html = $this->open( $this->create_with_similar( 4, array( 'mbre_sold' => $is_sold ) ) );
-		$this->assertSame( 1, preg_match( '/mbre-property-summary--features.*(<div [^>]*mbre-property-grid .*<\/ul>\s*<\/div>)\s*<\/main>$/s', $html, $section ) );
+		$last = $is_sold ? 'mbre-property-summary--features' : 'id="mortgage"';
+		$this->assertSame( 1, preg_match( '/' . $last . '.*(<div [^>]*mbre-property-grid .*<\/ul>\s*<\/div>)\s*<\/main>$/s', $html, $section ) );
 
 		preg_match_all( '/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $section[1], $headings );
 		$this->assertSame( array( '2', '3', '3', '3', '3' ), $headings[1] );

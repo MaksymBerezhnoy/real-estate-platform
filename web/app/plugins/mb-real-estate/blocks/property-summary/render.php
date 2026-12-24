@@ -60,6 +60,21 @@ if ( 'features' === $mbre_part ) {
 
 $mbre_card = ( new PropertyCardFactory() )->build( $mbre_post );
 
+if ( 'address' === $mbre_part ) {
+	if ( '' === $mbre_card->address ) {
+		return;
+	}
+	?>
+	<div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
+		<p class="mbre-property-summary__address">
+			<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+			<?php echo esc_html( $mbre_card->address ); ?>
+		</p>
+	</div>
+	<?php
+	return;
+}
+
 if ( 'facts' === $mbre_part ) {
 	$mbre_rooms  = $mbre_number( MetaKey::Rooms );
 	$mbre_floor  = $mbre_number( MetaKey::Floor );
@@ -97,32 +112,24 @@ if ( 'facts' === $mbre_part ) {
 	);
 	$mbre_facts = array_filter( $mbre_facts, static fn ( array $fact ): bool => ! in_array( $fact['value'], array( '', '0' ), true ) );
 
-	if ( '' === $mbre_card->address && array() === $mbre_facts ) {
+	if ( array() === $mbre_facts ) {
 		return;
 	}
 	?>
 	<div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
-		<?php if ( '' !== $mbre_card->address ) { ?>
-			<p class="mbre-property-summary__address">
-				<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-				<?php echo esc_html( $mbre_card->address ); ?>
-			</p>
-		<?php } ?>
-		<?php if ( array() !== $mbre_facts ) { ?>
-			<dl class="mbre-property-summary__facts">
-				<?php foreach ( $mbre_facts as $mbre_fact ) { ?>
-					<div class="mbre-property-summary__fact">
-						<dt class="mbre-property-summary__label">
-							<span class="mbre-property-summary__plate">
-								<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="<?php echo esc_attr( $mbre_fact['icon'] ); ?>"/></svg>
-							</span>
-							<?php echo esc_html( $mbre_fact['label'] ); ?>
-						</dt>
-						<dd class="mbre-property-summary__value"><?php echo esc_html( $mbre_fact['value'] ); ?></dd>
-					</div>
-				<?php } ?>
-			</dl>
-		<?php } ?>
+		<dl class="mbre-property-summary__facts">
+			<?php foreach ( $mbre_facts as $mbre_fact ) { ?>
+				<div class="mbre-property-summary__fact">
+					<dt class="mbre-property-summary__label">
+						<span class="mbre-property-summary__plate">
+							<svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="<?php echo esc_attr( $mbre_fact['icon'] ); ?>"/></svg>
+						</span>
+						<?php echo esc_html( $mbre_fact['label'] ); ?>
+					</dt>
+					<dd class="mbre-property-summary__value"><?php echo esc_html( $mbre_fact['value'] ); ?></dd>
+				</div>
+			<?php } ?>
+		</dl>
 	</div>
 	<?php
 	return;

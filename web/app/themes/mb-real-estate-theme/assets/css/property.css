@@ -26,15 +26,16 @@
 .mbre-property__description:has(> h2:only-child) {
 	display: none;
 
-	+ * {
+	/* Without the facts too, the next part is the first one. */
+	&:first-child + * {
 		margin-block-start: 0;
 	}
 }
 
 /*
- * The three parts of a property: the facts, the price with the calculator, the description.
- * In one column the price stands between the other two. In two columns it takes the right one,
- * and the last row gets the free height, so the description stays right under the facts.
+ * The three parts of a property: the title with the address, the price, everything else.
+ * In one column the price stands between the other two. In two columns it takes the right one and follows
+ * the visitor. The last row gets the free height, so the rest stays right under the address.
  */
 @media (min-width: 960px) {
 	.wp-block-group.mbre-property {
@@ -42,8 +43,21 @@
 		grid-template-rows: auto 1fr;
 	}
 
-	.mbre-property > :nth-child(2) {
-		grid-row: span 2;
+	.mbre-property > * {
+		grid-column: 1;
+	}
+
+	.mbre-property > .mbre-property__price {
+		grid-area: 1 / 2 / span 2;
+		align-self: start;
+	}
+}
+
+/* On a very low screen the panel would not fit, and its end would be out of reach. */
+@media (min-width: 960px) and (min-height: 400px) {
+	.mbre-property > .mbre-property__price {
+		position: sticky;
+		top: var(--wp--preset--spacing--60);
 	}
 }
 
