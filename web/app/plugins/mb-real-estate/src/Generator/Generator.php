@@ -77,13 +77,14 @@ final class Generator {
 		$history = new HistorySampler( $today );
 
 		$this->photos?->import();
+		$covers = null === $this->photos ? array() : ( new CoverPlanner( $this->sampler, $history ) )->plan( $count, $seed, $this->photos->available() );
 
 		// Term counts are recalculated once at the end instead of after every property.
 		wp_defer_term_counting( true );
 
 		try {
 			for ( $index = 0; $index < $count; $index++ ) {
-				$this->create( $seed, $index, $terms, $english, $planner, $history );
+				$this->create( $seed, $index, $terms, $english, $planner, $history, $covers[ $index ] ?? null );
 
 				if ( 0 === ( $index + 1 ) % self::BATCH ) {
 					BatchMemory::release();
@@ -107,9 +108,10 @@ final class Generator {
 	 * @param array<string, array<string, int>> $english English term IDs by taxonomy and the same slug.
 	 * @param GalleryPlanner                    $planner Gallery planner.
 	 * @param HistorySampler                    $history History sampler.
+	 * @param int|null                          $cover   First photo, null for a random one.
 	 * @return void
 	 */
-	private function create( int $seed, int $index, array $terms, array $english, GalleryPlanner $planner, HistorySampler $history ): void {
+	private function create( int $seed, int $index, array $terms, array $english, GalleryPlanner $planner, HistorySampler $history, ?int $cover ): void {
 		$draft   = $this->sampler->sample( Dice::stream( $seed, $index, 'parameters' ) );
 		$address = $this->streets->locate( $draft->district, PropertySampler::HOUSE === $draft->type, Dice::stream( $seed, $index, 'address' ) );
 
@@ -118,7 +120,7 @@ final class Generator {
 		$listing = $history->sample( $draft, Dice::stream( $seed, $index, 'history' ) );
 		$post_id = $this->insert( $draft, $address, $description, $listing, $index, $terms, $this->reference );
 
-		$gallery = null === $this->photos ? array() : $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ) );
+		$gallery = null === $this->photos ? array() : $planner->plan( $draft, $this->photos->available(), Dice::stream( $seed, $index, 'photos' ), $cover );
 		$this->photos?->attach( $post_id, $gallery );
 
 		if ( null !== $this->english ) {

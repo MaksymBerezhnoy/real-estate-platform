@@ -88,6 +88,31 @@ final class GalleryPlannerTest extends TestCase {
 	}
 
 	/**
+	 * A chosen cover opens the gallery, once, and the other photos stay the same.
+	 *
+	 * @return void
+	 */
+	public function test_cover(): void {
+		$planner = new GalleryPlanner();
+
+		foreach ( array(
+			'house'     => 'house-facade',
+			'apartment' => 'living-room',
+		) as $type => $category ) {
+			$draft = $this->draft( $type, 3 );
+			$plan  = $planner->plan( $draft, self::PHOTO_SET, Dice::stream( 3, 9, 'photos' ) );
+
+			for ( $cover = 0; $cover < self::PHOTO_SET[ $category ]; $cover++ ) {
+				$with_cover = $planner->plan( $draft, self::PHOTO_SET, Dice::stream( 3, 9, 'photos' ), $cover );
+
+				$this->assertSame( array( $category, $cover ), $with_cover[0] );
+				$this->assertCount( count( $plan ), array_unique( $with_cover, SORT_REGULAR ) );
+				$this->assertSame( array_column( $plan, 0 ), array_column( $with_cover, 0 ) );
+			}
+		}
+	}
+
+	/**
 	 * The same stream gives the same gallery.
 	 *
 	 * @return void

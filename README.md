@@ -54,10 +54,12 @@ The catalog is filled by a WP-CLI generator. It needs the photo set, which is no
 
 ```bash
 bin/download-photos.sh
-ddev wp mbre generate --count=10000 --seed=42 --today=2026-12-01
+ddev wp mbre generate --count=10000 --seed=42
 ```
 
-The same `--seed`, `--count` and `--today` always produce the same properties. Useful flags:
+The newest properties are from yesterday, so the catalog looks alive. The same `--seed`, `--count` and `--today` always
+produce the same properties: for a comparison give the date too, such as `--today=2026-12-01`. In the list of the newest
+properties of a type every photo of the set is a cover once before the first one repeats. Useful flags:
 
 - `--reset` deletes every existing property with its gallery first (asks for confirmation;
   `--yes` skips the question). With `--count=0` the command only deletes. A photo that another post
