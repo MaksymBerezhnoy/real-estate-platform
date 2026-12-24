@@ -552,6 +552,10 @@ because both must disappear together with the cards, and it prints nothing when 
 compare by, nothing is found or the index cannot answer. The filter panel and the sort order do not apply
 in this mode.
 
+Generated properties share a set of photos, so `SimilarProperties` takes three times as many properties as there are
+cards and passes over one whose cover is there already. With too few covers a cover repeats, side by side only when
+the rest of the properties have no other.
+
 The property search block is a plain GET form that opens the catalog, the archive of the post type, with
 these parameters. Its lists come from the same `GridFilters` class, and it has no front-end script.
 
@@ -564,7 +568,8 @@ default terms is there, and the fields and sliders are disabled: the script turn
 
 The property gallery shows up to five photos of the property as a mosaic, and all of them in a viewer, a
 native `<dialog>`. The photos are the images attached to the property, ordered by `menu_order`, with the
-featured image first. The viewer loads only the current photo and its neighbours. Without JavaScript a tile
+featured image first. The viewer loads only the current photo and its neighbours, leaves the same space above and
+below a photo and never shows it wider than its file. Without JavaScript a tile
 is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
 fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
@@ -819,8 +824,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
 
 The project has no public server yet, and **these commands have never been run one after another on a real one**. The
 first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu container, the others from the
-site that GitHub Actions builds for the browser tests, with the password asked for instead of passed. The last one, the
-rebuild, is in neither of them.
+site that GitHub Actions builds for the browser tests, with the password asked for instead of passed. The last two, the
+removal of the page and the rebuild, are in neither of them.
 
 ```bash
 composer install --no-dev --no-interaction   # WordPress too
@@ -833,6 +838,7 @@ wp rewrite structure '/%postname%/'
 wp plugin activate polylang
 wp mbre languages setup                      # needs the network: downloads the Ukrainian translation of WordPress
 wp mbre pages setup
+wp post delete $(wp post list --post_type=page --name=sample-page --format=ids)
 wp mbre index rebuild
 ```
 
@@ -840,6 +846,8 @@ wp mbre index rebuild
   needed on the server, without Node.js and `node_modules/`.
 - `.env` comes first: `WP_ENV='production'`, the address, the database and new salts. In this environment errors are
   not shown and nobody can change files from the admin.
+- WordPress publishes a page of its own, "Sample Page". `wp post delete` puts it in the trash and fails when there is no
+  such page any more.
 - After an update of WordPress run `wp language core update`: `wp mbre languages setup` downloads a translation only
   when there is none, and Bedrock turns the automatic updates off.
 - After every deployment run `wp mbre pages setup`: a new version may bring a page, and what is already there stays.
@@ -976,7 +984,9 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide
-  screen it stays in view; the parts keep their space when some of them are missing.
+  screen it stays in view; the parts keep their space when some of them are missing; the photo of the viewer fits the
+  screen, also after it turns or grows.
+- `not-found.spec.js`: the page of a missing address leads to the catalog, and its search opens the results.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
   and `/en/` opens in English.
 - `footer.spec.js`: the lists of the footer stand side by side from 600 pixels and one under another on a phone.

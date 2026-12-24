@@ -2,6 +2,43 @@ import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
 import { PropertyPage } from './property-page.js';
 
+/*
+ * Measures the photo of the viewer as it is painted: its box may be larger. The original is the file
+ * without the smaller sizes, whose width the browser would correct by the "sizes" attribute.
+ */
+const readPhoto = ( image ) =>
+	image.evaluate( async ( element ) => {
+		await element.decode();
+		const original = new window.Image();
+		original.src = element.src;
+		await original.decode();
+
+		const box = element.getBoundingClientRect();
+		const scale = Math.min(
+			box.width / original.naturalWidth,
+			box.height / original.naturalHeight
+		);
+		const height = original.naturalHeight * scale;
+		const top = box.top + ( box.height - height ) / 2;
+
+		// The whole photo in the place between the bar and the bottom, but not larger than the file.
+		const stage = element.parentElement.getBoundingClientRect();
+		const expectedWidth = Math.min(
+			stage.width,
+			( stage.height * original.naturalWidth ) / original.naturalHeight,
+			original.naturalWidth
+		);
+
+		return {
+			scale,
+			missingWidth: Math.abs(
+				expectedWidth - original.naturalWidth * scale
+			),
+			above: Math.round( top ),
+			below: Math.round( window.innerHeight - top - height ),
+		};
+	} );
+
 test( 'a visitor looks at a property, its photos and the monthly payment', async ( {
 	page,
 } ) => {
@@ -201,3 +238,55 @@ test.describe( 'without JavaScript', () => {
 		await expect( property.linkTarget ).toBeFocused();
 	} );
 } );
+
+for ( const [ name, opened, sizes ] of [
+	[ 'a phone', [ 375, 812 ], [ [ 812, 375 ] ] ],
+	[ 'a tablet', [ 768, 1024 ], [ [ 1024, 768 ] ] ],
+	[
+		'a computer',
+		[ 600, 700 ],
+		[
+			[ 1440, 900 ],
+			[ 2560, 1600 ],
+			[ 600, 700 ],
+		],
+	],
+] ) {
+	test( `the photo of the viewer fits the screen of ${ name }, also after it changes`, async ( {
+		page,
+	} ) => {
+		const setSize = ( [ width, height ] ) =>
+			page.setViewportSize( { width, height } );
+		await setSize( opened );
+		const catalog = await CatalogPage.open( page );
+		const property = await PropertyPage.open(
+			catalog,
+			catalog.cardWithPhotos()
+		);
+		await expect( property.photo( 1 ) ).toBeAttached();
+		await property.firstPhoto.click();
+		const photo = property.viewer.getByRole( 'img' );
+
+		for ( const size of [ opened, ...sizes ] ) {
+			await setSize( size );
+			const screen = size.join( '×' );
+
+			await expect
+				.poll( async () => ( await readPhoto( photo ) ).missingWidth, {
+					message: `Width at ${ screen }`,
+					timeout: 3000,
+				} )
+				.toBeLessThanOrEqual( 2 );
+
+			const { scale, above, below } = await readPhoto( photo );
+			expect
+				.soft( Math.abs( above - below ), `Space at ${ screen }` )
+				.toBeLessThanOrEqual( 1 );
+			// The bar with the button stays free.
+			expect.soft( above ).toBeGreaterThanOrEqual( 60 );
+			expect
+				.soft( scale, `Scale at ${ screen }` )
+				.toBeLessThanOrEqual( 1 );
+		}
+	} );
+}
