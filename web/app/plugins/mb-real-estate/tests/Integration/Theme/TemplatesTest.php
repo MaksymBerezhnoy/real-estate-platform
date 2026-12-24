@@ -127,16 +127,17 @@ final class TemplatesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The page of a missing address leads to the home page, in both languages.
+	 * The page of a missing address leads to the catalog and the home page, in both languages.
 	 *
 	 * @dataProvider data_missing_page
 	 *
-	 * @param string $locale Locale.
-	 * @param string $title  Main heading.
-	 * @param string $link   Text of the link.
+	 * @param string $locale  Locale.
+	 * @param string $title   Main heading.
+	 * @param string $catalog Text of the link to the catalog.
+	 * @param string $link    Text of the link to the home page.
 	 * @return void
 	 */
-	public function test_missing_page( string $locale, string $title, string $link ): void {
+	public function test_missing_page( string $locale, string $title, string $catalog, string $link ): void {
 		update_option( 'home', 'http://example.org/kyiv-homes' );
 		ProjectTheme::activate( $locale );
 
@@ -144,17 +145,19 @@ final class TemplatesTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( ">$title</h1>", $html );
 		$this->assertStringContainsString( "href=\"http://example.org/kyiv-homes/\">$link</a>", $html );
+		$this->assertStringContainsString( 'href="' . esc_url( mbre_catalog_url() ) . "\">$catalog</a>", $html );
+		$this->assertNotSame( home_url( '/' ), mbre_catalog_url() );
 	}
 
 	/**
 	 * Data for test_missing_page().
 	 *
-	 * @return array<string, array{string, string, string}>
+	 * @return array<string, array{string, string, string, string}>
 	 */
 	public static function data_missing_page(): array {
 		return array(
-			'English'   => array( 'en_US', 'Page not found', 'Go to the home page' ),
-			'Ukrainian' => array( 'uk', 'Сторінку не знайдено', 'На головну' ),
+			'English'   => array( 'en_US', 'Page not found', 'Go to the catalog', 'Go to the home page' ),
+			'Ukrainian' => array( 'uk', 'Сторінку не знайдено', 'До каталогу', 'На головну' ),
 		);
 	}
 

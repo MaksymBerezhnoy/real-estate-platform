@@ -2,6 +2,32 @@ import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
 import { PropertyPage } from './property-page.js';
 
+/*
+ * Measures the photo of the viewer as it is painted: its box may be larger. The original is the file
+ * without the smaller sizes, whose width the browser would correct by the "sizes" attribute.
+ */
+const readPhoto = ( image ) =>
+	image.evaluate( async ( element ) => {
+		await element.decode();
+		const original = new window.Image();
+		original.src = element.src;
+		await original.decode();
+
+		const box = element.getBoundingClientRect();
+		const scale = Math.min(
+			box.width / original.naturalWidth,
+			box.height / original.naturalHeight
+		);
+		const height = original.naturalHeight * scale;
+		const top = box.top + ( box.height - height ) / 2;
+
+		return {
+			scale,
+			above: Math.round( top ),
+			below: Math.round( window.innerHeight - top - height ),
+		};
+	} );
+
 test( 'a visitor looks at a property, its photos and the monthly payment', async ( {
 	page,
 } ) => {
@@ -200,4 +226,33 @@ test.describe( 'without JavaScript', () => {
 		await expect( property.linkTarget ).toBeInViewport();
 		await expect( property.linkTarget ).toBeFocused();
 	} );
+} );
+
+test( 'the viewer has equal space above and below a photo and does not enlarge it', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const property = await PropertyPage.open(
+		catalog,
+		catalog.cardWithPhotos()
+	);
+	await expect( property.photo( 1 ) ).toBeAttached();
+	await property.firstPhoto.click();
+	const photo = property.viewer.getByRole( 'img' );
+
+	for ( const [ width, height ] of [
+		[ 375, 812 ],
+		[ 1440, 900 ],
+		[ 2560, 1600 ],
+	] ) {
+		await page.setViewportSize( { width, height } );
+		const { scale, above, below } = await readPhoto( photo );
+
+		expect
+			.soft( Math.abs( above - below ), `Space at ${ width } px` )
+			.toBeLessThanOrEqual( 1 );
+		// The bar with the button stays free.
+		expect.soft( above ).toBeGreaterThanOrEqual( 60 );
+		expect.soft( scale, `Scale at ${ width } px` ).toBeLessThanOrEqual( 1 );
+	}
 } );

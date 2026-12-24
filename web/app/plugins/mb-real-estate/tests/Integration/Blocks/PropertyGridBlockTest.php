@@ -733,6 +733,36 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The advice for an empty result is about the filters that are chosen.
+	 *
+	 * @return void
+	 */
+	public function test_panel_advice_when_nothing_is_found(): void {
+		$this->index( $this->create_properties( 1 ) );
+		$district = (string) self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) ),
+			)
+		);
+		$text     = array( 'mbre_text' => 'nothing like this' );
+
+		foreach ( array( $text, array( 'mbre_floor_min' => '200' ), $text + array( 'mbre_sort' => 'price-asc' ) ) as $query ) {
+			$html = $this->render_panel( $query );
+
+			$this->assertStringContainsString( '<p>Try other words or fewer filters.</p>', $html );
+			$this->assertStringNotContainsString( 'Try a higher price', $html );
+		}
+
+		foreach ( array( array( 'mbre_price_max' => '60000' ), array( 'mbre_district' => $district ) ) as $query ) {
+			$html = $this->render_panel( $text + $query );
+
+			$this->assertStringContainsString( '<p>Try a higher price or another district.</p>', $html );
+			$this->assertStringNotContainsString( 'Try other words', $html );
+		}
+	}
+
+	/**
 	 * An index that cannot answer is an error, an incomplete one still shows what it has.
 	 *
 	 * @return void
