@@ -58,16 +58,18 @@ const readLowTargets = ( root, least ) =>
 		return low;
 	}, least );
 
-for ( const { home, catalog: catalogPath, others, crumbs } of [
+for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 	{
 		home: '/',
 		catalog: '/properties/',
+		about: '/about/',
 		others: [ '/agencies/', '/mortgage/' ],
 		crumbs: 'Навігаційні стежки',
 	},
 	{
 		home: '/en/',
 		catalog: '/en/properties/',
+		about: '/en/about-the-project/',
 		others: [ '/en/real-estate-agencies/', '/en/mortgage-calculator/' ],
 		crumbs: 'Breadcrumbs',
 	},
@@ -77,7 +79,7 @@ for ( const { home, catalog: catalogPath, others, crumbs } of [
 	} ) => {
 		await page.setViewportSize( { width: 375, height: 812 } );
 
-		for ( const path of [ home, catalogPath, ...others ] ) {
+		for ( const path of [ home, ...others ] ) {
 			await test.step( path, async () => {
 				await page.goto( path );
 				expect(
@@ -86,8 +88,24 @@ for ( const { home, catalog: catalogPath, others, crumbs } of [
 			} );
 		}
 
+		await test.step( 'the page about the project', async () => {
+			await page.goto( about );
+			expect(
+				await readLowTargets( page.getByRole( 'main' ), LEAST_TARGET )
+			).toEqual( [] );
+		} );
+
+		const catalog = await CatalogPage.open( page, '', catalogPath );
+
+		await test.step( 'the catalog with its filters', async () => {
+			await catalog.moreFilters().click();
+			await expect( catalog.district ).toBeVisible();
+			expect(
+				await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
+			).toEqual( [] );
+		} );
+
 		await test.step( 'a property', async () => {
-			const catalog = await CatalogPage.open( page, '', catalogPath );
 			await PropertyPage.open( catalog, catalog.cardWithPhotos() );
 			const main = page.getByRole( 'main' );
 			const breadcrumbs = main.getByRole( 'navigation', {
