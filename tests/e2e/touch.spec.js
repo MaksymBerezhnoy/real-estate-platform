@@ -6,6 +6,9 @@ import { PropertyPage } from './property-page.js';
 const TOUCH_TARGET = 44;
 const LEAST_TARGET = 24;
 
+// In px: the links of the footer stand one under another at the end of the page and are lower on purpose.
+const FOOTER_TARGET = 34;
+
 /*
  * Lists the links and controls whose height for a finger is less than the given one, within an element.
  * The height is measured by the points that lead to the control: its area may be larger than its box.
@@ -109,6 +112,28 @@ const readCoveredTexts = ( root ) =>
 			.map( ( link ) => link.textContent.trim() )
 	);
 
+// The header and the main part have targets for a finger, the footer has its own height.
+const expectTargets = async ( page ) => {
+	for ( const role of [ 'banner', 'main' ] ) {
+		expect(
+			await readLowTargets( page.getByRole( role ), TOUCH_TARGET )
+		).toEqual( [] );
+	}
+
+	const footer = page.getByRole( 'contentinfo' );
+	expect( await readLowTargets( footer, FOOTER_TARGET ) ).toEqual( [] );
+	const heights = await footer
+		.getByRole( 'link' )
+		.evaluateAll( ( links ) =>
+			links.map( ( link ) =>
+				Math.round( link.getBoundingClientRect().height )
+			)
+		);
+	expect( [ ...new Set( heights ) ], 'Links of the footer' ).toEqual( [
+		FOOTER_TARGET,
+	] );
+};
+
 for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 	{
 		home: '/',
@@ -135,9 +160,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 		for ( const path of [ home, ...others ] ) {
 			await test.step( path, async () => {
 				await page.goto( path );
-				expect(
-					await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
-				).toEqual( [] );
+				await expectTargets( page );
 				expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 			} );
 		}
@@ -154,9 +177,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 		await test.step( 'the catalog with its filters', async () => {
 			await catalog.moreFilters().click();
 			await expect( catalog.district ).toBeVisible();
-			expect(
-				await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
-			).toEqual( [] );
+			await expectTargets( page );
 			expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 		} );
 
