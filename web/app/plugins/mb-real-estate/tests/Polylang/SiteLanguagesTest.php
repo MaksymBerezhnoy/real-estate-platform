@@ -677,6 +677,36 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The preview of a link names the language of the page, and the other one only when search engines get it too.
+	 *
+	 * @return void
+	 */
+	public function test_languages_of_the_preview(): void {
+		$this->fill_index();
+		$this->register_source_blocks();
+
+		// The page without a translation goes last: the other ones have left their languages by then.
+		foreach ( array(
+			array( 'uk', '/', array( 'uk_UA', 'en_US' ) ),
+			array( 'en', '/en/', array( 'en_US', 'uk_UA' ) ),
+			array( 'en', '/en/properties/', array( 'en_US', 'uk_UA' ) ),
+			array( 'uk', '/properties/?mbre_rooms=2', array( 'uk_UA' ) ),
+		) as list( $language, $path, $locales ) ) {
+			$this->visit( $language, $path );
+
+			if ( is_post_type_archive() ) {
+				get_post_type_archive_template();
+				get_the_block_template_html();
+			}
+
+			preg_match_all( '/<meta property="og:locale(?::alternate)?" content="([^"]+)"/', get_echo( 'wp_head' ), $matches );
+			$this->assertSame( $locales, $matches[1], $path );
+		}
+
+		$this->restore_built_blocks();
+	}
+
+	/**
 	 * A page that the other language does not have is not promised to search engines.
 	 *
 	 * @return void

@@ -106,7 +106,7 @@
 ### На базовом уровне, без отдельного этапа
 
 - **Accessibility (WCAG 2.2):** контраст и видимый фокус заложены в `theme.json`, проверка страниц расширением axe DevTools, клавиатурная навигация в фильтрах.
-- **Technical SEO:** разметка schema.org для объекта, canonical, sitemap.
+- **Technical SEO:** разметка schema.org для объекта, canonical, sitemap, Open Graph для превью ссылок, иконка сайта и `theme-color`.
 
 ## Архитектура
 
