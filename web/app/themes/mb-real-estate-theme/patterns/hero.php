@@ -43,8 +43,8 @@ $mbre_districts = mbre_term_links(
 
 <!-- wp:buttons {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
 <div class="wp-block-buttons"><?php foreach ( $mbre_districts as list( $mbre_name, $mbre_url ) ) { ?>
-<!-- wp:button {"textColor":"base","className":"is-style-outline","style":{"border":{"radius":"var:preset|border-radius|full","width":"1px"},"spacing":{"padding":{"top":"var:preset|spacing|20","right":"var:preset|spacing|40","bottom":"var:preset|spacing|20","left":"var:preset|spacing|40"}},"typography":{"fontWeight":"500"}},"fontSize":"small"} -->
-<div class="wp-block-button is-style-outline"><a class="wp-block-button__link has-base-color has-text-color has-small-font-size has-custom-font-size wp-element-button" href="<?php echo esc_url( $mbre_url ); ?>" style="border-width:1px;border-radius:var(--wp--preset--border-radius--full);padding-top:var(--wp--preset--spacing--20);padding-right:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--20);padding-left:var(--wp--preset--spacing--40);font-weight:500"><?php echo wp_kses( $mbre_name, array() ); ?></a></div>
+<!-- wp:button {"textColor":"base","className":"is-style-outline","style":{"border":{"radius":"var:preset|border-radius|full","width":"1px"},"spacing":{"padding":{"top":"var:preset|spacing|30","right":"var:preset|spacing|40","bottom":"var:preset|spacing|30","left":"var:preset|spacing|40"}},"typography":{"fontWeight":"500"}},"fontSize":"small"} -->
+<div class="wp-block-button is-style-outline"><a class="wp-block-button__link has-base-color has-text-color has-small-font-size has-custom-font-size wp-element-button" href="<?php echo esc_url( $mbre_url ); ?>" style="border-width:1px;border-radius:var(--wp--preset--border-radius--full);padding-top:var(--wp--preset--spacing--30);padding-right:var(--wp--preset--spacing--40);padding-bottom:var(--wp--preset--spacing--30);padding-left:var(--wp--preset--spacing--40);font-weight:500"><?php echo wp_kses( $mbre_name, array() ); ?></a></div>
 <!-- /wp:button -->
 <?php } ?></div>
 <!-- /wp:buttons --></div>

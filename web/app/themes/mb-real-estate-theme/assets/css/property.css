@@ -4,6 +4,24 @@
 	overflow-wrap: anywhere;
 }
 
+/* The lines of the breadcrumbs are apart, because the areas of the links are higher than the text. */
+.wp-block-breadcrumbs ol {
+	row-gap: var(--wp--preset--spacing--20);
+}
+
+.wp-block-breadcrumbs a {
+	position: relative;
+}
+
+/* The area for a finger takes no space on the page. */
+.wp-block-breadcrumbs a::after {
+	content: "";
+	position: absolute;
+	inset: 50% 0 auto;
+	height: 44px;
+	transform: translateY(-50%);
+}
+
 /* Without a description its heading stays alone: the content block prints nothing. */
 .mbre-property__description:has(> h2:only-child) {
 	display: none;

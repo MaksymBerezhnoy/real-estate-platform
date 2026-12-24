@@ -953,6 +953,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
+- `cards.spec.js`: at five widths the footers of the cards in a row are on one line, and so are the three facts of a card.
+- `touch.spec.js`: on a phone every link and control of the main pages is at least 44 pixels high for a finger.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
