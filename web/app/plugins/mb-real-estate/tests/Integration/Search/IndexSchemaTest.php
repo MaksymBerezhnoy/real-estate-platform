@@ -122,12 +122,13 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys.
+	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys,
+	 * version 4 the rows without the names of the district.
 	 *
 	 * @return void
 	 */
 	public function test_version_follows_the_row_rules(): void {
-		$this->assertSame( 3, IndexSchema::VERSION );
+		$this->assertSame( 4, IndexSchema::VERSION );
 	}
 
 	/**

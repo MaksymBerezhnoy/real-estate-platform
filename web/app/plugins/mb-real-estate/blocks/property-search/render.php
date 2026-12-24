@@ -45,8 +45,8 @@ $mbre_wrapper = array(
 		<input type="hidden" name="<?php echo esc_attr( (string) $mbre_name ); ?>" value="<?php echo esc_attr( $mbre_value ); ?>">
 	<?php } ?>
 	<div class="mbre-property-search__fields">
-		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by street or title', 'mb-real-estate' ); ?></label>
-		<input class="mbre-property-search__control mbre-property-search__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'Street or title', 'mb-real-estate' ); ?>">
+		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by district, street or title', 'mb-real-estate' ); ?></label>
+		<input class="mbre-property-search__control mbre-property-search__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'District, street or title', 'mb-real-estate' ); ?>">
 		<?php foreach ( $mbre_selects as $mbre_field => $mbre_select ) { ?>
 			<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_select['label'] ); ?></label>
 			<select class="mbre-property-search__control" id="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>" name="<?php echo esc_attr( GridFilters::PREFIX . $mbre_field ); ?>">

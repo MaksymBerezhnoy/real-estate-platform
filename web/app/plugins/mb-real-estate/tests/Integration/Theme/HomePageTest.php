@@ -264,7 +264,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		ProjectTheme::deactivate();
 		ProjectTheme::activate();
 
-		$this->assertStringNotContainsString( 'District', $this->main( $this->open_home() ) );
+		$this->assertStringNotContainsString( 'Districts of Kyiv', $this->main( $this->open_home() ) );
 	}
 
 	/**

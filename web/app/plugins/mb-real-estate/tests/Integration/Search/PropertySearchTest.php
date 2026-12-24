@@ -50,7 +50,7 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'floor'        => 0,
 			'area'         => 80.5,
 			'published_at' => '2026-01-02 00:00:00',
-			'search_text'  => 'house for sale in the park, 9а, 1205',
+			'search_text'  => 'house for sale in the park, 9а, 1205 | оболонський район, оболонь',
 		),
 		900006 => array(
 			'price'       => 0,
@@ -261,6 +261,9 @@ final class PropertySearchTest extends WP_UnitTestCase {
 			'text: common words only'      => array( array( 'text' => '2-кімнатна квартира' ), array( 1 ) ),
 			'text: operators are not run'  => array( array( 'text' => '-садова* +"(яр' ), array() ),
 			'text: quotes and wildcards'   => array( array( 'text' => "садова%' OR 1=1 --" ), array() ),
+			'text: name of a district'     => array( array( 'text' => 'Оболонський район' ), array( 5 ) ),
+			'text: short name of it'       => array( array( 'text' => 'Оболонь' ), array( 5 ) ),
+			'text: district and street'    => array( array( 'text' => 'park оболонь' ), array( 5 ) ),
 			'text: only signs, no filter'  => array( array( 'text' => '***' ), array( 5, 6, 4, 3, 2, 1 ) ),
 		);
 	}

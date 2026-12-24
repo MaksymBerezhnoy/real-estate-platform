@@ -10,15 +10,15 @@
     { "slug": "house", "name_uk": "Будинок", "name_en": "House", "weight": 15, "title_format_uk": "Будинок %3$s м², %2$s", "title_format_en": "House %3$s m², %2$s" }
   ],
   "districts": [
-    { "slug": "darnytskyi", "price_per_m2": 1200, "apartment_weight": 15, "house_weight": 20 },
+    { "slug": "darnytskyi", "price_per_m2": 1200, "apartment_weight": 15, "house_weight": 20, "other_names_uk": "Дарниця", "other_names_en": "Darnytsia" },
     { "slug": "desnianskyi", "price_per_m2": 950, "apartment_weight": 13, "house_weight": 12 },
     { "slug": "dniprovskyi", "price_per_m2": 1250, "apartment_weight": 12, "house_weight": 4 },
-    { "slug": "holosiivskyi", "price_per_m2": 1750, "apartment_weight": 12, "house_weight": 22 },
-    { "slug": "obolonskyi", "price_per_m2": 1500, "apartment_weight": 10, "house_weight": 8 },
+    { "slug": "holosiivskyi", "price_per_m2": 1750, "apartment_weight": 12, "house_weight": 22, "other_names_uk": "Голосієво", "other_names_en": "Holosiievo" },
+    { "slug": "obolonskyi", "price_per_m2": 1500, "apartment_weight": 10, "house_weight": 8, "other_names_uk": "Оболонь", "other_names_en": "Obolon" },
     { "slug": "pecherskyi", "price_per_m2": 2900, "apartment_weight": 4, "house_weight": 1 },
     { "slug": "podilskyi", "price_per_m2": 1650, "apartment_weight": 6, "house_weight": 8 },
     { "slug": "shevchenkivskyi", "price_per_m2": 2300, "apartment_weight": 9, "house_weight": 2 },
-    { "slug": "solomianskyi", "price_per_m2": 1400, "apartment_weight": 9, "house_weight": 7 },
+    { "slug": "solomianskyi", "price_per_m2": 1400, "apartment_weight": 9, "house_weight": 7, "other_names_uk": "Солом’янка", "other_names_en": "Solomianka" },
     { "slug": "sviatoshynskyi", "price_per_m2": 1100, "apartment_weight": 10, "house_weight": 16 }
   ],
   "agencies": [

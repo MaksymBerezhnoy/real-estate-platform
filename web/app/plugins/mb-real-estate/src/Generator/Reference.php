@@ -21,11 +21,11 @@ final class Reference {
 	/**
 	 * Constructor.
 	 *
-	 * @param array{slug: string, name: string}                                                               $city City.
-	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $property_types Property types by slug. The title format takes rooms, address and area.
-	 * @param array<string, array{name: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts Districts by slug.
-	 * @param array<string, array{name: string, weight: int, title_format: string}>                           $agencies Agencies by slug.
-	 * @param array<string, array{slug: string, name: string}>                                                $features Features by the key used in the descriptions.
+	 * @param array{slug: string, name: string}                                                                                    $city City.
+	 * @param array<string, array{name: string, weight: int, title_format: string}>                                                $property_types Property types by slug. The title format takes rooms, address and area.
+	 * @param array<string, array{name: string, other_names: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts Districts by slug.
+	 * @param array<string, array{name: string, weight: int, title_format: string}>                                                $agencies Agencies by slug.
+	 * @param array<string, array{slug: string, name: string}>                                                                     $features Features by the key used in the descriptions.
 	 */
 	public function __construct(
 		public readonly array $city,
@@ -70,6 +70,7 @@ final class Reference {
 
 			$districts[ $district['slug'] ] = array(
 				'name'             => $names[ $district['slug'] ],
+				'other_names'      => (string) ( $district[ "other_names_$language" ] ?? '' ),
 				'price_per_m2'     => (int) $district['price_per_m2'],
 				'apartment_weight' => (int) $district['apartment_weight'],
 				'house_weight'     => (int) $district['house_weight'],

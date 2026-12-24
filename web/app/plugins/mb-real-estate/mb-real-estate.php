@@ -50,6 +50,7 @@ use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\Media\WebpSizes;
 use MB\RealEstate\Meta\PropertyMeta;
+use MB\RealEstate\Meta\TermMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
 use MB\RealEstate\Rest\PasswordAccess;
@@ -147,6 +148,7 @@ function boot(): void {
 		new CatalogAlternates( $search ),
 		new SocialTags(),
 		new PropertyMeta(),
+		new TermMeta(),
 		$access,
 		new ProtectedTerms( $access ),
 		new ProtectedPhotos( $access ),

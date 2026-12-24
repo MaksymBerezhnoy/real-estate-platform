@@ -1,6 +1,6 @@
 <?php
 /**
- * Search index after a change of the location tree.
+ * Search index after a change of the locations.
  *
  * @package MB\RealEstate
  */
@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyTerms;
 use RuntimeException;
@@ -19,7 +20,7 @@ use WP_Term;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Finds the properties whose district is another one after a change of the locations.
+ * Finds the properties whose district is another one, or has other names, after a change of the locations.
  */
 final class LocationSync implements Service {
 
@@ -56,6 +57,12 @@ final class LocationSync implements Service {
 	public function register(): void {
 		// Polylang changes the parent of a translation past the other hooks.
 		add_action( 'clean_term_cache', array( $this, 'mark' ), 10, 3 );
+
+		// The other names of a district may change without the term.
+		foreach ( array( 'added', 'updated', 'deleted' ) as $change ) {
+			add_action( "{$change}_term_meta", array( $this, 'mark_renamed' ), 10, 3 );
+		}
+
 		// Before the synchronization, which writes the rows.
 		add_action( 'shutdown', array( $this, 'flush' ), PHP_INT_MAX - 1 );
 	}
@@ -79,7 +86,21 @@ final class LocationSync implements Service {
 	}
 
 	/**
-	 * Marks the properties whose rows have an old district.
+	 * Remembers a location whose other names have changed.
+	 *
+	 * @param int|array<int, string> $meta_id  Meta ID, or a list of them. Unused.
+	 * @param int                    $term_id  Term ID.
+	 * @param string                 $meta_key Meta key.
+	 * @return void
+	 */
+	public function mark_renamed( int|array $meta_id, int $term_id, string $meta_key ): void {
+		if ( TermMetaKey::OtherNames->value === $meta_key ) {
+			$this->changed[ get_current_blog_id() ][ $term_id ] = true;
+		}
+	}
+
+	/**
+	 * Marks the properties whose rows have an old district or its old names.
 	 *
 	 * @return void
 	 */
@@ -150,7 +171,7 @@ final class LocationSync implements Service {
 	}
 
 	/**
-	 * Finds the properties of the changed locations and of those below them whose rows have another district.
+	 * Finds the properties of the changed locations and of those below them whose rows have another district or its old names.
 	 *
 	 * @param array<int, int> $term_ids Changed locations.
 	 * @return array<int, int> Property IDs, not all of them when there are more than the limit.
@@ -162,13 +183,15 @@ final class LocationSync implements Service {
 
 		foreach ( $this->districts( $term_ids ) as $district_id => $location_ids ) {
 			$placeholders = implode( ', ', array_fill( 0, count( $location_ids ), '%d' ) );
+			$district     = 0 === $district_id ? null : get_term( $district_id, Location::TAXONOMY );
+			$names        = $district instanceof WP_Term ? SearchText::for_district( $district->name, TermMetaKey::OtherNames->of( $district_id ) ) : '';
 			$sql          = "SELECT DISTINCT i.post_id FROM %i i
 				JOIN {$wpdb->term_relationships} r ON r.object_id = i.post_id
 				JOIN {$wpdb->term_taxonomy} t ON t.term_taxonomy_id = r.term_taxonomy_id
-				WHERE t.taxonomy = %s AND t.term_id IN ($placeholders) AND i.district_id <> %d LIMIT %d";
+				WHERE t.taxonomy = %s AND t.term_id IN ($placeholders) AND ( i.district_id <> %d OR i.search_text NOT LIKE %s ) LIMIT %d";
 
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built above from the names of tables and placeholders.
-			$found    = $this->read_ids( $wpdb->prepare( $sql, $this->table->name(), Location::TAXONOMY, ...$location_ids, ...array( $district_id, $this->limit + 1 ) ) );
+			$found    = $this->read_ids( $wpdb->prepare( $sql, $this->table->name(), Location::TAXONOMY, ...$location_ids, ...array( $district_id, '%' . $wpdb->esc_like( $names ), $this->limit + 1 ) ) );
 			$post_ids = array_unique( array( ...$post_ids, ...$found ) );
 
 			if ( count( $post_ids ) > $this->limit ) {
@@ -198,6 +221,8 @@ final class LocationSync implements Service {
 
 		try {
 			_prime_term_caches( $location_ids, false );
+			$this->check_read();
+			update_termmeta_cache( $location_ids );
 			$this->check_read();
 
 			foreach ( $location_ids as $location_id ) {

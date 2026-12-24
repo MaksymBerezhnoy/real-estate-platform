@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Search;
 
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexRebuilder;
 use MB\RealEstate\Search\IndexState;
@@ -145,18 +146,43 @@ final class LocationSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A change that moves nothing writes nothing.
+	 * A change that neither moves nor renames a district writes nothing: the name of a block is not in the rows.
 	 *
 	 * @return void
 	 */
-	public function test_new_name_writes_nothing(): void {
+	public function test_new_name_of_a_block_writes_nothing(): void {
 		$post_id = $this->create_property( $this->tree['block'] );
 		$this->forge_price( $post_id );
 
-		wp_update_term( $this->tree['podil'], Location::TAXONOMY, array( 'name' => 'Поділ' ) );
+		wp_update_term( $this->tree['block'], Location::TAXONOMY, array( 'name' => 'Поділ' ) );
+		wp_update_term( $this->tree['podil'], Location::TAXONOMY, array( 'description' => 'Район' ) );
 		$this->end_request();
 
 		$this->assertTrue( $this->is_forged( $post_id ) );
+	}
+
+	/**
+	 * The text search knows a district by its present names.
+	 *
+	 * @return void
+	 */
+	public function test_new_names_of_a_district_are_written(): void {
+		$post_id = $this->create_property( $this->tree['block'] );
+		$other   = $this->create_property( $this->tree['obolon'] );
+		$this->forge_price( $other );
+
+		wp_update_term( $this->tree['podil'], Location::TAXONOMY, array( 'name' => 'Подільський район' ) );
+		$this->end_request();
+		$this->assertStringEndsWith( ' | подільський район', $this->text_of( $post_id ) );
+
+		update_term_meta( $this->tree['podil'], TermMetaKey::OtherNames->value, 'Поділ' );
+		$this->end_request();
+		$this->assertStringEndsWith( ' | подільський район, поділ', $this->text_of( $post_id ) );
+
+		delete_term_meta( $this->tree['podil'], TermMetaKey::OtherNames->value );
+		$this->end_request();
+		$this->assertStringEndsWith( ' | подільський район', $this->text_of( $post_id ) );
+		$this->assertTrue( $this->is_forged( $other ) );
 	}
 
 	/**
@@ -369,6 +395,20 @@ final class LocationSyncTest extends WP_UnitTestCase {
 		global $wpdb;
 
 		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT district_id FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) );
+	}
+
+	/**
+	 * Returns the searchable text in the row of a property.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @param int $post_id Property ID.
+	 * @return string
+	 */
+	private function text_of( int $post_id ): string {
+		global $wpdb;
+
+		return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT search_text FROM %i WHERE post_id = %d', ( new IndexTable() )->name(), $post_id ) );
 	}
 
 	/**

@@ -18,6 +18,7 @@ use MB\RealEstate\Generator\PropertySampler;
 use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
@@ -100,6 +101,29 @@ final class GeneratorTest extends WP_UnitTestCase {
 				)
 			)
 		);
+	}
+
+	/**
+	 * Districts get the names people use. What an editor has changed stays.
+	 *
+	 * @return void
+	 */
+	public function test_districts_have_other_names(): void {
+		$terms  = $this->generator->seed_terms();
+		$obolon = $terms[ Location::TAXONOMY ]['obolonskyi'];
+
+		$this->assertSame( 'Оболонь', TermMetaKey::OtherNames->of( $obolon ) );
+		$this->assertFalse( metadata_exists( 'term', $terms[ Location::TAXONOMY ]['pecherskyi'], TermMetaKey::OtherNames->value ) );
+
+		update_term_meta( $obolon, TermMetaKey::OtherNames->value, 'Оболонські Липки' );
+		$this->generator->seed_terms();
+
+		$this->assertSame( 'Оболонські Липки', TermMetaKey::OtherNames->of( $obolon ) );
+
+		delete_term_meta( $obolon, TermMetaKey::OtherNames->value );
+		$this->generator->seed_terms();
+
+		$this->assertSame( 'Оболонь', TermMetaKey::OtherNames->of( $obolon ) );
 	}
 
 	/**

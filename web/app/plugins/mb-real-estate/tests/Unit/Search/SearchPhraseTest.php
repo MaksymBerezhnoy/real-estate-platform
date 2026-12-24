@@ -54,6 +54,7 @@ final class SearchPhraseTest extends TestCase {
 			'stopword'             => array( 'the park', '+park*', array( 'the' ) ),
 			'operators'            => array( '-садова* "верна" +(x) @5', '+садова* +верна*', array( 'x', '5(?!\p{N})' ) ),
 			'common next to rare'  => array( 'вул. садова', '+садова*', array( 'вул' ) ),
+			'district'             => array( 'оболонський район', '+оболонський*', array( 'район' ) ),
 			'only common'          => array( 'вулиця', '+вулиця*', array() ),
 			'common next to short' => array( '2-кімнатна', '+кімнатна*', array( '2(?!\p{N})' ) ),
 			'repeated'             => array( 'верна верна', '+верна*', array() ),

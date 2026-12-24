@@ -9,7 +9,7 @@ const PRICE = /^\$[\d\s.,]+$/;
 const STRINGS = {
 	en: {
 		filters: 'Property filters',
-		text: 'Search by street or title',
+		text: 'Search by district, street or title',
 		type: 'Property type',
 		district: 'District',
 		floor: 'Floor',
@@ -36,7 +36,7 @@ const STRINGS = {
 	},
 	uk: {
 		filters: 'Фільтри об’єктів',
-		text: 'Пошук за вулицею або назвою',
+		text: 'Пошук за районом, вулицею або назвою',
 		type: 'Тип нерухомості',
 		district: 'Район',
 		floor: 'Поверх',
