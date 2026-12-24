@@ -964,9 +964,10 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
   three facts of a card, and on wider screens the facts have their icons. No text in a card is smaller than 13 pixels.
-- `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. Breadcrumbs
-  that take several lines and the links in the text of the page about the project are at least 24 pixels high. The text of
-  a button with a border is in the middle of its height.
+- `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. The links
+  of the footer are 34 pixels high on purpose. Breadcrumbs that take several lines and the links in the text of the page
+  about the project are at least 24 pixels high, which level AA of WCAG asks for. The text of a button with a border is in
+  the middle of its height.
 - `home-layout.spec.js`: on a phone the home page is shorter than 4500 pixels, the keyboard scrolls the row of new
   properties and a click on a card at the edge is not lost; on a wide screen the sections of districts, agencies and
   the mortgage have no empty places.

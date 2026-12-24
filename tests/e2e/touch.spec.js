@@ -122,13 +122,12 @@ const expectTargets = async ( page ) => {
 
 	const footer = page.getByRole( 'contentinfo' );
 	expect( await readLowTargets( footer, FOOTER_TARGET ) ).toEqual( [] );
-	const heights = await footer
-		.getByRole( 'link' )
-		.evaluateAll( ( links ) =>
-			links.map( ( link ) =>
-				Math.round( link.getBoundingClientRect().height )
-			)
-		);
+	const heights = await footer.getByRole( 'link' ).evaluateAll( ( links ) =>
+		// 34.5 px: a line of 22.5 px and 6 px on both sides.
+		links.map( ( link ) =>
+			Math.floor( link.getBoundingClientRect().height )
+		)
+	);
 	expect( [ ...new Set( heights ) ], 'Links of the footer' ).toEqual( [
 		FOOTER_TARGET,
 	] );
