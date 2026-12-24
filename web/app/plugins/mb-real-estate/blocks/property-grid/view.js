@@ -299,8 +299,11 @@ const { actions } = store( 'mbre/property-grid', {
 		reset: followLink( 'panel' ),
 	},
 	callbacks: {
-		// Runs after every navigation, the back button included: the router keeps the old client context.
-		// It must only write to the context: a field that it reads would run it again without a new answer.
+		/*
+		 * Runs after every navigation, the back button included: the router keeps the old client context.
+		 * It must not read a field that an action changes: the change would run it again with the old answer.
+		 * It does read "errors" and "invalid" to write into them, so change their fields, never the whole objects.
+		 */
 		followServer() {
 			const server = getServerContext();
 			const context = getContext();
