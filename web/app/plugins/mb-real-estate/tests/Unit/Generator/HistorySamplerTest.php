@@ -73,6 +73,8 @@ final class HistorySamplerTest extends TestCase {
 
 		$this->assertGreaterThan( 650, max( $ages ) );
 		$this->assertLessThan( 250, $ages[ (int) ( self::SAMPLE_SIZE / 2 ) ] );
+		// Otherwise the newest day alone would fill many pages of the catalog.
+		$this->assertLessThan( 0.01 * self::SAMPLE_SIZE, max( array_count_values( $ages ) ) );
 	}
 
 	/**

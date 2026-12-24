@@ -68,8 +68,8 @@ final class HistorySampler {
 	 * @return History
 	 */
 	public function sample( PropertyDraft $draft, Dice $dice ): History {
-		// Squaring a uniform value makes recent listings more common than old ones.
-		$age_days  = 1 + (int) floor( ( self::MAX_AGE_DAYS - 1 ) * $dice->uniform( 0.0, 1.0 ) ** 2 );
+		// The number of listings falls evenly with their age: recent ones are more common, and no day stands out.
+		$age_days  = 1 + (int) floor( ( self::MAX_AGE_DAYS - 1 ) * ( 1 - sqrt( 1 - $dice->uniform( 0.0, 1.0 ) ) ) );
 		$published = $this->today
 			->setTime( 0, 0 )
 			->modify( sprintf( '-%d days', $age_days ) )
