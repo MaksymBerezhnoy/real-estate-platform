@@ -72,6 +72,8 @@ if ( null !== $mbre_panel ) {
 				'found'   => $mbre_found,
 				'isBusy'  => false,
 				'isLive'  => false,
+				// The visitor has to see the error of a floor.
+				'isOpen'  => array() !== $mbre_wrong_floors,
 				'focusOn' => '',
 			) + $mbre_floor_context,
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP

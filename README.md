@@ -519,6 +519,12 @@ made while a page is loading stay: they are newer than its answer. The rule exis
 twice, in `GridFilters` and in `blocks/property-grid/floor.mjs`, and their tests read the same
 `tests/fixtures/floors.json`.
 
+Below 600 pixels a button hides the filters, except the text and the chosen agency, so the first property is on
+the first screen. The button names the number of the filters behind it, both floors as one; `GridFilters::count_hidden()`
+counts them from the values in the address. The state of the button lives in the context of the block, so the filters stay
+open while the results change. A wrong floor opens them and does not let them close. The button needs
+a script, so the styles show it only under `(scripting: enabled)`; without JavaScript every filter is in sight.
+
 The archives of a property type, a location and an agency redirect to the catalog with that filter, such as
 `/agency/podil-estate/` to `/properties/?mbre_agency_id=23`; a city leads to the whole catalog and a part of
 a district to its district, as in the index. The status is 302, because term IDs change when the data is
@@ -938,6 +944,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
+- `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
+  them open while the results change and does not hide a wrong floor; a wide screen has no button;
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,

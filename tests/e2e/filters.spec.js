@@ -55,6 +55,7 @@ for ( const path of [ '/properties/', '/en/properties/' ] ) {
 				const sort = await catalog.sort.boundingBox();
 				expect( total.x + total.width ).toBeLessThanOrEqual( sort.x );
 				expect( total.y ).toBeLessThan( sort.y + sort.height );
+				expect( sort.x + sort.width ).toBeLessThanOrEqual( width - 24 );
 			}
 		}
 	} );
@@ -94,7 +95,9 @@ test( 'the filters of a phone stay open while they change the results', async ( 
 	} );
 
 	await test.step( 'the button closes them and keeps the results', async () => {
-		await catalog.moreFilters( 1 ).click();
+		// By keyboard: Safari does not focus a button on a click.
+		await catalog.moreFilters( 1 ).focus();
+		await page.keyboard.press( 'Enter' );
 		await expectHidden( catalog );
 		await expect( catalog.moreFilters( 1 ) ).toBeFocused();
 		await expect( page ).toHaveURL(

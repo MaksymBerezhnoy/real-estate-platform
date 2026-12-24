@@ -96,7 +96,8 @@ const isFloorField = ( field ) => 'mbreError' in field.dataset;
 
 // Shows the error of a floor field or removes it. A screen reader hears it once, not after every pause.
 const checkFloor = ( field ) => {
-	const { errors, invalid } = getContext();
+	const context = getContext();
+	const { errors, invalid } = context;
 	const { mbreContext: key, mbreError: text } = field.dataset;
 	const isWrong = ! isFloor( field );
 
@@ -107,6 +108,8 @@ const checkFloor = ( field ) => {
 	errors[ key ] = isWrong ? text : '';
 	// Without a value there is no attribute.
 	invalid[ key ] = isWrong || null;
+	// A phone hides the filters behind a button.
+	context.isOpen ||= isWrong;
 };
 
 // While a floor is wrong, no filter is applied: the results would not match what the panel shows.
@@ -278,6 +281,17 @@ const { actions } = store( 'mbre/property-grid', {
 				} );
 			}
 		},
+		// Opens or closes the filters on a phone. A wrong floor stops the search, so they do not close over it.
+		toggleFilters() {
+			const context = getContext();
+
+			if (
+				! context.isOpen ||
+				! stopAtWrongFloor( getElement().ref.form )
+			) {
+				context.isOpen = ! context.isOpen;
+			}
+		},
 		changePage: followLink( 'results' ),
 		reset: followLink( 'panel' ),
 	},
@@ -320,6 +334,9 @@ const { actions } = store( 'mbre/property-grid', {
 					}
 				}
 			}
+
+			// Only opens: a panel that the visitor has opened stays so.
+			context.isOpen ||= server.isOpen;
 
 			if ( grid.isFollowing ) {
 				announce( server.found );
