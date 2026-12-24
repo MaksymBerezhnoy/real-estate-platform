@@ -35,7 +35,7 @@ const STRINGS = {
 		photos: /^\s*\d+ photos\s*$/,
 	},
 	uk: {
-		filters: "Фільтри об'єктів",
+		filters: 'Фільтри об’єктів',
 		text: 'Пошук за вулицею або назвою',
 		type: 'Тип нерухомості',
 		district: 'Район',
@@ -54,9 +54,8 @@ const STRINGS = {
 		show: 'Показати',
 		more: ( count ) => ( count ? `Фільтри (${ count })` : 'Фільтри' ),
 		reset: 'Скинути фільтри',
-		results: "Знайдені об'єкти",
-		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
-		total: /^Знайдено об['’]єктів: /,
+		results: 'Знайдені об’єкти',
+		total: /^Знайдено об’єктів: /,
 		pages: 'Сторінки',
 		previous: 'Назад, сторінка 1',
 		photos: /^\s*(?!1 )\d+ фото\s*$/,

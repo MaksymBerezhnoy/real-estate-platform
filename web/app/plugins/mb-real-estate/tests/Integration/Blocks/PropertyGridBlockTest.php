@@ -316,8 +316,16 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 					'mbre_floor_max' => '2',
 				),
 				array( 'Property 2', 'Property 1' ),
+				// The panel shows the range in order.
+				array(
+					'mbre_floor_min' => '2',
+					'mbre_floor_max' => '9',
+				),
 			),
-		) as list( $query, $expected ) ) {
+		) as $case ) {
+			list( $query, $expected ) = $case;
+			$shown                    = $case[2] ?? $query;
+
 			$html = $this->render_panel( $query );
 			$tags = new WP_HTML_Tag_Processor( $html );
 			$tags->next_tag();
@@ -332,7 +340,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			);
 
 			foreach ( $keys as $field => $key ) {
-				$value = $query[ "mbre_$field" ] ?? '';
+				$value = $shown[ "mbre_$field" ] ?? '';
 				$this->assertSame( $value, $context[ $key ] );
 				$this->assertMatchesRegularExpression( "/name=\"mbre_$field\"[^>]* value=\"$value\"/", $html );
 			}

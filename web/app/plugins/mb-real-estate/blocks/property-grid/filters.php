@@ -62,7 +62,7 @@ if ( $mbre_count > 0 ) {
 			$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
 			$mbre_select( 'price_max', __( 'Price', 'mb-real-estate' ) );
 			?>
-			<fieldset class="mbre-property-grid__floors">
+			<fieldset class="mbre-property-grid__floors" data-wp-on--focusout="actions.leaveFloors">
 				<legend class="mbre-property-grid__label mbre-property-grid__legend"><?php esc_html_e( 'Floor', 'mb-real-estate' ); ?></legend>
 				<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
 					<label class="mbre-property-grid__label" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_floor['label'] ); ?></label>

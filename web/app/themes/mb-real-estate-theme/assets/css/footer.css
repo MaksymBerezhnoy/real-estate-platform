@@ -1,0 +1,15 @@
+/*
+ * From 782px the columns of the core stand side by side, below it one under another. A tablet has room for
+ * the three lists, and the name of the site takes the line above them.
+ */
+@media (min-width: 600px) and (max-width: 781px) {
+
+	.mbre-footer-columns.wp-block-columns {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.mbre-footer-columns > :first-child {
+		grid-column: 1 / -1;
+	}
+}

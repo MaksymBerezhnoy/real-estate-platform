@@ -254,7 +254,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A reversed floor range finds the floors between the two, and the panel keeps them as typed.
+	 * A reversed floor range is put in order, so the panel and the links show what is searched for.
 	 *
 	 * @return void
 	 */
@@ -267,8 +267,9 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$criteria = $filters->criteria( 12 );
 
 		$this->assertSame( array( 3, 9 ), array( $criteria->floor_min, $criteria->floor_max ) );
-		$this->assertSame( array( '9', '3' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
-		$this->assertSame( '?' . http_build_query( $query ), $filters->url( 1 ) );
+		$this->assertSame( array( '3', '9' ), array( $filters->values['floor_min'], $filters->values['floor_max'] ) );
+		$this->assertSame( '?mbre_floor_min=3&mbre_floor_max=9', $filters->url( 1 ) );
+		$this->assertSame( array(), $filters->wrong_floors() );
 
 		$one_bound = ( new GridFilters( array( 'mbre_floor_min' => '9' ), SearchSort::Newest, 'en' ) )->criteria( 12 );
 		$this->assertSame( array( 9, 0 ), array( $one_bound->floor_min, $one_bound->floor_max ) );
