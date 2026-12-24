@@ -134,6 +134,47 @@ test( 'the price of a property stays in view on a wide screen, and no column is 
 	await expect( amount ).toBeInViewport();
 } );
 
+test( 'the parts of a property keep their space when some of them are missing', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	const property = await PropertyPage.open(
+		catalog,
+		catalog.cardWithPhotos()
+	);
+	const { calculator, description, facts, features } = property;
+	const readGap = async ( upper, lower ) => {
+		const { y, height } = await upper.boundingBox();
+		return ( await lower.boundingBox() ).y - y - height;
+	};
+
+	for ( const width of [ 375, 1440 ] ) {
+		await page.setViewportSize( { width, height: 812 } );
+		await page.reload();
+		const gap = await readGap( features, calculator.region );
+		const { y: top } = await facts.boundingBox();
+		expect( gap ).toBeGreaterThan( 0 );
+
+		// The generated properties have every part. The server prints nothing for a missing one, so removing
+		// its element gives the same page.
+		await description.evaluate( ( element ) => element.remove() );
+		expect( await readGap( facts, features ) ).toBeCloseTo( gap, 0 );
+
+		await features.evaluate( ( element ) => element.remove() );
+		expect( await readGap( facts, calculator.region ) ).toBeCloseTo(
+			gap,
+			0
+		);
+
+		// Now the calculator is the first part, right in the place of the facts.
+		await facts.evaluate( ( element ) => element.remove() );
+		expect( ( await calculator.region.boundingBox() ).y ).toBeCloseTo(
+			top,
+			0
+		);
+	}
+} );
+
 test.describe( 'without JavaScript', () => {
 	test.use( { javaScriptEnabled: false } );
 

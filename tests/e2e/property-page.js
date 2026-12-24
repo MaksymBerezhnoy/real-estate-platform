@@ -8,6 +8,7 @@ const STRINGS = {
 	en: {
 		type: 'Property type',
 		facts: [ 'Rooms', 'Area' ],
+		features: 'Features',
 		similar: 'Similar properties',
 		monthly: /^from \$[\d\s.,]+ per month$/,
 		gallery: 'Property photos',
@@ -17,6 +18,7 @@ const STRINGS = {
 	uk: {
 		type: 'Тип нерухомості',
 		facts: [ 'Кімнати', 'Площа' ],
+		features: 'Характеристики',
 		similar: "Схожі об'єкти",
 		monthly: /^від \$[\d\s.,]+ на місяць$/,
 		gallery: "Фото об'єкта",
@@ -79,6 +81,11 @@ export class PropertyPage {
 			.getByRole( 'paragraph' );
 		this.similar = main.getByRole( 'heading', { name: strings.similar } );
 		this.type = this.fact( strings.type );
+		// The whole parts of the page, to measure the space between them.
+		this.facts = this.type.locator( 'xpath=ancestor::dl/..' );
+		this.features = main
+			.getByRole( 'heading', { name: strings.features } )
+			.locator( 'xpath=..' );
 		// The calculator, only when it is the element the address points to.
 		this.linkTarget = calculator.region.and( page.locator( ':target' ) );
 	}
