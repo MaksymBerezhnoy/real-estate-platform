@@ -151,6 +151,7 @@ final class WebpSizesTest extends WP_UnitTestCase {
 		$old = array( 'photo.jpg', 'photo-300x200.jpg' );
 
 		return array(
+			'the same name'                  => array( $jpg, 'photo.jpg', 'photo-1.jpg' ),
 			'jpeg after jpg'                 => array( $jpg, 'photo.jpeg', 'photo-1.jpeg' ),
 			'jpg after jpeg'                 => array( $jpeg, 'photo.jpg', 'photo-1.jpg' ),
 			'upper case'                     => array( $jpg, 'photo.JPEG', 'photo-1.jpeg' ),
@@ -163,11 +164,25 @@ final class WebpSizesTest extends WP_UnitTestCase {
 			'webp after jpg'                 => array( $jpg, 'photo.webp', 'photo-1.webp' ),
 			'webp after jpg with old sizes'  => array( $old, 'photo.webp', 'photo-1.webp' ),
 			'webp after a jpeg without any'  => array( array( 'photo.jpeg' ), 'photo.webp', 'photo-1.webp' ),
+			// WordPress saves an edited HEIC photo as JPEG.
+			'heic after jpeg'                => array( $jpeg, 'photo.heic', 'photo-1.heic' ),
+			'jpeg after heif'                => array( array( 'photo.heif' ), 'photo.jpeg', 'photo-1.jpeg' ),
 			'another photo'                  => array( $jpg, 'other.jpeg', 'other.jpeg' ),
 			'longer name'                    => array( array( 'photo-garden.webp' ), 'photo.jpg', 'photo.jpg' ),
 			'its sizes keep their extension' => array( $jpg, 'photo.png', 'photo.png' ),
 			'no image'                       => array( $jpg, 'photo.pdf', 'photo.pdf' ),
 		);
+	}
+
+	/**
+	 * A caller that chooses the name itself gets it, as in WordPress.
+	 *
+	 * @return void
+	 */
+	public function test_name_chosen_by_the_caller(): void {
+		touch( "$this->uploads/photo.jpg" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- A temporary file.
+
+		$this->assertSame( 'photo.jpeg', wp_unique_filename( $this->uploads, 'photo.jpeg', static fn (): string => 'photo.jpeg' ) );
 	}
 
 	/**
