@@ -101,7 +101,7 @@ if ( null !== $mbre_panel ) {
 	}
 	?>
 	<?php if ( array() !== $mbre_items ) { ?>
-		<ul class="mbre-property-grid__list" role="list" data-mbre-cards>
+		<ul class="mbre-property-grid__list" role="list" data-mbre-cards<?php echo $mbre_grid->is_row ? ' data-wp-interactive="mbre/property-grid" data-wp-on--focusin="actions.showCard"' : ''; ?>>
 			<?php foreach ( $mbre_items as $mbre_item ) { ?>
 				<li class="mbre-property-grid__item"><?php echo $mbre_item; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The card escapes its own output. ?></li>
 			<?php } ?>

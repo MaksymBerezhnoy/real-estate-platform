@@ -81,44 +81,32 @@ msgstr "Усі об'єкти"
 msgid "Districts"
 msgstr "Райони"
 
-#: patterns/footer.php:35
-#: patterns/hero.php:19
+#: functions.php:91
 msgid "Podilskyi"
 msgstr "Подільський"
 
-#: patterns/footer.php:36
-#: patterns/hero.php:20
+#: functions.php:92
 msgid "Pecherskyi"
 msgstr "Печерський"
 
-#: patterns/footer.php:37
-#: patterns/hero.php:21
-msgid "Obolonskyi"
-msgstr "Оболонський"
-
-#: patterns/footer.php:38
-#: patterns/hero.php:22
-msgid "Holosiivskyi"
-msgstr "Голосіївський"
-
-#: patterns/footer.php:43
+#: patterns/footer.php:35
 msgid "Project"
 msgstr "Проєкт"
 
 #: patterns/about.php:35
-#: patterns/footer.php:46
+#: patterns/footer.php:38
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:47
+#: patterns/footer.php:39
 msgid "For agencies"
 msgstr "Агентствам"
 
-#: patterns/footer.php:67
+#: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr "Платформа продажу нерухомості в Києві. Об'єкти агентств міста в одному каталозі."
 
-#: patterns/footer.php:90
+#: patterns/footer.php:82
 msgid "A demo project on WordPress. The property data is generated."
 msgstr "Демо-проєкт на WordPress. Дані об'єктів згенеровані."
 
@@ -160,11 +148,11 @@ msgid "Agencies with links to their properties."
 msgstr "Агентства з посиланнями на їхні об'єкти."
 
 #: patterns/agencies-page.php:25
-#: patterns/agencies.php:18
+#: patterns/agencies.php:21
 msgid "Agencies in the catalog"
 msgstr "Агентства в каталозі"
 
-#: patterns/agencies.php:22
+#: patterns/agencies.php:25
 msgid "Choose an agency to see its properties in the catalog."
 msgstr "Оберіть агентство, щоб переглянути його об'єкти в каталозі."
 
@@ -191,35 +179,23 @@ msgstr "Заголовок над описом об'єкта."
 msgid "About the property"
 msgstr "Про об'єкт"
 
-#: patterns/districts.php:18
-msgid "Podilskyi district"
-msgstr "Подільський район"
-
-#: patterns/districts.php:19
-msgid "Pecherskyi district"
-msgstr "Печерський район"
-
-#: patterns/districts.php:20
-msgid "Dniprovskyi district"
-msgstr "Дніпровський район"
-
-#: patterns/districts.php:28
+#: patterns/districts.php:21
 msgid "All districts"
 msgstr "Усі райони"
 
-#: patterns/districts.php:32
+#: patterns/districts.php:25
 msgid "Districts of Kyiv"
 msgstr "Райони Києва"
 
-#: patterns/hero.php:29
+#: patterns/hero.php:21
 msgid "Find your home in Kyiv"
 msgstr "Знайдіть свій дім у Києві"
 
-#: patterns/hero.php:33
+#: patterns/hero.php:25
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr "Квартири та будинки від агентств міста в одному каталозі."
 
-#: patterns/hero.php:41
+#: patterns/hero.php:33
 msgid "Districts:"
 msgstr "Райони:"
 
@@ -233,12 +209,12 @@ msgctxt "Pattern description"
 msgid "Mortgage calculator with a price field."
 msgstr "Іпотечний калькулятор із полем ціни."
 
-#: patterns/mortgage.php:19
+#: patterns/mortgage.php:18
 msgid "Calculate your monthly payment"
 msgstr "Порахуйте щомісячний платіж"
 
 #: patterns/mortgage-page.php:16
-#: patterns/mortgage.php:23
+#: patterns/mortgage.php:22
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr "Введіть ціну житла, а потім змініть перший внесок, строк і ставку."
 
@@ -300,11 +276,11 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:342
+#: functions.php:359
 msgid "Language"
 msgstr "Мова"
 
-#: patterns/footer.php:45
+#: patterns/footer.php:37
 #: patterns/header.php:24
 msgid "About the project"
 msgstr "Про проєкт"
@@ -479,6 +455,14 @@ msgstr "Обрати житло в каталозі"
 msgctxt "Pattern description"
 msgid "Main heading of the catalog, with the chosen type and district."
 msgstr "Головний заголовок каталогу з вибраним типом і районом."
+
+#: functions.php:93
+msgid "Dniprovskyi"
+msgstr "Дніпровський"
+
+#: patterns/agencies.php:15
+msgid "All agencies"
+msgstr "Усі агентства"
 
 #: patterns/page-not-found.php
 msgctxt "Pattern description"

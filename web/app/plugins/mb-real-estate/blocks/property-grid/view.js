@@ -295,6 +295,16 @@ const { actions } = store( 'mbre/property-grid', {
 				context.isOpen = ! context.isOpen;
 			}
 		},
+		// Shows the whole card that the keyboard has come to: Chrome does not scroll to one that is partly in
+		// sight. A press of the mouse gives the focus too, and a card that moves away would miss the click.
+		showCard( { target } ) {
+			if ( target.matches( ':focus-visible' ) ) {
+				// Firefox stops at the row itself too, and that is not in a card.
+				target
+					.closest( 'li' )
+					?.scrollIntoView( { block: 'nearest', inline: 'start' } );
+			}
+		},
 		changePage: followLink( 'results' ),
 		reset: followLink( 'panel' ),
 	},

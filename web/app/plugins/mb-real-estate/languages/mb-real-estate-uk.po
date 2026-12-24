@@ -834,7 +834,7 @@ msgstr "Агентство: %s"
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
-#: blocks/agencies/render.php:38
+#: blocks/agencies/render.php:34
 #: blocks/property-summary/render.php:196
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
@@ -1444,6 +1444,16 @@ msgstr "Адреса й район поточного об'єкта."
 msgctxt "block variation description"
 msgid "The rooms, area, floor and type of the current property."
 msgstr "Кімнати, площа, поверх і тип поточного об'єкта."
+
+#: blocks/property-grid/block.json
+msgctxt "block style label"
+msgid "Grid"
+msgstr "Сітка"
+
+#: blocks/property-grid/block.json
+msgctxt "block style label"
+msgid "Row on a phone"
+msgstr "Рядок на телефоні"
 
 #: blocks/property-grid/message.php:34
 msgid "Try other words or fewer filters."

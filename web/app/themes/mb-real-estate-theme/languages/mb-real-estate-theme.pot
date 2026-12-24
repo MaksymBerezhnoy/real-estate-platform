@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T11:27:19+02:00\n"
+"POT-Creation-Date: 2026-12-24T12:13:50+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -38,7 +38,19 @@ msgstr ""
 msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
-#: functions.php:342
+#: functions.php:91
+msgid "Podilskyi"
+msgstr ""
+
+#: functions.php:92
+msgid "Pecherskyi"
+msgstr ""
+
+#: functions.php:93
+msgid "Dniprovskyi"
+msgstr ""
+
+#: functions.php:359
 msgid "Language"
 msgstr ""
 
@@ -113,7 +125,7 @@ msgid "A house in one district, 3 rooms, up to $100,000"
 msgstr ""
 
 #: patterns/about.php:35
-#: patterns/footer.php:46
+#: patterns/footer.php:38
 msgid "Code on GitHub"
 msgstr ""
 
@@ -196,7 +208,7 @@ msgid "This is a demo catalog: the agencies are invented, like the properties."
 msgstr ""
 
 #: patterns/agencies-page.php:25
-#: patterns/agencies.php:18
+#: patterns/agencies.php:21
 msgid "Agencies in the catalog"
 msgstr ""
 
@@ -210,7 +222,11 @@ msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
 msgstr ""
 
-#: patterns/agencies.php:22
+#: patterns/agencies.php:15
+msgid "All agencies"
+msgstr ""
+
+#: patterns/agencies.php:25
 msgid "Choose an agency to see its properties in the catalog."
 msgstr ""
 
@@ -252,23 +268,11 @@ msgctxt "Pattern description"
 msgid "Photos of districts with links to their properties."
 msgstr ""
 
-#: patterns/districts.php:18
-msgid "Podilskyi district"
-msgstr ""
-
-#: patterns/districts.php:19
-msgid "Pecherskyi district"
-msgstr ""
-
-#: patterns/districts.php:20
-msgid "Dniprovskyi district"
-msgstr ""
-
-#: patterns/districts.php:28
+#: patterns/districts.php:21
 msgid "All districts"
 msgstr ""
 
-#: patterns/districts.php:32
+#: patterns/districts.php:25
 msgid "Districts of Kyiv"
 msgstr ""
 
@@ -305,43 +309,23 @@ msgid "Districts"
 msgstr ""
 
 #: patterns/footer.php:35
-#: patterns/hero.php:19
-msgid "Podilskyi"
-msgstr ""
-
-#: patterns/footer.php:36
-#: patterns/hero.php:20
-msgid "Pecherskyi"
-msgstr ""
-
-#: patterns/footer.php:37
-#: patterns/hero.php:21
-msgid "Obolonskyi"
-msgstr ""
-
-#: patterns/footer.php:38
-#: patterns/hero.php:22
-msgid "Holosiivskyi"
-msgstr ""
-
-#: patterns/footer.php:43
 msgid "Project"
 msgstr ""
 
-#: patterns/footer.php:45
+#: patterns/footer.php:37
 #: patterns/header.php:24
 msgid "About the project"
 msgstr ""
 
-#: patterns/footer.php:47
+#: patterns/footer.php:39
 msgid "For agencies"
 msgstr ""
 
-#: patterns/footer.php:67
+#: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr ""
 
-#: patterns/footer.php:90
+#: patterns/footer.php:82
 msgid "A demo project on WordPress. The property data is generated."
 msgstr ""
 
@@ -377,15 +361,15 @@ msgctxt "Pattern description"
 msgid "Photo of Kyiv with the page title and the property search."
 msgstr ""
 
-#: patterns/hero.php:29
+#: patterns/hero.php:21
 msgid "Find your home in Kyiv"
 msgstr ""
 
-#: patterns/hero.php:33
+#: patterns/hero.php:25
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr ""
 
-#: patterns/hero.php:41
+#: patterns/hero.php:33
 msgid "Districts:"
 msgstr ""
 
@@ -400,7 +384,7 @@ msgid "Text of the page of the mortgage: the calculator and a link to the catalo
 msgstr ""
 
 #: patterns/mortgage-page.php:16
-#: patterns/mortgage.php:23
+#: patterns/mortgage.php:22
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr ""
 
@@ -422,7 +406,7 @@ msgctxt "Pattern description"
 msgid "Mortgage calculator with a price field."
 msgstr ""
 
-#: patterns/mortgage.php:19
+#: patterns/mortgage.php:18
 msgid "Calculate your monthly payment"
 msgstr ""
 
