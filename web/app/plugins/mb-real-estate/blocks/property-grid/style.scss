@@ -10,6 +10,32 @@
 		list-style: none;
 	}
 
+	// One row that scrolls sideways. A part of the next card is in sight.
+	&.is-style-row &__list {
+
+		@media (max-width: 599px) {
+			--edge: var(--wp--style--root--padding-left, 0px);
+
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			// From 280 to 293 px the facts of some cards take two lines.
+			grid-auto-columns: min(300px, 84vw);
+			gap: var(--wp--preset--spacing--40);
+			// The row goes to the edges of the screen, its first card does not.
+			margin-inline: calc(-1 * var(--edge));
+			padding-inline: var(--edge);
+			// Room for the outline of a card in focus.
+			padding-block: var(--wp--preset--spacing--10);
+			overflow-x: auto;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--edge);
+		}
+	}
+
+	&.is-style-row &__item {
+		scroll-snap-align: start;
+	}
+
 	&__header {
 		display: flex;
 		flex-wrap: wrap;

@@ -599,8 +599,14 @@ the same request (see "Moved locations").
 
 The agencies block shows the agencies with the most published properties, three by default and 24 at most, each with
 a link from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
-term includes sold properties, which the catalog does not show. The districts on the home page are a pattern of the
-theme, not a block, because their photos belong to fixed districts.
+term includes sold properties, which the catalog does not show. The home page shows four and links to the page with
+all of them, when that page exists. The districts on the home page are a pattern of the theme, not a block, because
+their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the quick links, the
+tiles and the footer.
+
+The grid of properties has the block style "Row on a phone": below 600 px its cards are one line that scrolls sideways.
+A few lines of script bring the card into view when the keyboard comes to it, because Chrome does not scroll to a card
+that is partly in sight.
 
 ## Languages
 
@@ -957,10 +963,14 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
-  three facts of a card, and on wider screens the facts have their icons.
-- `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. Breadcrumbs
-  that take several lines and the links in the text of the page about the project are at least 24 pixels high. The text of
-  a button with a border is in the middle of its height.
+  three facts of a card, and on wider screens the facts have their icons. No text in a card is smaller than 13 pixels.
+- `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. The links
+  of the footer are 34 pixels high on purpose. Breadcrumbs that take several lines and the links in the text of the page
+  about the project are at least 24 pixels high, which level AA of WCAG asks for. The text of a button with a border is in
+  the middle of its height.
+- `home-layout.spec.js`: on a phone the home page is shorter than 4500 pixels, Tab and Shift+Tab bring each card of the
+  row of new properties into view, a card has room for its facts, and a click on a card at the edge is not lost; on a
+  wide screen the sections of districts, agencies and the mortgage have no empty places, with a scrollbar too.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide

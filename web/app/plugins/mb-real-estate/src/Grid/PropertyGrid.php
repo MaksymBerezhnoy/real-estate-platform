@@ -83,7 +83,8 @@ final class PropertyGrid {
 		$count = PropertyGridQuery::clamp_count( (int) ( $attributes['count'] ?? 0 ) );
 		$sort  = SearchSort::from_value( $attributes['sort'] ?? null );
 		$level = $attributes['headingLevel'] ?? null;
-		$sizes = GridImageSizes::for_align( (string) ( $attributes['align'] ?? '' ) );
+		$row   = str_contains( (string) ( $attributes['className'] ?? '' ), 'is-style-row' );
+		$sizes = GridImageSizes::for_align( (string) ( $attributes['align'] ?? '' ), $row );
 
 		if ( ! empty( $attributes['similar'] ) ) {
 			$similar = $this->similar->find( (int) ( $block->context['postId'] ?? 0 ), $count );
@@ -92,7 +93,7 @@ final class PropertyGrid {
 			$level = in_array( $level, array( 3, 4, 5, 6 ), true ) ? $level : 3;
 			$items = $this->cards( $similar['ids'] ?? array(), $block, $level, $sizes );
 
-			return null === $similar || array() === $items ? null : new GridView( $items, all_url: $similar['url'], heading_level: $level );
+			return null === $similar || array() === $items ? null : new GridView( $items, all_url: $similar['url'], heading_level: $level, is_row: $row );
 		}
 
 		if ( ! empty( $attributes['showFilters'] ) ) {
@@ -110,10 +111,10 @@ final class PropertyGrid {
 				do_action( 'mbre_grid_page_shown', $panel );
 			}
 
-			return new GridView( $this->cards( array_values( $panel->result->ids ?? array() ), $block, $level, $sizes ), $panel );
+			return new GridView( $this->cards( array_values( $panel->result->ids ?? array() ), $block, $level, $sizes ), $panel, is_row: $row );
 		}
 
-		return new GridView( $this->cards( $this->query->ids( $count, $sort ), $block, $level, $sizes ) );
+		return new GridView( $this->cards( $this->query->ids( $count, $sort ), $block, $level, $sizes ), is_row: $row );
 	}
 
 	/**

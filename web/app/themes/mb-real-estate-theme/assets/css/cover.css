@@ -1,6 +1,31 @@
 /* A tile with one link that covers it whole. */
 .wp-block-cover.mbre-tile {
 	isolation: isolate;
+	min-height: 200px;
+}
+
+.mbre-tile p {
+	font-size: var(--wp--preset--font-size--x-large);
+}
+
+/* Four tiles in one line cut the names of the districts below this width. */
+@media (max-width: 899px) {
+
+	.wp-block-group.mbre-districts {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* On a phone two tiles stand side by side, and the longest name has to fit. */
+@media (max-width: 599px) {
+
+	.wp-block-cover.mbre-tile {
+		min-height: 120px;
+	}
+
+	.mbre-tile p {
+		font-size: var(--wp--preset--font-size--medium);
+	}
 }
 
 /* The link is positioned against the tile, so the container of the text must not be. */
@@ -15,6 +40,12 @@
 
 .mbre-tile p a {
 	text-decoration: none;
+}
+
+/* The arrow shows that this tile is a link to more, not a photo that failed to load. */
+.mbre-more-tile p a::before {
+	content: "→" / "";
+	display: block;
 }
 
 .mbre-tile p a:hover {

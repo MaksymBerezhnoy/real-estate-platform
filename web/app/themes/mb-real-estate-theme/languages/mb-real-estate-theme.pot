@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T23:41:48+02:00\n"
+"POT-Creation-Date: 2026-12-24T11:51:33+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -38,7 +38,19 @@ msgstr ""
 msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
-#: functions.php:298
+#: functions.php:91
+msgid "Podilskyi"
+msgstr ""
+
+#: functions.php:92
+msgid "Pecherskyi"
+msgstr ""
+
+#: functions.php:93
+msgid "Dniprovskyi"
+msgstr ""
+
+#: functions.php:359
 msgid "Language"
 msgstr ""
 
@@ -72,108 +84,108 @@ msgstr ""
 msgid "Automatic checks of the code, the pages and their speed for every change."
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "Two-room apartments, cheapest first"
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "1,997"
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "2.7"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "No filters, cheapest first"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "1,869"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "7.8"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "An area of 2 × 2 km, for the future map"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "1,279"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "0.9"
 msgstr ""
 
-#: patterns/about.php:29
+#: patterns/about.php:30
 msgid "A house in one district, 3 rooms, up to $100,000"
 msgstr ""
 
-#: patterns/about.php:34
-#: patterns/footer.php:46
+#: patterns/about.php:35
+#: patterns/footer.php:38
 msgid "Code on GitHub"
 msgstr ""
 
-#: patterns/about.php:35
+#: patterns/about.php:36
 msgid "Decisions and their reasons"
 msgstr ""
 
-#: patterns/about.php:36
+#: patterns/about.php:37
 msgid "How the search was measured"
 msgstr ""
 
-#: patterns/about.php:37
+#: patterns/about.php:38
 msgid "Plans in detail"
 msgstr ""
 
-#: patterns/about.php:38
+#: patterns/about.php:39
 msgid "Sources and licenses of the data and photos"
 msgstr ""
 
-#: patterns/about.php:42
+#: patterns/about.php:43
 msgid "A demo catalog of apartments and houses for sale in Kyiv. It shows how a large catalog on WordPress can search fast and stay easy to maintain."
 msgstr ""
 
-#: patterns/about.php:46
+#: patterns/about.php:47
 msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
 msgstr ""
 
-#: patterns/about.php:50
+#: patterns/about.php:51
 msgid "What is inside"
 msgstr ""
 
-#: patterns/about.php:64
+#: patterns/about.php:65
 msgid "How fast the search is"
 msgstr ""
 
-#: patterns/about.php:68
+#: patterns/about.php:69
 msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
 msgstr ""
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Search"
 msgstr ""
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Table"
 msgstr ""
 
-#: patterns/about.php:80
+#: patterns/about.php:81
 msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
 msgstr ""
 
-#: patterns/about.php:84
+#: patterns/about.php:85
 msgid "What comes next"
 msgstr ""
 
-#: patterns/about.php:88
+#: patterns/about.php:89
 msgid "First a map and a search in plain words, then a network of sites for agencies. Rentals, visitor accounts, requests to agencies and payments are not planned."
 msgstr ""
 
-#: patterns/about.php:92
+#: patterns/about.php:93
 msgid "Read more"
 msgstr ""
 
@@ -196,7 +208,7 @@ msgid "This is a demo catalog: the agencies are invented, like the properties."
 msgstr ""
 
 #: patterns/agencies-page.php:25
-#: patterns/agencies.php:18
+#: patterns/agencies.php:21
 msgid "Agencies in the catalog"
 msgstr ""
 
@@ -210,7 +222,11 @@ msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
 msgstr ""
 
-#: patterns/agencies.php:22
+#: patterns/agencies.php:15
+msgid "All agencies"
+msgstr ""
+
+#: patterns/agencies.php:25
 msgid "Choose an agency to see its properties in the catalog."
 msgstr ""
 
@@ -252,23 +268,11 @@ msgctxt "Pattern description"
 msgid "Photos of districts with links to their properties."
 msgstr ""
 
-#: patterns/districts.php:18
-msgid "Podilskyi district"
-msgstr ""
-
-#: patterns/districts.php:19
-msgid "Pecherskyi district"
-msgstr ""
-
-#: patterns/districts.php:20
-msgid "Dniprovskyi district"
-msgstr ""
-
-#: patterns/districts.php:28
+#: patterns/districts.php:21
 msgid "All districts"
 msgstr ""
 
-#: patterns/districts.php:32
+#: patterns/districts.php:25
 msgid "Districts of Kyiv"
 msgstr ""
 
@@ -305,43 +309,23 @@ msgid "Districts"
 msgstr ""
 
 #: patterns/footer.php:35
-#: patterns/hero.php:19
-msgid "Podilskyi"
-msgstr ""
-
-#: patterns/footer.php:36
-#: patterns/hero.php:20
-msgid "Pecherskyi"
-msgstr ""
-
-#: patterns/footer.php:37
-#: patterns/hero.php:21
-msgid "Obolonskyi"
-msgstr ""
-
-#: patterns/footer.php:38
-#: patterns/hero.php:22
-msgid "Holosiivskyi"
-msgstr ""
-
-#: patterns/footer.php:43
 msgid "Project"
 msgstr ""
 
-#: patterns/footer.php:45
+#: patterns/footer.php:37
 #: patterns/header.php:24
 msgid "About the project"
 msgstr ""
 
-#: patterns/footer.php:47
+#: patterns/footer.php:39
 msgid "For agencies"
 msgstr ""
 
-#: patterns/footer.php:67
+#: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr ""
 
-#: patterns/footer.php:90
+#: patterns/footer.php:82
 msgid "A demo project on WordPress. The property data is generated."
 msgstr ""
 
@@ -377,15 +361,15 @@ msgctxt "Pattern description"
 msgid "Photo of Kyiv with the page title and the property search."
 msgstr ""
 
-#: patterns/hero.php:29
+#: patterns/hero.php:21
 msgid "Find your home in Kyiv"
 msgstr ""
 
-#: patterns/hero.php:33
+#: patterns/hero.php:25
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr ""
 
-#: patterns/hero.php:41
+#: patterns/hero.php:33
 msgid "Districts:"
 msgstr ""
 
@@ -400,7 +384,7 @@ msgid "Text of the page of the mortgage: the calculator and a link to the catalo
 msgstr ""
 
 #: patterns/mortgage-page.php:16
-#: patterns/mortgage.php:23
+#: patterns/mortgage.php:22
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr ""
 
@@ -422,7 +406,7 @@ msgctxt "Pattern description"
 msgid "Mortgage calculator with a price field."
 msgstr ""
 
-#: patterns/mortgage.php:19
+#: patterns/mortgage.php:18
 msgid "Calculate your monthly payment"
 msgstr ""
 

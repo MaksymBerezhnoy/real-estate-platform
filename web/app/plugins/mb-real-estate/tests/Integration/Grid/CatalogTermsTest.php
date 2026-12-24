@@ -53,7 +53,7 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 			'balcony'   => $this->create_term( Feature::TAXONOMY, 'balcony' ),
 		);
 
-		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
+		foreach ( array( 'podilskyi', 'pecherskyi', 'dniprovskyi' ) as $slug ) {
 			$this->terms[ $slug ] = $this->create_term( Location::TAXONOMY, $slug, $this->terms['kyiv'] );
 		}
 
@@ -229,8 +229,7 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 				'All properties' => '/properties/',
 				'Podilskyi'      => "/properties/?mbre_district={$this->terms['podilskyi']}",
 				'Pecherskyi'     => "/properties/?mbre_district={$this->terms['pecherskyi']}",
-				'Obolonskyi'     => "/properties/?mbre_district={$this->terms['obolonskyi']}",
-				'Holosiivskyi'   => "/properties/?mbre_district={$this->terms['holosiivskyi']}",
+				'Dniprovskyi'    => "/properties/?mbre_district={$this->terms['dniprovskyi']}",
 				'For agencies'   => '/#agencies',
 			),
 			$links

@@ -6,6 +6,9 @@ import { PropertyPage } from './property-page.js';
 const TOUCH_TARGET = 44;
 const LEAST_TARGET = 24;
 
+// In px: the links of the footer stand one under another at the end of the page and are lower on purpose.
+const FOOTER_TARGET = 34;
+
 /*
  * Lists the links and controls whose height for a finger is less than the given one, within an element.
  * The height is measured by the points that lead to the control: its area may be larger than its box.
@@ -109,13 +112,35 @@ const readCoveredTexts = ( root ) =>
 			.map( ( link ) => link.textContent.trim() )
 	);
 
-for ( const { home, catalog: catalogPath, about, others, crumbs } of [
+// The header and the main part have targets for a finger, the footer has its own height.
+const expectTargets = async ( page ) => {
+	for ( const role of [ 'banner', 'main' ] ) {
+		expect(
+			await readLowTargets( page.getByRole( role ), TOUCH_TARGET )
+		).toEqual( [] );
+	}
+
+	const footer = page.getByRole( 'contentinfo' );
+	expect( await readLowTargets( footer, FOOTER_TARGET ) ).toEqual( [] );
+	const heights = await footer.getByRole( 'link' ).evaluateAll( ( links ) =>
+		// 34.5 px: a line of 22.5 px and 6 px on both sides.
+		links.map( ( link ) =>
+			Math.floor( link.getBoundingClientRect().height )
+		)
+	);
+	expect( [ ...new Set( heights ) ], 'Links of the footer' ).toEqual( [
+		FOOTER_TARGET,
+	] );
+};
+
+for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 	{
 		home: '/',
 		catalog: '/properties/',
 		about: '/about/',
 		others: [ '/agencies/', '/mortgage/' ],
 		crumbs: 'Навігаційні стежки',
+		agency: "Усі об'єкти агентства",
 	},
 	{
 		home: '/en/',
@@ -123,6 +148,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 		about: '/en/about-the-project/',
 		others: [ '/en/real-estate-agencies/', '/en/mortgage-calculator/' ],
 		crumbs: 'Breadcrumbs',
+		agency: 'All properties of the agency',
 	},
 ] ) {
 	test( `links and controls from ${ home } are large enough for a finger`, async ( {
@@ -133,9 +159,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 		for ( const path of [ home, ...others ] ) {
 			await test.step( path, async () => {
 				await page.goto( path );
-				expect(
-					await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
-				).toEqual( [] );
+				await expectTargets( page );
 				expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 			} );
 		}
@@ -152,9 +176,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 		await test.step( 'the catalog with its filters', async () => {
 			await catalog.moreFilters().click();
 			await expect( catalog.district ).toBeVisible();
-			expect(
-				await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
-			).toEqual( [] );
+			await expectTargets( page );
 			expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 		} );
 
@@ -165,6 +187,14 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 				name: crumbs,
 				exact: true,
 			} );
+
+			// Without a button that has a border there would be nothing to compare below.
+			const button = main.getByRole( 'link', {
+				name: agency,
+				exact: true,
+			} );
+			await expect( button ).toBeVisible();
+			await expect( button ).toHaveCSS( 'border-top-width', '1px' );
 
 			for ( const width of [ 320, 375, 768 ] ) {
 				await page.setViewportSize( { width, height: 812 } );

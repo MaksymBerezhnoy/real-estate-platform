@@ -29,15 +29,7 @@ $mbre_menus           = array(
 	),
 	array(
 		__( 'Districts', 'mb-real-estate-theme' ),
-		mbre_term_links(
-			'mbre_location',
-			array(
-				'podilskyi'    => __( 'Podilskyi', 'mb-real-estate-theme' ),
-				'pecherskyi'   => __( 'Pecherskyi', 'mb-real-estate-theme' ),
-				'obolonskyi'   => __( 'Obolonskyi', 'mb-real-estate-theme' ),
-				'holosiivskyi' => __( 'Holosiivskyi', 'mb-real-estate-theme' ),
-			)
-		),
+		mbre_main_districts(),
 	),
 	array(
 		__( 'Project', 'mb-real-estate-theme' ),
