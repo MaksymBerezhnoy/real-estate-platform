@@ -75,7 +75,14 @@ const readUnevenButtons = ( page ) =>
 			)
 			.map( ( button ) => {
 				const range = document.createRange();
+				// Text for screen readers takes no place in the button.
+				const hidden = button.querySelector(
+					':scope > .screen-reader-text:first-child'
+				);
 				range.selectNodeContents( button );
+				if ( hidden ) {
+					range.setStartAfter( hidden );
+				}
 				const text = range.getBoundingClientRect();
 				const box = button.getBoundingClientRect();
 				const above = text.top - box.top;

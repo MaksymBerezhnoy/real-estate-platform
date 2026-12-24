@@ -104,25 +104,31 @@ final class GeneratorTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Districts get the names people use. What an editor has changed stays.
+	 * Districts get the names people use, agencies a phone. What an editor has changed stays.
 	 *
 	 * @return void
 	 */
-	public function test_districts_have_other_names(): void {
+	public function test_terms_have_names_and_phones(): void {
 		$terms  = $this->generator->seed_terms();
 		$obolon = $terms[ Location::TAXONOMY ]['obolonskyi'];
+		$agency = $terms[ Agency::TAXONOMY ]['kashtan-neruhomist'];
 
 		$this->assertSame( 'Оболонь', TermMetaKey::OtherNames->of( $obolon ) );
 		$this->assertFalse( metadata_exists( 'term', $terms[ Location::TAXONOMY ]['pecherskyi'], TermMetaKey::OtherNames->value ) );
 
-		update_term_meta( $obolon, TermMetaKey::OtherNames->value, 'Оболонські Липки' );
-		$this->generator->seed_terms();
+		$phones = array_map( array( TermMetaKey::Phone, 'of' ), $terms[ Agency::TAXONOMY ] );
+		$this->assertCount( 20, array_unique( $phones ) );
 
-		$this->assertSame( 'Оболонські Липки', TermMetaKey::OtherNames->of( $obolon ) );
+		foreach ( $phones as $phone ) {
+			// No number in Kyiv begins with a zero, so nobody can have it.
+			$this->assertMatchesRegularExpression( '/^\+380 44 000-\d\d-\d\d$/', $phone );
+		}
 
+		update_term_meta( $agency, TermMetaKey::Phone->value, '+380 44 000-99-99' );
 		delete_term_meta( $obolon, TermMetaKey::OtherNames->value );
 		$this->generator->seed_terms();
 
+		$this->assertSame( '+380 44 000-99-99', TermMetaKey::Phone->of( $agency ) );
 		$this->assertSame( 'Оболонь', TermMetaKey::OtherNames->of( $obolon ) );
 	}
 

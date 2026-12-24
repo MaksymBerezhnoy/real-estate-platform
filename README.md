@@ -594,11 +594,14 @@ fit: its attached media source has no `menu_order`, and it prints every photo on
 
 The property summary shows the data of the current property. The page has it in four places, so the attribute
 `part` chooses one, and each part is a block variation: `price` is the panel with the price, the monthly
-payment and the agency, `address` the address with the district, `facts` the key figures, `features` the list
-of features. The monthly payment is the first result of the mortgage calculator, and links to it when
-`calculatorAnchor` holds its HTML anchor. A part without data prints nothing. The figures come from
-`PropertyCardFactory`, so they look the same as on a card; next to the gallery the four parts add no database
-query.
+payment, the agency and its phone, `address` the address with the district, `facts` the key figures,
+`features` the list of features. The monthly payment is the first result of the mortgage calculator, and links
+to it when `calculatorAnchor` holds its HTML anchor. A part without data prints nothing. The figures come from
+`PropertyCardFactory`, so they look the same as on a card; next to the gallery the four parts add one database
+query, for the phone.
+
+The phone is the term meta `mbre_phone` of the agency, with a field on its screen in the admin (`Meta\TermMeta`). A sold
+property shows no phone. The numbers of the demo data begin with a zero after the city code, so nobody has such a number.
 
 The property page is the template `single-mbre_property.html` of the theme. The price stands right after the
 title and the address, before the facts, so on a phone it takes one short scroll. The calculator comes last,
@@ -622,9 +625,10 @@ also for a property that has only a part of a district, and the one with the low
 several. After a location is moved to another parent or deleted, the index gets the new district at the end of
 the same request (see "Moved locations").
 
-The agencies block shows the agencies with the most published properties, three by default and 24 at most, each with
-a link from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
-term includes sold properties, which the catalog does not show. The home page shows four and links to the page with
+The agencies block shows the agencies with the most properties for sale, three by default and 24 at most, each with
+their number and a link from `CatalogTerms::url()` to them in the catalog. The number comes from the index, by the rules
+of the catalog: the count of a term includes sold properties and both languages. While the index cannot answer, the
+count of the term gives the order, and no number is printed. The home page shows four and links to the page with
 all of them, when that page exists. The districts on the home page are a pattern of the theme, not a block, because
 their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the tiles and
 the footer. The form in the hero has the list of all districts.
@@ -669,7 +673,8 @@ without a language in its settings: the search then looks for English rows.
 - **Translated:** properties, property types, locations and features, besides the posts, pages, categories
   and tags that Polylang always translates.
 - **Not translated:** agencies, because their names are proper names and both languages share one term, and
-  files of the media library. The number of properties of an agency therefore counts both languages.
+  files of the media library. The count of an agency term therefore covers both languages; the agencies block
+  asks the index for the number in one.
 - **Shared by the translations of a property:** every number and flag, that is the prices, area, rooms, floors,
   coordinates and the sold flag. A change in one linked translation is copied to the other, with the limits
   below. A new translation starts with the address of the original, and after that each language keeps its own
@@ -1039,7 +1044,7 @@ built blocks and this data:
 - more than 20 unsold two-room properties;
 - unsold houses with four rooms or more on both sides of $200,000;
 - at least two agencies with unsold properties. The first agency on the home page must be one of them: the
-  agencies are ordered by the number of all their properties, sold ones included;
+  agencies are ordered by the number of their unsold properties;
 - a property with photos on the first page of the catalog in each language.
 
 `E2E_BASE_URL` points the tests at another site:

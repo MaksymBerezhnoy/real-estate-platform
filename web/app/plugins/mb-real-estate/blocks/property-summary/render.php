@@ -15,6 +15,7 @@ use MB\RealEstate\Card\Initials;
 use MB\RealEstate\Card\PropertyCardFactory;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\Mortgage\Mortgage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -139,7 +140,11 @@ $mbre_agency     = PropertyTerms::main( $mbre_post_id, Agency::TAXONOMY );
 $mbre_agency_url = null !== $mbre_agency ? CatalogTerms::url( $mbre_agency ) : null;
 $mbre_initials   = Initials::of( $mbre_card->agency );
 $mbre_monthly    = '';
-$mbre_anchor     = '';
+// Nobody has to call about a sold property.
+$mbre_phone = null !== $mbre_agency && ! $mbre_card->is_sold ? TermMetaKey::Phone->of( $mbre_agency->term_id ) : '';
+// A phone dials digits, after a plus or without it.
+$mbre_dialed = (string) preg_replace( '/(?!^\+)[^0-9]/', '', $mbre_phone );
+$mbre_anchor = '';
 
 if ( '' === $mbre_card->price && ! $mbre_card->is_sold && null === $mbre_agency ) {
 	return;
@@ -192,6 +197,12 @@ if ( ! $mbre_card->is_sold ) {
 				<p class="mbre-property-summary__label"><?php esc_html_e( 'Real estate agency', 'mb-real-estate' ); ?></p>
 			</div>
 		</div>
+		<?php if ( '' !== trim( $mbre_dialed, '+' ) ) { ?>
+			<a class="mbre-property-summary__button mbre-property-summary__button--call" href="<?php echo esc_url( "tel:$mbre_dialed", array( 'tel' ) ); ?>">
+				<span class="screen-reader-text"><?php esc_html_e( 'Call the agency', 'mb-real-estate' ); ?> </span>
+				<span class="mbre-property-summary__phone"><svg class="mbre-property-summary__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg><?php echo esc_html( $mbre_phone ); ?></span>
+			</a>
+		<?php } ?>
 		<?php if ( null !== $mbre_agency_url ) { ?>
 			<a class="mbre-property-summary__button" href="<?php echo esc_url( $mbre_agency_url ); ?>"><?php esc_html_e( 'All properties of the agency', 'mb-real-estate' ); ?></a>
 		<?php } ?>

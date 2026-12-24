@@ -76,6 +76,29 @@ final class PropertySearch {
 	}
 
 	/**
+	 * Counts the properties of every agency, as many as a search by the agency finds.
+	 *
+	 * @param string $language Language of the properties, as in the index.
+	 * @return array<int, int>|null Numbers by agency ID, without the agencies that have none. Null when the index cannot answer.
+	 */
+	public function count_by_agency( string $language ): ?array {
+		global $wpdb;
+
+		if ( ! $this->state->is_filled() ) {
+			return null;
+		}
+
+		$is_shown = $wpdb->hide_errors();
+		$rows     = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT agency_id, COUNT(*) AS total FROM %i WHERE lang = %s AND is_sold = 0 AND agency_id > 0 GROUP BY agency_id', $this->table->name(), $language ),
+			ARRAY_A
+		);
+		$wpdb->show_errors( $is_shown );
+
+		return '' === $wpdb->last_error && is_array( $rows ) ? array_map( 'intval', array_column( $rows, 'total', 'agency_id' ) ) : null;
+	}
+
+	/**
 	 * Checks whether the order would put an unknown price (0) first: the cheapest without a price limit.
 	 *
 	 * @param SearchCriteria $criteria Criteria.

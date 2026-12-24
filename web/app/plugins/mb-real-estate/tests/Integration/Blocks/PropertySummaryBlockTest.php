@@ -13,6 +13,7 @@ use MB\RealEstate\Card\Figures;
 use MB\RealEstate\Grid\CatalogTerms;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\Mortgage\Mortgage;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
@@ -94,6 +95,29 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 
 		// The calculator link needs an anchor.
 		$this->assertSame( 1, substr_count( $html, '<a ' ) );
+	}
+
+	/**
+	 * A buyer can call the agency, but not about a property that is sold.
+	 *
+	 * @return void
+	 */
+	public function test_phone(): void {
+		$post_id = $this->create_property();
+		$agency  = $this->add_term( $post_id, Agency::TAXONOMY, 'Podil Estate' );
+		update_term_meta( $agency, TermMetaKey::Phone->value, '+380 (44) 000-01-01' );
+		$html = $this->render( $post_id, 'price' );
+
+		$this->assertMatchesRegularExpression( '/<a [^>]*href="tel:\+380440000101"/', $html );
+		$this->assertStringContainsString( 'Call the agency +380 (44) 000-01-01 All properties of the agency', $this->text( $html ) );
+
+		update_post_meta( $post_id, 'mbre_sold', true );
+		$this->assertStringNotContainsString( 'tel:', $this->render( $post_id, 'price' ) );
+		delete_post_meta( $post_id, 'mbre_sold' );
+
+		// Nothing to dial.
+		update_term_meta( $agency, TermMetaKey::Phone->value, '+ ()' );
+		$this->assertStringNotContainsString( 'tel:', $this->render( $post_id, 'price' ) );
 	}
 
 	/**
@@ -370,7 +394,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * On its page the three parts only count the photos, once, and not even that after the gallery.
+	 * On its page the parts read the phone of the agency and count the photos, once, and not even that after the gallery.
 	 *
 	 * @dataProvider data_queries
 	 *
@@ -415,9 +439,9 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 	 */
 	public static function data_queries(): array {
 		return array(
-			'one feature'       => array( 1, false, 1 ),
-			'twelve features'   => array( 12, false, 1 ),
-			'after the gallery' => array( 12, true, 0 ),
+			'one feature'       => array( 1, false, 2 ),
+			'twelve features'   => array( 12, false, 2 ),
+			'after the gallery' => array( 12, true, 1 ),
 		);
 	}
 

@@ -7,11 +7,12 @@ source and license.
 
 [market.json](market.json) holds the numbers the generator draws from: the share of listings
 and the price per square meter of each district, the property types with the formats of the titles in
-Ukrainian and English, other names of a district when people use them ("Оболонь"),
-and the list of agencies with their weights (a few large ones and many small ones).
+Ukrainian and English, other names of a district when people use them ("Оболонь"), and the list of agencies with their
+weights (a few large ones and many small ones) and phones.
 
 The weights and prices are rough estimates chosen to make the catalog plausible. They are not
-market statistics. The agency names are fictional.
+market statistics. The agency names are fictional, and so are the phones: a Kyiv number never
+begins with a zero after the code 44, so nobody can have one of them.
 
 ## Pages of the theme
 

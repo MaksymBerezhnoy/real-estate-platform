@@ -24,7 +24,7 @@ final class Reference {
 	 * @param array{slug: string, name: string}                                                                                    $city City.
 	 * @param array<string, array{name: string, weight: int, title_format: string}>                                                $property_types Property types by slug. The title format takes rooms, address and area.
 	 * @param array<string, array{name: string, other_names: string, price_per_m2: int, apartment_weight: int, house_weight: int}> $districts Districts by slug.
-	 * @param array<string, array{name: string, weight: int, title_format: string}>                                                $agencies Agencies by slug.
+	 * @param array<string, array{name: string, weight: int, title_format: string, phone: string}>                                 $agencies Agencies by slug.
 	 * @param array<string, array{slug: string, name: string}>                                                                     $features Features by the key used in the descriptions.
 	 */
 	public function __construct(
@@ -103,7 +103,7 @@ final class Reference {
 	 *
 	 * @param list<array<string, mixed>> $entries  Entries.
 	 * @param string                     $language Language of the names.
-	 * @return array<string, array{name: string, weight: int, title_format: string}>
+	 * @return array<string, array{name: string, weight: int, title_format: string, phone: string}>
 	 */
 	private static function named_weights( array $entries, string $language ): array {
 		$indexed = array();
@@ -113,6 +113,7 @@ final class Reference {
 				'name'         => $entry[ "name_$language" ],
 				'weight'       => (int) $entry['weight'],
 				'title_format' => (string) ( $entry[ "title_format_$language" ] ?? '' ),
+				'phone'        => (string) ( $entry['phone'] ?? '' ),
 			);
 		}
 

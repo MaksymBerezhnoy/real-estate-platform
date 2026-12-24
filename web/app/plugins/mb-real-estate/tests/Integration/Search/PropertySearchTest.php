@@ -408,6 +408,44 @@ final class PropertySearchTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An agency has as many properties as its page of the catalog: of the language and not sold.
+	 *
+	 * @return void
+	 */
+	public function test_count_by_agency(): void {
+		$this->write_rows(
+			array(
+				900021 => array( 'agency_id' => 1 ),
+				900022 => array( 'agency_id' => 3 ),
+				900023 => array(
+					'agency_id' => 3,
+					'is_sold'   => 1,
+				),
+				900024 => array(
+					'agency_id' => 3,
+					'lang'      => 'uk',
+				),
+			)
+		);
+
+		$counts = $this->search->count_by_agency( 'en' );
+		$this->assertIsArray( $counts );
+		ksort( $counts );
+		$this->assertSame(
+			array(
+				1 => 2,
+				3 => 1,
+			),
+			$counts
+		);
+		$this->assertSame( array( 3 => 1 ), $this->search->count_by_agency( 'uk' ) );
+		$this->assertSame( $this->run_search( array( 'agency' => 1 ) )->total, $counts[1] );
+
+		$this->state->mark_not_filled();
+		$this->assertNull( $this->search->count_by_agency( 'en' ), 'Zeros would look like empty agencies.' );
+	}
+
+	/**
 	 * An index with a failed write still answers and says so; one that is being filled does not answer.
 	 *
 	 * @return void
