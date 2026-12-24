@@ -173,7 +173,7 @@ final class SocialTags implements Service {
 		$card  = is_singular( Property::POST_TYPE ) ? ( new PropertyCardFactory() )->create( get_queried_object_id() ) : null;
 		$cover = null !== $card ? wp_get_attachment_image_src( $card->image_id, self::IMAGE_SIZE ) : false;
 
-		// Not every messenger shows WebP. The original is always JPEG, see WebpSizes.
+		// Not every messenger shows WebP. The original of a JPEG photo is still JPEG, see WebpSizes.
 		if ( null !== $card && false !== $cover && str_ends_with( $cover[0], '.webp' ) ) {
 			$cover = wp_get_attachment_image_src( $card->image_id, 'full' );
 		}

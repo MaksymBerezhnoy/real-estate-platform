@@ -66,7 +66,9 @@ final class WebpSizes implements Service {
 	}
 
 	/**
-	 * Gives a JPEG photo another name when there is a WebP one with its name: their sizes would be the same files.
+	 * Gives a JPEG or WebP photo a name that no other one has, whatever its extension: their sizes would be the same files.
+	 *
+	 * WordPress checks this only when the format of the photo itself changes too.
 	 *
 	 * @param string $name      Unique file name.
 	 * @param string $extension Extension with a dot.
@@ -74,19 +76,21 @@ final class WebpSizes implements Service {
 	 * @return string
 	 */
 	public function keep_names_apart( string $name, string $extension, string $directory ): string {
-		$base = pathinfo( $name, PATHINFO_FILENAME );
-
-		if ( ! in_array( strtolower( $extension ), array( '.jpg', '.jpeg' ), true ) || ! file_exists( "$directory/$base.webp" ) ) {
+		if ( ! in_array( strtolower( $extension ), array( '.jpg', '.jpeg', '.jpe', '.webp' ), true ) || ! is_dir( $directory ) ) {
 			return $name;
 		}
 
-		$number = 1;
+		$files  = (array) scandir( $directory );
+		$base   = pathinfo( $name, PATHINFO_FILENAME );
+		$free   = $base;
+		$number = 0;
 
-		while ( file_exists( "$directory/$base-$number.webp" ) ) {
+		// The photo itself or one of its sizes, such as "photo-300x200.webp".
+		while ( array() !== preg_grep( '/^' . preg_quote( $free, '/' ) . '(-\d+x\d+)?\.(jpe?g|jpe|webp)$/i', $files ) ) {
 			++$number;
+			$free = "$base-$number";
 		}
 
-		// The new name may belong to a JPEG photo.
-		return wp_unique_filename( $directory, "$base-$number$extension" );
+		return $free === $base ? $name : wp_unique_filename( $directory, $free . $extension );
 	}
 }

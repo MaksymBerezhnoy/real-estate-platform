@@ -498,6 +498,8 @@ one, and WordPress alone would convert it too. The quality is 82, not the 86 of 
 loss is about the one of the JPEG sizes, and all sizes together weigh 37 MB instead of 56. PHP needs Imagick or GD with
 WebP. Without it the sizes stay JPEG, without an error; Tools > Site Health > Info > Media Handling lists the formats
 of the server. The block editor may make the sizes of a photo in the browser. Those stay JPEG.
+A photo gets another name when one with its name and another extension is there: `photo.jpg` and `photo.jpeg` would have the
+same files as sizes.
 
 When a property is deleted permanently, `GalleryCleanup` deletes its attached photos with their files,
 except a photo that a post outside the gallery uses as its featured image: that one is detached and kept,
@@ -824,7 +826,7 @@ canonical address of a property and the sitemap, but none for the home page, whi
 - The heading is a region of the Interactivity router, so it follows the filters like the list does. The router changes the `<title>` itself.
 - `Seo\SocialTags` prints Open Graph, which messengers and social networks read for the preview of a link: the title, the description,
   the address and the languages. It takes them from the tags above and formats the title as WordPress does for the `<title>`. A property shows its cover, 1536 px wide,
-  or the original when that size is WebP, because not every messenger shows it. Any other page has the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
+  or the original when that size is WebP, because not every messenger shows it. A photo uploaded in WebP has no JPEG file, so it goes as it is. Any other page has the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
   that would take the filters away from a shared link.
 - The theme gives the site an icon, the sign of its logo, through the `get_site_icon_url` filter, so a fresh clone has one. An icon chosen
   in the settings of WordPress wins. The browser of a phone gets the `primary` color of `theme.json` as `theme-color`.

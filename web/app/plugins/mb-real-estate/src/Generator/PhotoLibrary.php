@@ -107,10 +107,12 @@ final class PhotoLibrary {
 					throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied to the uploads directory.', $file ) );
 				}
 
+				$metadata       = $this->create_sizes( $target, $file );
 				$cache[ $file ] = array(
 					'sha256'   => $photo['sha256'],
-					'type'     => WebpSizes::type(),
-					'metadata' => $this->create_sizes( $target, $file ),
+					// A photo that is too small has no sizes.
+					'type'     => array_column( $metadata['sizes'], 'mime-type' )[0] ?? WebpSizes::type(),
+					'metadata' => $metadata,
 				);
 				update_option( self::OPTION, $cache, false );
 			}
