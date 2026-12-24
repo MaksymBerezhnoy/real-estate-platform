@@ -46,7 +46,7 @@ final class GridFilters {
 	public readonly array $options;
 
 	/**
-	 * Chosen values by field, an empty string when there is none. The text is as typed: escape it.
+	 * Chosen values by field, an empty string when there is none. The text is as typed: escape it. The floors are in order.
 	 *
 	 * @var array<string, string>
 	 */
@@ -90,6 +90,11 @@ final class GridFilters {
 
 		foreach ( self::FLOORS as $field ) {
 			$values[ $field ] = $this->floor( $this->query[ self::name( $field ) ] ?? '' );
+		}
+
+		// A reversed range means the floors between the two.
+		if ( '' !== $values['floor_max'] && (int) $values['floor_min'] > (int) $values['floor_max'] ) {
+			list( $values['floor_min'], $values['floor_max'] ) = array( $values['floor_max'], $values['floor_min'] );
 		}
 
 		$this->values = $values;
@@ -137,19 +142,12 @@ final class GridFilters {
 	 * @return SearchCriteria
 	 */
 	public function criteria( int $per_page ): SearchCriteria {
-		$values = $this->values;
-
-		// A reversed range means the floors between the two: the panel keeps them as typed.
-		if ( '' !== $values['floor_max'] && (int) $values['floor_min'] > (int) $values['floor_max'] ) {
-			list( $values['floor_min'], $values['floor_max'] ) = array( $values['floor_max'], $values['floor_min'] );
-		}
-
 		return SearchCriteria::from_input(
 			array(
-				'sort'     => '' === $values['sort'] ? $this->default_sort->value : $values['sort'],
+				'sort'     => '' === $this->values['sort'] ? $this->default_sort->value : $this->values['sort'],
 				'page'     => $this->query[ self::name( 'page' ) ] ?? 1,
 				'per_page' => $per_page,
-			) + $values
+			) + $this->values
 		);
 	}
 

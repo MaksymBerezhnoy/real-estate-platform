@@ -47,7 +47,7 @@ msgstr "Райони Києва"
 #: patterns/districts.php
 msgctxt "Pattern description"
 msgid "Photos of districts with links to their properties."
-msgstr "Фото районів із посиланнями на їхні об'єкти."
+msgstr "Фото районів із посиланнями на їхні об’єкти."
 
 #: patterns/footer.php
 msgctxt "Pattern title"
@@ -75,7 +75,7 @@ msgstr "Будинки"
 #: patterns/footer.php:27
 #: patterns/new-properties.php:22
 msgid "All properties"
-msgstr "Усі об'єкти"
+msgstr "Усі об’єкти"
 
 #: patterns/footer.php:31
 msgid "Districts"
@@ -104,11 +104,11 @@ msgstr "Агентствам"
 
 #: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
-msgstr "Платформа продажу нерухомості в Києві. Об'єкти агентств міста в одному каталозі."
+msgstr "Платформа продажу нерухомості в Києві. Об’єкти агентств міста в одному каталозі."
 
 #: patterns/footer.php:82
 msgid "A demo project on WordPress. The property data is generated."
-msgstr "Демо-проєкт на WordPress. Дані об'єктів згенеровані."
+msgstr "Демо-проєкт на WordPress. Дані об’єктів згенеровані."
 
 #: patterns/header.php
 msgctxt "Pattern title"
@@ -145,7 +145,7 @@ msgstr "Агентства"
 #: patterns/agencies.php
 msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
-msgstr "Агентства з посиланнями на їхні об'єкти."
+msgstr "Агентства з посиланнями на їхні об’єкти."
 
 #: patterns/agencies-page.php:25
 #: patterns/agencies.php:21
@@ -154,7 +154,7 @@ msgstr "Агентства в каталозі"
 
 #: patterns/agencies.php:25
 msgid "Choose an agency to see its properties in the catalog."
-msgstr "Оберіть агентство, щоб переглянути його об'єкти в каталозі."
+msgstr "Оберіть агентство, щоб переглянути його об’єкти в каталозі."
 
 #: patterns/catalog-title.php
 msgctxt "Pattern title"
@@ -168,16 +168,16 @@ msgstr "Нерухомість на продаж у Києві"
 #: patterns/description-title.php
 msgctxt "Pattern title"
 msgid "Property description title"
-msgstr "Заголовок опису об'єкта"
+msgstr "Заголовок опису об’єкта"
 
 #: patterns/description-title.php
 msgctxt "Pattern description"
 msgid "Heading above the description of a property."
-msgstr "Заголовок над описом об'єкта."
+msgstr "Заголовок над описом об’єкта."
 
 #: patterns/description-title.php:16
 msgid "About the property"
-msgstr "Про об'єкт"
+msgstr "Про об’єкт"
 
 #: patterns/districts.php:21
 msgid "All districts"
@@ -221,16 +221,16 @@ msgstr "Введіть ціну житла, а потім змініть пер�
 #: patterns/new-properties.php
 msgctxt "Pattern title"
 msgid "New properties"
-msgstr "Нові об'єкти"
+msgstr "Нові об’єкти"
 
 #: patterns/new-properties.php
 msgctxt "Pattern description"
 msgid "The newest properties with a link to the catalog."
-msgstr "Найновіші об'єкти з посиланням на каталог."
+msgstr "Найновіші об’єкти з посиланням на каталог."
 
 #: patterns/new-properties.php:18
 msgid "New properties"
-msgstr "Нові об'єкти"
+msgstr "Нові об’єкти"
 
 #: patterns/page-not-found.php
 msgctxt "Pattern title"
@@ -318,7 +318,7 @@ msgstr "Плагін із власними блоками та блокова т
 
 #: patterns/about.php:19
 msgid "Ukrainian and English versions of the pages and properties."
-msgstr "Українська та англійська версії сторінок і об'єктів."
+msgstr "Українська та англійська версії сторінок і об’єктів."
 
 #: patterns/about.php:20
 msgid "Automatic checks of the code, the pages and their speed for every change."
@@ -362,7 +362,7 @@ msgstr "Демонстраційний каталог продажу кварт�
 
 #: patterns/about.php:47
 msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
-msgstr "Агентства, об'єкти, ціни й телефони вигадані. Вулиці та межі районів справжні: вони взяті з OpenStreetMap."
+msgstr "Агентства, об’єкти, ціни й телефони вигадані. Вулиці та межі районів справжні: вони взяті з OpenStreetMap."
 
 #: patterns/about.php:51
 msgid "What is inside"
@@ -374,7 +374,7 @@ msgstr "Наскільки швидкий пошук"
 
 #: patterns/about.php:69
 msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
-msgstr "Один пошук серед 100 000 об'єктів, у мілісекундах: звичайним запитом WordPress і через таблицю проєкту."
+msgstr "Один пошук серед 100 000 об’єктів, у мілісекундах: звичайним запитом WordPress і через таблицю проєкту."
 
 #: patterns/about.php:73
 msgid "Search"
@@ -436,11 +436,11 @@ msgstr "Текст сторінки агентств: усі агентства 
 
 #: patterns/agencies-page.php:17
 msgid "Agencies that sell apartments and houses in this catalog. The ones with the most properties come first."
-msgstr "Агентства, що продають квартири й будинки в цьому каталозі. Спочатку ті, у яких найбільше об'єктів."
+msgstr "Агентства, що продають квартири й будинки в цьому каталозі. Спочатку ті, у яких найбільше об’єктів."
 
 #: patterns/agencies-page.php:21
 msgid "This is a demo catalog: the agencies are invented, like the properties."
-msgstr "Це демонстраційний каталог: агентства вигадані, як і об'єкти."
+msgstr "Це демонстраційний каталог: агентства вигадані, як і об’єкти."
 
 #: patterns/mortgage-page.php
 msgctxt "Pattern title"

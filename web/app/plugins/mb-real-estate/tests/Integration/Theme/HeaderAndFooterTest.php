@@ -102,16 +102,16 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * WordPress makes the apostrophes of a page typographic, which an escaped one would prevent.
+	 * The visitor sees typographic apostrophes. WordPress prints some as entities, and an escaped straight one stays straight.
 	 *
 	 * @return void
 	 */
 	public function test_apostrophes(): void {
 		ProjectTheme::activate( 'uk' );
 
-		$html = wptexturize( ProjectTheme::render_part( 'footer' ) );
+		$html = html_entity_decode( wptexturize( ProjectTheme::render_part( 'footer' ) ) );
 
-		foreach ( array( 'Києві. Об&#8217;єкти агентств', '>Усі об&#8217;єкти<', 'Дані об&#8217;єктів' ) as $text ) {
+		foreach ( array( 'Києві. Об’єкти агентств', '>Усі об’єкти<', 'Дані об’єктів' ) as $text ) {
 			$this->assertStringContainsString( $text, $html );
 		}
 	}

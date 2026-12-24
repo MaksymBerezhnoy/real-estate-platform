@@ -42,7 +42,7 @@ msgstr[2] "%d фото"
 
 #: blocks/property-grid/filters.php:43
 msgid "Property filters"
-msgstr "Фільтри об'єктів"
+msgstr "Фільтри об’єктів"
 
 #: blocks/property-grid/filters.php:45
 #: blocks/property-search/render.php:48
@@ -113,11 +113,11 @@ msgstr "Перейти на першу сторінку"
 
 #: blocks/property-grid/message.php:28
 msgid "The properties on this page are no longer available"
-msgstr "Об'єкти з цієї сторінки вже недоступні"
+msgstr "Об’єкти з цієї сторінки вже недоступні"
 
 #: blocks/property-grid/message.php:30
 msgid "No properties match these filters"
-msgstr "За цими фільтрами об'єктів немає"
+msgstr "За цими фільтрами об’єктів немає"
 
 #: blocks/property-grid/message.php:31
 msgid "Try a higher price or another district."
@@ -130,7 +130,7 @@ msgstr "Скинути фільтри"
 
 #: blocks/property-grid/message.php:34
 msgid "There are no properties yet"
-msgstr "Об'єктів поки немає"
+msgstr "Об’єктів поки немає"
 
 #: blocks/property-grid/pagination.php:35
 msgid "Pages"
@@ -148,11 +148,11 @@ msgstr "Пошук зараз недоступний"
 #: src/Grid/GridPanel.php:59
 #, php-format
 msgid "Properties found: %s"
-msgstr "Знайдено об'єктів: %s"
+msgstr "Знайдено об’єктів: %s"
 
 #: blocks/property-grid/render.php:98
 msgid "Found properties"
-msgstr "Знайдені об'єкти"
+msgstr "Знайдені об’єкти"
 
 #: mb-real-estate.php:91
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
@@ -264,7 +264,7 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:115
+#: src/Grid/GridFilters.php:120
 msgid "All types"
 msgstr "Усі типи"
 
@@ -272,16 +272,16 @@ msgstr "Усі типи"
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:125
+#: src/Grid/GridFilters.php:130
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:322
+#: src/Grid/GridFilters.php:320
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:326
+#: src/Grid/GridFilters.php:324
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -370,7 +370,7 @@ msgstr "Вулиця та номер будинку."
 
 #: src/Meta/MetaKey.php:85
 msgid "Whether the property is sold."
-msgstr "Чи продано об'єкт."
+msgstr "Чи продано об’єкт."
 
 #: src/PostTypes/Property.php:86
 #: build/property-grid/index.js:1
@@ -379,43 +379,43 @@ msgstr "Нерухомість"
 
 #: src/PostTypes/Property.php:87
 msgid "Property"
-msgstr "Об'єкт нерухомості"
+msgstr "Об’єкт нерухомості"
 
 #: src/PostTypes/Property.php:88
 msgid "Add New Property"
-msgstr "Додати об'єкт"
+msgstr "Додати об’єкт"
 
 #: src/PostTypes/Property.php:89
 msgid "Edit Property"
-msgstr "Редагувати об'єкт"
+msgstr "Редагувати об’єкт"
 
 #: src/PostTypes/Property.php:90
 msgid "New Property"
-msgstr "Новий об'єкт"
+msgstr "Новий об’єкт"
 
 #: src/PostTypes/Property.php:91
 msgid "View Property"
-msgstr "Переглянути об'єкт"
+msgstr "Переглянути об’єкт"
 
 #: src/PostTypes/Property.php:92
 msgid "Search Properties"
-msgstr "Шукати об'єкти"
+msgstr "Шукати об’єкти"
 
 #: src/PostTypes/Property.php:93
 msgid "No properties found."
-msgstr "Об'єктів не знайдено."
+msgstr "Об’єктів не знайдено."
 
 #: src/PostTypes/Property.php:94
 msgid "No properties found in Trash."
-msgstr "У кошику об'єктів не знайдено."
+msgstr "У кошику об’єктів не знайдено."
 
 #: src/PostTypes/Property.php:95
 msgid "All Properties"
-msgstr "Усі об'єкти"
+msgstr "Усі об’єкти"
 
 #: src/Rest/PropertiesController.php:199
 msgid "The property search is temporarily unavailable."
-msgstr "Пошук об'єктів тимчасово недоступний."
+msgstr "Пошук об’єктів тимчасово недоступний."
 
 #: src/Rest/PropertiesController.php:148
 msgid "The page number is larger than the number of pages."
@@ -423,11 +423,11 @@ msgstr "Номер сторінки більший за кількість ст�
 
 #: src/Rest/PropertiesController.php:254
 msgid "Property ID."
-msgstr "ID об'єкта."
+msgstr "ID об’єкта."
 
 #: src/Rest/PropertiesController.php:258
 msgid "Property page URL."
-msgstr "URL сторінки об'єкта."
+msgstr "URL сторінки об’єкта."
 
 #: src/Rest/PropertiesController.php:263
 msgid "Title as plain text."
@@ -491,7 +491,7 @@ msgstr "Номер сторінки."
 
 #: src/Rest/PropertiesController.php:350
 msgid "Properties per page."
-msgstr "Об'єктів на сторінці."
+msgstr "Об’єктів на сторінці."
 
 #: src/Taxonomies/Agency.php:44
 msgid "Agencies"
@@ -611,19 +611,19 @@ msgstr "Типів нерухомості не знайдено."
 
 #: build/editor/property-panel.js:8
 msgid "Property details"
-msgstr "Характеристики об'єкта"
+msgstr "Характеристики об’єкта"
 
 #: build/property-card/index.js:1
 msgid "The card appears when the property is published without a password."
-msgstr "Картка з'являється, коли об'єкт опубліковано без пароля."
+msgstr "Картка з’являється, коли об’єкт опубліковано без пароля."
 
 #: build/property-card/index.js:1
 msgid "Place this block in a property or in a Query Loop that lists properties."
-msgstr "Розмістіть цей блок на сторінці об'єкта або в циклі запиту (Query Loop), що показує об'єкти."
+msgstr "Розмістіть цей блок на сторінці об’єкта або в циклі запиту (Query Loop), що показує об’єкти."
 
 #: build/property-grid/index.js:1
 msgid "There are no published properties to show."
-msgstr "Немає опублікованих об'єктів для показу."
+msgstr "Немає опублікованих об’єктів для показу."
 
 #: build/property-grid/index.js:1
 msgid "Show filters"
@@ -631,15 +631,15 @@ msgstr "Показувати фільтри"
 
 #: build/property-grid/index.js:1
 msgid "Visitors can filter, sort and page through all properties. Use it in one grid per page."
-msgstr "Відвідувачі можуть фільтрувати, сортувати й гортати всі об'єкти. Вмикайте це лише в одній сітці на сторінці."
+msgstr "Відвідувачі можуть фільтрувати, сортувати й гортати всі об’єкти. Вмикайте це лише в одній сітці на сторінці."
 
 #: build/property-grid/index.js:1
 msgid "Properties per page"
-msgstr "Об'єктів на сторінці"
+msgstr "Об’єктів на сторінці"
 
 #: build/property-grid/index.js:1
 msgid "Number of properties"
-msgstr "Кількість об'єктів"
+msgstr "Кількість об’єктів"
 
 #: build/property-grid/index.js:1
 msgid "Card heading level"
@@ -652,22 +652,22 @@ msgstr "На рівень нижче за заголовок над сіткою
 #: blocks/property-card/block.json
 msgctxt "block title"
 msgid "Property Card"
-msgstr "Картка об'єкта"
+msgstr "Картка об’єкта"
 
 #: blocks/property-card/block.json
 msgctxt "block description"
 msgid "Shows the photo, price and key parameters of the current property."
-msgstr "Показує фото, ціну й основні характеристики поточного об'єкта."
+msgstr "Показує фото, ціну й основні характеристики поточного об’єкта."
 
 #: blocks/property-grid/block.json
 msgctxt "block title"
 msgid "Property Grid"
-msgstr "Сітка об'єктів"
+msgstr "Сітка об’єктів"
 
 #: blocks/property-grid/block.json
 msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
-msgstr "Показує опубліковані об'єкти у вигляді сітки карток."
+msgstr "Показує опубліковані об’єкти у вигляді сітки карток."
 
 #: src/Rest/PropertiesController.php:118
 msgid "The search takes its arguments from the URL only."
@@ -706,7 +706,7 @@ msgstr "Іпотечний калькулятор"
 
 #: blocks/mortgage-calculator/render.php:110
 msgid "Property price, $"
-msgstr "Ціна об'єкта, $"
+msgstr "Ціна об’єкта, $"
 
 #: blocks/mortgage-calculator/render.php:124
 msgid "Monthly payment"
@@ -722,7 +722,7 @@ msgstr "Розрахунок орієнтовний. Умови уточнюйт
 
 #: build/mortgage-calculator/index.js:1
 msgid "The calculator appears when the property is published without a password, has a price and is not sold."
-msgstr "Калькулятор з'явиться, коли об'єкт буде опубліковано без пароля, він матиме ціну й не буде проданий."
+msgstr "Калькулятор з’явиться, коли об’єкт буде опубліковано без пароля, він матиме ціну й не буде проданий."
 
 #: build/agencies/index.js:1
 #: build/mortgage-calculator/index.js:1
@@ -736,7 +736,7 @@ msgstr "Початкова ціна, $"
 
 #: build/mortgage-calculator/index.js:1
 msgid "Visitors can change it. On a property page the calculator uses the price of the property."
-msgstr "Відвідувачі можуть її змінити. На сторінці об'єкта калькулятор бере ціну цього об'єкта."
+msgstr "Відвідувачі можуть її змінити. На сторінці об’єкта калькулятор бере ціну цього об’єкта."
 
 #: blocks/mortgage-calculator/block.json
 msgctxt "block title"
@@ -746,7 +746,7 @@ msgstr "Іпотечний калькулятор"
 #: blocks/mortgage-calculator/block.json
 msgctxt "block description"
 msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
-msgstr "Оцінює щомісячний платіж за іпотекою для поточного об'єкта або для ціни, яку вводить відвідувач."
+msgstr "Оцінює щомісячний платіж за іпотекою для поточного об’єкта або для ціни, яку вводить відвідувач."
 
 #: blocks/property-search/render.php:32
 msgid "Rooms: all"
@@ -783,7 +783,7 @@ msgstr "Фото %1$d з %2$d: %3$s"
 #: blocks/property-gallery/render.php:74
 #: blocks/property-gallery/render.php:117
 msgid "Property photos"
-msgstr "Фото об'єкта"
+msgstr "Фото об’єкта"
 
 #. translators: %d: number of photos, always more than five.
 #: blocks/property-gallery/render.php:109
@@ -808,21 +808,21 @@ msgstr "Наступне фото"
 
 #: build/property-gallery/index.js:1
 msgid "The photos appear when the property is published without a password."
-msgstr "Фото з'являться, коли об'єкт буде опубліковано без пароля."
+msgstr "Фото з’являться, коли об’єкт буде опубліковано без пароля."
 
 #: blocks/property-gallery/block.json
 msgctxt "block title"
 msgid "Property Gallery"
-msgstr "Галерея об'єкта"
+msgstr "Галерея об’єкта"
 
 #: blocks/property-gallery/block.json
 msgctxt "block description"
 msgid "Shows the photos of the current property as a mosaic that opens in a viewer."
-msgstr "Показує фото поточного об'єкта мозаїкою, яка відкривається в режимі перегляду."
+msgstr "Показує фото поточного об’єкта мозаїкою, яка відкривається в режимі перегляду."
 
 #: build/property-gallery/index.js:1
 msgid "The photos of the property appear here."
-msgstr "Тут з'являться фото об'єкта."
+msgstr "Тут з’являться фото об’єкта."
 
 #. translators: %s: agency name.
 #: blocks/property-grid/filters.php:97
@@ -837,11 +837,11 @@ msgstr "Прибрати фільтр за агентством"
 #: blocks/agencies/render.php:34
 #: blocks/property-summary/render.php:196
 msgid "All properties of the agency"
-msgstr "Усі об'єкти агентства"
+msgstr "Усі об’єкти агентства"
 
 #: build/agencies/index.js:1
 msgid "The agencies appear when they have published properties."
-msgstr "Агентства з'являться, коли матимуть опубліковані об'єкти."
+msgstr "Агентства з’являться, коли матимуть опубліковані об’єкти."
 
 #: build/agencies/index.js:1
 msgid "Number of agencies"
@@ -855,7 +855,7 @@ msgstr "Агентства"
 #: blocks/agencies/block.json
 msgctxt "block description"
 msgid "Shows the agencies with the most properties and links to their properties in the catalog."
-msgstr "Показує агентства з найбільшою кількістю об'єктів і посилання на їхні об'єкти в каталозі."
+msgstr "Показує агентства з найбільшою кількістю об’єктів і посилання на їхні об’єкти в каталозі."
 
 #: blocks/property-summary/render.php:50
 msgctxt "property page heading"
@@ -884,7 +884,7 @@ msgstr "Агентство нерухомості"
 
 #: build/property-summary/index.js:1
 msgid "Nothing to show: the property has no such data, is not published or has a password."
-msgstr "Нічого показати: об'єкт не має таких даних, не опублікований або захищений паролем."
+msgstr "Нічого показати: об’єкт не має таких даних, не опублікований або захищений паролем."
 
 #: build/property-summary/index.js:1
 msgid "Calculator anchor"
@@ -897,66 +897,66 @@ msgstr "HTML-якір іпотечного калькулятора на цій 
 #: blocks/property-summary/block.json
 msgctxt "block title"
 msgid "Property Summary"
-msgstr "Дані об'єкта"
+msgstr "Дані об’єкта"
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Price"
-msgstr "Ціна об'єкта"
+msgstr "Ціна об’єкта"
 
 #: blocks/property-summary/block.json
 msgctxt "block variation description"
 msgid "The price, the monthly payment and the agency of the current property."
-msgstr "Ціна, щомісячний платіж та агентство поточного об'єкта."
+msgstr "Ціна, щомісячний платіж та агентство поточного об’єкта."
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Facts"
-msgstr "Параметри об'єкта"
+msgstr "Параметри об’єкта"
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Features"
-msgstr "Характеристики об'єкта"
+msgstr "Характеристики об’єкта"
 
 #: blocks/property-summary/block.json
 msgctxt "block variation description"
 msgid "The list of features of the current property."
-msgstr "Перелік характеристик поточного об'єкта."
+msgstr "Перелік характеристик поточного об’єкта."
 
 #: blocks/property-grid/header.php:18
 msgid "Similar properties"
-msgstr "Схожі об'єкти"
+msgstr "Схожі об’єкти"
 
 #: blocks/property-grid/header.php:19
 msgid "All properties in the district"
-msgstr "Усі об'єкти в районі"
+msgstr "Усі об’єкти в районі"
 
 #: build/property-grid/index.js:1
 msgid "The properties similar to the current one appear here on the page of a property."
-msgstr "На сторінці об'єкта тут з'являться об'єкти, схожі на нього."
+msgstr "На сторінці об’єкта тут з’являться об’єкти, схожі на нього."
 
 #: build/property-grid/index.js:1
 msgid "Similar to the current property"
-msgstr "Схожі на поточний об'єкт"
+msgstr "Схожі на поточний об’єкт"
 
 #: build/property-grid/index.js:1
 msgid "The newest properties of the same type and district for a close price, with a heading. The filters and the sort order do not apply."
-msgstr "Найновіші об'єкти того самого типу й району з близькою ціною, із заголовком. Фільтри та порядок сортування не застосовуються."
+msgstr "Найновіші об’єкти того самого типу й району з близькою ціною, із заголовком. Фільтри та порядок сортування не застосовуються."
 
 #: blocks/property-grid/block.json
 msgctxt "block variation title"
 msgid "Similar Properties"
-msgstr "Схожі об'єкти"
+msgstr "Схожі об’єкти"
 
 #: blocks/property-grid/block.json
 msgctxt "block variation description"
 msgid "Shows properties like the current one: the same type and district, a close price."
-msgstr "Показує об'єкти, схожі на поточний: той самий тип і район, близька ціна."
+msgstr "Показує об’єкти, схожі на поточний: той самий тип і район, близька ціна."
 
 #: build/property-grid/index.js:1
 msgid "There are no similar properties. This one must be published without a password and have a type, a district and a price, and the search index must be built."
-msgstr "Схожих об'єктів немає. Цей об'єкт має бути опублікований без пароля та мати тип, район і ціну, а пошуковий індекс має бути побудований."
+msgstr "Схожих об’єктів немає. Цей об’єкт має бути опублікований без пароля та мати тип, район і ціну, а пошуковий індекс має бути побудований."
 
 #: build/property-grid/index.js:1
 msgid "The heading of the block is one level higher."
@@ -964,7 +964,7 @@ msgstr "Заголовок блока на один рівень вищий."
 
 #: src/Media/GalleryWriter.php:32
 msgid "You cannot change the photos of this property."
-msgstr "Ви не можете змінювати фото цього об'єкта."
+msgstr "Ви не можете змінювати фото цього об’єкта."
 
 #. translators: %d: attachment ID.
 #: src/Media/GalleryWriter.php:48
@@ -988,7 +988,7 @@ msgstr "Зображення %d належить іншому запису."
 #: src/Media/GalleryWriter.php:58
 #, php-format
 msgid "The image %d cannot be attached to this property, so it can only stay the main photo."
-msgstr "Зображення %d не можна прикріпити до цього об'єкта, тому воно може лишатися тільки головним фото."
+msgstr "Зображення %d не можна прикріпити до цього об’єкта, тому воно може лишатися тільки головним фото."
 
 #: src/Media/PhotosField.php:64
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
@@ -1045,11 +1045,11 @@ msgstr "Додати фото"
 #: build/editor/property-panel.js:8
 #, js-format
 msgid "A property can have up to %d photos. The rest were not added."
-msgstr "Об'єкт може мати до %d фото. Решту не додано."
+msgstr "Об’єкт може мати до %d фото. Решту не додано."
 
 #: build/editor/property-panel.js:6
 msgid "The first photo is the main one: it becomes the featured image and is shown on property cards. Drag photos or use the arrows to change the order. A removed photo stays in the media library. Deleting the property permanently deletes its attached photos, except featured images of other posts."
-msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об'єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці. Видалення об'єкта назавжди видаляє прикріплені до нього фото, крім тих, що є зображеннями інших записів."
+msgstr "Перше фото головне: воно стає зображенням запису й показується на картках об’єктів. Щоб змінити порядок, перетягуйте фото або користуйтеся стрілками. Прибране фото лишається в медіабібліотеці. Видалення об’єкта назавжди видаляє прикріплені до нього фото, крім тих, що є зображеннями інших записів."
 
 #. translators: %d: number of images that were not added.
 #: build/editor/property-panel.js:7
@@ -1118,11 +1118,11 @@ msgstr "Токен для наступного кроку."
 
 #: src/Rest/IndexController.php:290
 msgid "Number of properties processed so far."
-msgstr "Скільки об'єктів уже оброблено."
+msgstr "Скільки об’єктів уже оброблено."
 
 #: src/Rest/IndexController.php:294
 msgid "Number of properties to process."
-msgstr "Скільки об'єктів треба обробити."
+msgstr "Скільки об’єктів треба обробити."
 
 #: src/Rest/IndexController.php:298
 msgid "Whether the new index is in place."
@@ -1204,23 +1204,23 @@ msgstr "Пошук нерухомості"
 
 #: src/I18n/TranslationAccess.php:233
 msgid "Sorry, you are not allowed to translate or link a property that you cannot edit."
-msgstr "На жаль, ви не можете перекладати або пов'язувати об'єкт, який не маєте права редагувати."
+msgstr "На жаль, ви не можете перекладати або пов’язувати об’єкт, який не маєте права редагувати."
 
 #: src/I18n/TranslationAccess.php:98
 msgid "The translation of a property can only be another property."
-msgstr "Перекладом об'єкта може бути лише інший об'єкт."
+msgstr "Перекладом об’єкта може бути лише інший об’єкт."
 
 #: src/I18n/TranslationAccess.php:137
 msgid "Sorry, you are not allowed to change the language of a property that has a translation you cannot edit."
-msgstr "На жаль, ви не можете змінити мову об'єкта, у якого є переклад, який ви не маєте права редагувати."
+msgstr "На жаль, ви не можете змінити мову об’єкта, у якого є переклад, який ви не маєте права редагувати."
 
 #: src/Rest/IndexController.php:223
 msgid "State of the index in the words of Site Health, as plain text."
-msgstr "Стан індексу словами розділу «Здоров'я сайту», звичайним текстом."
+msgstr "Стан індексу словами розділу «Здоров’я сайту», звичайним текстом."
 
 #: src/Rest/IndexController.php:238
 msgid "Number of published properties without a password, null when they cannot be counted."
-msgstr "Кількість опублікованих об'єктів без пароля або null, якщо порахувати їх не вдалося."
+msgstr "Кількість опублікованих об’єктів без пароля або null, якщо порахувати їх не вдалося."
 
 #: src/Rest/IndexController.php:250
 msgid "Time of the last rebuild in UTC, null when there was none or it is unknown."
@@ -1236,7 +1236,7 @@ msgstr "Технічні повідомлення англійською."
 
 #: src/Rest/PropertiesController.php:316
 msgid "Language of the properties; the default language of the site when it is missing."
-msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
+msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
 #: src/Seo/SearchEngineTags.php:175
 msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
@@ -1269,15 +1269,15 @@ msgstr "%s, Київ: квартири та будинки на продаж, з
 #, php-format
 msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
 msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
-msgstr[0] "%1$s, Київ: %2$s об'єкт на продаж. Квартири та будинки з цінами та фото."
-msgstr[1] "%1$s, Київ: %2$s об'єкти на продаж. Квартири та будинки з цінами та фото."
-msgstr[2] "%1$s, Київ: %2$s об'єктів на продаж. Квартири та будинки з цінами та фото."
+msgstr[0] "%1$s, Київ: %2$s об’єкт на продаж. Квартири та будинки з цінами та фото."
+msgstr[1] "%1$s, Київ: %2$s об’єкти на продаж. Квартири та будинки з цінами та фото."
+msgstr[2] "%1$s, Київ: %2$s об’єктів на продаж. Квартири та будинки з цінами та фото."
 
 #: src/Admin/IndexPage.php:50
 #: src/Admin/IndexPage.php:64
 #: src/Admin/IndexPage.php:73
 msgid "Property index"
-msgstr "Індекс об'єктів"
+msgstr "Індекс об’єктів"
 
 #: src/Admin/IndexPage.php:65
 msgid "The script of this page is not built. Run \"npm run build\" in the directory of the plugin."
@@ -1289,7 +1289,7 @@ msgstr "Для цієї сторінки потрібен JavaScript. Індек
 
 #: src/Rest/IndexController.php:242
 msgid "Number of properties in the index, null when they cannot be counted or there is no table."
-msgstr "Кількість об'єктів в індексі або null, якщо порахувати їх не вдалося чи таблиці немає."
+msgstr "Кількість об’єктів в індексі або null, якщо порахувати їх не вдалося чи таблиці немає."
 
 #: src/Rest/IndexController.php:246
 msgid "Whether both numbers are the same, false when there is no table, null when one of them is unknown."
@@ -1301,11 +1301,11 @@ msgstr "Не вдалося порахувати"
 
 #: build/admin/index-page.js:1
 msgid "Published properties"
-msgstr "Опубліковані об'єкти"
+msgstr "Опубліковані об’єкти"
 
 #: build/admin/index-page.js:1
 msgid "Properties in the index"
-msgstr "Об'єкти в індексі"
+msgstr "Об’єкти в індексі"
 
 #: build/admin/index-page.js:1
 msgid "Last rebuild"
@@ -1319,7 +1319,7 @@ msgstr "Технічні подробиці"
 #: build/admin/index-page.js:2
 #, js-format
 msgid "%1$s of %2$s properties."
-msgstr "Оброблено об'єктів: %1$s з %2$s."
+msgstr "Оброблено об’єктів: %1$s з %2$s."
 
 #: build/admin/index-page.js:2
 msgid "The rebuild does not move: the server cannot save its progress."
@@ -1335,7 +1335,7 @@ msgstr "Індекс перебудовано."
 
 #: build/admin/index-page.js:2
 msgid "The search works, but its index and the site have different numbers of properties. Rebuild the index."
-msgstr "Пошук працює, але кількість об'єктів в індексі та на сайті різна. Перебудуйте індекс."
+msgstr "Пошук працює, але кількість об’єктів в індексі та на сайті різна. Перебудуйте індекс."
 
 #: build/admin/index-page.js:2
 msgid "Rebuild of the index"
@@ -1379,17 +1379,17 @@ msgstr "Індекс не вдається створити, спроби пов
 
 #: src/Search/IndexHealth.php:139
 msgid "Some properties are missing from the search"
-msgstr "Деяких об'єктів немає в пошуку"
+msgstr "Деяких об’єктів немає в пошуку"
 
 #. translators: %s: comma-separated property IDs.
 #: src/Search/IndexHealth.php:142
 #, php-format
 msgid "The search works, but the properties with these IDs could not be added to its index: %s."
-msgstr "Пошук працює, але об'єкти з цими ID не вдалося додати до його індексу: %s."
+msgstr "Пошук працює, але об’єкти з цими ID не вдалося додати до його індексу: %s."
 
 #: src/Search/IndexHealth.php:143
 msgid "The reasons are in the PHP error log. When the cause is removed, save these properties again."
-msgstr "Причини записано в журналі помилок PHP. Коли причину усунено, збережіть ці об'єкти ще раз."
+msgstr "Причини записано в журналі помилок PHP. Коли причину усунено, збережіть ці об’єкти ще раз."
 
 #: src/Seo/CatalogTitle.php:48
 msgid "Apartments for sale in Kyiv"
@@ -1428,22 +1428,22 @@ msgstr "Фільтри"
 #: blocks/property-summary/block.json
 msgctxt "block description"
 msgid "Shows the data of the current property: the price, the address, the key facts or the features."
-msgstr "Показує дані поточного об'єкта: ціну, адресу, основні параметри або характеристики."
+msgstr "Показує дані поточного об’єкта: ціну, адресу, основні параметри або характеристики."
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Address"
-msgstr "Адреса об'єкта"
+msgstr "Адреса об’єкта"
 
 #: blocks/property-summary/block.json
 msgctxt "block variation description"
 msgid "The address and the district of the current property."
-msgstr "Адреса й район поточного об'єкта."
+msgstr "Адреса й район поточного об’єкта."
 
 #: blocks/property-summary/block.json
 msgctxt "block variation description"
 msgid "The rooms, area, floor and type of the current property."
-msgstr "Кімнати, площа, поверх і тип поточного об'єкта."
+msgstr "Кімнати, площа, поверх і тип поточного об’єкта."
 
 #: blocks/property-grid/block.json
 msgctxt "block style label"

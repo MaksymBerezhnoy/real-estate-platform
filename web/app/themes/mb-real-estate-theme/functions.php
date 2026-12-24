@@ -421,6 +421,24 @@ function mbre_add_menu_styles(): void {
 add_action( 'init', 'mbre_add_menu_styles' );
 
 /**
+ * Adds the styles of the footer.
+ *
+ * @return void
+ */
+function mbre_add_footer_styles(): void {
+	wp_enqueue_block_style(
+		'core/columns',
+		array(
+			'handle' => 'mbre-footer',
+			'src'    => get_theme_file_uri( 'assets/css/footer.css' ),
+			'path'   => get_theme_file_path( 'assets/css/footer.css' ),
+			'ver'    => wp_get_theme()->get( 'Version' ),
+		)
+	);
+}
+add_action( 'init', 'mbre_add_footer_styles' );
+
+/**
  * Adds the styles of the property page, and of its template in the site editor.
  *
  * @return void

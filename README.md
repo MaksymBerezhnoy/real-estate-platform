@@ -499,7 +499,8 @@ looked for and is deleted with the property.
 The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
 `mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_agency_id`, `mbre_text`, `mbre_sort`,
 `mbre_page`), so a search is a link. A value the panel cannot show is ignored. A floor range from a higher floor to a lower one
-finds the floors between them, and a floor bound leaves out houses, which have no floor: the panel then
+finds the floors between them. The links and the fields show it in order, but the fields only when the visitor has left both:
+the results come after a pause in typing, and "1" may be the beginning of "12". A floor bound leaves out houses, which have no floor: the panel then
 says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
 that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
 
@@ -961,7 +962,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   screen has no button.
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
-  the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
+  the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped; a reversed range of floors is put in order
+  when the visitor leaves its fields, not while they type.
 - `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
   three facts of a card, and on wider screens the facts have their icons. No text in a card is smaller than 13 pixels.
 - `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. The links
@@ -977,6 +979,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   screen it stays in view; the parts keep their space when some of them are missing.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
   and `/en/` opens in English.
+- `footer.spec.js`: the lists of the footer stand side by side from 600 pixels and one under another on a phone.
 - `header.spec.js`: the header is one row at eight widths; on a phone the menu opens and closes with the keyboard,
   its links and its button are large enough, and without JavaScript the links are there without the button.
 - `languages.spec.js`: the language switcher shows short labels, keeps the filters of the catalog, chosen without a

@@ -115,6 +115,10 @@ const checkFloor = ( field ) => {
 	}
 };
 
+// Checks the two fields of a range of floors.
+const isReversed = ( [ from, to ] ) =>
+	to.value !== '' && Number( from.value ) > Number( to.value );
+
 // While a floor is wrong, no filter is applied: the results would not match what the panel shows.
 const getWrongFloors = ( form ) =>
 	[ ...form.elements ].filter(
@@ -284,6 +288,27 @@ const { actions } = store( 'mbre/property-grid', {
 				} );
 			}
 		},
+		/*
+		 * Puts a reversed range in order when the visitor leaves both fields. Not earlier: the results come after
+		 * a pause in typing, and "1" may be the beginning of "12". The search is the same in both orders.
+		 */
+		leaveFloors( { relatedTarget } ) {
+			const { ref } = getElement();
+			const fields = [ ...ref.querySelectorAll( 'input' ) ];
+
+			if (
+				! ref.contains( relatedTarget ) &&
+				fields.every( isFloor ) &&
+				isReversed( fields )
+			) {
+				const context = getContext();
+				const { floorMin, floorMax } = context;
+				Object.assign( context, {
+					floorMin: floorMax,
+					floorMax: floorMin,
+				} );
+			}
+		},
 		// Opens or closes the filters on a phone. A wrong floor stops the search, so they do not close over it.
 		toggleFilters() {
 			const context = getContext();
@@ -334,11 +359,25 @@ const { actions } = store( 'mbre/property-grid', {
 					list.value = server.lists[ list.name ] ?? list.value;
 				}
 
-				for ( const field of getElement().ref.querySelectorAll(
-					'[data-mbre-context]'
-				) ) {
+				const fields = [
+					...getElement().ref.querySelectorAll(
+						'[data-mbre-context]'
+					),
+				];
+				const floors = fields.filter( isFloorField );
+				// The answer has them in order, but the visitor is still there, see leaveFloors().
+				const areFloorsKept =
+					floors.some( ( floor ) => floor.matches( ':focus' ) ) &&
+					isReversed( floors ) &&
+					Number( floors[ 0 ].value ) === Number( server.floorMax ) &&
+					Number( floors[ 1 ].value ) === Number( server.floorMin );
+
+				for ( const field of fields ) {
 					const key = field.dataset.mbreContext;
-					context[ key ] = server[ key ];
+
+					if ( ! areFloorsKept || ! isFloorField( field ) ) {
+						context[ key ] = server[ key ];
+					}
 
 					if ( isFloorField( field ) ) {
 						context.errors[ key ] = server.errors[ key ];
