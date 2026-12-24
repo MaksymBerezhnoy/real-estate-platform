@@ -127,7 +127,17 @@ final class SearchEngineTags implements Service {
 
 		if ( null !== $canonical ) {
 			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $canonical ) );
+		} elseif ( is_singular() ) {
+			$canonical = wp_get_canonical_url();
 		}
+
+		/**
+		 * Fires when the description and the canonical address of the page are known.
+		 *
+		 * @param string $description Description, empty when the page has none.
+		 * @param string $url         Canonical address, empty when the page has none.
+		 */
+		do_action( 'mbre_page_described', $description, (string) $canonical );
 	}
 
 	/**
