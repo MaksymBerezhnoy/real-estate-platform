@@ -17,7 +17,10 @@ const STRINGS = {
 		floorTo: 'to',
 		wrongFloor: 'Floor “from”: enter a whole number from 1 to 200.',
 		sort: 'Sort order',
-		price: 'Price',
+		priceFrom: 'Price from',
+		price: 'Price to',
+		areaFrom: 'Area from',
+		areaTo: 'Area to',
 		rooms: 'Number of rooms',
 		twoRooms: '2 rooms',
 		cardRooms: /^\d+ rooms?$/,
@@ -44,7 +47,10 @@ const STRINGS = {
 		floorTo: 'до',
 		wrongFloor: 'Поверх «від»: введіть ціле число від 1 до 200.',
 		sort: 'Сортування',
-		price: 'Ціна',
+		priceFrom: 'Ціна від',
+		price: 'Ціна до',
+		areaFrom: 'Площа від',
+		areaTo: 'Площа до',
 		rooms: 'Кількість кімнат',
 		twoRooms: '2 кімн.',
 		cardRooms: /^\d+ кімн\.$/,
@@ -98,6 +104,13 @@ export class CatalogPage {
 			name: strings.district,
 		} );
 		this.price = form.getByRole( 'combobox', { name: strings.price } );
+		this.priceFrom = form.getByRole( 'combobox', {
+			name: strings.priceFrom,
+		} );
+		this.areaFrom = form.getByRole( 'combobox', {
+			name: strings.areaFrom,
+		} );
+		this.areaTo = form.getByRole( 'combobox', { name: strings.areaTo } );
 		const floor = form.getByRole( 'group', { name: strings.floor } );
 		this.floorFrom = floor.getByRole( 'spinbutton', {
 			name: strings.floorFrom,

@@ -6,6 +6,8 @@ import { pickStrings } from './strings.js';
 const STRINGS = {
 	en: {
 		search: 'Search by parameters',
+		district: 'District',
+		price: 'Price to',
 		type: 'Property type',
 		rooms: 'Number of rooms',
 		submit: 'Search',
@@ -13,6 +15,8 @@ const STRINGS = {
 	},
 	uk: {
 		search: 'Пошук за параметрами',
+		district: 'Район',
+		price: 'Ціна до',
 		type: 'Тип нерухомості',
 		rooms: 'Кількість кімнат',
 		submit: 'Знайти',
@@ -36,10 +40,19 @@ export class HomePage {
 		const form = main.getByRole( 'search', { name: strings.search } );
 
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
+		this.district = form.getByRole( 'combobox', {
+			name: strings.district,
+		} );
+		this.price = form.getByRole( 'combobox', { name: strings.price } );
 		this.rooms = form.getByRole( 'combobox', { name: strings.rooms } );
 		this.searchButton = form.getByRole( 'button', {
 			name: strings.submit,
 		} );
+		this.fields = form
+			.getByRole( 'searchbox' )
+			.or( form.getByRole( 'textbox' ) )
+			.or( form.getByRole( 'combobox' ) )
+			.or( form.getByRole( 'button' ) );
 		const agency = main
 			.getByRole( 'listitem' )
 			.filter( {

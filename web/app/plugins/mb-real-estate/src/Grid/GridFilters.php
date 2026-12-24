@@ -31,7 +31,21 @@ final class GridFilters {
 	 */
 	public const PREFIX = 'mbre_';
 
-	private const PRICES = array( 60_000, 100_000, 150_000, 200_000, 300_000 );
+	private const PRICES = array( 60_000, 100_000, 150_000, 200_000, 300_000, 500_000 );
+
+	/**
+	 * Area limits in square meters.
+	 */
+	private const AREAS = array( 40, 60, 80, 100, 150, 200 );
+
+	/**
+	 * Fields with the lowest and the highest value of the same thing.
+	 */
+	private const RANGES = array(
+		array( 'price_min', 'price_max' ),
+		array( 'area_min', 'area_max' ),
+		self::FLOORS,
+	);
 
 	/**
 	 * Fields typed as a number rather than chosen from options.
@@ -46,7 +60,7 @@ final class GridFilters {
 	public readonly array $options;
 
 	/**
-	 * Chosen values by field, an empty string when there is none. The text is as typed: escape it. The floors are in order.
+	 * Chosen values by field, an empty string when there is none. The text is as typed: escape it. The ranges are in order.
 	 *
 	 * @var array<string, string>
 	 */
@@ -70,10 +84,13 @@ final class GridFilters {
 		$this->query   = self::translate( $query, $language );
 		$this->options = array(
 			'type'      => self::types() + $this->chosen_term( PropertyType::TAXONOMY, 'type' ),
-			'district'  => array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY ) + $this->chosen_term( Location::TAXONOMY, 'district' ),
+			'district'  => self::districts() + $this->chosen_term( Location::TAXONOMY, 'district' ),
 			// The panel has no list of agencies.
 			'agency'    => $this->chosen_term( Agency::TAXONOMY, 'agency' ),
-			'price_max' => $this->prices(),
+			'price_min' => self::lowest_prices(),
+			'price_max' => self::highest_prices(),
+			'area_min'  => self::lowest_areas(),
+			'area_max'  => self::highest_areas(),
 			'rooms'     => self::rooms(),
 			'sort'      => $this->sorts(),
 		);
@@ -92,9 +109,11 @@ final class GridFilters {
 			$values[ $field ] = $this->floor( $this->query[ self::name( $field ) ] ?? '' );
 		}
 
-		// A reversed range means the floors between the two.
-		if ( '' !== $values['floor_max'] && (int) $values['floor_min'] > (int) $values['floor_max'] ) {
-			list( $values['floor_min'], $values['floor_max'] ) = array( $values['floor_max'], $values['floor_min'] );
+		// A reversed range means the values between the two.
+		foreach ( self::RANGES as list( $min, $max ) ) {
+			if ( '' !== $values[ $max ] && (int) $values[ $min ] > (int) $values[ $max ] ) {
+				list( $values[ $min ], $values[ $max ] ) = array( $values[ $max ], $values[ $min ] );
+			}
 		}
 
 		$this->values = $values;
@@ -118,6 +137,30 @@ final class GridFilters {
 	 */
 	public static function types(): array {
 		return array( '' => __( 'All types', 'mb-real-estate' ) ) + self::terms( PropertyType::TAXONOMY );
+	}
+
+	/**
+	 * Returns the districts in use, an empty value for any district.
+	 *
+	 * @return array<array-key, string> Names by term ID.
+	 */
+	public static function districts(): array {
+		return array( '' => __( 'All districts', 'mb-real-estate' ) ) + self::terms( Location::TAXONOMY );
+	}
+
+	/**
+	 * Returns the highest prices to choose from, an empty value for any price.
+	 *
+	 * @return array<array-key, string> Labels by value.
+	 */
+	public static function highest_prices(): array {
+		return self::limits(
+			__( 'Price to', 'mb-real-estate' ),
+			/* translators: %s: highest price or area. */
+			__( 'Up to %s', 'mb-real-estate' ),
+			self::PRICES,
+			array( Figures::class, 'money' )
+		);
 	}
 
 	/**
@@ -182,11 +225,15 @@ final class GridFilters {
 	/**
 	 * Counts the filters that a phone hides behind a button. The text and the agency stay in sight.
 	 *
-	 * @return int The two floors are one filter.
+	 * @return int The two bounds of a range are one filter.
 	 */
 	public function count_hidden(): int {
 		$values = $this->values;
-		$hidden = array( $values['type'], $values['district'], $values['price_max'], $values['rooms'], $values['floor_min'] . $values['floor_max'] );
+		$hidden = array( $values['type'], $values['district'], $values['rooms'] );
+
+		foreach ( self::RANGES as list( $min, $max ) ) {
+			$hidden[] = $values[ $min ] . $values[ $max ];
+		}
 
 		return count( array_diff( $hidden, array( '' ) ) );
 	}
@@ -312,16 +359,75 @@ final class GridFilters {
 	}
 
 	/**
-	 * Returns the price limits.
+	 * Returns the lowest prices to choose from.
 	 *
 	 * @return array<array-key, string>
 	 */
-	private function prices(): array {
-		$options = array( '' => __( 'Any price', 'mb-real-estate' ) );
+	private static function lowest_prices(): array {
+		return self::limits(
+			__( 'Price from', 'mb-real-estate' ),
+			/* translators: %s: lowest price or area. */
+			__( 'From %s', 'mb-real-estate' ),
+			self::PRICES,
+			array( Figures::class, 'money' )
+		);
+	}
 
-		foreach ( self::PRICES as $price ) {
-			/* translators: %s: price. */
-			$options[ $price ] = sprintf( __( 'Up to %s', 'mb-real-estate' ), Figures::money( $price ) );
+	/**
+	 * Returns the smallest areas to choose from.
+	 *
+	 * @return array<array-key, string>
+	 */
+	private static function lowest_areas(): array {
+		return self::limits(
+			__( 'Area from', 'mb-real-estate' ),
+			/* translators: %s: lowest price or area. */
+			__( 'From %s', 'mb-real-estate' ),
+			self::AREAS,
+			array( self::class, 'square_meters' )
+		);
+	}
+
+	/**
+	 * Returns the largest areas to choose from.
+	 *
+	 * @return array<array-key, string>
+	 */
+	private static function highest_areas(): array {
+		return self::limits(
+			__( 'Area to', 'mb-real-estate' ),
+			/* translators: %s: highest price or area. */
+			__( 'Up to %s', 'mb-real-estate' ),
+			self::AREAS,
+			array( self::class, 'square_meters' )
+		);
+	}
+
+	/**
+	 * Writes an area with its unit.
+	 *
+	 * @param int $area Area.
+	 * @return string
+	 */
+	private static function square_meters( int $area ): string {
+		/* translators: %s: area in square meters. */
+		return sprintf( __( '%s m²', 'mb-real-estate' ), $area );
+	}
+
+	/**
+	 * Builds a list of limits.
+	 *
+	 * @param string                $any    Label of the empty value: the list has no other visible one.
+	 * @param string                $format Label of a limit with %s.
+	 * @param array<int, int>       $values Limits.
+	 * @param callable(int): string $figure Writes a limit with its unit.
+	 * @return array<array-key, string>
+	 */
+	private static function limits( string $any, string $format, array $values, callable $figure ): array {
+		$options = array( '' => $any );
+
+		foreach ( $values as $value ) {
+			$options[ $value ] = sprintf( $format, $figure( $value ) );
 		}
 
 		return $options;

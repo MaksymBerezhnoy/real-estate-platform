@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:33:03+02:00\n"
+"POT-Creation-Date: 2026-12-24T18:39:39+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -135,65 +135,82 @@ msgid "Property filters"
 msgstr ""
 
 #: blocks/property-grid/filters.php:45
-#: blocks/property-search/render.php:48
+#: blocks/property-search/render.php:56
 msgid "Search by district, street or title"
 msgstr ""
 
 #: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:49
+#: blocks/property-search/render.php:57
 msgid "District, street or title"
 msgstr ""
 
 #: blocks/property-grid/filters.php:61
-#: blocks/property-search/render.php:26
+#: blocks/property-search/render.php:31
 #: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr ""
 
 #: blocks/property-grid/filters.php:62
+#: blocks/property-search/render.php:27
 msgid "District"
 msgstr ""
 
-#: blocks/property-grid/filters.php:63
-#: src/Meta/MetaKey.php:56
-msgid "Price"
+#: blocks/property-grid/filters.php:66
+#: src/Grid/GridFilters.php:368
+msgid "Price from"
 msgstr ""
 
-#: blocks/property-grid/filters.php:66
+#: blocks/property-grid/filters.php:67
+#: blocks/property-search/render.php:39
+#: src/Grid/GridFilters.php:158
+msgid "Price to"
+msgstr ""
+
+#: blocks/property-grid/filters.php:72
+#: src/Grid/GridFilters.php:383
+msgid "Area from"
+msgstr ""
+
+#: blocks/property-grid/filters.php:73
+#: src/Grid/GridFilters.php:398
+msgid "Area to"
+msgstr ""
+
+#: blocks/property-grid/filters.php:77
 #: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
 
-#: blocks/property-grid/filters.php:76
-#: blocks/property-search/render.php:30
+#: blocks/property-grid/filters.php:87
+#: blocks/property-search/render.php:35
 msgid "Number of rooms"
 msgstr ""
 
-#: blocks/property-grid/filters.php:84
+#: blocks/property-grid/filters.php:95
 msgid "Show"
 msgstr ""
 
-#: blocks/property-grid/filters.php:86
+#: blocks/property-grid/filters.php:97
 #: blocks/property-grid/message.php:38
 msgid "Reset the filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:91
+#: blocks/property-grid/filters.php:102
 msgid "Houses are not shown: they have no floor."
 msgstr ""
 
 #. translators: %s: agency name.
-#: blocks/property-grid/filters.php:97
+#: blocks/property-grid/filters.php:108
 #, php-format
 msgid "Agency: %s"
 msgstr ""
 
-#: blocks/property-grid/filters.php:98
+#: blocks/property-grid/filters.php:109
 msgid "Remove the agency filter"
 msgstr ""
 
-#: blocks/property-grid/filters.php:103
+#: blocks/property-grid/filters.php:114
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr ""
@@ -292,15 +309,15 @@ msgstr ""
 msgid "Found properties"
 msgstr ""
 
-#: blocks/property-search/render.php:32
+#: blocks/property-search/render.php:36
 msgid "Rooms: all"
 msgstr ""
 
-#: blocks/property-search/render.php:43
+#: blocks/property-search/render.php:51
 msgid "Search by parameters"
 msgstr ""
 
-#: blocks/property-search/render.php:58
+#: blocks/property-search/render.php:66
 msgid "Search"
 msgstr ""
 
@@ -387,6 +404,7 @@ msgstr ""
 
 #. translators: %s: area in square meters.
 #: src/Card/PropertyCardFactory.php:143
+#: src/Grid/GridFilters.php:414
 #, php-format
 msgid "%s m²"
 msgstr ""
@@ -457,26 +475,30 @@ msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Grid/GridFilters.php:73
-msgid "All districts"
-msgstr ""
-
-#: src/Grid/GridFilters.php:120
+#: src/Grid/GridFilters.php:139
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:130
+#: src/Grid/GridFilters.php:148
+msgid "All districts"
+msgstr ""
+
+#. translators: %s: highest price or area.
+#: src/Grid/GridFilters.php:160
+#: src/Grid/GridFilters.php:400
+#, php-format
+msgid "Up to %s"
+msgstr ""
+
+#: src/Grid/GridFilters.php:173
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:320
-msgid "Any price"
-msgstr ""
-
-#. translators: %s: price.
-#: src/Grid/GridFilters.php:324
+#. translators: %s: lowest price or area.
+#: src/Grid/GridFilters.php:370
+#: src/Grid/GridFilters.php:385
 #, php-format
-msgid "Up to %s"
+msgid "From %s"
 msgstr ""
 
 #: src/Grid/GridPanel.php:55
@@ -531,6 +553,10 @@ msgstr ""
 
 #: src/Media/PhotosField.php:64
 msgid "Photo attachment IDs in gallery order. The first one is the featured image."
+msgstr ""
+
+#: src/Meta/MetaKey.php:56
+msgid "Price"
 msgstr ""
 
 #: src/Meta/MetaKey.php:57

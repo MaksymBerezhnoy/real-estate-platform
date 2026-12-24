@@ -265,6 +265,9 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		update_post_meta( $ids[0], MetaKey::Rooms->value, 2 );
 		update_post_meta( $ids[1], MetaKey::Rooms->value, 5 );
 		update_post_meta( $ids[2], MetaKey::Price->value, 90_000 );
+		update_post_meta( $ids[0], MetaKey::Area->value, 30 );
+		update_post_meta( $ids[1], MetaKey::Area->value, 50 );
+		update_post_meta( $ids[2], MetaKey::Area->value, 90 );
 		$this->index( $ids );
 
 		foreach ( array(
@@ -273,6 +276,9 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			array( 'rooms', 2, array( 'Property 1' ) ),
 			array( 'rooms', 4, array( 'Property 2' ) ),
 			array( 'price_max', 60_000, array( 'Property 2', 'Property 1' ) ),
+			array( 'price_min', 60_000, array( 'Property 3' ) ),
+			array( 'area_min', 60, array( 'Property 3' ) ),
+			array( 'area_max', 40, array( 'Property 1' ) ),
 			array( 'sort', 'price-desc', array( 'Property 3', 'Property 2', 'Property 1' ) ),
 		) as list( $field, $value, $expected ) ) {
 			$html = $this->render_panel( array( "mbre_$field" => (string) $value ) );
@@ -287,7 +293,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 				$lists = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['lists'];
 
 				// The script puts these values back into the lists after every navigation.
-				foreach ( array( 'type', 'district', 'price_max', 'sort' ) as $list ) {
+				foreach ( array( 'type', 'district', 'price_min', 'price_max', 'area_min', 'area_max', 'sort' ) as $list ) {
 					$this->assertSame( $list === $field ? (string) $value : '', $lists[ "mbre_$list" ] );
 				}
 			}

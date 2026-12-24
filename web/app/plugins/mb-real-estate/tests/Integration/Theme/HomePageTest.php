@@ -193,8 +193,8 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A district tile has one link, and the last one leads to the whole catalog. The quick links and the footer have
-	 * the same districts.
+	 * A district tile has one link, and the last one says that it leads to the whole catalog. The footer has the same
+	 * districts, and the hero has a list of all of them in its form instead.
 	 *
 	 * @return void
 	 */
@@ -207,43 +207,41 @@ final class HomePageTest extends WP_UnitTestCase {
 		$districts = array( $this->district_url( 'podilskyi' ), $this->district_url( 'pecherskyi' ), $this->district_url( 'dniprovskyi' ) );
 		$this->assertSame( array( ...$districts, home_url( '/properties/' ) ), $this->attributes( implode( '', $tiles[0] ), 'href' ) );
 
-		foreach ( array( strstr( $html, 'New properties', true ), strstr( $page, '<footer' ) ) as $part ) {
-			$this->assertSame( $districts, array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) $part, 'href' ) ) ) );
-		}
+		$this->assertStringContainsString( '>All districts</a>', $tiles[0][3] );
+		$this->assertSame( $districts, array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) strstr( $page, '<footer' ), 'href' ) ) ) );
+		$this->assertStringNotContainsString( 'mbre_district=', (string) strstr( $html, 'New properties', true ) );
 
 		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
 	}
 
 	/**
-	 * The hero follows the language of the request and links to the terms of the site.
+	 * The hero follows the language of the request and has the search form.
 	 *
 	 * @dataProvider data_hero
 	 *
-	 * @param string $locale   Locale.
-	 * @param string $title    Main heading.
-	 * @param string $district Name of the first district.
+	 * @param string $locale Locale.
+	 * @param string $title  Main heading.
 	 * @return void
 	 */
-	public function test_hero( string $locale, string $title, string $district ): void {
-		$this->create_districts();
+	public function test_hero( string $locale, string $title ): void {
 		ProjectTheme::deactivate();
 		ProjectTheme::activate( $locale );
 
 		$html = do_blocks( '<!-- wp:pattern {"slug":"mb-real-estate-theme/hero"} /-->' );
 
 		$this->assertSame( array( array( '1', $title ) ), $this->headings( $html ) );
-		$this->assertMatchesRegularExpression( '/<a [^>]*href="' . preg_quote( $this->district_url( 'podilskyi' ), '/' ) . "\"[^>]*>$district<\/a>/", $html );
+		$this->assertStringContainsString( '<form class="mbre-property-search', $html );
 	}
 
 	/**
 	 * Data for test_hero().
 	 *
-	 * @return array<string, array{string, string, string}>
+	 * @return array<string, array{string, string}>
 	 */
 	public static function data_hero(): array {
 		return array(
-			'English'   => array( 'en_US', 'Find your home in Kyiv', 'Podilskyi' ),
-			'Ukrainian' => array( 'uk', 'Знайдіть свій дім у Києві', 'Подільський' ),
+			'English'   => array( 'en_US', 'Find your home in Kyiv' ),
+			'Ukrainian' => array( 'uk', 'Знайдіть свій дім у Києві' ),
 		);
 	}
 
@@ -257,7 +255,6 @@ final class HomePageTest extends WP_UnitTestCase {
 		$html = $this->main( $this->open_home() );
 
 		$this->assertSame( 2, substr_count( $html, 'mbre-tile' ), 'The district and the whole catalog.' );
-		$this->assertStringContainsString( '>Districts:<', $html );
 		$this->assertStringNotContainsString( 'odilskyi', $html );
 
 		wp_delete_term( get_term_by( 'slug', 'pecherskyi', Location::TAXONOMY )->term_id, Location::TAXONOMY );
@@ -314,7 +311,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertContains( home_url( '/properties/' ), $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
 		$this->assertContains( '/#agencies', $links );
-		$this->assertCount( 9, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Quick links, tiles and the footer.' );
+		$this->assertCount( 6, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Tiles and the footer.' );
 
 		foreach ( $links as $link ) {
 			list( $url, $anchor ) = explode( '#', $link ) + array( 1 => '' );

@@ -19,14 +19,14 @@
 	}
 
 	&__fields {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		// One, two or three columns: six fields fill the lines of each.
+		grid-template-columns: repeat(auto-fit, minmax(min(max(220px, 30%), 100%), 1fr));
 		gap: var(--wp--preset--spacing--30);
 	}
 
 	&__control {
 		box-sizing: border-box;
-		flex: 1 1 160px;
 		min-width: 0;
 		max-width: 100%;
 		height: 48px;
@@ -38,10 +38,6 @@
 		font: inherit;
 	}
 
-	&__text {
-		flex: 3 1 260px;
-	}
-
 	&__control:focus-visible {
 		outline: 2px solid var(--wp--preset--color--primary);
 		outline-offset: 2px;
@@ -49,7 +45,6 @@
 
 	// Colors, font and focus come from the button element of theme.json.
 	&__button {
-		flex: 1 1 140px;
 		cursor: pointer;
 	}
 }

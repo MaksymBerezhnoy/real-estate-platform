@@ -1,5 +1,6 @@
 import { Calculator } from './calculator.js';
 import { expect, test } from './fixtures.js';
+import { HomePage } from './home-page.js';
 
 const SITES = [
 	{
@@ -249,3 +250,21 @@ for ( const site of SITES ) {
 		);
 	} );
 }
+
+test( 'the lines of the search form have the same number of fields', async ( {
+	page,
+} ) => {
+	const home = await HomePage.open( page );
+
+	for ( const width of [ 375, 768, 1024, 1440 ] ) {
+		await page.setViewportSize( { width, height: 900 } );
+		const boxes = await readBoxes( home.fields );
+		expect( boxes ).toHaveLength( 6 );
+
+		const widths = boxes.map( ( box ) => Math.round( box.width ) );
+		expect(
+			Math.max( ...widths ) - Math.min( ...widths ),
+			`${ width } px`
+		).toBeLessThanOrEqual( 1 );
+	}
+} );
