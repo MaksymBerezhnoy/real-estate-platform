@@ -18,7 +18,8 @@
 
 			grid-template-columns: none;
 			grid-auto-flow: column;
-			grid-auto-columns: min(300px, 80vw);
+			// From 280 to 293 px the facts of some cards take two lines.
+			grid-auto-columns: min(300px, 84vw);
 			gap: var(--wp--preset--spacing--40);
 			// The row goes to the edges of the screen, its first card does not.
 			margin-inline: calc(-1 * var(--edge));

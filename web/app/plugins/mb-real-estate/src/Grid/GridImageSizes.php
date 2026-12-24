@@ -31,7 +31,7 @@ final class GridImageSizes {
 	/**
 	 * One scrolling row on a phone.
 	 */
-	private const ROW = '(max-width: 599px) min(300px, 80vw), ';
+	private const ROW = '(max-width: 599px) min(300px, 84vw), ';
 
 	/**
 	 * Returns the sizes attribute of a photo.

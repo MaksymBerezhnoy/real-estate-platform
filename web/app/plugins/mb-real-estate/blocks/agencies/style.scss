@@ -1,15 +1,20 @@
 .mbre-agencies {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-	gap: var(--wp--preset--spacing--50);
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	container-type: inline-size;
 
-	// Four cards take two lines of two where only three fit on a line.
-	@media (min-width: 988px) and (max-width: 1307px) {
+	&__list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+		gap: var(--wp--preset--spacing--50);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 
-		&:has(> :nth-child(4):last-child) {
+	// Four cards take two lines of two where only three fit on a line. A card is
+	// at least 300 px wide and the gap is 20 px: three take 940 px, four 1260 px.
+	@container (min-width: 940px) and (max-width: 1259.98px) {
+
+		&__list:has(> :nth-child(4):last-child) {
 			grid-template-columns: repeat(2, 1fr);
 		}
 	}
