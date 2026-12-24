@@ -56,7 +56,7 @@ const limits = ( { lcp, images } ) => ( {
 		'error',
 		{ maxNumericValue: images * KILOBYTE },
 	],
-	// Measured 67-70 KB.
+	// Measured 69-76 KB.
 	'resource-summary:script:size': [
 		'error',
 		{ maxNumericValue: 90 * KILOBYTE },
