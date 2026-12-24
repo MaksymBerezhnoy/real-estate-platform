@@ -216,6 +216,46 @@ function mbre_update_catalog_title( string $content ): string {
 add_filter( 'render_block_core/heading', 'mbre_update_catalog_title' );
 
 /**
+ * Returns the photo that messengers show for a link to a page without its own one.
+ *
+ * @return array{string, int, int} Address, width and height.
+ */
+function mbre_social_image(): array {
+	return array( get_theme_file_uri( 'assets/images/social-kyiv-podil.jpg' ), 1200, 630 );
+}
+add_filter( 'mbre_social_image', 'mbre_social_image' );
+
+/**
+ * Makes the sign of the logo the icon of the site until an administrator chooses another one.
+ *
+ * @param string $url     Address of the icon.
+ * @param int    $size    Size of the icon. The browser resizes the one of the theme.
+ * @param int    $blog_id Site of the network, 0 for the current one.
+ * @return string
+ */
+function mbre_site_icon_url( string $url, int $size, int $blog_id ): string {
+	$icon_id = is_multisite() && $blog_id > 0 ? get_blog_option( $blog_id, 'site_icon' ) : get_option( 'site_icon' );
+
+	return (int) $icon_id > 0 ? $url : get_theme_file_uri( 'assets/images/site-icon.png' );
+}
+add_filter( 'get_site_icon_url', 'mbre_site_icon_url', 10, 3 );
+
+/**
+ * Gives the browser of a phone the brand color of the palette.
+ *
+ * @return void
+ */
+function mbre_print_theme_color(): void {
+	$palette = wp_get_global_settings( array( 'color', 'palette', 'theme' ) );
+	$colors  = array_column( is_array( $palette ) ? $palette : array(), 'color', 'slug' );
+
+	if ( isset( $colors['primary'] ) ) {
+		printf( '<meta name="theme-color" content="%s" />' . "\n", esc_attr( $colors['primary'] ) );
+	}
+}
+add_action( 'wp_head', 'mbre_print_theme_color' );
+
+/**
  * Makes the browser load the hero photo first.
  *
  * The cover block cannot save this attribute, and WordPress adds it only to images with a width and a height.

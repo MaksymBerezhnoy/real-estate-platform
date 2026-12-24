@@ -68,6 +68,7 @@ use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Seo\CatalogAlternates;
 use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Seo\SearchEngineTags;
+use MB\RealEstate\Seo\SocialTags;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -143,6 +144,7 @@ function boot(): void {
 		new PublicListings(),
 		new SearchEngineTags(),
 		new CatalogAlternates( $search ),
+		new SocialTags(),
 		new PropertyMeta(),
 		$access,
 		new ProtectedTerms( $access ),

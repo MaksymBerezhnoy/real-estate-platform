@@ -790,6 +790,12 @@ canonical address of a property and the sitemap, but none for the home page, whi
   Podilskyi District". Each type has a whole translated phrase, because Ukrainian changes the ending of the word. The name of the district
   follows a colon in its basic form, so no code has to decline it. The next pages have their number in the `<title>`.
 - The heading is a region of the Interactivity router, so it follows the filters like the list does. The router changes the `<title>` itself.
+- `Seo\SocialTags` prints Open Graph, which messengers and social networks read for the preview of a link: the title, the description,
+  the address and the languages. It takes them from the tags above and formats the title as WordPress does for the `<title>`. A property shows its cover, 1536 px wide, and
+  any other page the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
+  that would take the filters away from a shared link.
+- The theme gives the site an icon, the sign of its logo, through the `get_site_icon_url` filter, so a fresh clone has one. An icon chosen
+  in the settings of WordPress wins. The browser of a phone gets the `primary` color of `theme.json` as `theme-color`.
 - A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
   action, and the tags take no query.
 
@@ -938,6 +944,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
+- `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
@@ -1147,6 +1154,9 @@ that the main site searches every agency with one query. `uninstall.php` then ha
   properties, so do not compare it with the 80 ms above.
 - **Remember the number of sitemap pages.** Leaving out properties with a password makes that query read every published
   row: 195 instead of 21 ms with 100 thousand.
+
+**An SEO plugin.** The tags in `src/Seo/` are for a site without one. With Yoast SEO the head would have two descriptions and two
+previews: our tags have to give way to those of the plugin, and `RealEstateListing` has to join its schema graph.
 
 **Access for agencies.** Properties use the capabilities of posts. Accounts for agencies need a `capability_type` of their
 own first, see [Before going to production](#before-going-to-production).
