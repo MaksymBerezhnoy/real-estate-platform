@@ -157,6 +157,22 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Only a row on a phone follows the focus, and its photos are as narrow as its cards.
+	 *
+	 * @return void
+	 */
+	public function test_row_on_a_phone(): void {
+		$this->index( $this->create_properties( 1 ) );
+
+		$grid = $this->render();
+		$row  = $this->render( '{"className":"is-style-row"}' );
+
+		$this->assertStringNotContainsString( 'data-wp-', $grid );
+		$this->assertStringContainsString( 'data-wp-interactive="mbre/property-grid" data-wp-on--focusin="actions.showCard"', $row );
+		$this->assertStringContainsString( '(max-width: 599px) min(280px, 80vw), ' . GridImageSizes::for_align( 'wide' ) . '"', $row );
+	}
+
+	/**
 	 * The number of queries does not grow with the number of cards.
 	 *
 	 * @return void

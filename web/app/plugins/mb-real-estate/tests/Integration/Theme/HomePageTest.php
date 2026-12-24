@@ -193,19 +193,24 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A district tile has one link, and the last one leads to the whole catalog.
+	 * A district tile has one link, and the last one leads to the whole catalog. The quick links and the footer have
+	 * the same districts.
 	 *
 	 * @return void
 	 */
 	public function test_district_tiles(): void {
 		$this->create_districts();
-		$html = $this->main( $this->open_home() );
+		$page = $this->open_home();
+		$html = $this->main( $page );
 		$this->assertSame( 4, preg_match_all( '/<div class="[^"]*mbre-tile.*?<\/p>/s', $html, $tiles ) );
 
-		$this->assertSame(
-			array( $this->district_url( 'podilskyi' ), $this->district_url( 'pecherskyi' ), $this->district_url( 'dniprovskyi' ), home_url( '/properties/' ) ),
-			$this->attributes( implode( '', $tiles[0] ), 'href' )
-		);
+		$districts = array( $this->district_url( 'podilskyi' ), $this->district_url( 'pecherskyi' ), $this->district_url( 'dniprovskyi' ) );
+		$this->assertSame( array( ...$districts, home_url( '/properties/' ) ), $this->attributes( implode( '', $tiles[0] ), 'href' ) );
+
+		foreach ( array( strstr( $html, 'New properties', true ), strstr( $page, '<footer' ) ) as $part ) {
+			$this->assertSame( $districts, array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) $part, 'href' ) ) ) );
+		}
+
 		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
 	}
 
@@ -263,6 +268,34 @@ final class HomePageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The home page shows a part of the agencies and leads to the page with all of them, when there is one.
+	 *
+	 * @return void
+	 */
+	public function test_link_to_all_agencies(): void {
+		foreach ( range( 1, 5 ) as $number ) {
+			$this->create_property( "Property $number", '2026-01-01 10:00:00', agency: "Agency $number" );
+		}
+
+		$html = $this->main( $this->open_home() );
+		$this->assertSame( 4, substr_count( $html, '<h3 class="mbre-agencies__name">' ) );
+		$this->assertStringNotContainsString( 'All agencies', $html );
+
+		self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_name'  => 'agencies',
+				'post_title' => 'Agencies',
+			)
+		);
+
+		// A pattern runs once in a request.
+		ProjectTheme::deactivate();
+		ProjectTheme::activate();
+		$this->assertStringContainsString( '<a href="' . home_url( '/agencies/' ) . '">All agencies</a>', $this->main( $this->open_home() ) );
+	}
+
+	/**
 	 * Every internal link of the page leads to something that exists.
 	 *
 	 * @return void
@@ -281,7 +314,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertContains( home_url( '/properties/' ), $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
 		$this->assertContains( '/#agencies', $links );
-		$this->assertCount( 11, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Quick links, tiles and the footer.' );
+		$this->assertCount( 9, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Quick links, tiles and the footer.' );
 
 		foreach ( $links as $link ) {
 			list( $url, $anchor ) = explode( '#', $link ) + array( 1 => '' );

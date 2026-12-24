@@ -136,7 +136,6 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				"/properties/?mbre_district=$term_ids[1]",
 				"/properties/?mbre_district=$term_ids[2]",
 				"/properties/?mbre_district=$term_ids[3]",
-				"/properties/?mbre_district=$term_ids[4]",
 				'https://github.com/MaksymBerezhnoy/real-estate-platform',
 				'/#agencies',
 			),
@@ -420,7 +419,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		$city     = $this->create_term( Location::TAXONOMY, 'kyiv' );
 		$term_ids = array( $city );
 
-		foreach ( array( 'podilskyi', 'pecherskyi', 'obolonskyi', 'holosiivskyi' ) as $slug ) {
+		foreach ( array( 'podilskyi', 'pecherskyi', 'dniprovskyi' ) as $slug ) {
 			$term_ids[] = $this->create_term( Location::TAXONOMY, $slug, $city );
 		}
 

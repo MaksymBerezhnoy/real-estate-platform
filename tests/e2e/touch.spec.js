@@ -109,13 +109,14 @@ const readCoveredTexts = ( root ) =>
 			.map( ( link ) => link.textContent.trim() )
 	);
 
-for ( const { home, catalog: catalogPath, about, others, crumbs } of [
+for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 	{
 		home: '/',
 		catalog: '/properties/',
 		about: '/about/',
 		others: [ '/agencies/', '/mortgage/' ],
 		crumbs: 'Навігаційні стежки',
+		agency: "Усі об'єкти агентства",
 	},
 	{
 		home: '/en/',
@@ -123,6 +124,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 		about: '/en/about-the-project/',
 		others: [ '/en/real-estate-agencies/', '/en/mortgage-calculator/' ],
 		crumbs: 'Breadcrumbs',
+		agency: 'All properties of the agency',
 	},
 ] ) {
 	test( `links and controls from ${ home } are large enough for a finger`, async ( {
@@ -165,6 +167,14 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 				name: crumbs,
 				exact: true,
 			} );
+
+			// Without a button that has a border there would be nothing to compare below.
+			const button = main.getByRole( 'link', {
+				name: agency,
+				exact: true,
+			} );
+			await expect( button ).toBeVisible();
+			await expect( button ).toHaveCSS( 'border-top-width', '1px' );
 
 			for ( const width of [ 320, 375, 768 ] ) {
 				await page.setViewportSize( { width, height: 812 } );
