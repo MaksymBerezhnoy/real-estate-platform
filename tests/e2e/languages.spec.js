@@ -124,11 +124,11 @@ for ( const [ ukrainian, english ] of [
 		},
 	],
 	[
-		{ path: '/agencies/', title: 'Агентства', footer: 'Агентствам' },
+		{ path: '/agencies/', title: 'Агентства', footer: 'Агентства' },
 		{
 			path: '/en/real-estate-agencies/',
 			title: 'Agencies',
-			footer: 'For agencies',
+			footer: 'Agencies',
 		},
 	],
 	[

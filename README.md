@@ -586,11 +586,12 @@ The formula exists twice, in `src/Mortgage/Mortgage.php` for the first view and 
 default terms is there, and the fields and sliders are disabled: the script turns them on.
 
 The property gallery shows up to five photos of the property as a mosaic, and all of them in a viewer, a
-native `<dialog>`. The photos are the images attached to the property, ordered by `menu_order`, with the
-featured image first. The viewer loads only the current photo and its neighbours, leaves the same space above and
-below a photo and never shows it wider than its file. Without JavaScript a tile
-is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
-fit: its attached media source has no `menu_order`, and it prints every photo on the page.
+native `<dialog>`. Below 600 px only the first photo is on the page, with the number of all: five of them
+pushed the price off the first screen. The photos are the images attached to the property, ordered by
+`menu_order`, with the featured image first. The viewer loads only the current photo and its neighbours,
+leaves the same space above and below a photo and never shows it wider than its file. Without JavaScript a
+tile is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does
+not fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
 The property summary shows the data of the current property. The page has it in four places, so the attribute
 `part` chooses one, and each part is a block variation: `price` is the panel with the price, the monthly

@@ -1,4 +1,6 @@
 .mbre-mortgage-calculator {
+	// Keeps the visually hidden title inside the panel.
+	position: relative;
 	display: grid;
 	// Two columns of controls only in a wide place, as on the home page.
 	grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
@@ -87,9 +89,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--wp--preset--spacing--10);
-		padding: var(--wp--preset--spacing--40);
-		background: var(--wp--preset--color--base);
-		border-radius: var(--wp--preset--border-radius--medium);
+		padding-top: var(--wp--preset--spacing--50);
+		border-top: 1px solid var(--wp--preset--color--silver);
 		font-size: var(--wp--preset--font-size--small);
 	}
 

@@ -99,7 +99,9 @@ final class PagesTest extends WP_UnitTestCase {
 		// Only the texts of the theme are translated here.
 		$this->assertSame( array( '1 Іпотека', '2 Mortgage calculator' ), $this->headings( $html ) );
 		$this->assertMatchesRegularExpression( '/<input [^>]*type="number"/', $html );
-		$this->assertStringContainsString( 'не є пропозицією банку', $html );
+		$this->assertStringContainsString( '__title screen-reader-text', $html, 'The title of the page is enough.' );
+		$this->assertSame( 1, substr_count( $html, 'bank' ), 'One note that this is not an offer.' );
+		$this->assertStringNotContainsString( 'банк', $html );
 		$this->assertStringContainsString( 'href="' . home_url( '/properties/' ) . '"', $html );
 	}
 

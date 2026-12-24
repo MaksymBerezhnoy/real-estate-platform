@@ -23,8 +23,8 @@ defined( 'ABSPATH' ) || exit;
 <!-- wp:mbre/property-search /-->
 
 <!-- wp:buttons -->
-<div class="wp-block-buttons"><!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( mbre_catalog_url() ); ?>"><?php echo wp_kses( __( 'Go to the catalog', 'mb-real-estate-theme' ), array() ); ?></a></div>
+<div class="wp-block-buttons"><!-- wp:button {"className":"is-style-outline"} -->
+<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( mbre_catalog_url() ); ?>"><?php echo wp_kses( __( 'Go to the catalog', 'mb-real-estate-theme' ), array() ); ?></a></div>
 <!-- /wp:button -->
 
 <!-- wp:button {"className":"is-style-outline"} -->

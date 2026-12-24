@@ -96,6 +96,9 @@ $mbre_wrapper = array(
 	'aria-labelledby' => "$mbre_id-title",
 );
 
+// The title still names the section for screen readers when a heading above says the same.
+$mbre_title_class = 'mbre-mortgage-calculator__title' . ( $attributes['showTitle'] ?? true ? '' : ' screen-reader-text' );
+
 // A link to the anchor then moves the focus here too, without a script.
 if ( '' !== ( $attributes['anchor'] ?? '' ) ) {
 	$mbre_wrapper['tabindex'] = '-1';
@@ -104,7 +107,7 @@ if ( '' !== ( $attributes['anchor'] ?? '' ) ) {
 // WordPress fills in the bound texts and values below from the context, so the page needs no script to show them.
 ?>
 <section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> data-wp-interactive="mbre/mortgage-calculator" data-wp-init="callbacks.enable" <?php echo wp_interactivity_data_wp_context( $mbre_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encodes quotes, tags and ampersands itself. ?>>
-	<<?php echo tag_escape( $mbre_heading ); ?> class="mbre-mortgage-calculator__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Mortgage calculator', 'mb-real-estate' ); ?></<?php echo tag_escape( $mbre_heading ); ?>>
+	<<?php echo tag_escape( $mbre_heading ); ?> class="<?php echo esc_attr( $mbre_title_class ); ?>" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Mortgage calculator', 'mb-real-estate' ); ?></<?php echo tag_escape( $mbre_heading ); ?>>
 	<?php if ( ! $mbre_is_property ) { ?>
 		<div>
 			<label class="mbre-mortgage-calculator__label" for="<?php echo esc_attr( "$mbre_id-price" ); ?>"><?php esc_html_e( 'Property price, $', 'mb-real-estate' ); ?></label>

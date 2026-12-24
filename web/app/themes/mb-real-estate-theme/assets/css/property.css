@@ -24,6 +24,23 @@
 	transform: translateY(-50%);
 }
 
+/* The title right below repeats the last item, and on a phone the price needs the place. */
+@media (max-width: 599px) {
+
+	.wp-block-breadcrumbs li:last-child:not(:first-child) {
+		display: none;
+	}
+
+	.wp-block-breadcrumbs li:nth-last-child(2)::after {
+		content: none;
+	}
+}
+
+/* About 70 letters on a line: the eye finds the next one. */
+.mbre-property__description .wp-block-post-content {
+	max-width: 60ch;
+}
+
 /* Without a description its heading stays alone: the content block prints nothing. */
 .mbre-property__description:has(> h2:only-child) {
 	display: none;

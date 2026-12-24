@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:42:33+02:00\n"
+"POT-Creation-Date: 2026-12-24T18:52:02+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -268,7 +268,7 @@ msgid "Photos of districts with links to their properties."
 msgstr ""
 
 #: patterns/districts.php:21
-msgid "All districts"
+msgid "All of Kyiv"
 msgstr ""
 
 #: patterns/districts.php:25
@@ -317,7 +317,8 @@ msgid "About the project"
 msgstr ""
 
 #: patterns/footer.php:39
-msgid "For agencies"
+#: patterns/header.php:22
+msgid "Agencies"
 msgstr ""
 
 #: patterns/footer.php:59
@@ -340,10 +341,6 @@ msgstr ""
 
 #: patterns/header.php:16
 msgid "Main navigation"
-msgstr ""
-
-#: patterns/header.php:22
-msgid "Agencies"
 msgstr ""
 
 #: patterns/header.php:23
@@ -383,11 +380,7 @@ msgstr ""
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr ""
 
-#: patterns/mortgage-page.php:22
-msgid "The calculator is not an offer from a bank."
-msgstr ""
-
-#: patterns/mortgage-page.php:27
+#: patterns/mortgage-page.php:23
 msgid "Choose a home in the catalog"
 msgstr ""
 

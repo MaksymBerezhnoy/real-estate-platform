@@ -17,7 +17,7 @@ const SITES = {
 			[ 'Печерський', '/properties/?mbre_district=' ],
 			[ 'Дніпровський', '/properties/?mbre_district=' ],
 			[ 'Про проєкт', '/about/' ],
-			[ 'Агентствам', '/agencies/' ],
+			[ 'Агентства', '/agencies/' ],
 		],
 	},
 	en: {
@@ -35,7 +35,7 @@ const SITES = {
 			[ 'Pecherskyi', '/en/properties/?mbre_district=' ],
 			[ 'Dniprovskyi', '/en/properties/?mbre_district=' ],
 			[ 'About the project', '/en/about-the-project/' ],
-			[ 'For agencies', '/en/real-estate-agencies/' ],
+			[ 'Agencies', '/en/real-estate-agencies/' ],
 		],
 	},
 };

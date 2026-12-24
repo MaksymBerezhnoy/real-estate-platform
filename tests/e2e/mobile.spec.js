@@ -77,6 +77,26 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 		);
 
 		await expectNoSideScroll( page );
+		// The lowest phone too: nobody has to scroll to learn the price.
+		for ( const height of [ 844, 667 ] ) {
+			await page.setViewportSize( { width: 375, height } );
+			await expect( property.price( price ) ).toBeInViewport( {
+				ratio: 1,
+			} );
+		}
+		// The current page is not in the breadcrumbs of a phone, so nothing follows the last link.
+		const separators = await page
+			.locator( '.wp-block-breadcrumbs li' )
+			.evaluateAll( ( items ) =>
+				items
+					.filter( ( item ) => item.checkVisibility() )
+					.map(
+						( item ) =>
+							window.getComputedStyle( item, '::after' ).content
+					)
+			);
+		expect( separators.pop() ).toBe( 'none' );
+		expect( separators ).not.toContain( 'none' );
 		const descriptionTop = await readTop( property.description );
 		expect( await readTop( property.price( price ) ) ).toBeLessThan(
 			descriptionTop

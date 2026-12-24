@@ -207,7 +207,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$districts = array( $this->district_url( 'podilskyi' ), $this->district_url( 'pecherskyi' ), $this->district_url( 'dniprovskyi' ) );
 		$this->assertSame( array( ...$districts, home_url( '/properties/' ) ), $this->attributes( implode( '', $tiles[0] ), 'href' ) );
 
-		$this->assertStringContainsString( '>All districts</a>', $tiles[0][3] );
+		$this->assertStringContainsString( '>All of Kyiv</a>', $tiles[0][3] );
 		$this->assertSame( $districts, array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) strstr( $page, '<footer' ), 'href' ) ) ) );
 		$this->assertStringNotContainsString( 'mbre_district=', (string) strstr( $html, 'New properties', true ) );
 
