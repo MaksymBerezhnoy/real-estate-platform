@@ -140,7 +140,16 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 
 			// Every generated property has attachments of its own, and they share the files.
 			if ( 'X' !== $file ) {
-				set_post_thumbnail( $post_id, self::factory()->attachment->create_object( "$file.jpg", $post_id, array( 'post_mime_type' => 'image/jpeg' ) ) );
+				set_post_thumbnail(
+					$post_id,
+					self::factory()->attachment->create_object(
+						array(
+							'file'           => "$file.jpg",
+							'post_parent'    => $post_id,
+							'post_mime_type' => 'image/jpeg',
+						)
+					)
+				);
 			}
 		}
 
@@ -157,13 +166,13 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 	 */
 	public static function data_covers(): array {
 		return array(
-			'the order of the dates stays'   => array( 'ABCDEF', 'ABCD' ),
-			'the same cover side by side'    => array( 'AABCDE', 'ABCD' ),
-			'the same cover through a card'  => array( 'ABACDE', 'ABCD' ),
-			'too few covers'                 => array( 'ABBA', 'ABAB' ),
-			'one cover'                      => array( 'AAAAA', 'AAAA' ),
-			'no covers'                      => array( 'XXXXX', 'XXXX' ),
-			'other covers are too old' => array( 'AAAAAAAAAAAAAAAB', 'AAAA' ),
+			'the order of the dates stays'  => array( 'ABCDEF', 'ABCD' ),
+			'the same cover side by side'   => array( 'AABCDE', 'ABCD' ),
+			'the same cover through a card' => array( 'ABACDE', 'ABCD' ),
+			'too few covers'                => array( 'ABBA', 'ABAB' ),
+			'one cover'                     => array( 'AAAAA', 'AAAA' ),
+			'no covers'                     => array( 'XXXXX', 'XXXX' ),
+			'other covers are too old'      => array( 'AAAAAAAAAAAAAAAB', 'AAAA' ),
 		);
 	}
 

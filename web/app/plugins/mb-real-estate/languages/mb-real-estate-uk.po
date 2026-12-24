@@ -119,16 +119,16 @@ msgstr "Об'єкти з цієї сторінки вже недоступні"
 msgid "No properties match these filters"
 msgstr "За цими фільтрами об'єктів немає"
 
-#: blocks/property-grid/message.php:31
+#: blocks/property-grid/message.php:32
 msgid "Try a higher price or another district."
 msgstr "Спробуйте збільшити ціну або обрати інший район."
 
 #: blocks/property-grid/filters.php:86
-#: blocks/property-grid/message.php:32
+#: blocks/property-grid/message.php:36
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
-#: blocks/property-grid/message.php:34
+#: blocks/property-grid/message.php:38
 msgid "There are no properties yet"
 msgstr "Об'єктів поки немає"
 
@@ -780,13 +780,13 @@ msgstr "Будинки не показано: у них немає поверх�
 msgid "Photo %1$d of %2$d: %3$s"
 msgstr "Фото %1$d з %2$d: %3$s"
 
-#: blocks/property-gallery/render.php:74
-#: blocks/property-gallery/render.php:117
+#: blocks/property-gallery/render.php:75
+#: blocks/property-gallery/render.php:118
 msgid "Property photos"
 msgstr "Фото об'єкта"
 
 #. translators: %d: number of photos, always more than five.
-#: blocks/property-gallery/render.php:109
+#: blocks/property-gallery/render.php:110
 #, php-format
 msgid "All %d photo"
 msgid_plural "All %d photos"
@@ -794,15 +794,15 @@ msgstr[0] "Усі %d фото"
 msgstr[1] "Усі %d фото"
 msgstr[2] "Усі %d фото"
 
-#: blocks/property-gallery/render.php:121
+#: blocks/property-gallery/render.php:122
 msgid "Close"
 msgstr "Закрити"
 
-#: blocks/property-gallery/render.php:130
+#: blocks/property-gallery/render.php:131
 msgid "Previous photo"
 msgstr "Попереднє фото"
 
-#: blocks/property-gallery/render.php:133
+#: blocks/property-gallery/render.php:134
 msgid "Next photo"
 msgstr "Наступне фото"
 
@@ -1444,3 +1444,7 @@ msgstr "Адреса й район поточного об'єкта."
 msgctxt "block variation description"
 msgid "The rooms, area, floor and type of the current property."
 msgstr "Кімнати, площа, поверх і тип поточного об'єкта."
+
+#: blocks/property-grid/message.php:34
+msgid "Try other words or fewer filters."
+msgstr "Спробуйте інші слова або менше фільтрів."

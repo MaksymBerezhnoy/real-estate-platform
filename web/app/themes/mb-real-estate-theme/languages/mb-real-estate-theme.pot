@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T23:41:48+02:00\n"
+"POT-Creation-Date: 2026-12-24T11:27:19+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -38,7 +38,7 @@ msgstr ""
 msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
-#: functions.php:298
+#: functions.php:342
 msgid "Language"
 msgstr ""
 
@@ -72,108 +72,108 @@ msgstr ""
 msgid "Automatic checks of the code, the pages and their speed for every change."
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "Two-room apartments, cheapest first"
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "1,997"
 msgstr ""
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "2.7"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "No filters, cheapest first"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "1,869"
 msgstr ""
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "7.8"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "An area of 2 × 2 km, for the future map"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "1,279"
 msgstr ""
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "0.9"
 msgstr ""
 
-#: patterns/about.php:29
+#: patterns/about.php:30
 msgid "A house in one district, 3 rooms, up to $100,000"
 msgstr ""
 
-#: patterns/about.php:34
+#: patterns/about.php:35
 #: patterns/footer.php:46
 msgid "Code on GitHub"
 msgstr ""
 
-#: patterns/about.php:35
+#: patterns/about.php:36
 msgid "Decisions and their reasons"
 msgstr ""
 
-#: patterns/about.php:36
+#: patterns/about.php:37
 msgid "How the search was measured"
 msgstr ""
 
-#: patterns/about.php:37
+#: patterns/about.php:38
 msgid "Plans in detail"
 msgstr ""
 
-#: patterns/about.php:38
+#: patterns/about.php:39
 msgid "Sources and licenses of the data and photos"
 msgstr ""
 
-#: patterns/about.php:42
+#: patterns/about.php:43
 msgid "A demo catalog of apartments and houses for sale in Kyiv. It shows how a large catalog on WordPress can search fast and stay easy to maintain."
 msgstr ""
 
-#: patterns/about.php:46
+#: patterns/about.php:47
 msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
 msgstr ""
 
-#: patterns/about.php:50
+#: patterns/about.php:51
 msgid "What is inside"
 msgstr ""
 
-#: patterns/about.php:64
+#: patterns/about.php:65
 msgid "How fast the search is"
 msgstr ""
 
-#: patterns/about.php:68
+#: patterns/about.php:69
 msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
 msgstr ""
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Search"
 msgstr ""
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Table"
 msgstr ""
 
-#: patterns/about.php:80
+#: patterns/about.php:81
 msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
 msgstr ""
 
-#: patterns/about.php:84
+#: patterns/about.php:85
 msgid "What comes next"
 msgstr ""
 
-#: patterns/about.php:88
+#: patterns/about.php:89
 msgid "First a map and a search in plain words, then a network of sites for agencies. Rentals, visitor accounts, requests to agencies and payments are not planned."
 msgstr ""
 
-#: patterns/about.php:92
+#: patterns/about.php:93
 msgid "Read more"
 msgstr ""
 
@@ -447,7 +447,7 @@ msgstr ""
 
 #: patterns/page-not-found.php
 msgctxt "Pattern description"
-msgid "Text of the 404 page with a link to the home page."
+msgid "Text of the 404 page with the property search and links to the catalog and the home page."
 msgstr ""
 
 #: patterns/page-not-found.php:16
@@ -455,10 +455,14 @@ msgid "Page not found"
 msgstr ""
 
 #: patterns/page-not-found.php:20
-msgid "It may have been deleted, or the link is outdated. Start from the home page."
+msgid "It may have been deleted, or the link is outdated. Search for a property or start from the home page."
 msgstr ""
 
-#: patterns/page-not-found.php:25
+#: patterns/page-not-found.php:27
+msgid "Go to the catalog"
+msgstr ""
+
+#: patterns/page-not-found.php:31
 msgid "Go to the home page"
 msgstr ""
 

@@ -44,8 +44,9 @@ foreach ( $mbre_ids as $mbre_index => $mbre_id ) {
 	$mbre_photos[] = array(
 		'src'    => $mbre_src,
 		'srcset' => (string) wp_get_attachment_image_srcset( $mbre_id, 'full' ),
-		// The viewer shows the whole photo, so a wide screen limits it by the height.
-		'sizes'  => $mbre_height > 0 ? sprintf( 'min(100vw, %dvh)', round( 100 * $mbre_width / $mbre_height ) ) : '100vw',
+		// The viewer shows the whole photo, so a wide screen limits it by the height. The last limit keeps
+		// a photo from growing over its own width.
+		'sizes'  => $mbre_height > 0 ? sprintf( 'min(100vw, %dvh, %dpx)', round( 100 * $mbre_width / $mbre_height ), $mbre_width ) : '100vw',
 		'alt'    => '' !== $mbre_alt ? $mbre_alt : $mbre_label,
 		'label'  => $mbre_label,
 	);
