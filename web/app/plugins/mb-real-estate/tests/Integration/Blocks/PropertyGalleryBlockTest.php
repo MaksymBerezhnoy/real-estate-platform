@@ -142,6 +142,21 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The viewer knows the size of each file. A photo whose size WordPress does not know has none, not a zero.
+	 *
+	 * @return void
+	 */
+	public function test_viewer_gets_the_size_of_the_files(): void {
+		$post_id = $this->create_property( 2 );
+		wp_update_attachment_metadata( (int) get_post_thumbnail_id( $post_id ), array() );
+
+		$photos = json_decode( $this->tags( $this->render( $post_id ), 'section' )[0]['data-wp-context'], true )['photos'];
+
+		$this->assertSame( array( null, null ), array( $photos[0]['width'], $photos[0]['height'] ) );
+		$this->assertSame( array( 1200, 800 ), array( $photos[1]['width'], $photos[1]['height'] ) );
+	}
+
+	/**
 	 * A photo has its own alternative text or a numbered one, and neither can break out of the markup.
 	 *
 	 * @return void

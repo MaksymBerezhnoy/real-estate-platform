@@ -126,6 +126,48 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Cards with the same cover do not stand side by side: older properties with other covers go first.
+	 *
+	 * @dataProvider data_covers
+	 *
+	 * @param string $covers   Files of the covers from the newest property to the oldest one, X for no cover.
+	 * @param string $expected Files of the covers of the cards.
+	 * @return void
+	 */
+	public function test_covers( string $covers, string $expected ): void {
+		foreach ( array_reverse( str_split( $covers ) ) as $index => $file ) {
+			$post_id = $this->create( "$file $index" );
+
+			// Every generated property has attachments of its own, and they share the files.
+			if ( 'X' !== $file ) {
+				$this->add_cover( $post_id, "$file.jpg" );
+			}
+		}
+
+		$titles = $this->titles( $this->render( $this->create( 'Current' ), '{"similar":true,"count":4}' ) );
+
+		$this->assertSame( $expected, implode( '', array_map( static fn ( string $title ): string => $title[0], $titles ) ) );
+		$this->assertSame( $titles, array_unique( $titles ) );
+	}
+
+	/**
+	 * Data for test_covers().
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public static function data_covers(): array {
+		return array(
+			'the order of the dates stays'  => array( 'ABCDEF', 'ABCD' ),
+			'the same cover side by side'   => array( 'AABCDE', 'ABCD' ),
+			'the same cover through a card' => array( 'ABACDE', 'ABCD' ),
+			'too few covers'                => array( 'ABBA', 'ABAB' ),
+			'one cover'                     => array( 'AAAAA', 'AAAA' ),
+			'no covers'                     => array( 'XXXXX', 'XXXX' ),
+			'other covers are too old'      => array( 'AAAAAAAAAAAAAAAB', 'AAAA' ),
+		);
+	}
+
+	/**
 	 * A part of a district counts as its district, for the current property, the similar ones and the link.
 	 *
 	 * @return void
@@ -304,7 +346,8 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 	 */
 	public function test_queries(): void {
 		foreach ( range( 1, 10 ) as $number ) {
-			$this->create( "Similar $number" );
+			// The block reads the cover of every candidate, also of the ones that it passes over.
+			$this->add_cover( $this->create( "Similar $number" ), "cover-$number.jpg" );
 		}
 
 		$current = $this->create( 'Current' );
@@ -386,6 +429,26 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 			array(
 				'taxonomy' => $taxonomy,
 				'parent'   => $this->terms[ $parent_name ] ?? 0,
+			)
+		);
+	}
+
+	/**
+	 * Gives a post a featured image of its own.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $file    File of the image, relative to the uploads.
+	 * @return void
+	 */
+	private function add_cover( int $post_id, string $file ): void {
+		set_post_thumbnail(
+			$post_id,
+			self::factory()->attachment->create_object(
+				array(
+					'file'           => $file,
+					'post_parent'    => $post_id,
+					'post_mime_type' => 'image/jpeg',
+				)
 			)
 		);
 	}

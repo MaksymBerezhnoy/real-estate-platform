@@ -237,20 +237,11 @@ msgctxt "Pattern title"
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
 
-#: patterns/page-not-found.php
-msgctxt "Pattern description"
-msgid "Text of the 404 page with a link to the home page."
-msgstr "Текст сторінки 404 з посиланням на головну."
-
 #: patterns/page-not-found.php:16
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
 
-#: patterns/page-not-found.php:20
-msgid "It may have been deleted, or the link is outdated. Start from the home page."
-msgstr "Можливо, її видалили або посилання застаріло. Почніть з головної сторінки."
-
-#: patterns/page-not-found.php:25
+#: patterns/page-not-found.php:31
 msgid "Go to the home page"
 msgstr "На головну"
 
@@ -472,3 +463,16 @@ msgstr "Дніпровський"
 #: patterns/agencies.php:15
 msgid "All agencies"
 msgstr "Усі агентства"
+
+#: patterns/page-not-found.php
+msgctxt "Pattern description"
+msgid "Text of the 404 page with the property search and links to the catalog and the home page."
+msgstr "Текст сторінки 404 з пошуком нерухомості та посиланнями на каталог і головну."
+
+#: patterns/page-not-found.php:20
+msgid "It may have been deleted, or the link is outdated. Search for a property or start from the home page."
+msgstr "Можливо, її видалили або посилання застаріло. Знайдіть об’єкт через пошук або почніть з головної сторінки."
+
+#: patterns/page-not-found.php:27
+msgid "Go to the catalog"
+msgstr "До каталогу"
