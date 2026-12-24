@@ -393,6 +393,80 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The button of a phone has the number of the filters behind it: not the text and the agency, which stay in sight.
+	 *
+	 * @dataProvider data_hidden_filters
+	 *
+	 * @param array<string, string> $query  Query string parameters. A name in braces stands for the ID of a term.
+	 * @param string                $button Expected text of the button.
+	 * @param string                $state  Expected state of the panel.
+	 * @return void
+	 */
+	public function test_button_of_the_filters( array $query, string $button, string $state = 'false' ): void {
+		$ids    = $this->create_properties( 1 );
+		$type   = self::factory()->term->create( array( 'taxonomy' => PropertyType::TAXONOMY ) );
+		$agency = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+		// Its parent is the city.
+		$district = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) ),
+			)
+		);
+		wp_set_object_terms( $ids[0], $type, PropertyType::TAXONOMY );
+		wp_set_object_terms( $ids[0], $agency, Agency::TAXONOMY );
+		wp_set_object_terms( $ids[0], $district, Location::TAXONOMY );
+		$this->index( $ids );
+
+		$html = $this->render_panel( str_replace( array( '{type}', '{agency}', '{district}' ), array( (string) $type, (string) $agency, (string) $district ), $query ) );
+
+		$this->assertSame( 1, preg_match( '/<button[^>]* aria-expanded="([^"]*)"[^>]* aria-controls="([^"]*)"[^>]*>([^<]*)</', $html, $matches ) );
+		$this->assertSame( array( $state, $button ), array( $matches[1], trim( $matches[3] ) ) );
+		$this->assertStringContainsString( " id=\"$matches[2]\"", $html );
+	}
+
+	/**
+	 * Provides query strings.
+	 *
+	 * @return array<string, array{0: array<string, string>, 1: string, 2?: string}>
+	 */
+	public static function data_hidden_filters(): array {
+		return array(
+			'nothing'             => array( array(), 'Filters' ),
+			'what stays in sight' => array(
+				array(
+					'mbre_text'      => 'street',
+					'mbre_agency_id' => '{agency}',
+					'mbre_sort'      => 'price-asc',
+				),
+				'Filters',
+			),
+			'one'                 => array( array( 'mbre_rooms' => '2' ), 'Filters (1)' ),
+			'district'            => array( array( 'mbre_district' => '{district}' ), 'Filters (1)' ),
+			'both floors are one' => array(
+				array(
+					'mbre_floor_min' => '2',
+					'mbre_floor_max' => '5',
+				),
+				'Filters (1)',
+			),
+			'several'             => array(
+				array(
+					'mbre_type'      => '{type}',
+					'mbre_district'  => '{district}',
+					'mbre_price_max' => '60000',
+					'mbre_rooms'     => '2',
+					'mbre_floor_max' => '5',
+				),
+				'Filters (5)',
+			),
+			'unknown value'       => array( array( 'mbre_rooms' => '9' ), 'Filters' ),
+			// The visitor has to see the error.
+			'wrong floor'         => array( array( 'mbre_floor_min' => '500' ), 'Filters', 'true' ),
+		);
+	}
+
+	/**
 	 * What is not a number leaves the field empty with the same message, and is not printed anywhere.
 	 *
 	 * @return void

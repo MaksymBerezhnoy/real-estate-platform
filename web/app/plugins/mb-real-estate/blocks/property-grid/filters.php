@@ -31,7 +31,14 @@ $mbre_select = static function ( string $field, string $label, bool $is_label_hi
 };
 
 $mbre_agency  = $mbre_filters->values['agency'];
+$mbre_count   = $mbre_filters->count_hidden();
+$mbre_toggle  = __( 'Filters', 'mb-real-estate' );
 $mbre_hint_id = '' === $mbre_filters->values['floor_min'] . $mbre_filters->values['floor_max'] ? '' : "$mbre_id-floor-hint";
+
+if ( $mbre_count > 0 ) {
+	/* translators: %d: number of the chosen filters. */
+	$mbre_toggle = sprintf( __( 'Filters (%d)', 'mb-real-estate' ), $mbre_count );
+}
 ?>
 <form class="mbre-property-grid__panel" role="search" tabindex="-1" data-wp-bind--novalidate="context.isLive" data-wp-on--submit="actions.submit" data-wp-on--change="actions.change" data-wp-watch="callbacks.focusPanel" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
 	<div class="mbre-property-grid__filters">
@@ -45,34 +52,40 @@ $mbre_hint_id = '' === $mbre_filters->values['floor_min'] . $mbre_filters->value
 			<input type="hidden" name="<?php echo esc_attr( $mbre_name ); ?>" value="<?php echo esc_textarea( $mbre_value ); ?>">
 			<?php
 		}
-
-		$mbre_select( 'type', __( 'Property type', 'mb-real-estate' ) );
-		$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
-		$mbre_select( 'price_max', __( 'Price', 'mb-real-estate' ) );
 		?>
-		<fieldset class="mbre-property-grid__floors">
-			<legend class="mbre-property-grid__label mbre-property-grid__legend"><?php esc_html_e( 'Floor', 'mb-real-estate' ); ?></legend>
-			<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
-				<label class="mbre-property-grid__label" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_floor['label'] ); ?></label>
-				<input class="mbre-property-grid__control mbre-property-grid__floor" id="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>" type="number" min="1" max="<?php echo esc_attr( (string) $mbre_max_floor ); ?>" step="1" inputmode="numeric" name="<?php echo esc_attr( GridFilters::name( $mbre_field ) ); ?>" value="<?php echo esc_attr( $mbre_floor_context[ $mbre_floor['key'] ] ); ?>" aria-describedby="<?php echo esc_attr( trim( "$mbre_hint_id $mbre_id-$mbre_field-error" ) ); ?>" data-mbre-context="<?php echo esc_attr( $mbre_floor['key'] ); ?>" data-mbre-error="<?php echo esc_attr( $mbre_floor['error'] ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.{$mbre_floor['key']}" ); ?>" data-wp-bind--aria-invalid="<?php echo esc_attr( "context.invalid.{$mbre_floor['key']}" ); ?>" data-wp-on--input="actions.type">
+		<button class="mbre-property-grid__button mbre-property-grid__toggle" type="button" aria-expanded="false" aria-controls="<?php echo esc_attr( "$mbre_id-filters" ); ?>" data-wp-bind--aria-expanded="context.isOpen" data-wp-on--click="actions.toggleFilters">
+			<?php echo esc_html( $mbre_toggle ); ?>
+		</button>
+		<div class="mbre-property-grid__more" id="<?php echo esc_attr( "$mbre_id-filters" ); ?>">
+			<?php
+			$mbre_select( 'type', __( 'Property type', 'mb-real-estate' ) );
+			$mbre_select( 'district', __( 'District', 'mb-real-estate' ) );
+			$mbre_select( 'price_max', __( 'Price', 'mb-real-estate' ) );
+			?>
+			<fieldset class="mbre-property-grid__floors">
+				<legend class="mbre-property-grid__label mbre-property-grid__legend"><?php esc_html_e( 'Floor', 'mb-real-estate' ); ?></legend>
+				<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
+					<label class="mbre-property-grid__label" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_floor['label'] ); ?></label>
+					<input class="mbre-property-grid__control mbre-property-grid__floor" id="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>" type="number" min="1" max="<?php echo esc_attr( (string) $mbre_max_floor ); ?>" step="1" inputmode="numeric" name="<?php echo esc_attr( GridFilters::name( $mbre_field ) ); ?>" value="<?php echo esc_attr( $mbre_floor_context[ $mbre_floor['key'] ] ); ?>" aria-describedby="<?php echo esc_attr( trim( "$mbre_hint_id $mbre_id-$mbre_field-error" ) ); ?>" data-mbre-context="<?php echo esc_attr( $mbre_floor['key'] ); ?>" data-mbre-error="<?php echo esc_attr( $mbre_floor['error'] ); ?>" data-wp-bind--value="<?php echo esc_attr( "context.{$mbre_floor['key']}" ); ?>" data-wp-bind--aria-invalid="<?php echo esc_attr( "context.invalid.{$mbre_floor['key']}" ); ?>" data-wp-on--input="actions.type">
+				<?php } ?>
+				<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
+					<p class="mbre-property-grid__error" id="<?php echo esc_attr( "$mbre_id-$mbre_field-error" ); ?>" data-wp-text="<?php echo esc_attr( "context.errors.{$mbre_floor['key']}" ); ?>"></p>
+				<?php } ?>
+			</fieldset>
+			<fieldset class="mbre-property-grid__rooms">
+				<legend class="mbre-property-grid__label mbre-property-grid__legend"><?php esc_html_e( 'Number of rooms', 'mb-real-estate' ); ?></legend>
+				<?php foreach ( $mbre_filters->options['rooms'] as $mbre_value => $mbre_text ) { ?>
+					<label class="mbre-property-grid__room">
+						<input class="mbre-property-grid__radio" type="radio" name="<?php echo esc_attr( GridFilters::name( 'rooms' ) ); ?>" value="<?php echo esc_attr( (string) $mbre_value ); ?>" <?php checked( $mbre_filters->values['rooms'], (string) $mbre_value ); ?>>
+						<span><?php echo esc_html( $mbre_text ); ?></span>
+					</label>
+				<?php } ?>
+			</fieldset>
+			<button class="mbre-property-grid__button" type="submit" data-wp-bind--hidden="context.isLive"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button>
+			<?php if ( $mbre_filters->is_active() ) { ?>
+				<a class="mbre-property-grid__reset" href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>" data-wp-on--click="actions.reset"><?php esc_html_e( 'Reset the filters', 'mb-real-estate' ); ?></a>
 			<?php } ?>
-			<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
-				<p class="mbre-property-grid__error" id="<?php echo esc_attr( "$mbre_id-$mbre_field-error" ); ?>" data-wp-text="<?php echo esc_attr( "context.errors.{$mbre_floor['key']}" ); ?>"></p>
-			<?php } ?>
-		</fieldset>
-		<fieldset class="mbre-property-grid__rooms">
-			<legend class="screen-reader-text"><?php esc_html_e( 'Number of rooms', 'mb-real-estate' ); ?></legend>
-			<?php foreach ( $mbre_filters->options['rooms'] as $mbre_value => $mbre_text ) { ?>
-				<label class="mbre-property-grid__room">
-					<input class="mbre-property-grid__radio" type="radio" name="<?php echo esc_attr( GridFilters::name( 'rooms' ) ); ?>" value="<?php echo esc_attr( (string) $mbre_value ); ?>" <?php checked( $mbre_filters->values['rooms'], (string) $mbre_value ); ?>>
-					<span><?php echo esc_html( $mbre_text ); ?></span>
-				</label>
-			<?php } ?>
-		</fieldset>
-		<button class="mbre-property-grid__button" type="submit" data-wp-bind--hidden="context.isLive"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button>
-		<?php if ( $mbre_filters->is_active() ) { ?>
-			<a class="mbre-property-grid__button" href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>" data-wp-on--click="actions.reset"><?php esc_html_e( 'Reset', 'mb-real-estate' ); ?></a>
-		<?php } ?>
+		</div>
 	</div>
 	<?php if ( '' !== $mbre_hint_id ) { ?>
 		<p class="mbre-property-grid__hint" id="<?php echo esc_attr( $mbre_hint_id ); ?>"><?php esc_html_e( 'Houses are not shown: they have no floor.', 'mb-real-estate' ); ?></p>
