@@ -30,11 +30,12 @@ final class JpegEditor extends WP_Image_Editor_GD {
 	}
 
 	/**
-	 * Makes it the only editor. The test case restores the filters.
+	 * Makes it the first editor. The test case restores the filters.
 	 *
+	 * @param string ...$others Classes of the next editors.
 	 * @return void
 	 */
-	public static function use(): void {
-		add_filter( 'wp_image_editors', static fn (): array => array( self::class ) );
+	public static function use( string ...$others ): void {
+		add_filter( 'wp_image_editors', static fn (): array => array( self::class, ...$others ) );
 	}
 }

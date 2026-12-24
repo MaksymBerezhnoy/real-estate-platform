@@ -122,19 +122,67 @@ final class WebpSizesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The sizes of "photo.jpg" would replace the ones of "photo.webp", so the second file gets another name.
+	 * The sizes of two photos may not be the same files, so the second photo gets another name.
 	 *
+	 * @dataProvider data_names
+	 *
+	 * @param string[] $files    Files that are there already.
+	 * @param string   $name     Name of the new file.
+	 * @param string   $expected Name that it gets.
 	 * @return void
 	 */
-	public function test_same_name_with_another_extension(): void {
-		foreach ( array( 'photo.webp', 'photo-1.webp' ) as $file ) {
+	public function test_names( array $files, string $name, string $expected ): void {
+		foreach ( $files as $file ) {
 			touch( "$this->uploads/$file" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- A temporary file.
 		}
 
-		$this->assertSame( 'photo-2.jpg', wp_unique_filename( $this->uploads, 'photo.jpg' ) );
-		$this->assertSame( 'photo-2.jpg', wp_unique_filename( $this->uploads, 'photo.JPG' ) );
-		$this->assertSame( 'other.jpg', wp_unique_filename( $this->uploads, 'other.jpg' ) );
-		$this->assertSame( 'photo.pdf', wp_unique_filename( $this->uploads, 'photo.pdf' ) );
+		$this->assertSame( $expected, wp_unique_filename( $this->uploads, $name ) );
+	}
+
+	/**
+	 * Data for test_names().
+	 *
+	 * @return array<string, array{string[], string, string}>
+	 */
+	public static function data_names(): array {
+		$jpg  = array( 'photo.jpg', 'photo-300x200.webp' );
+		$jpeg = array( 'photo.jpeg', 'photo-300x200.webp' );
+		// Uploaded before the sizes were WebP. "wp media regenerate" would make them so.
+		$old = array( 'photo.jpg', 'photo-300x200.jpg' );
+
+		return array(
+			'jpeg after jpg'                 => array( $jpg, 'photo.jpeg', 'photo-1.jpeg' ),
+			'jpg after jpeg'                 => array( $jpeg, 'photo.jpg', 'photo-1.jpg' ),
+			'upper case'                     => array( $jpg, 'photo.JPEG', 'photo-1.jpeg' ),
+			'jpe'                            => array( $jpg, 'photo.jpe', 'photo-1.jpe' ),
+			'jpg after jpe'                  => array( array( 'photo.jpe' ), 'photo.jpg', 'photo-1.jpg' ),
+			'size of a deleted photo'        => array( array( 'photo-300x200.webp' ), 'photo.jpg', 'photo-1.jpg' ),
+			'jpg after webp'                 => array( array( 'photo.webp' ), 'photo.jpg', 'photo-1.jpg' ),
+			'the next number is taken'       => array( array( 'photo.webp', 'photo-1.webp' ), 'photo.JPG', 'photo-2.jpg' ),
+			'the next number is a size'      => array( array( 'photo.jpg', 'photo-1-300x200.webp' ), 'photo.jpeg', 'photo-2.jpeg' ),
+			'webp after jpg'                 => array( $jpg, 'photo.webp', 'photo-1.webp' ),
+			'webp after jpg with old sizes'  => array( $old, 'photo.webp', 'photo-1.webp' ),
+			'webp after a jpeg without any'  => array( array( 'photo.jpeg' ), 'photo.webp', 'photo-1.webp' ),
+			'another photo'                  => array( $jpg, 'other.jpeg', 'other.jpeg' ),
+			'longer name'                    => array( array( 'photo-garden.webp' ), 'photo.jpg', 'photo.jpg' ),
+			'its sizes keep their extension' => array( $jpg, 'photo.png', 'photo.png' ),
+			'no image'                       => array( $jpg, 'photo.pdf', 'photo.pdf' ),
+		);
+	}
+
+	/**
+	 * Two photos whose names differ only in the extension have files of their own.
+	 *
+	 * @return void
+	 */
+	public function test_uploads_share_no_files(): void {
+		$first = $this->upload( $this->draw( 1920, 1280 ) );
+		$file  = "$this->uploads/" . wp_unique_filename( $this->uploads, 'photo.jpeg' );
+		copy( "$this->uploads/photo.jpg", $file );
+		$second = $this->upload( $file );
+
+		$this->assertNotEmpty( $second['sizes'] );
+		$this->assertSame( array(), array_intersect( array_column( $first['sizes'], 'file' ), array_column( $second['sizes'], 'file' ) ) );
 	}
 
 	/**

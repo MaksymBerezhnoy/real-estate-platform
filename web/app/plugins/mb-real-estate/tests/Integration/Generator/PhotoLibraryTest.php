@@ -19,6 +19,7 @@ use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Tests\Integration\Media\JpegEditor;
 use RuntimeException;
+use WP_Image_Editor_GD;
 use WP_UnitTestCase;
 
 /**
@@ -314,6 +315,38 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 		// It would ask for the missing files if it did not take the cached ones.
 		( new PhotoLibrary( $fixtures . '/photos.json', '/missing' ) )->check();
+	}
+
+	/**
+	 * WordPress takes the first editor that reads JPEG. The import takes the one that also writes WebP.
+	 *
+	 * @return void
+	 */
+	public function test_only_the_second_editor_has_webp(): void {
+		JpegEditor::use( WP_Image_Editor_GD::class );
+		delete_option( PhotoLibrary::OPTION );
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+
+		$this->assertSame( array( 'image/webp' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
+	}
+
+	/**
+	 * The cache names the format of the files, not the one that was expected: the next run makes the sizes again.
+	 *
+	 * @return void
+	 */
+	public function test_cache_has_the_format_of_the_files(): void {
+		delete_option( PhotoLibrary::OPTION );
+		add_filter( 'image_editor_output_format', '__return_empty_array', 20 );
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$library  = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$library->import();
+		$this->assertSame( 'image/jpeg', get_option( PhotoLibrary::OPTION )['kitchen.jpg']['type'] );
+
+		remove_filter( 'image_editor_output_format', '__return_empty_array', 20 );
+		$library->import();
+		$this->assertSame( array( 'image/webp' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
 	}
 
 	/**
