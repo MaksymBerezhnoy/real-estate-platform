@@ -12,6 +12,9 @@ namespace MB\RealEstate\Tests\Integration\Theme;
 use MB\RealEstate\Generator\JsonFile;
 use MB\RealEstate\Pages\ThemePage;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Feature;
 use MB\RealEstate\Taxonomies\Location;
@@ -68,17 +71,21 @@ final class PagesTest extends WP_UnitTestCase {
 	 */
 	public function test_agencies(): void {
 		$names = array_column( JsonFile::read( $this->data_file( 'market' ) )['agencies'], 'name_uk' );
+		$ids   = self::factory()->post->create_many( count( $names ), array( 'post_type' => Property::POST_TYPE ) );
 
-		foreach ( $names as $name ) {
-			$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
-			wp_set_object_terms( $post_id, $name, Agency::TAXONOMY );
+		foreach ( $names as $key => $name ) {
+			wp_set_object_terms( $ids[ $key ], $name, Agency::TAXONOMY );
 		}
+
+		$table = new IndexTable();
+		$this->assertTrue( $table->write( $table->name(), ( new RowBuilder() )->build_many( $ids ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
 
 		$headings = $this->headings( $this->open( 'agencies' ) );
 
 		$this->assertSame( 'wide-page', get_page_template_slug(), 'The title stands above the first card.' );
-		$this->assertSame( array( '1 Агентства', '2 Агентства в каталозі' ), array_slice( $headings, 0, 2 ) );
-		$this->assertEqualsCanonicalizing( array_map( static fn ( string $name ): string => "3 $name", $names ), array_slice( $headings, 2 ) );
+		$this->assertSame( '1 Агентства', $headings[0] );
+		$this->assertEqualsCanonicalizing( array_map( static fn ( string $name ): string => "2 $name", $names ), array_slice( $headings, 1 ) );
 	}
 
 	/**

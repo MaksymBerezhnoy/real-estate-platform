@@ -26,7 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:163
+#: blocks/property-summary/render.php:168
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr "Продано"
@@ -46,7 +46,7 @@ msgstr "Фільтри об’єктів"
 
 #: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:31
-#: blocks/property-summary/render.php:108
+#: blocks/property-summary/render.php:109
 msgid "Property type"
 msgstr "Тип нерухомості"
 
@@ -60,7 +60,7 @@ msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:77
-#: blocks/property-summary/render.php:103
+#: blocks/property-summary/render.php:104
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr "Поверх"
@@ -294,12 +294,12 @@ msgstr "Спочатку більші за площею"
 msgid "Previous price"
 msgstr "Попередня ціна"
 
-#: blocks/property-summary/render.php:98
+#: blocks/property-summary/render.php:99
 #: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr "Площа"
 
-#: blocks/property-summary/render.php:93
+#: blocks/property-summary/render.php:94
 #: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr "Кімнати"
@@ -822,8 +822,8 @@ msgstr "Агентство: %s"
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
-#: blocks/agencies/render.php:34
-#: blocks/property-summary/render.php:196
+#: blocks/agencies/render.php:47
+#: blocks/property-summary/render.php:207
 msgid "All properties of the agency"
 msgstr "Усі об’єкти агентства"
 
@@ -845,28 +845,28 @@ msgctxt "block description"
 msgid "Shows the agencies with the most properties and links to their properties in the catalog."
 msgstr "Показує агентства з найбільшою кількістю об’єктів і посилання на їхні об’єкти в каталозі."
 
-#: blocks/property-summary/render.php:50
+#: blocks/property-summary/render.php:51
 msgctxt "property page heading"
 msgid "Features"
 msgstr "Характеристики"
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:89
 #, php-format
 msgid "%1$d of %2$d"
 msgstr "%1$d з %2$d"
 
-#: blocks/property-summary/render.php:103
+#: blocks/property-summary/render.php:104
 msgid "Floors"
 msgstr "Поверхів"
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:151
+#: blocks/property-summary/render.php:156
 #, php-format
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:192
+#: blocks/property-summary/render.php:197
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
@@ -1064,6 +1064,7 @@ msgstr "Назад"
 msgid "Next, page %s"
 msgstr "Далі, сторінка %s"
 
+#: build/agencies/index.js:1
 #: build/mortgage-calculator/index.js:1
 msgid "Heading level"
 msgstr "Рівень заголовка"
@@ -1461,11 +1462,11 @@ msgstr "Пошук за районом, вулицею або назвою"
 msgid "District, street or title"
 msgstr "Район, вулиця або назва"
 
-#: src/Meta/TermMetaKey.php:46
+#: src/Meta/TermMetaKey.php:49
 msgid "Other names"
 msgstr "Інші назви"
 
-#: src/Meta/TermMetaKey.php:57
+#: src/Meta/TermMetaKey.php:61
 msgid "What else people call the district, separated by commas. The text search finds its properties by these names."
 msgstr "Як ще називають район, через кому. Текстовий пошук знаходить об’єкти району за цими назвами."
 
@@ -1496,3 +1497,28 @@ msgstr "Площа до"
 #, php-format
 msgid "From %s"
 msgstr "Від %s"
+
+#. translators: %s: number of properties for sale.
+#: blocks/agencies/render.php:35
+#, php-format
+msgid "%s property"
+msgid_plural "%s properties"
+msgstr[0] "%s об’єкт"
+msgstr[1] "%s об’єкти"
+msgstr[2] "%s об’єктів"
+
+#: blocks/property-summary/render.php:202
+msgid "Call the agency"
+msgstr "Зателефонувати агентству"
+
+#: src/Meta/TermMetaKey.php:50
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/Meta/TermMetaKey.php:62
+msgid "Phone number for buyers, on the page of every property of the agency."
+msgstr "Номер телефону для покупців, на сторінці кожного об’єкта агентства."
+
+#: build/agencies/index.js:1
+msgid "One level below the heading above the agencies."
+msgstr "На рівень нижче за заголовок над агентствами."

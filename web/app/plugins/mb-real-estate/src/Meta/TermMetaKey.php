@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Meta;
 
+use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\Location;
 
 defined( 'ABSPATH' ) || exit;
@@ -19,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
 enum TermMetaKey: string {
 
 	case OtherNames = 'mbre_other_names';
+	case Phone      = 'mbre_phone';
 
 	/**
 	 * Longest stored value in characters.
@@ -33,6 +35,7 @@ enum TermMetaKey: string {
 	public function taxonomy(): string {
 		return match ( $this ) {
 			self::OtherNames => Location::TAXONOMY,
+			self::Phone      => Agency::TAXONOMY,
 		};
 	}
 
@@ -44,6 +47,7 @@ enum TermMetaKey: string {
 	public function label(): string {
 		return match ( $this ) {
 			self::OtherNames => __( 'Other names', 'mb-real-estate' ),
+			self::Phone      => __( 'Phone', 'mb-real-estate' ),
 		};
 	}
 
@@ -55,11 +59,12 @@ enum TermMetaKey: string {
 	public function description(): string {
 		return match ( $this ) {
 			self::OtherNames => __( 'What else people call the district, separated by commas. The text search finds its properties by these names.', 'mb-real-estate' ),
+			self::Phone      => __( 'Phone number for buyers, on the page of every property of the agency.', 'mb-real-estate' ),
 		};
 	}
 
 	/**
-	 * Casts a raw value to a short text.
+	 * Casts a raw value to a short text; a phone keeps only what a number is written with.
 	 *
 	 * @param mixed $value Raw value.
 	 * @return string
@@ -67,7 +72,11 @@ enum TermMetaKey: string {
 	public function sanitize( mixed $value ): string {
 		$text = sanitize_text_field( is_scalar( $value ) ? (string) $value : '' );
 
-		return trim( mb_substr( $text, 0, self::MAX_LENGTH, 'UTF-8' ) );
+		if ( self::Phone === $this ) {
+			$text = (string) preg_replace( '/[^0-9+() -]/', '', $text );
+		}
+
+		return trim( mb_substr( trim( $text ), 0, self::MAX_LENGTH, 'UTF-8' ) );
 	}
 
 	/**

@@ -21,9 +21,5 @@ defined( 'ABSPATH' ) || exit;
 <p class="has-muted-color has-text-color"><?php echo wp_kses( __( 'This is a demo catalog: the agencies are invented, like the properties.', 'mb-real-estate-theme' ), array() ); ?></p>
 <!-- /wp:paragraph -->
 
-<!-- wp:heading -->
-<h2 class="wp-block-heading"><?php echo wp_kses( __( 'Agencies in the catalog', 'mb-real-estate-theme' ), array() ); ?></h2>
-<!-- /wp:heading -->
-
-<!-- wp:mbre/agencies {"count":24} /--></div>
+<!-- wp:mbre/agencies {"count":24,"headingLevel":2} /--></div>
 <!-- /wp:group -->

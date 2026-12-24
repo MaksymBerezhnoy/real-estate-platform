@@ -110,6 +110,28 @@
 		&:hover {
 			border-color: var(--wp--preset--color--contrast);
 		}
+
+		&--call {
+			background: var(--wp--preset--color--primary);
+			border-color: var(--wp--preset--color--primary);
+			color: var(--wp--preset--color--base);
+
+			&:hover {
+				background: var(--wp--preset--color--primary-hover);
+				border-color: var(--wp--preset--color--primary-hover);
+			}
+		}
+	}
+
+	&__phone {
+		display: flex;
+		align-items: center;
+		gap: var(--wp--preset--spacing--20);
+		white-space: nowrap;
+
+		.mbre-property-summary__icon {
+			color: inherit;
+		}
 	}
 
 	&__link {

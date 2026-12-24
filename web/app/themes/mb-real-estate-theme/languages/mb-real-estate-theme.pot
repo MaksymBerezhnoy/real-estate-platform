@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:39:40+02:00\n"
+"POT-Creation-Date: 2026-12-24T18:42:33+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -207,11 +207,6 @@ msgstr ""
 msgid "This is a demo catalog: the agencies are invented, like the properties."
 msgstr ""
 
-#: patterns/agencies-page.php:25
-#: patterns/agencies.php:21
-msgid "Agencies in the catalog"
-msgstr ""
-
 #: patterns/agencies.php
 msgctxt "Pattern title"
 msgid "Agencies"
@@ -224,6 +219,10 @@ msgstr ""
 
 #: patterns/agencies.php:15
 msgid "All agencies"
+msgstr ""
+
+#: patterns/agencies.php:21
+msgid "Agencies in the catalog"
 msgstr ""
 
 #: patterns/agencies.php:25

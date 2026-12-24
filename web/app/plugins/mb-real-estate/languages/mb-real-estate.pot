@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:39:39+02:00\n"
+"POT-Creation-Date: 2026-12-24T18:42:33+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -23,8 +23,16 @@ msgstr ""
 msgid "Property catalog: post type, taxonomies, search index, REST search and blocks."
 msgstr ""
 
-#: blocks/agencies/render.php:34
-#: blocks/property-summary/render.php:196
+#. translators: %s: number of properties for sale.
+#: blocks/agencies/render.php:35
+#, php-format
+msgid "%s property"
+msgid_plural "%s properties"
+msgstr[0] ""
+msgstr[1] ""
+
+#: blocks/agencies/render.php:47
+#: blocks/property-summary/render.php:207
 msgid "All properties of the agency"
 msgstr ""
 
@@ -76,7 +84,7 @@ msgstr ""
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:163
+#: blocks/property-summary/render.php:168
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr ""
@@ -146,7 +154,7 @@ msgstr ""
 
 #: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:31
-#: blocks/property-summary/render.php:108
+#: blocks/property-summary/render.php:109
 msgid "Property type"
 msgstr ""
 
@@ -177,7 +185,7 @@ msgid "Area to"
 msgstr ""
 
 #: blocks/property-grid/filters.php:77
-#: blocks/property-summary/render.php:103
+#: blocks/property-summary/render.php:104
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
@@ -321,39 +329,43 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: blocks/property-summary/render.php:50
+#: blocks/property-summary/render.php:51
 msgctxt "property page heading"
 msgid "Features"
 msgstr ""
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:89
 #, php-format
 msgid "%1$d of %2$d"
 msgstr ""
 
-#: blocks/property-summary/render.php:93
+#: blocks/property-summary/render.php:94
 #: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr ""
 
-#: blocks/property-summary/render.php:98
+#: blocks/property-summary/render.php:99
 #: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr ""
 
-#: blocks/property-summary/render.php:103
+#: blocks/property-summary/render.php:104
 msgid "Floors"
 msgstr ""
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:151
+#: blocks/property-summary/render.php:156
 #, php-format
 msgid "from %s per month"
 msgstr ""
 
-#: blocks/property-summary/render.php:192
+#: blocks/property-summary/render.php:197
 msgid "Real estate agency"
+msgstr ""
+
+#: blocks/property-summary/render.php:202
+msgid "Call the agency"
 msgstr ""
 
 #: mb-real-estate.php:93
@@ -619,12 +631,20 @@ msgstr ""
 msgid "Whether the property is sold."
 msgstr ""
 
-#: src/Meta/TermMetaKey.php:46
+#: src/Meta/TermMetaKey.php:49
 msgid "Other names"
 msgstr ""
 
-#: src/Meta/TermMetaKey.php:57
+#: src/Meta/TermMetaKey.php:50
+msgid "Phone"
+msgstr ""
+
+#: src/Meta/TermMetaKey.php:61
 msgid "What else people call the district, separated by commas. The text search finds its properties by these names."
+msgstr ""
+
+#: src/Meta/TermMetaKey.php:62
+msgid "Phone number for buyers, on the page of every property of the agency."
 msgstr ""
 
 #: src/PostTypes/Property.php:86
@@ -1190,6 +1210,15 @@ msgstr ""
 msgid "Number of agencies"
 msgstr ""
 
+#: build/agencies/index.js:1
+#: build/mortgage-calculator/index.js:1
+msgid "Heading level"
+msgstr ""
+
+#: build/agencies/index.js:1
+msgid "One level below the heading above the agencies."
+msgstr ""
+
 #: build/editor/property-panel.js:1
 msgid "Main photo"
 msgstr ""
@@ -1269,10 +1298,6 @@ msgstr ""
 
 #: build/mortgage-calculator/index.js:1
 msgid "Visitors can change it. On a property page the calculator uses the price of the property."
-msgstr ""
-
-#: build/mortgage-calculator/index.js:1
-msgid "Heading level"
 msgstr ""
 
 #: build/mortgage-calculator/index.js:1

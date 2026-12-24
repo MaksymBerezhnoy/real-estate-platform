@@ -150,6 +150,7 @@ final class Generator {
 
 		foreach ( $this->reference->agencies as $slug => $agency ) {
 			$terms[ Agency::TAXONOMY ][ $slug ] = $this->ensure_term( Agency::TAXONOMY, $slug, $agency['name'] );
+			$this->ensure_meta( $terms[ Agency::TAXONOMY ][ $slug ], TermMetaKey::Phone, $agency['phone'] );
 		}
 
 		foreach ( $this->reference->features as $key => $feature ) {

@@ -147,7 +147,6 @@ msgctxt "Pattern description"
 msgid "Agencies with links to their properties."
 msgstr "Агентства з посиланнями на їхні об’єкти."
 
-#: patterns/agencies-page.php:25
 #: patterns/agencies.php:21
 msgid "Agencies in the catalog"
 msgstr "Агентства в каталозі"

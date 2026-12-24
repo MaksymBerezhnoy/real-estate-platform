@@ -11,7 +11,11 @@ namespace MB\RealEstate\Tests\Integration\Blocks;
 
 use MB\RealEstate\Grid\AgencyList;
 use MB\RealEstate\Grid\CatalogTerms;
+use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\IndexState;
+use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Taxonomies\Agency;
 use WP_HTML_Tag_Processor;
 use WP_Term;
@@ -25,13 +29,14 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 	use SourceBlocks;
 
 	/**
-	 * Registers the source blocks.
+	 * Registers the source blocks. The index of the tests before this one does not count.
 	 *
 	 * @return void
 	 */
 	public function set_up(): void {
 		parent::set_up();
 		$this->register_source_blocks();
+		( new IndexState() )->mark_not_filled();
 	}
 
 	/**
@@ -59,6 +64,65 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'Omega', 'Alpha', 'Beta' ), $this->names( $this->render() ) );
 		$this->assertSame( array( 'Omega', 'Alpha', 'Beta', 'Gamma' ), $this->names( $this->render( '{"count":12}' ) ) );
+	}
+
+	/**
+	 * With the index an agency shows how many properties its link opens, and sold ones do not count.
+	 *
+	 * @return void
+	 */
+	public function test_number_of_properties(): void {
+		$big = $this->create_agency( 'Sold out', 3 );
+		$this->create_agency( 'Small', 1 );
+		$this->create_agency( 'Middle', 2 );
+
+		$ids = get_posts(
+			array(
+				'post_type'      => Property::POST_TYPE,
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			)
+		);
+
+		foreach ( $ids as $post_id ) {
+			if ( has_term( $big->term_id, Agency::TAXONOMY, $post_id ) ) {
+				update_post_meta( $post_id, MetaKey::Sold->value, true );
+			}
+		}
+
+		$table = new IndexTable();
+		$this->assertTrue( $table->write( $table->name(), ( new RowBuilder() )->build_many( $ids ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$html = $this->render();
+
+		$this->assertSame( array( 'Middle', 'Small' ), $this->names( $html ) );
+		$this->assertMatchesRegularExpression( '/>2 properties<.*>1 property</s', $html );
+
+		// Without the index the order comes from WordPress, and a wrong number is worse than none.
+		( new IndexState() )->mark_not_filled();
+		$html = $this->render();
+
+		$this->assertSame( array( 'Sold out', 'Middle', 'Small' ), $this->names( $html ) );
+		$this->assertDoesNotMatchRegularExpression( '/\d propert/', $html );
+	}
+
+	/**
+	 * The names have the chosen heading level, the third one by default and instead of a wrong one.
+	 *
+	 * @return void
+	 */
+	public function test_heading_level(): void {
+		$this->create_agency( 'Agency', 1 );
+
+		foreach ( array(
+			'{}'                 => 'h3',
+			'{"headingLevel":2}' => 'h2',
+			'{"headingLevel":1}' => 'h3',
+			'{"headingLevel":9}' => 'h3',
+		) as $attributes => $tag ) {
+			$this->assertMatchesRegularExpression( "/<$tag [^>]+>Agency<\/$tag>/", $this->render( $attributes ), $attributes );
+		}
 	}
 
 	/**
@@ -100,7 +164,7 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '/<span [^>]*aria-hidden="true">КН<\/span>/', $html );
 		$this->assertStringContainsString( 'All properties of the agency<span class="screen-reader-text"> Каштан Нерухомість</span></a>', $html );
-		$this->assertDoesNotMatchRegularExpression( '/\d/', wp_strip_all_tags( $html ), 'The number of properties is not shown.' );
+		$this->assertDoesNotMatchRegularExpression( '/\d/', wp_strip_all_tags( $html ), 'Without the index the number is unknown.' );
 	}
 
 	/**
@@ -146,7 +210,8 @@ final class AgenciesBlockTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( $one, $this->count_queries() );
-		$this->assertSame( 2, $one );
+		// The IDs of the agencies, the agencies and the state of the index, which a real site loads with the other options.
+		$this->assertSame( 3, $one );
 
 		$before = get_num_queries();
 		$this->render( '{"count":12}' );

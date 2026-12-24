@@ -54,8 +54,16 @@
 		font-weight: 800;
 	}
 
-	&__name {
+	&__about {
 		min-width: 0;
+	}
+
+	&__total {
+		margin: 0;
+		color: var(--wp--preset--color--muted);
+	}
+
+	&__name {
 		margin: 0;
 		overflow-wrap: anywhere;
 		font-size: var(--wp--preset--font-size--large);

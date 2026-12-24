@@ -16,6 +16,10 @@
 		"count": {
 			"type": "integer",
 			"default": 3
+		},
+		"headingLevel": {
+			"type": "integer",
+			"default": 3
 		}
 	},
 	"supports": {

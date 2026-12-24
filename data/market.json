@@ -1,7 +1,7 @@
 {
   "metadata": {
     "description": "Reference numbers for the data generator: district weights, price per square meter and fictional agencies.",
-    "note": "Weights and prices are rough estimates chosen to make the catalog plausible. They are not market statistics. Agency names are fictional.",
+    "note": "Weights and prices are rough estimates chosen to make the catalog plausible. They are not market statistics. Agency names and phones are fictional: no number in Kyiv begins with a zero.",
     "currency": "USD"
   },
   "city": { "slug": "kyiv", "name_uk": "Київ", "name_en": "Kyiv" },
@@ -22,25 +22,25 @@
     { "slug": "sviatoshynskyi", "price_per_m2": 1100, "apartment_weight": 10, "house_weight": 16 }
   ],
   "agencies": [
-    { "slug": "kashtan-neruhomist", "name_uk": "Каштан Нерухомість", "name_en": "Kashtan Real Estate", "weight": 18 },
-    { "slug": "stolychnyi-kvartal", "name_uk": "Столичний Квартал", "name_en": "Stolychnyi Kvartal", "weight": 14 },
-    { "slug": "sim-pahorbiv", "name_uk": "Сім Пагорбів", "name_en": "Seven Hills Realty", "weight": 11 },
-    { "slug": "livyi-bereh-dim", "name_uk": "Лівий Берег Дім", "name_en": "Left Bank Home", "weight": 9 },
-    { "slug": "oselia-plus", "name_uk": "Оселя Плюс", "name_en": "Oselia Plus", "weight": 4 },
-    { "slug": "podil-estate", "name_uk": "Поділ Естейт", "name_en": "Podil Estate", "weight": 4 },
-    { "slug": "dniprovski-kruchi", "name_uk": "Дніпровські Кручі", "name_en": "Dnipro Hills", "weight": 3 },
-    { "slug": "lypky-group", "name_uk": "Липки Груп", "name_en": "Lypky Group", "weight": 3 },
-    { "slug": "obolon-home", "name_uk": "Оболонь Хоум", "name_en": "Obolon Home", "weight": 3 },
-    { "slug": "teremky-dim", "name_uk": "Теремки Дім", "name_en": "Teremky Home", "weight": 2 },
-    { "slug": "nova-darnytsia", "name_uk": "Нова Дарниця", "name_en": "Nova Darnytsia", "weight": 2 },
-    { "slug": "zatyshok-kyiv", "name_uk": "Затишок Київ", "name_en": "Zatyshok Kyiv", "weight": 2 },
-    { "slug": "maiak-neruhomist", "name_uk": "Маяк Нерухомість", "name_en": "Maiak Real Estate", "weight": 2 },
-    { "slug": "syrets-estate", "name_uk": "Сирець Естейт", "name_en": "Syrets Estate", "weight": 2 },
-    { "slug": "rusanivka-home", "name_uk": "Русанівка Хоум", "name_en": "Rusanivka Home", "weight": 1 },
-    { "slug": "kvartal-44", "name_uk": "Квартал 44", "name_en": "Kvartal 44", "weight": 1 },
-    { "slug": "svitlytsia", "name_uk": "Світлиця", "name_en": "Svitlytsia", "weight": 1 },
-    { "slug": "barvy-mista", "name_uk": "Барви Міста", "name_en": "Barvy Mista", "weight": 1 },
-    { "slug": "kliuchi-ta-dveri", "name_uk": "Ключі та Двері", "name_en": "Keys and Doors", "weight": 1 },
-    { "slug": "vydubychi-neruhomist", "name_uk": "Видубичі Нерухомість", "name_en": "Vydubychi Real Estate", "weight": 1 }
+    { "slug": "kashtan-neruhomist", "name_uk": "Каштан Нерухомість", "name_en": "Kashtan Real Estate", "weight": 18, "phone": "+380 44 000-01-01" },
+    { "slug": "stolychnyi-kvartal", "name_uk": "Столичний Квартал", "name_en": "Stolychnyi Kvartal", "weight": 14, "phone": "+380 44 000-02-02" },
+    { "slug": "sim-pahorbiv", "name_uk": "Сім Пагорбів", "name_en": "Seven Hills Realty", "weight": 11, "phone": "+380 44 000-03-03" },
+    { "slug": "livyi-bereh-dim", "name_uk": "Лівий Берег Дім", "name_en": "Left Bank Home", "weight": 9, "phone": "+380 44 000-04-04" },
+    { "slug": "oselia-plus", "name_uk": "Оселя Плюс", "name_en": "Oselia Plus", "weight": 4, "phone": "+380 44 000-05-05" },
+    { "slug": "podil-estate", "name_uk": "Поділ Естейт", "name_en": "Podil Estate", "weight": 4, "phone": "+380 44 000-06-06" },
+    { "slug": "dniprovski-kruchi", "name_uk": "Дніпровські Кручі", "name_en": "Dnipro Hills", "weight": 3, "phone": "+380 44 000-07-07" },
+    { "slug": "lypky-group", "name_uk": "Липки Груп", "name_en": "Lypky Group", "weight": 3, "phone": "+380 44 000-08-08" },
+    { "slug": "obolon-home", "name_uk": "Оболонь Хоум", "name_en": "Obolon Home", "weight": 3, "phone": "+380 44 000-09-09" },
+    { "slug": "teremky-dim", "name_uk": "Теремки Дім", "name_en": "Teremky Home", "weight": 2, "phone": "+380 44 000-10-10" },
+    { "slug": "nova-darnytsia", "name_uk": "Нова Дарниця", "name_en": "Nova Darnytsia", "weight": 2, "phone": "+380 44 000-11-11" },
+    { "slug": "zatyshok-kyiv", "name_uk": "Затишок Київ", "name_en": "Zatyshok Kyiv", "weight": 2, "phone": "+380 44 000-12-12" },
+    { "slug": "maiak-neruhomist", "name_uk": "Маяк Нерухомість", "name_en": "Maiak Real Estate", "weight": 2, "phone": "+380 44 000-13-13" },
+    { "slug": "syrets-estate", "name_uk": "Сирець Естейт", "name_en": "Syrets Estate", "weight": 2, "phone": "+380 44 000-14-14" },
+    { "slug": "rusanivka-home", "name_uk": "Русанівка Хоум", "name_en": "Rusanivka Home", "weight": 1, "phone": "+380 44 000-15-15" },
+    { "slug": "kvartal-44", "name_uk": "Квартал 44", "name_en": "Kvartal 44", "weight": 1, "phone": "+380 44 000-16-16" },
+    { "slug": "svitlytsia", "name_uk": "Світлиця", "name_en": "Svitlytsia", "weight": 1, "phone": "+380 44 000-17-17" },
+    { "slug": "barvy-mista", "name_uk": "Барви Міста", "name_en": "Barvy Mista", "weight": 1, "phone": "+380 44 000-18-18" },
+    { "slug": "kliuchi-ta-dveri", "name_uk": "Ключі та Двері", "name_en": "Keys and Doors", "weight": 1, "phone": "+380 44 000-19-19" },
+    { "slug": "vydubychi-neruhomist", "name_uk": "Видубичі Нерухомість", "name_en": "Vydubychi Real Estate", "weight": 1, "phone": "+380 44 000-20-20" }
   ]
 }
