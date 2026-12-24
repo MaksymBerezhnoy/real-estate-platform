@@ -142,6 +142,131 @@ test( 'a wrong floor in the address opens the filters of a phone', async ( {
 	await expect( catalog.floorFrom ).toBeFocused();
 } );
 
+test( 'the button of the filters does not take back what the visitor has typed or chosen', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const searches = catalog.recordSearches();
+	const sendAnswer = await catalog.holdAnswers();
+
+	await test.step( 'a text that is being searched for stays', async () => {
+		await catalog.text.fill( 'вулиця' );
+		await expect.poll( () => searches.length ).toBe( 1 );
+		await catalog.moreFilters().click();
+		await expectVisible( catalog );
+		await expect( catalog.text ).toHaveValue( 'вулиця' );
+		await expect( catalog.results ).toHaveAttribute( 'aria-busy', 'true' );
+	} );
+
+	await test.step( 'so does a price, and the search has both', async () => {
+		await catalog.price.selectOption( '100000' );
+		await expect.poll( () => searches.length ).toBe( 2 );
+		await catalog.moreFilters().click();
+		await expectHidden( catalog );
+		await catalog.moreFilters().click();
+		await expect( catalog.price ).toHaveValue( '100000' );
+		await expect( catalog.results ).toHaveAttribute( 'aria-busy', 'true' );
+	} );
+
+	sendAnswer();
+	await expect( catalog.moreFilters( 1 ) ).toBeVisible();
+	await expect( catalog.text ).toHaveValue( 'вулиця' );
+	await expect( catalog.price ).toHaveValue( '100000' );
+	expect( searches[ 1 ] ).toEqual( {
+		mbre_text: 'вулиця',
+		mbre_price_max: '100000',
+	} );
+} );
+
+test( 'the button of the filters does not bring a corrected floor back', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open( page, '?mbre_floor_min=500' );
+	await catalog.waitForScript();
+	const searches = catalog.recordSearches();
+	const sendAnswer = await catalog.holdAnswers();
+
+	await catalog.floorFrom.fill( '3' );
+	await expect.poll( () => searches.length ).toBe( 1 );
+	await catalog.moreFilters().click();
+	await expectHidden( catalog );
+	await catalog.moreFilters().click();
+	await expect( catalog.floorFrom ).toHaveValue( '3' );
+	await catalog.expectNoWrongFloor();
+
+	sendAnswer();
+	await expect( catalog.moreFilters( 1 ) ).toBeVisible();
+	await expect( catalog.floorFrom ).toHaveValue( '3' );
+} );
+
+test( 'a screen reader hears about the properties after a search, not after the button of the filters', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const announcements = await catalog.recordAnnouncements();
+
+	await catalog.moreFilters().click();
+	await expectVisible( catalog );
+	await catalog.moreFilters().click();
+	await expectHidden( catalog );
+	await catalog.moreFilters().click();
+	await catalog.price.selectOption( '100000' );
+	await expect( catalog.moreFilters( 1 ) ).toBeVisible();
+
+	// The only one, and it comes last: an earlier one would be in the list by now.
+	await expect.poll( announcements ).toHaveLength( 1 );
+	expect( ( await announcements() )[ 0 ] ).toMatch( catalog.strings.total );
+} );
+
+test( 'the filters of a phone work through the "Show" button when the router is missing', async ( {
+	page,
+} ) => {
+	await page.route( /interactivity-router/, ( route ) => route.abort() );
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	await catalog.moreFilters().click();
+	await catalog.text.fill( 'вулиця' );
+	await expect( catalog.showButton ).toBeVisible();
+
+	await catalog.moreFilters().click();
+	await catalog.moreFilters().click();
+	await catalog.twoRooms.check();
+	await catalog.showButton.click();
+	await expect( page ).toHaveURL(
+		( { searchParams } ) =>
+			searchParams.get( 'mbre_text' ) === 'вулиця' &&
+			searchParams.get( 'mbre_rooms' ) === '2'
+	);
+} );
+
+test( 'Back to a wrong floor opens the filters of a phone again', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open(
+		page,
+		'?mbre_floor_min=500&mbre_rooms=2'
+	);
+	await catalog.waitForScript();
+	await catalog.expectWrongFloor();
+
+	await catalog.reset.click();
+	await expect( catalog.moreFilters() ).toBeVisible();
+	await catalog.expectNoWrongFloor();
+	await catalog.moreFilters().click();
+	await expectHidden( catalog );
+
+	await page.goBack();
+	await catalog.expectWrongFloor();
+	await expectVisible( catalog );
+} );
+
 test( 'a wide screen shows every filter, the name of the rooms and a link that resets', async ( {
 	page,
 } ) => {

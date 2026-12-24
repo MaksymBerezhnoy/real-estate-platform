@@ -172,10 +172,10 @@ export class CatalogPage {
 	}
 
 	/*
-	 * Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	 * Returns a function that lists what a screen reader was told from now on.
 	 * The text of the live region is not enough: it looks the same after the second time.
 	 */
-	async recordWrongFloorAnnouncements() {
+	async recordAnnouncements() {
 		const texts = await this.page.evaluateHandle( () => {
 			const list = [];
 			new window.MutationObserver( ( changes ) => {
@@ -193,8 +193,15 @@ export class CatalogPage {
 			return list;
 		} );
 
+		return () => texts.jsonValue();
+	}
+
+	// Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	async recordWrongFloorAnnouncements() {
+		const announcements = await this.recordAnnouncements();
+
 		return async () =>
-			( await texts.jsonValue() ).filter(
+			( await announcements() ).filter(
 				( text ) => text === this.strings.wrongFloor
 			).length;
 	}
