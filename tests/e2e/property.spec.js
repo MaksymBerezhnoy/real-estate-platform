@@ -43,6 +43,7 @@ test( 'a visitor looks at a property, its photos and the monthly payment', async
 		await property.monthlyLink.click();
 
 		await expect( property.linkTarget ).toBeInViewport();
+		await expect( property.linkTarget ).toBeFocused();
 		await expect( property.calculator.payment ).toHaveText( payment );
 	} );
 
@@ -99,6 +100,11 @@ for ( const path of [ '/properties/', '/en/properties/' ] ) {
 				boxes.toSorted( ( first, second ) => first.y - second.y )
 			);
 		}
+
+		// The calculator is far below, but one tap away.
+		await property.monthlyLink.click();
+		await expect( property.linkTarget ).toBeInViewport();
+		await expect( property.linkTarget ).toBeFocused();
 	} );
 }
 
@@ -148,5 +154,9 @@ test.describe( 'without JavaScript', () => {
 		for ( const slider of await sliders.all() ) {
 			await expect( slider ).toBeDisabled();
 		}
+
+		await property.monthlyLink.click();
+		await expect( property.linkTarget ).toBeInViewport();
+		await expect( property.linkTarget ).toBeFocused();
 	} );
 } );

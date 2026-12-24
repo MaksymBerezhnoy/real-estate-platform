@@ -64,7 +64,7 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 		await expectNoSideScroll( page );
 	} );
 
-	await test.step( 'the price and the calculator come before the description', async () => {
+	await test.step( 'the price comes before the description, and the calculator after it', async () => {
 		await catalog.page.goBack();
 		await expect.poll( () => catalog.readTotal() ).toBe( total );
 		const property = await PropertyPage.open(
@@ -73,12 +73,12 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 		);
 
 		await expectNoSideScroll( page );
-		const calculatorTop = await readTop( property.calculator.region );
+		const descriptionTop = await readTop( property.description );
 		expect( await readTop( property.price( price ) ) ).toBeLessThan(
-			calculatorTop
+			descriptionTop
 		);
-		expect( calculatorTop ).toBeLessThan(
-			await readTop( property.description )
+		expect( descriptionTop ).toBeLessThan(
+			await readTop( property.calculator.region )
 		);
 	} );
 } );

@@ -65,7 +65,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( self::PARTS, array_column( array_column( $block->get_variations(), 'attributes' ), 'part' ) );
 
 		// The editor finds the variation of a block by "part", and offers the price in place of the block itself.
-		$this->assertSame( array_fill( 0, 3, array( 'part' ) ), array_column( $block->get_variations(), 'isActive' ) );
+		$this->assertSame( array_fill( 0, count( self::PARTS ), array( 'part' ) ), array_column( $block->get_variations(), 'isActive' ) );
 		$this->assertSame( array( 'price' => true ), array_column( $block->get_variations(), 'isDefault', 'name' ) );
 
 		$post_id = $this->create_property();
