@@ -18,7 +18,7 @@ if ( array() === $mbre_tiles ) {
 	return;
 }
 
-$mbre_tiles[''] = array( __( 'All districts', 'mb-real-estate-theme' ), mbre_catalog_url() );
+$mbre_tiles[''] = array( __( 'All of Kyiv', 'mb-real-estate-theme' ), mbre_catalog_url() );
 ?>
 <!-- wp:group {"align":"wide","style":{"spacing":{"blockGap":"var:preset|spacing|50"}},"layout":{"type":"default"}} -->
 <div class="wp-block-group alignwide"><!-- wp:heading -->
@@ -29,7 +29,7 @@ $mbre_tiles[''] = array( __( 'All districts', 'mb-real-estate-theme' ), mbre_cat
 <div class="wp-block-group mbre-districts">
 <?php
 foreach ( $mbre_tiles as $mbre_slug => list( $mbre_name, $mbre_link ) ) {
-	// Attributes, photo, color and layer of the tile without a photo, which leads to all districts.
+	// Attributes, photo, color and layer of the tile without a photo, which leads to the whole catalog.
 	$mbre_url   = '';
 	$mbre_img   = '';
 	$mbre_class = 'mbre-tile mbre-more-tile';

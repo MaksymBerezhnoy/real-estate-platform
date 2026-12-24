@@ -56,13 +56,14 @@ foreach ( $mbre_ids as $mbre_index => $mbre_id ) {
 }
 
 // The widths follow style.scss. A 3:2 photo that covers a narrow tile is wider than the tile.
+// Below 600px only the first tile is in sight: "1px" makes the browser take the smallest file for the others.
 $mbre_get_sizes = static fn ( int $index ): string => match ( true ) {
 	1 === $mbre_tiles                     => '(min-width: 1320px) 1272px, 100vw',
 	0 === $index                          => '(min-width: 1320px) 773px, (min-width: 900px) max(690px, 59vw), 100vw',
-	2 === $mbre_tiles                     => '(min-width: 900px) 690px, 100vw',
-	3 === $mbre_tiles                     => '(min-width: 900px) 488px, 50vw',
-	4 === $mbre_tiles && 3 === $index     => '(min-width: 900px) 488px, 100vw',
-	default                               => '(min-width: 900px) 336px, 50vw',
+	2 === $mbre_tiles                     => '(min-width: 900px) 690px, (min-width: 600px) 100vw, 1px',
+	3 === $mbre_tiles                     => '(min-width: 900px) 488px, (min-width: 600px) 50vw, 1px',
+	4 === $mbre_tiles && 3 === $index     => '(min-width: 900px) 488px, (min-width: 600px) 100vw, 1px',
+	default                               => '(min-width: 900px) 336px, (min-width: 600px) 50vw, 1px',
 };
 
 $mbre_context = array(
@@ -106,6 +107,10 @@ $mbre_wrapper = array(
 			?>
 			<a class="mbre-property-gallery__tile" href="<?php echo esc_url( $mbre_photo['src'] ); ?>" data-mbre-index="<?php echo esc_attr( (string) $mbre_index ); ?>" data-wp-on--click="actions.open">
 				<?php echo wp_get_attachment_image( $mbre_ids[ $mbre_index ], 'large', false, $mbre_image ); ?>
+				<?php if ( 0 === $mbre_index && $mbre_total > 1 ) { ?>
+					<?php /* translators: %d: number of photos. */ ?>
+					<span class="mbre-property-gallery__count" aria-hidden="true"><?php echo esc_html( sprintf( _n( '%d photo', '%d photos', $mbre_total, 'mb-real-estate' ), $mbre_total ) ); ?></span>
+				<?php } ?>
 				<?php if ( $mbre_has_more ) { ?>
 					<span class="mbre-property-gallery__more">
 						<?php

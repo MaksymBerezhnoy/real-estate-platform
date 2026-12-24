@@ -230,7 +230,7 @@ final class CatalogTermsTest extends WP_UnitTestCase {
 				'Podilskyi'      => "/properties/?mbre_district={$this->terms['podilskyi']}",
 				'Pecherskyi'     => "/properties/?mbre_district={$this->terms['pecherskyi']}",
 				'Dniprovskyi'    => "/properties/?mbre_district={$this->terms['dniprovskyi']}",
-				'For agencies'   => '/#agencies',
+				'Agencies'       => '/#agencies',
 			),
 			$links
 		);

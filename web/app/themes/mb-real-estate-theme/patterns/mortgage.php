@@ -23,5 +23,5 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
-<!-- wp:mbre/mortgage-calculator {"headingLevel":3} /--></div>
+<!-- wp:mbre/mortgage-calculator {"headingLevel":3,"showTitle":false} /--></div>
 <!-- /wp:group -->

@@ -122,6 +122,16 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Under a heading with the same meaning the title is only for screen readers.
+	 *
+	 * @return void
+	 */
+	public function test_hidden_title(): void {
+		$this->assertStringNotContainsString( 'screen-reader-text', $this->render() );
+		$this->assertMatchesRegularExpression( '/<h2 class="mbre-mortgage-calculator__title screen-reader-text" id=[^>]+>Mortgage calculator</', $this->render( '{"showTitle":false}' ) );
+	}
+
+	/**
 	 * The heading has the chosen level, the second one by default and instead of a wrong one.
 	 *
 	 * @return void

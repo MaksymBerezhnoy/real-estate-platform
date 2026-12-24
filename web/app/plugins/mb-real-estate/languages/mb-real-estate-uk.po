@@ -33,6 +33,7 @@ msgstr "Продано"
 
 #. translators: %d: number of photos.
 #: blocks/property-card/render.php:58
+#: blocks/property-gallery/render.php:112
 #, php-format
 msgid "%d photo"
 msgid_plural "%d photos"
@@ -688,23 +689,23 @@ msgstr "Строк"
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:107
+#: blocks/mortgage-calculator/render.php:110
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:110
+#: blocks/mortgage-calculator/render.php:113
 msgid "Property price, $"
 msgstr "Ціна об’єкта, $"
 
-#: blocks/mortgage-calculator/render.php:124
+#: blocks/mortgage-calculator/render.php:127
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:126
+#: blocks/mortgage-calculator/render.php:129
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:128
+#: blocks/mortgage-calculator/render.php:131
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 
@@ -768,13 +769,13 @@ msgstr "Будинки не показано: у них немає поверх�
 msgid "Photo %1$d of %2$d: %3$s"
 msgstr "Фото %1$d з %2$d: %3$s"
 
-#: blocks/property-gallery/render.php:78
-#: blocks/property-gallery/render.php:121
+#: blocks/property-gallery/render.php:79
+#: blocks/property-gallery/render.php:126
 msgid "Property photos"
 msgstr "Фото об’єкта"
 
 #. translators: %d: number of photos, always more than five.
-#: blocks/property-gallery/render.php:113
+#: blocks/property-gallery/render.php:118
 #, php-format
 msgid "All %d photo"
 msgid_plural "All %d photos"
@@ -782,15 +783,15 @@ msgstr[0] "Усі %d фото"
 msgstr[1] "Усі %d фото"
 msgstr[2] "Усі %d фото"
 
-#: blocks/property-gallery/render.php:125
+#: blocks/property-gallery/render.php:130
 msgid "Close"
 msgstr "Закрити"
 
-#: blocks/property-gallery/render.php:134
+#: blocks/property-gallery/render.php:139
 msgid "Previous photo"
 msgstr "Попереднє фото"
 
-#: blocks/property-gallery/render.php:137
+#: blocks/property-gallery/render.php:142
 msgid "Next photo"
 msgstr "Наступне фото"
 
@@ -1522,3 +1523,11 @@ msgstr "Номер телефону для покупців, на сторінц
 #: build/agencies/index.js:1
 msgid "One level below the heading above the agencies."
 msgstr "На рівень нижче за заголовок над агентствами."
+
+#: build/mortgage-calculator/index.js:1
+msgid "Show the title"
+msgstr "Показувати заголовок"
+
+#: build/mortgage-calculator/index.js:1
+msgid "Turn it off under a heading that says the same. Screen readers still read the title."
+msgstr "Вимкніть під заголовком із тим самим змістом. Програми зчитування з екрана все одно прочитають цей."

@@ -147,6 +147,7 @@ final class TemplatesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( "href=\"http://example.org/kyiv-homes/\">$link</a>", $html );
 		$this->assertStringContainsString( 'href="' . esc_url( mbre_catalog_url() ) . "\">$catalog</a>", $html );
 		$this->assertNotSame( home_url( '/' ), mbre_catalog_url() );
+		$this->assertSame( 2, substr_count( $html, 'class="wp-block-button is-style-outline' ), 'The search is the main action.' );
 	}
 
 	/**

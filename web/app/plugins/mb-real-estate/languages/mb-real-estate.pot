@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:42:33+02:00\n"
+"POT-Creation-Date: 2026-12-24T18:52:01+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -62,23 +62,23 @@ msgstr[1] ""
 msgid "Monthly payment: %s"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:107
+#: blocks/mortgage-calculator/render.php:110
 msgid "Mortgage calculator"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:110
+#: blocks/mortgage-calculator/render.php:113
 msgid "Property price, $"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:124
+#: blocks/mortgage-calculator/render.php:127
 msgid "Monthly payment"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:126
+#: blocks/mortgage-calculator/render.php:129
 msgid "Loan amount:"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:128
+#: blocks/mortgage-calculator/render.php:131
 msgid "This is an estimate. Check the terms with your bank."
 msgstr ""
 
@@ -91,6 +91,7 @@ msgstr ""
 
 #. translators: %d: number of photos.
 #: blocks/property-card/render.php:58
+#: blocks/property-gallery/render.php:112
 #, php-format
 msgid "%d photo"
 msgid_plural "%d photos"
@@ -103,28 +104,28 @@ msgstr[1] ""
 msgid "Photo %1$d of %2$d: %3$s"
 msgstr ""
 
-#: blocks/property-gallery/render.php:78
-#: blocks/property-gallery/render.php:121
+#: blocks/property-gallery/render.php:79
+#: blocks/property-gallery/render.php:126
 msgid "Property photos"
 msgstr ""
 
 #. translators: %d: number of photos, always more than five.
-#: blocks/property-gallery/render.php:113
+#: blocks/property-gallery/render.php:118
 #, php-format
 msgid "All %d photo"
 msgid_plural "All %d photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: blocks/property-gallery/render.php:125
+#: blocks/property-gallery/render.php:130
 msgid "Close"
 msgstr ""
 
-#: blocks/property-gallery/render.php:134
+#: blocks/property-gallery/render.php:139
 msgid "Previous photo"
 msgstr ""
 
-#: blocks/property-gallery/render.php:137
+#: blocks/property-gallery/render.php:142
 msgid "Next photo"
 msgstr ""
 
@@ -1302,6 +1303,14 @@ msgstr ""
 
 #: build/mortgage-calculator/index.js:1
 msgid "One level below the heading of the section with the calculator."
+msgstr ""
+
+#: build/mortgage-calculator/index.js:1
+msgid "Show the title"
+msgstr ""
+
+#: build/mortgage-calculator/index.js:1
+msgid "Turn it off under a heading that says the same. Screen readers still read the title."
 msgstr ""
 
 #: build/property-card/index.js:1

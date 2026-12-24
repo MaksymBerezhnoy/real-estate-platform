@@ -61,6 +61,8 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( $count > 0, str_contains( $html, '<dialog' ) );
 		$this->assertSame( $count > 1, str_contains( $html, 'actions.showNext' ) );
 		$this->assertSame( '' !== $more, str_contains( $html, '__more' ) );
+		// A phone shows only the first photo, so that one says how many there are. Its link has a name already.
+		$this->assertSame( $count > 1, str_contains( $html, "<span class=\"mbre-property-gallery__count\" aria-hidden=\"true\">$count photos</span>" ) );
 		$this->assertStringContainsString( $more, $html );
 	}
 
@@ -116,6 +118,8 @@ final class PropertyGalleryBlockTest extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( 'auto', $small['sizes'] );
 			$this->assertArrayNotHasKey( 'fetchpriority', $small );
 			$this->assertNotSame( $big['sizes'], $small['sizes'] );
+			// A phone hides these tiles, but the browser downloads them: the smallest file is enough.
+			$this->assertStringEndsWith( ', 1px', $small['sizes'] );
 		}
 
 		// The only other image is the template of the viewer, which has no address yet.

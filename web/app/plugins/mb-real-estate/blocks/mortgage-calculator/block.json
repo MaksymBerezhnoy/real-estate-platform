@@ -16,6 +16,10 @@
 		"headingLevel": {
 			"type": "integer",
 			"default": 2
+		},
+		"showTitle": {
+			"type": "boolean",
+			"default": true
 		}
 	},
 	"usesContext": [ "postId", "postType" ],

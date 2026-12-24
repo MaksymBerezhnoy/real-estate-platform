@@ -98,10 +98,6 @@ msgstr "Проєкт"
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:39
-msgid "For agencies"
-msgstr "Агентствам"
-
 #: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr "Платформа продажу нерухомості в Києві. Об’єкти агентств міста в одному каталозі."
@@ -119,6 +115,7 @@ msgstr "Шапка сайту"
 msgid "Main navigation"
 msgstr "Головна навігація"
 
+#: patterns/footer.php:39
 #: patterns/header.php:22
 msgid "Agencies"
 msgstr "Агентства"
@@ -177,10 +174,6 @@ msgstr "Заголовок над описом об’єкта."
 #: patterns/description-title.php:16
 msgid "About the property"
 msgstr "Про об’єкт"
-
-#: patterns/districts.php:21
-msgid "All districts"
-msgstr "Усі райони"
 
 #: patterns/districts.php:25
 msgid "Districts of Kyiv"
@@ -438,11 +431,7 @@ msgctxt "Pattern description"
 msgid "Text of the page of the mortgage: the calculator and a link to the catalog."
 msgstr "Текст сторінки іпотеки: калькулятор і посилання на каталог."
 
-#: patterns/mortgage-page.php:22
-msgid "The calculator is not an offer from a bank."
-msgstr "Розрахунок не є пропозицією банку."
-
-#: patterns/mortgage-page.php:27
+#: patterns/mortgage-page.php:23
 msgid "Choose a home in the catalog"
 msgstr "Обрати житло в каталозі"
 
@@ -471,3 +460,7 @@ msgstr "Можливо, її видалили або посилання заст
 #: patterns/page-not-found.php:27
 msgid "Go to the catalog"
 msgstr "До каталогу"
+
+#: patterns/districts.php:21
+msgid "All of Kyiv"
+msgstr "Увесь Київ"

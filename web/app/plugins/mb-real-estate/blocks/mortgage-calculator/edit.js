@@ -5,6 +5,7 @@ import {
 	PanelBody,
 	Placeholder,
 	SelectControl,
+	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { ServerSideRender } from '@wordpress/server-side-render';
@@ -29,7 +30,7 @@ const EmptyCalculator = () => (
 );
 
 export default function Edit( {
-	attributes: { price, headingLevel },
+	attributes: { price, headingLevel, showTitle },
 	setAttributes,
 	context,
 } ) {
@@ -70,12 +71,24 @@ export default function Edit( {
 							setAttributes( { headingLevel: Number( value ) } )
 						}
 					/>
+					<ToggleControl
+						__nextHasNoMarginBottom
+						label={ __( 'Show the title', 'mb-real-estate' ) }
+						help={ __(
+							'Turn it off under a heading that says the same. Screen readers still read the title.',
+							'mb-real-estate'
+						) }
+						checked={ showTitle }
+						onChange={ ( value ) =>
+							setAttributes( { showTitle: value } )
+						}
+					/>
 				</PanelBody>
 			</InspectorControls>
 			<Disabled>
 				<ServerSideRender
 					block={ metadata.name }
-					attributes={ { price, headingLevel } }
+					attributes={ { price, headingLevel, showTitle } }
 					// A template being edited has no property: the preview then shows the price field.
 					urlQueryArgs={ urlQueryArgs }
 					EmptyResponsePlaceholder={ EmptyCalculator }

@@ -155,7 +155,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		$html = ProjectTheme::render_part( 'footer' );
 
 		preg_match_all( '/navigation-item__label">([^<]+)/', $html, $matches );
-		$this->assertSame( array( 'All properties', 'Code on GitHub', 'For agencies' ), $matches[1] );
+		$this->assertSame( array( 'All properties', 'Code on GitHub', 'Agencies' ), $matches[1] );
 		$this->assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
 		$this->assertStringNotContainsString( 'Districts', $html );
 	}
@@ -260,7 +260,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				'agencies',
 				array(
 					'header' => 'Agencies',
-					'footer' => 'For agencies',
+					'footer' => 'Agencies',
 				),
 				'http://example.org/#agencies',
 			),
@@ -301,7 +301,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( array( 'Buy', 'Agencies', 'Mortgage', 'About the project' ), array_keys( $this->addresses( 'header' ) ) );
-		$this->assertSame( array( 'All properties', 'About the project', 'Code on GitHub', 'For agencies' ), array_keys( $this->addresses( 'footer' ) ) );
+		$this->assertSame( array( 'All properties', 'About the project', 'Code on GitHub', 'Agencies' ), array_keys( $this->addresses( 'footer' ) ) );
 	}
 
 	/**

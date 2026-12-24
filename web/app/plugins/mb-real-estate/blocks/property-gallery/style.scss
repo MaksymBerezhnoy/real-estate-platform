@@ -62,6 +62,34 @@
 		}
 	}
 
+	&__count {
+		display: none;
+	}
+
+	// A phone. The other photos are in the viewer: here they
+	// would push the price off the first screen.
+	@media (max-width: 599px) {
+
+		&__tile:not(:first-child) {
+			display: none;
+		}
+
+		&__count {
+			display: block;
+			position: absolute;
+			right: var(--wp--preset--spacing--30);
+			bottom: var(--wp--preset--spacing--30);
+			z-index: 1;
+			padding: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
+			background: var(--wp--preset--color--contrast);
+			opacity: 0.85;
+			border-radius: var(--wp--preset--border-radius--small);
+			color: var(--wp--preset--color--base);
+			font-size: var(--wp--preset--font-size--small);
+			font-weight: 600;
+		}
+	}
+
 	&__image {
 		position: absolute;
 		inset: 0;
