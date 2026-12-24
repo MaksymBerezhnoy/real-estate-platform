@@ -30,8 +30,10 @@ if ( array() !== $mbre_items ) {
 		<p class="mbre-property-grid__message-title"><?php esc_html_e( 'No properties match these filters', 'mb-real-estate' ); ?></p>
 		<?php if ( '' !== $mbre_filters->values['price_max'] . $mbre_filters->values['district'] ) { ?>
 			<p><?php esc_html_e( 'Try a higher price or another district.', 'mb-real-estate' ); ?></p>
-		<?php } else { ?>
+		<?php } elseif ( '' !== $mbre_filters->values['text'] ) { ?>
 			<p><?php esc_html_e( 'Try other words or fewer filters.', 'mb-real-estate' ); ?></p>
+		<?php } else { ?>
+			<p><?php esc_html_e( 'Try fewer filters.', 'mb-real-estate' ); ?></p>
 		<?php } ?>
 		<p><a href="<?php echo esc_url( $mbre_filters->reset_url() ); ?>" data-wp-on--click="actions.reset"><?php esc_html_e( 'Reset the filters', 'mb-real-estate' ); ?></a></p>
 	<?php } else { ?>

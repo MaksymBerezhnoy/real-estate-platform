@@ -43,9 +43,12 @@ foreach ( $mbre_ids as $mbre_index => $mbre_id ) {
 
 	$mbre_photos[] = array(
 		'src'    => $mbre_src,
+		// Null when unknown: a zero would hide the photo.
+		'width'  => $mbre_width > 0 ? $mbre_width : null,
+		'height' => $mbre_height > 0 ? $mbre_height : null,
 		'srcset' => (string) wp_get_attachment_image_srcset( $mbre_id, 'full' ),
-		// The viewer shows the whole photo, so a wide screen limits it by the height. The last limit keeps
-		// a photo from growing over its own width.
+		// The viewer shows the whole photo, so a wide screen limits it by the height, and no screen needs
+		// more than the file. This only chooses the file: Safari does not count it again when the screen changes.
 		'sizes'  => $mbre_height > 0 ? sprintf( 'min(100vw, %dvh, %dpx)', round( 100 * $mbre_width / $mbre_height ), $mbre_width ) : '100vw',
 		'alt'    => '' !== $mbre_alt ? $mbre_alt : $mbre_label,
 		'label'  => $mbre_label,
@@ -125,7 +128,7 @@ $mbre_wrapper = array(
 			</div>
 			<div class="mbre-property-gallery__stage">
 				<template data-wp-each--index="context.nearby">
-					<img class="mbre-property-gallery__photo" data-wp-bind--hidden="!state.isCurrent" data-wp-bind--alt="state.photo.alt" data-wp-bind--sizes="state.photo.sizes" data-wp-bind--srcset="state.photo.srcset" data-wp-bind--src="state.photo.src">
+					<img class="mbre-property-gallery__photo" data-wp-bind--hidden="!state.isCurrent" data-wp-bind--alt="state.photo.alt" data-wp-bind--width="state.photo.width" data-wp-bind--height="state.photo.height" data-wp-bind--sizes="state.photo.sizes" data-wp-bind--srcset="state.photo.srcset" data-wp-bind--src="state.photo.src">
 				</template>
 				<?php if ( $mbre_total > 1 ) { ?>
 					<button class="mbre-property-gallery__button mbre-property-gallery__button--previous" type="button" aria-label="<?php esc_attr_e( 'Previous photo', 'mb-real-estate' ); ?>" data-wp-on--click="actions.showPrevious">

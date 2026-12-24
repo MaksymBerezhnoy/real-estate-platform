@@ -124,11 +124,11 @@ msgid "Try a higher price or another district."
 msgstr "Спробуйте збільшити ціну або обрати інший район."
 
 #: blocks/property-grid/filters.php:86
-#: blocks/property-grid/message.php:36
+#: blocks/property-grid/message.php:38
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
-#: blocks/property-grid/message.php:38
+#: blocks/property-grid/message.php:40
 msgid "There are no properties yet"
 msgstr "Об'єктів поки немає"
 
@@ -780,13 +780,13 @@ msgstr "Будинки не показано: у них немає поверх�
 msgid "Photo %1$d of %2$d: %3$s"
 msgstr "Фото %1$d з %2$d: %3$s"
 
-#: blocks/property-gallery/render.php:75
-#: blocks/property-gallery/render.php:118
+#: blocks/property-gallery/render.php:78
+#: blocks/property-gallery/render.php:121
 msgid "Property photos"
 msgstr "Фото об'єкта"
 
 #. translators: %d: number of photos, always more than five.
-#: blocks/property-gallery/render.php:110
+#: blocks/property-gallery/render.php:113
 #, php-format
 msgid "All %d photo"
 msgid_plural "All %d photos"
@@ -794,15 +794,15 @@ msgstr[0] "Усі %d фото"
 msgstr[1] "Усі %d фото"
 msgstr[2] "Усі %d фото"
 
-#: blocks/property-gallery/render.php:122
+#: blocks/property-gallery/render.php:125
 msgid "Close"
 msgstr "Закрити"
 
-#: blocks/property-gallery/render.php:131
+#: blocks/property-gallery/render.php:134
 msgid "Previous photo"
 msgstr "Попереднє фото"
 
-#: blocks/property-gallery/render.php:134
+#: blocks/property-gallery/render.php:137
 msgid "Next photo"
 msgstr "Наступне фото"
 
@@ -1458,3 +1458,7 @@ msgstr "Рядок на телефоні"
 #: blocks/property-grid/message.php:34
 msgid "Try other words or fewer filters."
 msgstr "Спробуйте інші слова або менше фільтрів."
+
+#: blocks/property-grid/message.php:36
+msgid "Try fewer filters."
+msgstr "Спробуйте менше фільтрів."

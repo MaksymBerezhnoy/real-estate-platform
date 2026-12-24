@@ -157,12 +157,14 @@
 	}
 
 	&__photo {
-		// Its own size, or less when the screen is smaller.
+		// The size of the file comes from its attributes. A smaller screen limits
+		// each side apart, and "contain" keeps the proportions.
 		position: absolute;
 		inset: 0;
 		max-width: 100%;
 		max-height: 100%;
 		margin: auto;
+		object-fit: contain;
 	}
 
 	&__button {
