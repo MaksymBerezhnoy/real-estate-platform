@@ -969,7 +969,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   agencies, the mortgage and the project, which the menus open and mark; an English property shows its photos with
   English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
-  price and the calculator of a property come before its description.
+  price of a property comes before its description and the calculator after it.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
