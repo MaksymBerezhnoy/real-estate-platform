@@ -41,6 +41,7 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 
 	await test.step( 'every filter is on the screen and works by a tap', async () => {
 		await catalog.waitForScript();
+		await catalog.moreFilters().tap();
 		for ( const control of [
 			catalog.text,
 			catalog.type,

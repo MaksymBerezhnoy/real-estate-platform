@@ -26,7 +26,8 @@ const STRINGS = {
 		agency: ( name ) => `Agency: ${ name }`,
 		removeAgency: 'Remove the agency filter',
 		show: 'Show',
-		reset: 'Reset',
+		more: ( count ) => ( count ? `Filters (${ count })` : 'Filters' ),
+		reset: 'Reset the filters',
 		results: 'Found properties',
 		total: /^Properties found: /,
 		pages: 'Pages',
@@ -51,7 +52,8 @@ const STRINGS = {
 		agency: ( name ) => `Агентство: ${ name }`,
 		removeAgency: 'Прибрати фільтр за агентством',
 		show: 'Показати',
-		reset: 'Скинути',
+		more: ( count ) => ( count ? `Фільтри (${ count })` : 'Фільтри' ),
+		reset: 'Скинути фільтри',
 		results: "Знайдені об'єкти",
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
 		total: /^Знайдено об['’]єктів: /,
@@ -127,6 +129,14 @@ export class CatalogPage {
 		return this.form
 			.getByRole( 'group', { name: this.strings.rooms } )
 			.getByRole( 'radio', { name, exact: true } );
+	}
+
+	// The button that shows the filters on a phone, with the number of the chosen ones.
+	moreFilters( count = 0 ) {
+		return this.form.getByRole( 'button', {
+			name: this.strings.more( count ),
+			exact: true,
+		} );
 	}
 
 	async expectWrongFloor() {
