@@ -493,6 +493,9 @@ test( 'a reversed range of floors is put in order when the visitor leaves its fi
 		await expectSearch( '5', '1' );
 		await expect( floorFrom ).toHaveValue( '5' );
 		await expect( floorTo ).toHaveValue( '1' );
+		// The visitor looks into another window and comes back: the browser sends this, but the field stays active.
+		await floorTo.dispatchEvent( 'focusout' );
+		await expect( floorTo ).toBeFocused();
 		await floorTo.pressSequentially( '2' );
 		await expectSearch( '5', '12' );
 		await expect( floorTo ).toHaveValue( '12' );

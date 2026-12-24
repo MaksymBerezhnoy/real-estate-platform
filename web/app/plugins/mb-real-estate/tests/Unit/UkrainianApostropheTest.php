@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class UkrainianApostropheTest extends TestCase {
 
 	/**
-	 * No translation has a straight apostrophe between letters: in the files for PHP and in the ones for scripts.
+	 * No translation has another apostrophe between letters, also as an entity: in the files for PHP and in the ones for scripts.
 	 *
 	 * @dataProvider data_files
 	 *
@@ -37,7 +37,7 @@ final class UkrainianApostropheTest extends TestCase {
 		);
 
 		$this->assertNotEmpty( $texts );
-		$this->assertSame( array(), array_values( (array) preg_grep( "/\p{Cyrillic}'\p{Cyrillic}/u", $texts ) ) );
+		$this->assertSame( array(), array_values( (array) preg_grep( "/\p{Cyrillic}(?:['`\u{02BC}]|&#0?39;)\p{Cyrillic}/u", $texts ) ) );
 	}
 
 	/**

@@ -55,8 +55,7 @@ const STRINGS = {
 		more: ( count ) => ( count ? `Фільтри (${ count })` : 'Фільтри' ),
 		reset: 'Скинути фільтри',
 		results: 'Знайдені об’єкти',
-		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
-		total: /^Знайдено об['’]єктів: /,
+		total: /^Знайдено об’єктів: /,
 		pages: 'Сторінки',
 		previous: 'Назад, сторінка 1',
 		photos: /^\s*(?!1 )\d+ фото\s*$/,
