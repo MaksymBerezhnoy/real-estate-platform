@@ -140,16 +140,7 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 
 			// Every generated property has attachments of its own, and they share the files.
 			if ( 'X' !== $file ) {
-				set_post_thumbnail(
-					$post_id,
-					self::factory()->attachment->create_object(
-						array(
-							'file'           => "$file.jpg",
-							'post_parent'    => $post_id,
-							'post_mime_type' => 'image/jpeg',
-						)
-					)
-				);
+				$this->add_cover( $post_id, "$file.jpg" );
 			}
 		}
 
@@ -355,7 +346,8 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 	 */
 	public function test_queries(): void {
 		foreach ( range( 1, 10 ) as $number ) {
-			$this->create( "Similar $number" );
+			// The block reads the cover of every candidate, also of the ones that it passes over.
+			$this->add_cover( $this->create( "Similar $number" ), "cover-$number.jpg" );
 		}
 
 		$current = $this->create( 'Current' );
@@ -437,6 +429,26 @@ final class SimilarPropertiesTest extends WP_UnitTestCase {
 			array(
 				'taxonomy' => $taxonomy,
 				'parent'   => $this->terms[ $parent_name ] ?? 0,
+			)
+		);
+	}
+
+	/**
+	 * Gives a post a featured image of its own.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $file    File of the image, relative to the uploads.
+	 * @return void
+	 */
+	private function add_cover( int $post_id, string $file ): void {
+		set_post_thumbnail(
+			$post_id,
+			self::factory()->attachment->create_object(
+				array(
+					'file'           => $file,
+					'post_parent'    => $post_id,
+					'post_mime_type' => 'image/jpeg',
+				)
 			)
 		);
 	}

@@ -763,10 +763,18 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		);
 		$text     = array( 'mbre_text' => 'nothing like this' );
 
-		foreach ( array( $text, array( 'mbre_floor_min' => '200' ), $text + array( 'mbre_sort' => 'price-asc' ) ) as $query ) {
+		foreach (
+			array(
+				array( $text, 'Try other words or fewer filters.' ),
+				array( $text + array( 'mbre_sort' => 'price-asc' ), 'Try other words or fewer filters.' ),
+				array( $text + array( 'mbre_floor_min' => '200' ), 'Try other words or fewer filters.' ),
+				// No words to change.
+				array( array( 'mbre_floor_min' => '200' ), 'Try fewer filters.' ),
+			) as list( $query, $advice )
+		) {
 			$html = $this->render_panel( $query );
 
-			$this->assertStringContainsString( '<p>Try other words or fewer filters.</p>', $html );
+			$this->assertStringContainsString( "<p>$advice</p>", $html );
 			$this->assertStringNotContainsString( 'Try a higher price', $html );
 		}
 
@@ -774,7 +782,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			$html = $this->render_panel( $text + $query );
 
 			$this->assertStringContainsString( '<p>Try a higher price or another district.</p>', $html );
-			$this->assertStringNotContainsString( 'Try other words', $html );
+			$this->assertStringNotContainsString( 'fewer filters', $html );
 		}
 	}
 
