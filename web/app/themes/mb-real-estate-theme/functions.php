@@ -79,7 +79,7 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 }
 
 /**
- * Returns links to the districts that the site shows first: in the hero, the tiles and the footer.
+ * Returns links to the districts that the site shows first: in the tiles and the footer.
  *
  * @return array<string, array{string, string}> Names and addresses by slug.
  */

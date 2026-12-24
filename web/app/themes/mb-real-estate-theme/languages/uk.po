@@ -187,17 +187,13 @@ msgstr "Усі райони"
 msgid "Districts of Kyiv"
 msgstr "Райони Києва"
 
-#: patterns/hero.php:21
+#: patterns/hero.php:20
 msgid "Find your home in Kyiv"
 msgstr "Знайдіть свій дім у Києві"
 
-#: patterns/hero.php:25
+#: patterns/hero.php:24
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr "Квартири та будинки від агентств міста в одному каталозі."
-
-#: patterns/hero.php:33
-msgid "Districts:"
-msgstr "Райони:"
 
 #: patterns/mortgage.php
 msgctxt "Pattern title"

@@ -56,7 +56,7 @@ if ( null !== $mbre_panel ) {
 
 	$mbre_lists = array();
 
-	foreach ( array( 'type', 'district', 'price_max', 'sort' ) as $mbre_field ) {
+	foreach ( array( 'type', 'district', 'price_min', 'price_max', 'area_min', 'area_max', 'sort' ) as $mbre_field ) {
 		$mbre_lists[ GridFilters::name( $mbre_field ) ] = $mbre_filters->values[ $mbre_field ];
 	}
 

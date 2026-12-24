@@ -21,15 +21,23 @@ if ( ! $mbre_url ) {
 // With plain permalinks the archive is ?post_type=..., and a GET form replaces the query string of its address.
 wp_parse_str( (string) wp_parse_url( $mbre_url, PHP_URL_QUERY ), $mbre_hidden );
 
+// The labels are hidden here, so the first option of each list says what it is about.
 $mbre_selects = array(
-	'type'  => array(
+	'district'  => array(
+		'label'   => __( 'District', 'mb-real-estate' ),
+		'options' => GridFilters::districts(),
+	),
+	'type'      => array(
 		'label'   => __( 'Property type', 'mb-real-estate' ),
 		'options' => GridFilters::types(),
 	),
-	'rooms' => array(
+	'rooms'     => array(
 		'label'   => __( 'Number of rooms', 'mb-real-estate' ),
-		// The label is hidden here: the "All" of the catalog would not say what it is about.
 		'options' => array( '' => __( 'Rooms: all', 'mb-real-estate' ) ) + GridFilters::rooms(),
+	),
+	'price_max' => array(
+		'label'   => __( 'Price to', 'mb-real-estate' ),
+		'options' => GridFilters::highest_prices(),
 	),
 );
 
@@ -46,7 +54,7 @@ $mbre_wrapper = array(
 	<?php } ?>
 	<div class="mbre-property-search__fields">
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by district, street or title', 'mb-real-estate' ); ?></label>
-		<input class="mbre-property-search__control mbre-property-search__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'District, street or title', 'mb-real-estate' ); ?>">
+		<input class="mbre-property-search__control" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'District, street or title', 'mb-real-estate' ); ?>">
 		<?php foreach ( $mbre_selects as $mbre_field => $mbre_select ) { ?>
 			<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>"><?php echo esc_html( $mbre_select['label'] ); ?></label>
 			<select class="mbre-property-search__control" id="<?php echo esc_attr( "$mbre_id-$mbre_field" ); ?>" name="<?php echo esc_attr( GridFilters::PREFIX . $mbre_field ); ?>">

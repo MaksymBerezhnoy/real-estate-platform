@@ -304,3 +304,49 @@ test.describe( 'without JavaScript', () => {
 		await catalog.expectTwoRooms( total );
 	} );
 } );
+
+test( 'every limit of the price and the area fits its list', async ( {
+	page,
+} ) => {
+	await page.setViewportSize( PHONE );
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	await catalog.moreFilters().click();
+
+	for ( const width of [ 375, 768, 1024, 1280, 1440 ] ) {
+		await page.setViewportSize( { width, height: 900 } );
+
+		for ( const list of [
+			catalog.priceFrom,
+			catalog.price,
+			catalog.areaFrom,
+			catalog.areaTo,
+		] ) {
+			const room = await list.evaluate( ( select ) => {
+				const style = window.getComputedStyle( select );
+				const context = document
+					.createElement( 'canvas' )
+					.getContext( '2d' );
+				context.font = `${ style.fontWeight } ${ style.fontSize } ${ style.fontFamily }`;
+				const longest = Math.max(
+					...[ ...select.options ].map(
+						( { text } ) => context.measureText( text ).width
+					)
+				);
+				// The arrow of the list takes about 20 pixels.
+				return (
+					select.clientWidth -
+					parseFloat( style.paddingLeft ) -
+					parseFloat( style.paddingRight ) -
+					20 -
+					longest
+				);
+			} );
+			expect( room, `${ width } px` ).toBeGreaterThanOrEqual( 0 );
+		}
+
+		// A floor has two digits: a field across half of the screen looks like a search.
+		const floor = await catalog.floorFrom.boundingBox();
+		expect( floor.width, `${ width } px` ).toBeLessThan( 200 );
+	}
+} );

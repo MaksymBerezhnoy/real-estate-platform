@@ -124,6 +124,20 @@
 		flex: 2 1 240px;
 	}
 
+	// The two bounds stay side by side.
+	&__range {
+		position: relative;
+		display: flex;
+		flex: 1 1 344px;
+		gap: var(--wp--preset--spacing--20);
+		min-width: 0;
+	}
+
+	&__range &__control {
+		flex: 1 1 0;
+		padding-inline: var(--wp--preset--spacing--30);
+	}
+
 	&__button,
 	&__page,
 	&__room span {
@@ -188,6 +202,14 @@
 
 	&__floor {
 		flex: 1 1 0;
+	}
+
+	// A floor has two digits.
+	@media (min-width: 600px) {
+
+		&__floors {
+			flex: 0 1 300px;
+		}
 	}
 
 	&__floor[aria-invalid="true"] {

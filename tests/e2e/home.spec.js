@@ -52,6 +52,32 @@ test( 'a visitor searches on the home page, narrows the results and opens a prop
 	} );
 } );
 
+test( 'a district and a price from the home page meet the lowest price of the catalog', async ( {
+	page,
+} ) => {
+	const home = await HomePage.open( page );
+	const district = home.district.locator( 'option' ).nth( 1 );
+	const name = await district.innerText();
+
+	await home.district.selectOption( name );
+	await home.price.selectOption( '500000' );
+	await home.searchButton.click();
+
+	const catalog = await CatalogPage.on( page );
+	await expect( catalog.district.locator( 'option:checked' ) ).toHaveText(
+		name
+	);
+	const total = await catalog.readTotal();
+
+	await catalog.waitForScript();
+	await catalog.priceFrom.selectOption( '100000' );
+	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
+
+	const prices = await catalog.readPrices();
+	expect( Math.min( ...prices ) ).toBeGreaterThanOrEqual( 100_000 );
+	expect( Math.max( ...prices ) ).toBeLessThanOrEqual( 500_000 );
+} );
+
 test( 'an agency of the home page is a filter of the catalog that can be removed', async ( {
 	page,
 } ) => {

@@ -15,6 +15,7 @@ use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_HTML_Tag_Processor;
+use WP_Term;
 use WP_UnitTestCase;
 
 /**
@@ -52,7 +53,8 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_submitted_form_opens_the_filtered_catalog(): void {
-		$type = (string) $this->create_type();
+		$type     = (string) $this->create_type();
+		$district = (string) $this->create_district();
 
 		foreach ( array(
 			'/%postname%/' => '/properties/',
@@ -64,18 +66,22 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 			$filters = $this->submit(
 				array(
-					'mbre_text'  => "Сім'ї & <b>",
-					'mbre_type'  => $type,
-					'mbre_rooms' => '4',
+					'mbre_text'      => "Сім'ї & <b>",
+					'mbre_type'      => $type,
+					'mbre_district'  => $district,
+					'mbre_rooms'     => '4',
+					'mbre_price_max' => '100000',
 				),
 				$path
 			);
 
 			$this->assertSame(
 				array(
-					'text'  => "Сім'ї & <b>",
-					'type'  => $type,
-					'rooms' => '4',
+					'text'      => "Сім'ї & <b>",
+					'type'      => $type,
+					'district'  => $district,
+					'price_max' => '100000',
+					'rooms'     => '4',
 				),
 				array_filter( $filters->values )
 			);
@@ -92,11 +98,13 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 	public function test_options_are_those_of_the_catalog(): void {
 		$this->create_type();
 		$this->create_type();
+		$this->create_district();
+		$this->create_district();
 
 		$catalog = ( new GridFilters( array(), SearchSort::Newest, 'en' ) )->options;
 		$offered = $this->offered_values( $this->render() );
 
-		$this->assertSame( array( 'mbre_type', 'mbre_rooms' ), array_keys( $offered ) );
+		$this->assertSame( array( 'mbre_district', 'mbre_type', 'mbre_rooms', 'mbre_price_max' ), array_keys( $offered ) );
 
 		foreach ( $offered as $name => $values ) {
 			$field = substr( $name, strlen( GridFilters::PREFIX ) );
@@ -111,20 +119,14 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The form reads the property types and nothing about the districts.
+	 * The form reads the property types and the districts, two queries for each: the IDs and the terms.
 	 *
 	 * @return void
 	 */
 	public function test_queries(): void {
-		$type = $this->create_type();
-		$city = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
-		self::factory()->term->create_many(
-			3,
-			array(
-				'taxonomy' => Location::TAXONOMY,
-				'parent'   => $city,
-			)
-		);
+		$this->create_type();
+		$this->create_district();
+		$this->create_district();
 		wp_cache_flush();
 
 		$queries = array();
@@ -140,10 +142,8 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		);
 		$this->render();
 
-		// WordPress reads the IDs of the types first, then the types themselves.
-		$this->assertCount( 2, $queries, implode( "\n", $queries ) );
-		$this->assertStringContainsString( PropertyType::TAXONOMY, $queries[0] );
-		$this->assertStringContainsString( "t.term_id IN ($type)", $queries[1] );
+		// The list of districts adds one for their cities, however many there are.
+		$this->assertLessThanOrEqual( 5, count( $queries ), implode( "\n", $queries ) );
 	}
 
 	/**
@@ -155,7 +155,9 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$html = $this->render();
 
 		$this->assertMatchesRegularExpression( '/<option value="">All types</', $html );
+		$this->assertMatchesRegularExpression( '/<option value="">All districts</', $html );
 		$this->assertMatchesRegularExpression( '/<option value="">Rooms: all</', $html );
+		$this->assertMatchesRegularExpression( '/<option value="">Price to</', $html );
 	}
 
 	/**
@@ -190,7 +192,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$ids  = array_filter( $ids );
 		$used = array_filter( $used );
 
-		$this->assertCount( 8, $ids );
+		$this->assertCount( 12, $ids );
 		$this->assertSame( $ids, array_unique( $ids ) );
 		$this->assertEqualsCanonicalizing( $ids, $used );
 		$this->assertSame( 2, preg_match_all( '/<form [^>]*aria-labelledby="([^"]+)"[^>]*>\s*<p [^>]*id="\1"[^>]*>Search by parameters</', $html ) );
@@ -310,6 +312,25 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		wp_set_object_terms( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $type, PropertyType::TAXONOMY );
 
 		return $type;
+	}
+
+	/**
+	 * Creates a district with a property.
+	 *
+	 * @return int
+	 */
+	private function create_district(): int {
+		$city     = get_term_by( 'slug', 'kyiv', Location::TAXONOMY );
+		$city_id  = $city instanceof WP_Term ? $city->term_id : wp_insert_term( 'Kyiv', Location::TAXONOMY )['term_id'];
+		$district = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $city_id,
+			)
+		);
+		wp_set_object_terms( self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) ), $district, Location::TAXONOMY );
+
+		return $district;
 	}
 
 	/**

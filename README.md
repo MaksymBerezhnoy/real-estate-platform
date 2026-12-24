@@ -512,13 +512,16 @@ no index, so it reads every `_thumbnail_id` row once, about 7 ms with 10,000 pro
 already reads them once per deleted photo. A photo used only inside the content of another post is not
 looked for and is deleted with the property.
 
-The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_max`,
-`mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`, `mbre_agency_id`, `mbre_text`, `mbre_sort`,
-`mbre_page`), so a search is a link. A value the panel cannot show is ignored. A floor range from a higher floor to a lower one
-finds the floors between them. The links and the fields show it in order, but the fields only when the visitor has left both:
-the results come after a pause in typing, and "1" may be the beginning of "12". A floor bound leaves out houses, which have no floor: the panel then
-says so under the fields. The agency has no list of its own: the panel names the chosen one with a link
-that removes it. Its parameter is not `mbre_agency`, the query var of the taxonomy.
+The filter panel keeps its choice in the query string (`mbre_type`, `mbre_district`, `mbre_price_min`,
+`mbre_price_max`, `mbre_area_min`, `mbre_area_max`, `mbre_rooms`, `mbre_floor_min`, `mbre_floor_max`,
+`mbre_agency_id`, `mbre_text`, `mbre_sort`, `mbre_page`), so a search is a link. A value the panel cannot show
+is ignored. The prices and the areas are lists with the same limits for "from" and "to", so the most expensive
+properties can be chosen on their own; a reversed range is put in order. A floor range from a higher floor to
+a lower one finds the floors between them. The links and the fields show it in order, but the fields only when
+the visitor has left both: the results come after a pause in typing, and "1" may be the beginning of "12". A
+floor bound leaves out houses, which have no floor: the panel then says so under the fields. The agency has no
+list of its own: the panel names the chosen one with a link that removes it. Its parameter is not
+`mbre_agency`, the query var of the taxonomy.
 
 With plain permalinks the page itself is in the query string, such as `?post_type=mbre_property`, so the links of
 the grid repeat this part and the form sends it in hidden fields. `RouteParameters` takes only the query vars
@@ -623,8 +626,8 @@ The agencies block shows the agencies with the most published properties, three 
 a link from `CatalogTerms::url()` to its properties in the catalog. It does not print their number: the count of a
 term includes sold properties, which the catalog does not show. The home page shows four and links to the page with
 all of them, when that page exists. The districts on the home page are a pattern of the theme, not a block, because
-their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the quick links, the
-tiles and the footer.
+their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the tiles and
+the footer. The form in the hero has the list of all districts.
 
 The grid of properties has the block style "Row on a phone": below 600 px its cards are one line that scrolls sideways.
 A few lines of script bring the card into view when the keyboard comes to it, because Chrome does not scroll to a card
@@ -807,7 +810,7 @@ canonical address of a property and the sitemap, but none for the home page, whi
 | Any other parameter, known or not, alone or next to a district | `noindex, follow` | none |
 | A district that is unknown, empty or without properties, and a page after the last one | `noindex, follow` | none |
 
-- The quick links of the home page and its district tiles lead to the districts, each with its own properties, so these pages
+- The district tiles of the home page and the footer lead to the districts, each with its own properties, so these pages
   are worth finding. The other filters and the sort order only show parts of the same list.
 - A label of an advertising campaign, such as `utm_source`, is an unknown parameter: the address with it stays out of the
   index, the clean one stays in.
@@ -979,7 +982,7 @@ Redis of the site.
 Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the engine of Safari:
 
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
-  opens its property; the link of an agency becomes a filter that can be removed; the mortgage calculator
+  opens its property; a district and the lowest price work together; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
 - `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
   them open while the results change and does not hide a wrong floor or take back a search under way; a wide

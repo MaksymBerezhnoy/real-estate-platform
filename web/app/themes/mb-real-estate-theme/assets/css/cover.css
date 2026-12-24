@@ -67,8 +67,3 @@
 	outline: 3px solid var(--wp--preset--color--accent);
 	outline-offset: -3px;
 }
-
-/* The green outline of the theme is hard to see on a dark photo. */
-.mbre-hero .wp-block-button__link:focus-visible {
-	outline-color: var(--wp--preset--color--accent);
-}
