@@ -96,6 +96,11 @@ $mbre_wrapper = array(
 	'aria-labelledby' => "$mbre_id-title",
 );
 
+// A link to the anchor then moves the focus here too, without a script.
+if ( '' !== ( $attributes['anchor'] ?? '' ) ) {
+	$mbre_wrapper['tabindex'] = '-1';
+}
+
 // WordPress fills in the bound texts and values below from the context, so the page needs no script to show them.
 ?>
 <section <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> data-wp-interactive="mbre/mortgage-calculator" data-wp-init="callbacks.enable" <?php echo wp_interactivity_data_wp_context( $mbre_context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encodes quotes, tags and ampersands itself. ?>>

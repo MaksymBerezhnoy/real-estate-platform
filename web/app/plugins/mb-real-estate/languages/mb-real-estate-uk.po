@@ -26,7 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:156
+#: blocks/property-summary/render.php:163
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr "Продано"
@@ -56,7 +56,7 @@ msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:26
-#: blocks/property-summary/render.php:93
+#: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr "Тип нерухомості"
 
@@ -70,7 +70,7 @@ msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:66
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr "Поверх"
@@ -306,12 +306,12 @@ msgstr "Спочатку більші за площею"
 msgid "Previous price"
 msgstr "Попередня ціна"
 
-#: blocks/property-summary/render.php:83
+#: blocks/property-summary/render.php:98
 #: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr "Площа"
 
-#: blocks/property-summary/render.php:78
+#: blocks/property-summary/render.php:93
 #: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr "Кімнати"
@@ -700,23 +700,23 @@ msgstr "Строк"
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:102
+#: blocks/mortgage-calculator/render.php:107
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:105
+#: blocks/mortgage-calculator/render.php:110
 msgid "Property price, $"
 msgstr "Ціна об'єкта, $"
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:124
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:126
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:123
+#: blocks/mortgage-calculator/render.php:128
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 
@@ -835,7 +835,7 @@ msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
 #: blocks/agencies/render.php:38
-#: blocks/property-summary/render.php:189
+#: blocks/property-summary/render.php:196
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
 
@@ -863,22 +863,22 @@ msgid "Features"
 msgstr "Характеристики"
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:73
+#: blocks/property-summary/render.php:88
 #, php-format
 msgid "%1$d of %2$d"
 msgstr "%1$d з %2$d"
 
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 msgid "Floors"
 msgstr "Поверхів"
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:144
+#: blocks/property-summary/render.php:151
 #, php-format
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:185
+#: blocks/property-summary/render.php:192
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
@@ -900,11 +900,6 @@ msgid "Property Summary"
 msgstr "Дані об'єкта"
 
 #: blocks/property-summary/block.json
-msgctxt "block description"
-msgid "Shows the data of the current property: the price, the key facts or the features."
-msgstr "Показує дані поточного об'єкта: ціну, основні параметри або характеристики."
-
-#: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Price"
 msgstr "Ціна об'єкта"
@@ -918,11 +913,6 @@ msgstr "Ціна, щомісячний платіж та агентство по
 msgctxt "block variation title"
 msgid "Property Facts"
 msgstr "Параметри об'єкта"
-
-#: blocks/property-summary/block.json
-msgctxt "block variation description"
-msgid "The address, rooms, area, floor and type of the current property."
-msgstr "Адреса, кімнати, площа, поверх і тип поточного об'єкта."
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
@@ -1434,3 +1424,23 @@ msgstr "Фільтри (%d)"
 #: blocks/property-grid/filters.php:35
 msgid "Filters"
 msgstr "Фільтри"
+
+#: blocks/property-summary/block.json
+msgctxt "block description"
+msgid "Shows the data of the current property: the price, the address, the key facts or the features."
+msgstr "Показує дані поточного об'єкта: ціну, адресу, основні параметри або характеристики."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Address"
+msgstr "Адреса об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The address and the district of the current property."
+msgstr "Адреса й район поточного об'єкта."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The rooms, area, floor and type of the current property."
+msgstr "Кімнати, площа, поверх і тип поточного об'єкта."

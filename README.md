@@ -567,19 +567,22 @@ featured image first. The viewer loads only the current photo and its neighbours
 is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
 fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
-The property summary shows the data of the current property. The page has it in three places, so the
-attribute `part` chooses one, and each part is a block variation: `price` is the panel with the price, the
-monthly payment and the agency, `facts` the address and the key figures, `features` the list of features.
-The monthly payment is the first result of the mortgage calculator, and links to it when `calculatorAnchor`
-holds its HTML anchor. A part without data prints nothing. The figures come from `PropertyCardFactory`, so
-they look the same as on a card; next to the gallery the three parts add no database query.
+The property summary shows the data of the current property. The page has it in four places, so the attribute
+`part` chooses one, and each part is a block variation: `price` is the panel with the price, the monthly
+payment and the agency, `address` the address with the district, `facts` the key figures, `features` the list
+of features. The monthly payment is the first result of the mortgage calculator, and links to it when
+`calculatorAnchor` holds its HTML anchor. A part without data prints nothing. The figures come from
+`PropertyCardFactory`, so they look the same as on a card; next to the gallery the four parts add no database
+query.
 
-The property page is the template `single-mbre_property.html` of the theme. The price and the calculator
-stand between the facts and the description, so on a phone they come before the long text. Two columns only
-put the same blocks side by side; the order in the document, for the keyboard and screen readers, is the
-same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
-are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads
-both straight to the catalog, and hides them behind a password. The city has the address of the whole catalog.
+The property page is the template `single-mbre_property.html` of the theme. The price stands right after the
+title and the address, before the facts, so on a phone it takes one short scroll. The calculator comes last,
+after the features; the monthly payment links to it and moves the focus there. From 960 pixels the price and
+the agency take the right column and stay in view while the visitor reads the left one. Two columns only put
+the same blocks side by side; the order in the document, for the keyboard and screen readers, is the same on
+every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs are the core
+block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads both straight to the
+catalog, and hides them behind a password. The city has the address of the whole catalog.
 
 `Seo\PropertySchema` repeats the page for machines as JSON-LD in the words of schema.org: a `RealEstateListing`
 with the apartment or the house, its address, area and rooms, the price and the agency, and a `BreadcrumbList`
@@ -955,7 +958,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
-  calculator; its sliders are off without JavaScript.
+  calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide
+  screen it stays in view; the parts keep their space when some of them are missing.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
   and `/en/` opens in English.
 - `header.spec.js`: the header is one row at eight widths; on a phone the menu opens and closes with the keyboard,
@@ -965,7 +969,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   agencies, the mortgage and the project, which the menus open and mark; an English property shows its photos with
   English texts.
 - `mobile.spec.js`: on a screen 390 pixels wide nothing scrolls sideways, the filters work by a tap, and the
-  price and the calculator of a property come before its description.
+  price of a property comes before its description and the calculator after it.
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it

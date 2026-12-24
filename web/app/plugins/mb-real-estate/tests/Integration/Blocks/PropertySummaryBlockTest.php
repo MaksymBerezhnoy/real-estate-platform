@@ -31,7 +31,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 
 	use SourceBlocks;
 
-	private const PARTS = array( 'price', 'facts', 'features' );
+	private const PARTS = array( 'price', 'address', 'facts', 'features' );
 
 	/**
 	 * Registers the source blocks.
@@ -65,7 +65,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$this->assertSame( self::PARTS, array_column( array_column( $block->get_variations(), 'attributes' ), 'part' ) );
 
 		// The editor finds the variation of a block by "part", and offers the price in place of the block itself.
-		$this->assertSame( array_fill( 0, 3, array( 'part' ) ), array_column( $block->get_variations(), 'isActive' ) );
+		$this->assertSame( array_fill( 0, count( self::PARTS ), array( 'part' ) ), array_column( $block->get_variations(), 'isActive' ) );
 		$this->assertSame( array( 'price' => true ), array_column( $block->get_variations(), 'isDefault', 'name' ) );
 
 		$post_id = $this->create_property();
@@ -183,6 +183,7 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		}
 
 		$html = $this->render( $post_id, 'facts' );
+		$this->assertSame( array() === $expected, '' === $html );
 		preg_match_all( '/<dt[^>]*>(.*?)<\/dt>\s*<dd[^>]*>(.*?)<\/dd>/s', $html, $matches );
 
 		$this->assertSame( $expected, array_combine( array_map( array( $this, 'text' ), $matches[1] ), $matches[2] ) );
@@ -223,12 +224,12 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 				),
 			),
 			'unknown total' => array( array( 'mbre_floors_total' => 0 ) + array_diff_key( $empty, array( 'mbre_floor' => 0 ) ), '', array( 'Floor' => '5' ) ),
-			'address only'  => array( $empty, '', array() ),
+			'nothing'       => array( $empty, '', array() ),
 		);
 	}
 
 	/**
-	 * The address has the district; without an address and facts nothing is printed.
+	 * The address has the district. It is a part of its own, because the price stands between it and the facts.
 	 *
 	 * @return void
 	 */
@@ -236,14 +237,10 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$post_id = $this->create_property();
 		$city    = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
 		$this->add_term( $post_id, Location::TAXONOMY, 'Podil', $city );
-		$this->assertStringStartsWith( '5 Main Street, Podil Rooms', $this->text( $this->render( $post_id, 'facts' ) ) );
+		$this->assertSame( '5 Main Street, Podil', $this->text( $this->render( $post_id, 'address' ) ) );
+		$this->assertStringNotContainsString( 'Main Street', $this->render( $post_id, 'facts' ) );
 
-		$html = $this->render( $this->create_property( array( 'mbre_address' => '' ) ), 'facts' );
-		$this->assertStringContainsString( '<dl', $html );
-		$this->assertStringNotContainsString( '<p', str_replace( '<path', '', $html ) );
-
-		$empty = array( 'mbre_address' => '' ) + array_fill_keys( array( 'mbre_rooms', 'mbre_area', 'mbre_floor', 'mbre_floors_total' ), 0 );
-		$this->assertSame( '', $this->render( $this->create_property( $empty ), 'facts' ) );
+		$this->assertSame( '', $this->render( $this->create_property( array( 'mbre_address' => '' ) ), 'address' ) );
 	}
 
 	/**
@@ -335,7 +332,8 @@ final class PropertySummaryBlockTest extends WP_UnitTestCase {
 		$html = $this->render( $post_id, 'price', 'mortgage' );
 		$this->assertStringContainsString( 'per month', $html );
 		$this->assertStringNotContainsString( '#mortgage', $html );
-		$this->assertStringContainsString( '5 Main Street', $this->render( $post_id, 'facts' ) );
+		$this->assertStringContainsString( '5 Main Street', $this->render( $post_id, 'address' ) );
+		$this->assertStringContainsString( '62', $this->render( $post_id, 'facts' ) );
 	}
 
 	/**

@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T03:46:51+02:00\n"
+"POT-Creation-Date: 2026-12-24T04:08:56+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -24,7 +24,7 @@ msgid "Property catalog: post type, taxonomies, search index, REST search and bl
 msgstr ""
 
 #: blocks/agencies/render.php:38
-#: blocks/property-summary/render.php:189
+#: blocks/property-summary/render.php:196
 msgid "All properties of the agency"
 msgstr ""
 
@@ -54,29 +54,29 @@ msgstr[1] ""
 msgid "Monthly payment: %s"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:102
+#: blocks/mortgage-calculator/render.php:107
 msgid "Mortgage calculator"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:105
+#: blocks/mortgage-calculator/render.php:110
 msgid "Property price, $"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:124
 msgid "Monthly payment"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:126
 msgid "Loan amount:"
 msgstr ""
 
-#: blocks/mortgage-calculator/render.php:123
+#: blocks/mortgage-calculator/render.php:128
 msgid "This is an estimate. Check the terms with your bank."
 msgstr ""
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:156
+#: blocks/property-summary/render.php:163
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr ""
@@ -146,7 +146,7 @@ msgstr ""
 
 #: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:26
-#: blocks/property-summary/render.php:93
+#: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr ""
 
@@ -160,7 +160,7 @@ msgid "Price"
 msgstr ""
 
 #: blocks/property-grid/filters.php:66
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
@@ -302,32 +302,32 @@ msgid "Features"
 msgstr ""
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:73
+#: blocks/property-summary/render.php:88
 #, php-format
 msgid "%1$d of %2$d"
 msgstr ""
 
-#: blocks/property-summary/render.php:78
+#: blocks/property-summary/render.php:93
 #: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr ""
 
-#: blocks/property-summary/render.php:83
+#: blocks/property-summary/render.php:98
 #: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr ""
 
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 msgid "Floors"
 msgstr ""
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:144
+#: blocks/property-summary/render.php:151
 #, php-format
 msgid "from %s per month"
 msgstr ""
 
-#: blocks/property-summary/render.php:185
+#: blocks/property-summary/render.php:192
 msgid "Real estate agency"
 msgstr ""
 
@@ -1390,7 +1390,7 @@ msgstr ""
 
 #: blocks/property-summary/block.json
 msgctxt "block description"
-msgid "Shows the data of the current property: the price, the key facts or the features."
+msgid "Shows the data of the current property: the price, the address, the key facts or the features."
 msgstr ""
 
 #: blocks/property-summary/block.json
@@ -1405,12 +1405,22 @@ msgstr ""
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
+msgid "Property Address"
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The address and the district of the current property."
+msgstr ""
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
 msgid "Property Facts"
 msgstr ""
 
 #: blocks/property-summary/block.json
 msgctxt "block variation description"
-msgid "The address, rooms, area, floor and type of the current property."
+msgid "The rooms, area, floor and type of the current property."
 msgstr ""
 
 #: blocks/property-summary/block.json

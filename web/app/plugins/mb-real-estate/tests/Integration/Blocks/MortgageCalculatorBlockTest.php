@@ -212,7 +212,11 @@ final class MortgageCalculatorBlockTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_anchor(): void {
-		$this->assertMatchesRegularExpression( '/^<section [^>]*id="mortgage"/', $this->render( '{"anchor":"mortgage"}' ) );
+		$html = $this->render( '{"anchor":"mortgage"}' );
+		$this->assertMatchesRegularExpression( '/^<section [^>]*id="mortgage"/', $html );
+		// A link to the anchor moves the focus here, not only the page.
+		$this->assertMatchesRegularExpression( '/^<section [^>]*tabindex="-1"/', $html );
+		$this->assertStringNotContainsString( 'tabindex', $this->render() );
 	}
 
 	/**
