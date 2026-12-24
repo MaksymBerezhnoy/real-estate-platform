@@ -2,14 +2,10 @@
 	// An agency, a feature or an address can be one long word.
 	overflow-wrap: anywhere;
 
-	&--price,
-	&--facts {
+	&--price {
 		display: flex;
 		flex-direction: column;
 		gap: var(--wp--preset--spacing--40);
-	}
-
-	&--price {
 		box-sizing: border-box;
 		padding: var(--wp--preset--spacing--60);
 		background: var(--wp--preset--color--base);

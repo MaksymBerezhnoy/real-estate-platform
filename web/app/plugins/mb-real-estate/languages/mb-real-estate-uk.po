@@ -26,7 +26,7 @@ msgstr "Каталог нерухомості: тип запису, таксон
 
 #: blocks/property-card/render.php:23
 #: blocks/property-gallery/render.php:29
-#: blocks/property-summary/render.php:156
+#: blocks/property-summary/render.php:163
 #: src/Meta/MetaKey.php:65
 msgid "Sold"
 msgstr "Продано"
@@ -56,7 +56,7 @@ msgstr "Вулиця або назва"
 
 #: blocks/property-grid/filters.php:49
 #: blocks/property-search/render.php:26
-#: blocks/property-summary/render.php:93
+#: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr "Тип нерухомості"
 
@@ -70,7 +70,7 @@ msgid "Price"
 msgstr "Ціна"
 
 #: blocks/property-grid/filters.php:54
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr "Поверх"
@@ -135,11 +135,11 @@ msgstr "Скинути фільтри"
 msgid "There are no properties yet"
 msgstr "Об'єктів поки немає"
 
-#: blocks/property-grid/pagination.php:33
+#: blocks/property-grid/pagination.php:35
 msgid "Pages"
 msgstr "Сторінки"
 
-#: blocks/property-grid/pagination.php:45
+#: blocks/property-grid/pagination.php:47
 msgid "Next"
 msgstr "Далі"
 
@@ -157,7 +157,7 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:90
+#: mb-real-estate.php:91
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -309,12 +309,12 @@ msgstr "Спочатку більші за площею"
 msgid "Previous price"
 msgstr "Попередня ціна"
 
-#: blocks/property-summary/render.php:83
+#: blocks/property-summary/render.php:98
 #: src/Meta/MetaKey.php:58
 msgid "Area"
 msgstr "Площа"
 
-#: blocks/property-summary/render.php:78
+#: blocks/property-summary/render.php:93
 #: src/Meta/MetaKey.php:59
 msgid "Rooms"
 msgstr "Кімнати"
@@ -838,7 +838,7 @@ msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
 #: blocks/agencies/render.php:38
-#: blocks/property-summary/render.php:189
+#: blocks/property-summary/render.php:196
 msgid "All properties of the agency"
 msgstr "Усі об'єкти агентства"
 
@@ -866,22 +866,22 @@ msgid "Features"
 msgstr "Характеристики"
 
 #. translators: 1: floor of the apartment, 2: number of floors in the building.
-#: blocks/property-summary/render.php:73
+#: blocks/property-summary/render.php:88
 #, php-format
 msgid "%1$d of %2$d"
 msgstr "%1$d з %2$d"
 
-#: blocks/property-summary/render.php:88
+#: blocks/property-summary/render.php:103
 msgid "Floors"
 msgstr "Поверхів"
 
 #. translators: %s: monthly mortgage payment.
-#: blocks/property-summary/render.php:144
+#: blocks/property-summary/render.php:151
 #, php-format
 msgid "from %s per month"
 msgstr "від %s на місяць"
 
-#: blocks/property-summary/render.php:185
+#: blocks/property-summary/render.php:192
 msgid "Real estate agency"
 msgstr "Агентство нерухомості"
 
@@ -903,11 +903,6 @@ msgid "Property Summary"
 msgstr "Дані об'єкта"
 
 #: blocks/property-summary/block.json
-msgctxt "block description"
-msgid "Shows the data of the current property: the price, the key facts or the features."
-msgstr "Показує дані поточного об'єкта: ціну, основні параметри або характеристики."
-
-#: blocks/property-summary/block.json
 msgctxt "block variation title"
 msgid "Property Price"
 msgstr "Ціна об'єкта"
@@ -921,11 +916,6 @@ msgstr "Ціна, щомісячний платіж та агентство по
 msgctxt "block variation title"
 msgid "Property Facts"
 msgstr "Параметри об'єкта"
-
-#: blocks/property-summary/block.json
-msgctxt "block variation description"
-msgid "The address, rooms, area, floor and type of the current property."
-msgstr "Адреса, кімнати, площа, поверх і тип поточного об'єкта."
 
 #: blocks/property-summary/block.json
 msgctxt "block variation title"
@@ -1074,17 +1064,17 @@ msgstr[1] "%d зображення належать іншим записам, �
 msgstr[2] "%d зображень належать іншим записам, їх не додано."
 
 #. translators: %s: page number. Begin with the translation of "Previous".
-#: blocks/property-grid/pagination.php:29
+#: blocks/property-grid/pagination.php:31
 #, php-format
 msgid "Previous, page %s"
 msgstr "Назад, сторінка %s"
 
-#: blocks/property-grid/pagination.php:35
+#: blocks/property-grid/pagination.php:37
 msgid "Previous"
 msgstr "Назад"
 
 #. translators: %s: page number. Begin with the translation of "Next".
-#: blocks/property-grid/pagination.php:31
+#: blocks/property-grid/pagination.php:33
 #, php-format
 msgid "Next, page %s"
 msgstr "Далі, сторінка %s"
@@ -1251,34 +1241,34 @@ msgstr "Технічні повідомлення англійською."
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
 
-#: src/Seo/SearchEngineTags.php:165
+#: src/Seo/SearchEngineTags.php:175
 msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
 msgstr "Квартири та будинки на продаж у Києві від агентств нерухомості: ціни, фото, райони та іпотечний калькулятор."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:198
+#: src/Seo/SearchEngineTags.php:208
 #, php-format
 msgid "Sold: %s."
 msgstr "Продано: %s."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:198
+#: src/Seo/SearchEngineTags.php:208
 #, php-format
 msgid "For sale: %s."
 msgstr "Продається: %s."
 
-#: src/Seo/SearchEngineTags.php:214
+#: src/Seo/SearchEngineTags.php:224
 msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
 msgstr "Усі квартири та будинки на продаж у Києві з цінами та фото. Вибір за районом, ціною, кількістю кімнат і поверхом."
 
 #. translators: %s: district.
-#: src/Seo/SearchEngineTags.php:221
+#: src/Seo/SearchEngineTags.php:231
 #, php-format
 msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
 msgstr "%s, Київ: квартири та будинки на продаж, з цінами та фото."
 
 #. translators: 1: district, 2: number of properties.
-#: src/Seo/SearchEngineTags.php:227
+#: src/Seo/SearchEngineTags.php:237
 #, php-format
 msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
 msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
@@ -1427,3 +1417,23 @@ msgstr "%1$s: %2$s"
 #, php-format
 msgid "Page %s"
 msgstr "сторінка %s"
+
+#: blocks/property-summary/block.json
+msgctxt "block description"
+msgid "Shows the data of the current property: the price, the address, the key facts or the features."
+msgstr "Показує дані поточного об'єкта: ціну, адресу, основні параметри або характеристики."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation title"
+msgid "Property Address"
+msgstr "Адреса об'єкта"
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The address and the district of the current property."
+msgstr "Адреса й район поточного об'єкта."
+
+#: blocks/property-summary/block.json
+msgctxt "block variation description"
+msgid "The rooms, area, floor and type of the current property."
+msgstr "Кімнати, площа, поверх і тип поточного об'єкта."
