@@ -6,13 +6,13 @@ const PAGES = [
 		address: '/no-such-page/',
 		catalog: '/properties/',
 		link: 'До каталогу',
-		field: 'Пошук за вулицею або назвою',
+		field: 'Пошук за районом, вулицею або назвою',
 	},
 	{
 		address: '/en/no-such-page/',
 		catalog: '/en/properties/',
 		link: 'Go to the catalog',
-		field: 'Search by street or title',
+		field: 'Search by district, street or title',
 	},
 ];
 

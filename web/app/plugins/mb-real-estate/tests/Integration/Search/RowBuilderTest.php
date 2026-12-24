@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\RowBuilder;
@@ -50,8 +51,10 @@ final class RowBuilderTest extends WP_UnitTestCase {
 			array(
 				'taxonomy' => Location::TAXONOMY,
 				'parent'   => $city,
+				'name'     => 'Шевченківський район',
 			)
 		);
+		update_term_meta( $district, TermMetaKey::OtherNames->value, 'Лук&#8217;янівка' );
 
 		update_option( 'timezone_string', 'Europe/Kyiv' );
 
@@ -94,7 +97,7 @@ final class RowBuilderTest extends WP_UnitTestCase {
 				'published_at' => '2026-11-20 10:00:00',
 				'lat'          => 50.4621,
 				'lng'          => 30.4789,
-				'search_text'  => "2-кімнатна квартира, вулиця сім\u{02BC}ї хохлових, 8",
+				'search_text'  => "2-кімнатна квартира, вулиця сім\u{02BC}ї хохлових, 8 | шевченківський район, лук\u{02BC}янівка",
 			),
 			( new RowBuilder() )->build( get_post( $post_id ) )
 		);

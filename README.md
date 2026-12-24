@@ -147,11 +147,13 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 
 - **Sold properties** stay published and keep their rows with a flag, so that the catalog and the
   map can hide them by default.
-- **Text search** covers the title and the address with a `FULLTEXT` index. The text is stored in
-  lower case with every apostrophe as U+02BC, which MariaDB treats as a letter; the other
-  apostrophes would split a Ukrainian word in two. The column holds 255 characters, so a very
-  long title can cut the address off. Words under three characters are not in a `FULLTEXT`
-  index: the search query has to check house numbers with a separate condition.
+- **Text search** covers the title, the address and the names of the district with a `FULLTEXT` index. A
+  district is found by its name and by its other names, the term meta `mbre_other_names`: people look for
+  "Оболонь", not for "Оболонський район". The text is stored in lower case with every apostrophe as U+02BC,
+  which MariaDB treats as a letter; the other apostrophes would split a Ukrainian word in two. The column
+  holds 255 characters, so a very long title can cut the address off, but not the district. Words under three
+  characters are not in a `FULLTEXT` index: the search query has to check house numbers with a separate
+  condition.
 - **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
   columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
   agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
@@ -165,14 +167,15 @@ password. One indexed table replaces the join per filter that `meta_query` and `
   by one, so that a broken one does not keep back the others. Its old row stays, unless the property is
   not public any more. Properties whose rows could not be updated are logged, and the
   index is marked as not complete.
-- **Moved locations.** The district of a property depends on the tree of the locations. When a location gets another
-  parent or is deleted, also as a translation that Polylang changes, `LocationSync` looks at the end of the request for
-  the properties of this location and of those below it whose rows have another district, and passes them to the
-  synchronization. A new name finds none when every property has one location, as in the demo data. A property with a city
-  and a district, or with two districts, has the district of only one of them in its row, so a change of the other one,
-  also of its name, finds it and writes the same row again. If more than 5000 properties are found, or they cannot be
-  read, the index is marked as not complete, and the repair writes the rows within about an hour. The same mark follows
-  every change of the locations during a rebuild, because the new table may get rows with the old districts: another
+- **Moved locations.** The district of a property depends on the tree of the locations. When a location gets
+  another parent or is deleted, also as a translation that Polylang changes, `LocationSync` looks at the end
+  of the request for the properties of this location and of those below it whose rows have another district,
+  and passes them to the synchronization. A new name of a district, or new other names, finds all its
+  properties, because their rows hold the names. A property with a city and a district, or with two districts,
+  has the district of only one of them in its row, so a change of the other one, also of its name, finds it
+  and writes the same row again. If more than 5000 properties are found, or they cannot be read, the index is
+  marked as not complete, and the repair writes the rows within about an hour. The same mark follows every
+  change of the locations during a rebuild, because the new table may get rows with the old districts: another
   repair comes about an hour later.
 - **Known stale rows.** The hooks do not see these changes; repair the index with
   `wp mbre index rebuild` (after direct SQL run `wp cache flush` first, see "Object cache"):

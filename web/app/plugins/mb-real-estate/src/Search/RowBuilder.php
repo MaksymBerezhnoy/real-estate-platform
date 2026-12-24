@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Search;
 
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Taxonomies\Agency;
 use MB\RealEstate\Taxonomies\PropertyTerms;
@@ -69,6 +70,10 @@ final class RowBuilder {
 			if ( ! PropertyTerms::prime_parents( $public_ids ) ) {
 				$this->fail_read( $public_ids );
 			}
+
+			// The other names of the districts.
+			update_termmeta_cache( array_values( array_unique( array_filter( array_map( array( PropertyTerms::class, 'main_district_id' ), $public_ids ) ) ) ) );
+			$this->check_read( $public_ids );
 
 			return array_values( array_filter( array_map( array( $this, 'build' ), $posts ) ) );
 		} finally {
@@ -155,11 +160,13 @@ final class RowBuilder {
 			return null;
 		}
 
+		$district = PropertyTerms::district( $post->ID );
+
 		return array(
 			'post_id'      => $post->ID,
 			'lang'         => $this->language->of_property( $post->ID ),
 			'type_id'      => PropertyTerms::main( $post->ID, PropertyType::TAXONOMY )->term_id ?? 0,
-			'district_id'  => PropertyTerms::main_district_id( $post->ID ),
+			'district_id'  => $district->term_id ?? 0,
 			'agency_id'    => PropertyTerms::main( $post->ID, Agency::TAXONOMY )->term_id ?? 0,
 			'price'        => $this->meta( $post, MetaKey::Price ),
 			'area'         => $this->meta( $post, MetaKey::Area ),
@@ -170,7 +177,11 @@ final class RowBuilder {
 			'published_at' => $post->post_date_gmt,
 			'lat'          => $this->meta( $post, MetaKey::Latitude ),
 			'lng'          => $this->meta( $post, MetaKey::Longitude ),
-			'search_text'  => SearchText::for_property( $post->post_title, (string) $this->meta( $post, MetaKey::Address ) ),
+			'search_text'  => SearchText::for_property(
+				$post->post_title,
+				(string) $this->meta( $post, MetaKey::Address ),
+				null === $district ? '' : SearchText::for_district( $district->name, TermMetaKey::OtherNames->of( $district->term_id ) )
+			),
 		);
 	}
 

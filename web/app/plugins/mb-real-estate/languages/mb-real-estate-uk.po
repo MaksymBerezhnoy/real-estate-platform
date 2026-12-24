@@ -44,16 +44,6 @@ msgstr[2] "%d фото"
 msgid "Property filters"
 msgstr "Фільтри об’єктів"
 
-#: blocks/property-grid/filters.php:45
-#: blocks/property-search/render.php:48
-msgid "Search by street or title"
-msgstr "Пошук за вулицею або назвою"
-
-#: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:49
-msgid "Street or title"
-msgstr "Вулиця або назва"
-
 #: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:108
@@ -154,7 +144,7 @@ msgstr "Знайдено об’єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:92
+#: mb-real-estate.php:93
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1462,3 +1452,21 @@ msgstr "Спробуйте інші слова або менше фільтрі�
 #: blocks/property-grid/message.php:36
 msgid "Try fewer filters."
 msgstr "Спробуйте менше фільтрів."
+
+#: blocks/property-grid/filters.php:45
+#: blocks/property-search/render.php:48
+msgid "Search by district, street or title"
+msgstr "Пошук за районом, вулицею або назвою"
+
+#: blocks/property-grid/filters.php:46
+#: blocks/property-search/render.php:49
+msgid "District, street or title"
+msgstr "Район, вулиця або назва"
+
+#: src/Meta/TermMetaKey.php:46
+msgid "Other names"
+msgstr "Інші назви"
+
+#: src/Meta/TermMetaKey.php:57
+msgid "What else people call the district, separated by commas. The text search finds its properties by these names."
+msgstr "Як ще називають район, через кому. Текстовий пошук знаходить об’єкти району за цими назвами."

@@ -61,6 +61,34 @@ final class SearchTextTest extends TestCase {
 	}
 
 	/**
+	 * The names of the district come last, behind a sign that no name has.
+	 *
+	 * @return void
+	 */
+	public function test_district_is_a_part_of_the_text(): void {
+		$district = SearchText::for_district( 'Оболонський район', 'Оболонь' );
+
+		$this->assertSame( ' | оболонський район, оболонь', $district );
+		$this->assertSame( ' | печерський район', SearchText::for_district( 'Печерський район', '' ) );
+		$this->assertSame( " | солом\u{02BC}янський район", SearchText::for_district( "Солом\u{2019}янський | район", ' ' ) );
+		$this->assertSame( '', SearchText::for_district( '', 'Оболонь' ) );
+		$this->assertSame( 'будинок вулиця садова, 3 | оболонський район, оболонь', SearchText::for_property( 'Будинок', 'вулиця Садова, 3', $district ) );
+	}
+
+	/**
+	 * A long title does not push the district out of the column, and a long district does not push out the title.
+	 *
+	 * @return void
+	 */
+	public function test_district_fits_next_to_a_long_title(): void {
+		$text = SearchText::for_property( str_repeat( 'Ж', 300 ), 'Садова', SearchText::for_district( 'Печерський район', '' ) );
+
+		$this->assertSame( 255, mb_strlen( $text, 'UTF-8' ) );
+		$this->assertStringEndsWith( 'ж | печерський район', $text );
+		$this->assertSame( 120, mb_strlen( SearchText::for_district( str_repeat( 'Ж', 200 ), 'Садова' ), 'UTF-8' ) );
+	}
+
+	/**
 	 * A long text is cut to the column length in characters, not bytes.
 	 *
 	 * @return void

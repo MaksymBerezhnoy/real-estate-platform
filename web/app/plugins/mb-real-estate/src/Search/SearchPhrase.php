@@ -29,9 +29,9 @@ final class SearchPhrase {
 	private const STOPWORDS = array( 'about', 'are', 'com', 'for', 'from', 'how', 'that', 'the', 'this', 'was', 'what', 'when', 'where', 'who', 'will', 'with', 'und', 'www' );
 
 	/**
-	 * Words of many titles and addresses, slow to look up in the index.
+	 * Words of many titles, addresses and districts, slow to look up in the index.
 	 */
-	private const COMMON = array( 'вулиця', 'проспект', 'провулок', 'бульвар', 'площа', 'набережна', 'шосе', 'кімнатна', 'квартира', 'будинок', 'street', 'avenue', 'lane', 'boulevard', 'room', 'apartment', 'house' );
+	private const COMMON = array( 'вулиця', 'проспект', 'провулок', 'бульвар', 'площа', 'набережна', 'шосе', 'кімнатна', 'квартира', 'будинок', 'район', 'street', 'avenue', 'lane', 'boulevard', 'room', 'apartment', 'house', 'district' );
 
 	/**
 	 * Constructor.

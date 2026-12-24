@@ -12,6 +12,7 @@ namespace MB\RealEstate\Generator;
 use DateTimeImmutable;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Meta\MetaKey;
+use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Support\BatchMemory;
 use MB\RealEstate\Taxonomies\Agency;
@@ -144,6 +145,7 @@ final class Generator {
 
 		foreach ( $this->reference->districts as $slug => $district ) {
 			$terms[ Location::TAXONOMY ][ $slug ] = $this->ensure_term( Location::TAXONOMY, $slug, $district['name'], $kyiv );
+			$this->ensure_meta( $terms[ Location::TAXONOMY ][ $slug ], TermMetaKey::OtherNames, $district['other_names'] );
 		}
 
 		foreach ( $this->reference->agencies as $slug => $agency ) {
@@ -174,6 +176,7 @@ final class Generator {
 
 		foreach ( $english->districts as $slug => $district ) {
 			$terms[ Location::TAXONOMY ][ $slug ] = $this->translate_term( $terms[ Location::TAXONOMY ][ $slug ], Location::TAXONOMY, $slug, $district['name'], $kyiv );
+			$this->ensure_meta( $terms[ Location::TAXONOMY ][ $slug ], TermMetaKey::OtherNames, $district['other_names'] );
 		}
 
 		foreach ( $english->features as $key => $feature ) {
@@ -238,6 +241,20 @@ final class Generator {
 		}
 
 		return (int) $created['term_id'];
+	}
+
+	/**
+	 * Gives a term the meta that it does not have yet.
+	 *
+	 * @param int         $term_id Term ID.
+	 * @param TermMetaKey $key     Meta key.
+	 * @param string      $value   Value, empty when there is none.
+	 * @return void
+	 */
+	private function ensure_meta( int $term_id, TermMetaKey $key, string $value ): void {
+		if ( '' !== $value && ! metadata_exists( 'term', $term_id, $key->value ) ) {
+			update_term_meta( $term_id, $key->value, $value );
+		}
 	}
 
 	/**
