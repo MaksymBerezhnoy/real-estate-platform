@@ -108,7 +108,7 @@ final class CatalogArchiveTest extends WP_UnitTestCase {
 	public static function data_page(): array {
 		return array(
 			'English'   => array( 'en_US', 'Real estate for sale in Kyiv', 'Properties found: 21' ),
-			'Ukrainian' => array( 'uk', 'Нерухомість на продаж у Києві', 'Знайдено об\'єктів: 21' ),
+			'Ukrainian' => array( 'uk', 'Нерухомість на продаж у Києві', 'Знайдено об’єктів: 21' ),
 		);
 	}
 

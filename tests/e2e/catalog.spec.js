@@ -467,3 +467,59 @@ test.describe( 'without JavaScript', () => {
 		await catalog.expectTwoRooms( total );
 	} );
 } );
+
+test( 'a reversed range of floors is put in order when the visitor leaves its fields', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const { floorFrom, floorTo } = catalog;
+
+	// The search has got these floors, and the panel has been compared with the answer.
+	const expectSearch = async ( from, to ) => {
+		await expect( page ).toHaveURL(
+			( { searchParams } ) =>
+				searchParams.get( 'mbre_floor_min' ) === from &&
+				searchParams.get( 'mbre_floor_max' ) === to
+		);
+		await catalog.waitForAnswer();
+	};
+
+	await test.step( 'the fields do not change under the cursor', async () => {
+		await floorFrom.fill( '5' );
+		await expectSearch( '5', null );
+		// A pause after the first digit of "12" is a search for the floors from 5 to 1.
+		await floorTo.pressSequentially( '1' );
+		await expectSearch( '5', '1' );
+		await expect( floorFrom ).toHaveValue( '5' );
+		await expect( floorTo ).toHaveValue( '1' );
+		await floorTo.pressSequentially( '2' );
+		await expectSearch( '5', '12' );
+		await expect( floorTo ).toHaveValue( '12' );
+	} );
+
+	await test.step( 'nor when the visitor goes from one field to the other', async () => {
+		await floorFrom.fill( '20' );
+		await expectSearch( '20', '12' );
+		await floorFrom.press( 'Tab' );
+		await expect( floorTo ).toBeFocused();
+		await expect( floorFrom ).toHaveValue( '20' );
+		await expect( floorTo ).toHaveValue( '12' );
+	} );
+
+	await test.step( 'they change places after both, and the results stay', async () => {
+		const total = await catalog.readTotal();
+		await catalog.text.focus();
+		await expect( floorFrom ).toHaveValue( '12' );
+		await expect( floorTo ).toHaveValue( '20' );
+		expect( await catalog.readTotal() ).toBe( total );
+	} );
+
+	await test.step( 'a link with a reversed range opens in order', async () => {
+		await page.reload();
+		await expect( floorFrom ).toHaveValue( '12' );
+		await expect( floorTo ).toHaveValue( '20' );
+		await catalog.waitForScript();
+		await expect( floorFrom ).toHaveValue( '12' );
+	} );
+} );

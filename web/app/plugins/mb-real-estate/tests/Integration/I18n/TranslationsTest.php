@@ -79,7 +79,7 @@ final class TranslationsTest extends WP_UnitTestCase {
 	 */
 	public function test_php_strings(): void {
 		// phpcs:disable WordPress.WP.I18n.NonSingularStringLiteralDomain, WordPress.WP.I18n.MissingTranslatorsComment -- The plugin's own domain constant; the strings are looked up, not shown.
-		$this->assertSame( 'Знайдено об\'єктів: %s', __( 'Properties found: %s', TextDomain::DOMAIN ) );
+		$this->assertSame( 'Знайдено об’єктів: %s', __( 'Properties found: %s', TextDomain::DOMAIN ) );
 		$this->assertSame( 'від', _x( 'from', 'floor range', TextDomain::DOMAIN ) );
 		$this->assertSame(
 			array( '%d кімн.', '%d кімн.', '%d кімн.', '%d кімн.' ),
@@ -103,7 +103,7 @@ final class TranslationsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_property_panel_script(): void {
-		$this->assertSame( 'Характеристики об\'єкта', $this->translate_script( 'build/editor/property-panel.js', self::languages_dir(), 'Property details' ) );
+		$this->assertSame( 'Характеристики об’єкта', $this->translate_script( 'build/editor/property-panel.js', self::languages_dir(), 'Property details' ) );
 	}
 
 	/**
