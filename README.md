@@ -561,21 +561,22 @@ featured image first. The viewer loads only the current photo and its neighbours
 is a link to its full photo, so only the photos of the mosaic are reachable. The core Gallery block does not
 fit: its attached media source has no `menu_order`, and it prints every photo on the page.
 
-The property summary shows the data of the current property. The page has it in four places, so the
-attribute `part` chooses one, and each part is a block variation: `price` is the panel with the price, the
-monthly payment and the agency, `address` the address with the district, `facts` the key figures, `features` the
-list of features.
-The monthly payment is the first result of the mortgage calculator, and links to it when `calculatorAnchor`
-holds its HTML anchor. A part without data prints nothing. The figures come from `PropertyCardFactory`, so
-they look the same as on a card; next to the gallery the four parts add no database query.
+The property summary shows the data of the current property. The page has it in four places, so the attribute
+`part` chooses one, and each part is a block variation: `price` is the panel with the price, the monthly
+payment and the agency, `address` the address with the district, `facts` the key figures, `features` the list
+of features. The monthly payment is the first result of the mortgage calculator, and links to it when
+`calculatorAnchor` holds its HTML anchor. A part without data prints nothing. The figures come from
+`PropertyCardFactory`, so they look the same as on a card; next to the gallery the four parts add no database
+query.
 
-The property page is the template `single-mbre_property.html` of the theme. The price
-stands right after the title and the address, before the facts, so on a phone it takes one short scroll. The
-calculator comes last, after the features. From 960 pixels the price and the agency take the right column and
-stay in view while the visitor reads the left one. Two columns only put the same blocks side by side; the order
-in the document, for the keyboard and screen readers, is the same on every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs
-are the core block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads
-both straight to the catalog, and hides them behind a password. The city has the address of the whole catalog.
+The property page is the template `single-mbre_property.html` of the theme. The price stands right after the
+title and the address, before the facts, so on a phone it takes one short scroll. The calculator comes last,
+after the features; the monthly payment links to it and moves the focus there. From 960 pixels the price and
+the agency take the right column and stay in view while the visitor reads the left one. Two columns only put
+the same blocks side by side; the order in the document, for the keyboard and screen readers, is the same on
+every screen. Four similar properties, a grid in its similar mode, end the page. The breadcrumbs are the core
+block. `PropertyBreadcrumbs` tells it to go through the city and the district, leads both straight to the
+catalog, and hides them behind a password. The city has the address of the whole catalog.
 
 `Seo\PropertySchema` repeats the page for machines as JSON-LD in the words of schema.org: a `RealEstateListing`
 with the apartment or the house, its address, area and rooms, the price and the agency, and a `BreadcrumbList`

@@ -703,23 +703,23 @@ msgstr "Строк"
 msgid "Annual interest rate"
 msgstr "Ставка, річних"
 
-#: blocks/mortgage-calculator/render.php:102
+#: blocks/mortgage-calculator/render.php:107
 msgid "Mortgage calculator"
 msgstr "Іпотечний калькулятор"
 
-#: blocks/mortgage-calculator/render.php:105
+#: blocks/mortgage-calculator/render.php:110
 msgid "Property price, $"
 msgstr "Ціна об'єкта, $"
 
-#: blocks/mortgage-calculator/render.php:119
+#: blocks/mortgage-calculator/render.php:124
 msgid "Monthly payment"
 msgstr "Щомісячний платіж"
 
-#: blocks/mortgage-calculator/render.php:121
+#: blocks/mortgage-calculator/render.php:126
 msgid "Loan amount:"
 msgstr "Сума кредиту:"
 
-#: blocks/mortgage-calculator/render.php:123
+#: blocks/mortgage-calculator/render.php:128
 msgid "This is an estimate. Check the terms with your bank."
 msgstr "Розрахунок орієнтовний. Умови уточнюйте в банку."
 

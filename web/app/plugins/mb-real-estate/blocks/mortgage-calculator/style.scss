@@ -7,6 +7,11 @@
 	background: var(--wp--preset--color--surface);
 	border-radius: var(--wp--preset--border-radius--x-large);
 
+	&:focus-visible {
+		outline: 2px solid var(--wp--preset--color--primary);
+		outline-offset: 2px;
+	}
+
 	&__title,
 	&__note {
 		margin: 0;
