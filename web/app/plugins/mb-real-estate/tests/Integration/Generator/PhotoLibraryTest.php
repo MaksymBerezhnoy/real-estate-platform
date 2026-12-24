@@ -17,7 +17,9 @@ use MB\RealEstate\Generator\Reference;
 use MB\RealEstate\Generator\StreetMap;
 use MB\RealEstate\Media\SharedPhotos;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Tests\Integration\Media\JpegEditor;
 use RuntimeException;
+use WP_Image_Editor_GD;
 use WP_UnitTestCase;
 
 /**
@@ -259,6 +261,92 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 
 		$this->assertSame( $modified, filemtime( $this->shared_directory() . '/kitchen.jpg' ) );
 		$this->assertSame( $cache, get_option( PhotoLibrary::OPTION ) );
+	}
+
+	/**
+	 * The sizes are WebP, and the copied photo is the file of the set.
+	 *
+	 * @return void
+	 */
+	public function test_format_of_the_files(): void {
+		$metadata = get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'];
+
+		$this->assertSame( SharedPhotos::DIRECTORY . '/kitchen.jpg', $metadata['file'] );
+		$this->assertFileEquals( dirname( __DIR__, 2 ) . '/fixtures/photos/kitchen.jpg', $this->shared_directory() . '/kitchen.jpg' );
+		$this->assertSame( array( 'image/webp' ), $this->types( $metadata ) );
+	}
+
+	/**
+	 * Photos imported before WebP get new sizes. The old files stay: the attachments that exist show them.
+	 *
+	 * @return void
+	 */
+	public function test_next_run_replaces_sizes_of_another_format(): void {
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$library  = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$old      = $this->shared_directory() . '/kitchen-150x150.jpg';
+		$cache    = get_option( PhotoLibrary::OPTION );
+		copy( $fixtures . '/photos/kitchen.jpg', $old );
+
+		// The entry of an older version of the plugin.
+		$cache['kitchen.jpg'] = array(
+			'sha256'   => $cache['kitchen.jpg']['sha256'],
+			'metadata' => array( 'sizes' => array( 'thumbnail' => array( 'mime-type' => 'image/jpeg' ) ) ),
+		);
+		update_option( PhotoLibrary::OPTION, $cache );
+		$library->import();
+
+		$this->assertSame( array( 'image/webp' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
+		$this->assertFileExists( $old );
+	}
+
+	/**
+	 * A server without WebP makes JPEG sizes, and only once.
+	 *
+	 * @return void
+	 */
+	public function test_server_without_webp(): void {
+		JpegEditor::use();
+		delete_option( PhotoLibrary::OPTION );
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+
+		$this->assertSame( array( 'image/jpeg' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
+
+		// It would ask for the missing files if it did not take the cached ones.
+		( new PhotoLibrary( $fixtures . '/photos.json', '/missing' ) )->check();
+	}
+
+	/**
+	 * WordPress takes the first editor that reads JPEG. The import takes the one that also writes WebP.
+	 *
+	 * @return void
+	 */
+	public function test_only_the_second_editor_has_webp(): void {
+		JpegEditor::use( WP_Image_Editor_GD::class );
+		delete_option( PhotoLibrary::OPTION );
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		( new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' ) )->import();
+
+		$this->assertSame( array( 'image/webp' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
+	}
+
+	/**
+	 * The cache names the format of the files, not the one that was expected: the next run makes the sizes again.
+	 *
+	 * @return void
+	 */
+	public function test_cache_has_the_format_of_the_files(): void {
+		delete_option( PhotoLibrary::OPTION );
+		add_filter( 'image_editor_output_format', '__return_empty_array', 20 );
+		$fixtures = dirname( __DIR__, 2 ) . '/fixtures';
+		$library  = new PhotoLibrary( $fixtures . '/photos.json', $fixtures . '/photos' );
+		$library->import();
+		$this->assertSame( 'image/jpeg', get_option( PhotoLibrary::OPTION )['kitchen.jpg']['type'] );
+
+		remove_filter( 'image_editor_output_format', '__return_empty_array', 20 );
+		$library->import();
+		$this->assertSame( array( 'image/webp' ), $this->types( get_option( PhotoLibrary::OPTION )['kitchen.jpg']['metadata'] ) );
 	}
 
 	/**
@@ -516,6 +604,16 @@ final class PhotoLibraryTest extends WP_UnitTestCase {
 				'order'       => 'ASC',
 			)
 		);
+	}
+
+	/**
+	 * Returns the different types of the sizes.
+	 *
+	 * @param array<string, mixed> $metadata Metadata of a photo.
+	 * @return list<string>
+	 */
+	private function types( array $metadata ): array {
+		return array_values( array_unique( array_column( $metadata['sizes'], 'mime-type' ) ) );
 	}
 
 	/**

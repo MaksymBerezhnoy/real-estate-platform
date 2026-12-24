@@ -81,17 +81,17 @@ module.exports = {
 		// That each page gets its limits is checked in check-pages.mjs.
 		assert: {
 			assertMatrix: [
-				// Measured 3.9 s and 436 KB: the photo of the first screen and three districts.
-				page( '/$', limits( { lcp: 4800, images: 550 } ) ),
-				// Measured 2.1 s and 8 KB: three photos 768 pixels wide. A single original of 16 KB in their
-				// place already gives more than 20 KB.
-				page( '/properties/$', limits( { lcp: 2700, images: 20 } ) ),
-				// Measured 1.5 s and 8 KB, three photos too.
-				page( '/property/', limits( { lcp: 2100, images: 20 } ) ),
-				// The same pages in English. Measured 3.9, 2.1 and 1.5 s with the same photos.
-				page( '/en/$', limits( { lcp: 4800, images: 550 } ) ),
-				page( '/en/properties/$', limits( { lcp: 2700, images: 20 } ) ),
-				page( '/en/property/', limits( { lcp: 2100, images: 20 } ) ),
+				// Measured 4.1 s and 430 KB: the photo of the first screen and three districts.
+				page( '/$', limits( { lcp: 4800, images: 460 } ) ),
+				// Measured 2.2 s and 2.7 KB: three WebP photos 768 pixels wide. A single one in JPEG weighs 2.7 KB
+				// itself, which already gives more than 4 KB.
+				page( '/properties/$', limits( { lcp: 2700, images: 4 } ) ),
+				// Measured 1.7 s and 2.7 KB, three photos too.
+				page( '/property/', limits( { lcp: 2100, images: 4 } ) ),
+				// The same pages in English. Measured 4.1, 2.2 and 1.7 s with the same photos.
+				page( '/en/$', limits( { lcp: 4800, images: 460 } ) ),
+				page( '/en/properties/$', limits( { lcp: 2700, images: 4 } ) ),
+				page( '/en/property/', limits( { lcp: 2100, images: 4 } ) ),
 				// The pages of the theme. Measured 1.4 s on all six: there is not a single image.
 				page( '/about/$', limits( { lcp: 1900, images: 0 } ) ),
 				page(

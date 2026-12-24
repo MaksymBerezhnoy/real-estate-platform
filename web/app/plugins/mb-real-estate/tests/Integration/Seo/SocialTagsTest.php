@@ -132,6 +132,28 @@ final class SocialTagsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Not every messenger shows WebP, so a cover with WebP sizes goes as the JPEG file of the photo.
+	 *
+	 * @return void
+	 */
+	public function test_cover_with_webp_sizes(): void {
+		$post_id  = $this->create_property();
+		$photo_id = (int) get_post_thumbnail_id( $post_id );
+		$metadata = wp_get_attachment_metadata( $photo_id );
+
+		$metadata['sizes']['1536x1536'] = array(
+			'file'      => 'cover-1536x1024.webp',
+			'width'     => 1536,
+			'height'    => 1024,
+			'mime-type' => 'image/webp',
+		);
+		wp_update_attachment_metadata( $photo_id, $metadata );
+		$this->go_to( get_permalink( $post_id ) );
+
+		$this->assertSame( array( wp_upload_dir()['baseurl'] . '/cover.jpg', '1920', '1280' ), $this->image() );
+	}
+
+	/**
 	 * A property without a cover, and one with a password, gets the photo of the theme. The password hides the fields too.
 	 *
 	 * @return void

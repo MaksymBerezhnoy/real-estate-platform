@@ -11,6 +11,7 @@ namespace MB\RealEstate\Generator;
 
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Media\SharedPhotos;
+use MB\RealEstate\Media\WebpSizes;
 use RuntimeException;
 
 defined( 'ABSPATH' ) || exit;
@@ -106,9 +107,12 @@ final class PhotoLibrary {
 					throw new RuntimeException( sprintf( 'Photo "%s" cannot be copied to the uploads directory.', $file ) );
 				}
 
+				$metadata       = $this->create_sizes( $target, $file );
 				$cache[ $file ] = array(
 					'sha256'   => $photo['sha256'],
-					'metadata' => $this->create_sizes( $target, $file ),
+					// A photo that is too small has no sizes.
+					'type'     => array_column( $metadata['sizes'], 'mime-type' )[0] ?? WebpSizes::type(),
+					'metadata' => $metadata,
 				);
 				update_option( self::OPTION, $cache, false );
 			}
@@ -246,16 +250,18 @@ final class PhotoLibrary {
 	}
 
 	/**
-	 * Checks whether this version of a photo is already in the uploads directory.
+	 * Checks whether this version of a photo is already in the uploads directory, with sizes of the current type.
 	 *
 	 * @param array<string, mixed> $photo Photo from the manifest.
 	 * @param array<string, mixed> $cache Imported photos by file name.
 	 * @return bool
 	 */
 	private function is_imported( array $photo, array $cache ): bool {
-		$path = $this->directory() . '/' . $photo['file'];
+		$path  = $this->directory() . '/' . $photo['file'];
+		$entry = $cache[ $photo['file'] ] ?? array();
 
-		return ( $cache[ $photo['file'] ]['sha256'] ?? '' ) === $photo['sha256'] && is_file( $path ) && is_readable( $path );
+		// The entries without a type are older than WebP.
+		return ( $entry['sha256'] ?? '' ) === $photo['sha256'] && ( $entry['type'] ?? 'image/jpeg' ) === WebpSizes::type() && is_file( $path ) && is_readable( $path );
 	}
 
 	/**
@@ -327,7 +333,8 @@ final class PhotoLibrary {
 	 * @throws RuntimeException When the image cannot be read.
 	 */
 	private function create_sizes( string $path, string $file ): array {
-		$editor = wp_get_image_editor( $path );
+		// WordPress has two editors, and only one of them may know the type.
+		$editor = wp_get_image_editor( $path, array( 'output_mime_type' => WebpSizes::type() ) );
 
 		if ( is_wp_error( $editor ) ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
