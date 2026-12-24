@@ -8,7 +8,8 @@
 .mbre-property__description:has(> h2:only-child) {
 	display: none;
 
-	+ * {
+	/* Without the facts too, the next part is the first one. */
+	&:first-child + * {
 		margin-block-start: 0;
 	}
 }
@@ -28,9 +29,15 @@
 		grid-column: 1;
 	}
 
-	.mbre-property > .mbre-property-summary--price {
+	.mbre-property > .mbre-property__price {
 		grid-area: 1 / 2 / span 2;
 		align-self: start;
+	}
+}
+
+/* On a very low screen the panel would not fit, and its end would be out of reach. */
+@media (min-width: 960px) and (min-height: 400px) {
+	.mbre-property > .mbre-property__price {
 		position: sticky;
 		top: var(--wp--preset--spacing--60);
 	}

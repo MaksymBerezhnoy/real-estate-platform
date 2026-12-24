@@ -959,7 +959,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide
-  screen it stays in view.
+  screen it stays in view; the parts keep their space when some of them are missing.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
   and `/en/` opens in English.
 - `header.spec.js`: the header is one row at eight widths; on a phone the menu opens and closes with the keyboard,
