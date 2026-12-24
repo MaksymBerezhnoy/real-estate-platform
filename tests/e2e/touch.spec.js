@@ -58,6 +58,57 @@ const readLowTargets = ( root, least ) =>
 		return low;
 	}, least );
 
+// Lists the links and buttons with a border whose text is not in the middle of their height.
+const readUnevenButtons = ( page ) =>
+	page.locator( 'body' ).evaluate( ( body ) =>
+		[ ...body.querySelectorAll( 'a[href], button' ) ]
+			.filter(
+				( button ) =>
+					button.textContent.trim() &&
+					button.checkVisibility( { visibilityProperty: true } ) &&
+					parseFloat(
+						window.getComputedStyle( button ).borderTopWidth
+					) > 0
+			)
+			.map( ( button ) => {
+				const range = document.createRange();
+				range.selectNodeContents( button );
+				const text = range.getBoundingClientRect();
+				const box = button.getBoundingClientRect();
+				const above = text.top - box.top;
+				const below = box.bottom - text.bottom;
+				return {
+					name: button.textContent.trim(),
+					shift: Math.round( above - below ),
+				};
+			} )
+			.filter( ( { shift } ) => Math.abs( shift ) > 2 )
+	);
+
+// Lists the links whose text partly leads to another link: the areas of neighbouring lines are higher than the lines.
+const readCoveredTexts = ( root ) =>
+	root.evaluate( ( element ) =>
+		[ ...element.querySelectorAll( 'a[href]' ) ]
+			.filter( ( link ) => {
+				link.scrollIntoView( { block: 'center', behavior: 'instant' } );
+				const range = document.createRange();
+				range.selectNodeContents( link );
+				return [ ...range.getClientRects() ].some(
+					( { x, y, width, height } ) =>
+						[ 1, height / 2, height - 1 ].some(
+							( offset ) =>
+								! link.contains(
+									document.elementFromPoint(
+										x + width / 2,
+										y + offset
+									)
+								)
+						)
+				);
+			} )
+			.map( ( link ) => link.textContent.trim() )
+	);
+
 for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 	{
 		home: '/',
@@ -85,6 +136,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 				expect(
 					await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
 				).toEqual( [] );
+				expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 			} );
 		}
 
@@ -103,6 +155,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 			expect(
 				await readLowTargets( page.locator( 'body' ), TOUCH_TARGET )
 			).toEqual( [] );
+			expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 		} );
 
 		await test.step( 'a property', async () => {
@@ -126,6 +179,10 @@ for ( const { home, catalog: catalogPath, about, others, crumbs } of [
 				expect(
 					await readLowTargets( breadcrumbs, LEAST_TARGET )
 				).toEqual( [] );
+				expect
+					.soft( await readCoveredTexts( breadcrumbs ) )
+					.toEqual( [] );
+				expect.soft( await readUnevenButtons( page ) ).toEqual( [] );
 			}
 		} );
 	} );
