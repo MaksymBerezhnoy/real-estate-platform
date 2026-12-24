@@ -75,7 +75,9 @@ final class SocialTags implements Service {
 	 * @return array<string, string> The same parts.
 	 */
 	public function read_title( array $parts ): array {
-		$this->title = implode( ' – ', array_filter( array_diff_key( $parts, array( 'site' => '' ) ) ) );
+		$title = implode( ' – ', array_filter( array_diff_key( $parts, array( 'site' => '' ) ) ) );
+		// WordPress changes the text of the whole title the same way, but later.
+		$this->title = capital_P_dangit( convert_chars( wptexturize( $title ) ) );
 
 		return $parts;
 	}
@@ -123,7 +125,7 @@ final class SocialTags implements Service {
 			return;
 		}
 
-		list( $image, $width, $height ) = self::image() ?? array( '', 0, 0 );
+		list( $image, $width, $height, $alt ) = self::image() ?? array( '', 0, 0, '' );
 
 		self::print_tag( 'og:site_name', get_bloginfo( 'name' ) );
 		self::print_tag( 'og:locale', self::open_graph_locale( get_locale() ) );
@@ -141,6 +143,7 @@ final class SocialTags implements Service {
 			self::print_tag( 'og:image', $image );
 			self::print_tag( 'og:image:width', (string) $width );
 			self::print_tag( 'og:image:height', (string) $height );
+			self::print_tag( 'og:image:alt', $alt );
 		}
 
 		// Twitter takes the rest from Open Graph.
@@ -163,15 +166,15 @@ final class SocialTags implements Service {
 	/**
 	 * Returns the cover of the property, or the photo of the theme.
 	 *
-	 * @return array{string, int, int}|null Address, width and height.
+	 * @return array{string, int, int, string}|null Address, width, height and alternative text, empty for the photo of the theme.
 	 */
 	private static function image(): ?array {
 		// No card for a property with a password.
 		$card  = is_singular( Property::POST_TYPE ) ? ( new PropertyCardFactory() )->create( get_queried_object_id() ) : null;
 		$cover = null !== $card ? wp_get_attachment_image_src( $card->image_id, self::IMAGE_SIZE ) : false;
 
-		if ( false !== $cover ) {
-			return array( $cover[0], $cover[1], $cover[2] );
+		if ( null !== $card && false !== $cover ) {
+			return array( $cover[0], $cover[1], $cover[2], $card->image_alt );
 		}
 
 		/**
@@ -179,7 +182,9 @@ final class SocialTags implements Service {
 		 *
 		 * @param array{string, int, int}|null $image Address, width and height.
 		 */
-		return apply_filters( 'mbre_social_image', null );
+		$image = apply_filters( 'mbre_social_image', null );
+
+		return null === $image ? null : array( $image[0], $image[1], $image[2], '' );
 	}
 
 	/**

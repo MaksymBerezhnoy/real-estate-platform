@@ -791,7 +791,7 @@ canonical address of a property and the sitemap, but none for the home page, whi
   follows a colon in its basic form, so no code has to decline it. The next pages have their number in the `<title>`.
 - The heading is a region of the Interactivity router, so it follows the filters like the list does. The router changes the `<title>` itself.
 - `Seo\SocialTags` prints Open Graph, which messengers and social networks read for the preview of a link: the title, the description,
-  the address and the languages. It takes them from the tags above, so the two never differ. A property shows its cover, 1536 px wide, and
+  the address and the languages. It takes them from the tags above and formats the title as WordPress does for the `<title>`. A property shows its cover, 1536 px wide, and
   any other page the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
   that would take the filters away from a shared link.
 - The theme gives the site an icon, the sign of its logo, through the `get_site_icon_url` filter, so a fresh clone has one. An icon chosen

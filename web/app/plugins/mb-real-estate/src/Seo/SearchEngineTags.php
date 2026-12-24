@@ -128,7 +128,7 @@ final class SearchEngineTags implements Service {
 		if ( null !== $canonical ) {
 			printf( '<link rel="canonical" href="%s" />' . "\n", esc_url( $canonical ) );
 		} elseif ( is_singular() ) {
-			$canonical = wp_get_canonical_url();
+			$canonical = wp_get_canonical_url( get_queried_object_id() );
 		}
 
 		/**

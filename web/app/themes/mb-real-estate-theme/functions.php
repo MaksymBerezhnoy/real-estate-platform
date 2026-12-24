@@ -228,13 +228,17 @@ add_filter( 'mbre_social_image', 'mbre_social_image' );
 /**
  * Makes the sign of the logo the icon of the site until an administrator chooses another one.
  *
- * @param string $url Address of the icon.
+ * @param string $url     Address of the icon.
+ * @param int    $size    Size of the icon. The browser resizes the one of the theme.
+ * @param int    $blog_id Site of the network, 0 for the current one.
  * @return string
  */
-function mbre_site_icon_url( string $url ): string {
-	return (int) get_option( 'site_icon' ) > 0 ? $url : get_theme_file_uri( 'assets/images/site-icon.png' );
+function mbre_site_icon_url( string $url, int $size, int $blog_id ): string {
+	$icon_id = is_multisite() && $blog_id > 0 ? get_blog_option( $blog_id, 'site_icon' ) : get_option( 'site_icon' );
+
+	return (int) $icon_id > 0 ? $url : get_theme_file_uri( 'assets/images/site-icon.png' );
 }
-add_filter( 'get_site_icon_url', 'mbre_site_icon_url' );
+add_filter( 'get_site_icon_url', 'mbre_site_icon_url', 10, 3 );
 
 /**
  * Gives the browser of a phone the brand color of the palette.

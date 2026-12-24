@@ -84,10 +84,31 @@ final class SocialTagsTest extends WP_UnitTestCase {
 				'og:image'        => wp_upload_dir()['baseurl'] . '/cover-1536x1024.jpg',
 				'og:image:width'  => '1536',
 				'og:image:height' => '1024',
+				'og:image:alt'    => 'Photo: Flat & “garden”',
 				'twitter:card'    => 'summary_large_image',
 			),
 			$this->read_tags()
 		);
+	}
+
+	/**
+	 * The title has the same quotes, apostrophes and spelling as in the tab of the browser.
+	 *
+	 * @return void
+	 */
+	public function test_typography_of_the_title(): void {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Page',
+			)
+		);
+		add_filter( 'document_title_parts', static fn ( array $parts ): array => array( 'title' => 'Solom\'ianskyi: "garden" & Wordpress' ) + $parts );
+		$this->go_to( get_permalink( $post_id ) );
+		$title = $this->read_tags()['og:title'];
+
+		$this->assertSame( 'Solom’ianskyi: “garden” & WordPress', $title );
+		$this->assertSame( $title . ' – ' . get_bloginfo( 'name' ), html_entity_decode( wp_get_document_title(), ENT_QUOTES | ENT_HTML5 ) );
 	}
 
 	/**
@@ -163,12 +184,15 @@ final class SocialTagsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_other_pages(): void {
+		update_option( 'blogdescription', 'Flats in Kyiv' );
 		$this->go_to( home_url( '/' ) );
 		$tags = $this->read_tags();
 		$this->assertSame( array( 'website', home_url( '/' ) ), array( $tags['og:type'], $tags['og:url'] ) );
-		$this->assertStringStartsWith( get_bloginfo( 'name' ), $tags['og:title'] );
+		$this->assertSame( get_bloginfo( 'name' ) . ' – Flats in Kyiv', $tags['og:title'] );
 		$this->assertStringStartsWith( 'Apartments and houses for sale in Kyiv from', $tags['og:description'] );
 		$this->assertSame( $this->theme_image(), $this->image() );
+		// The photo of the theme says nothing about the page.
+		$this->assertArrayNotHasKey( 'og:image:alt', $tags );
 
 		$page_id = self::factory()->post->create(
 			array(
