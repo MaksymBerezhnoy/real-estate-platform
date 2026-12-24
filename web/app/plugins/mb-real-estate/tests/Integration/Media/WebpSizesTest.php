@@ -108,7 +108,15 @@ final class WebpSizesTest extends WP_UnitTestCase {
 			PHP_INT_MAX,
 			2
 		);
-		$editor->multi_resize( array( 'medium' => array( 'width' => 300, 'height' => 300, 'crop' => false ) ) );
+		$editor->multi_resize(
+			array(
+				'medium' => array(
+					'width'  => 300,
+					'height' => 300,
+					'crop'   => false,
+				),
+			)
+		);
 
 		$this->assertSame( 82, $qualities['image/webp'] ?? null );
 	}

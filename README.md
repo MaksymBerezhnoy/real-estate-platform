@@ -76,6 +76,10 @@ Every generated photo gets an alternative text that says what it shows, such as 
 `data/photos.json`. Photos that exist already keep what they have: they get a text only when the properties are
 generated again, or from an editor in the media library.
 
+The smaller sizes of the photos are WebP, see [Blocks](#blocks). Properties generated before that keep their JPEG sizes, and
+no command converts them. The next run makes new sizes once, so it needs the photo set again, and only new properties use
+them. The old files stay in `uploads/mbre-photos/` for the properties that show them.
+
 After a run that writes or deletes properties, failed runs included, the command runs
 `ANALYZE TABLE` on the posts, post meta, term relationship and term taxonomy tables, so queries
 that join them are fast right away. A failure there is only a warning.
@@ -488,6 +492,13 @@ exception is the featured image: core does not check the right to use it, so one
 keeps its parent. Being featured gives it no rights: moved down, it would drop out of the gallery, and
 deleting the property does not delete it. A file that is not an image makes the request fail too.
 
+`WebpSizes` makes the smaller sizes of a JPEG photo in WebP, for generated photos and for uploads, through the
+`image_editor_output_format` filter of WordPress. The photo itself stays the JPEG file that it was: link previews need
+one, and WordPress alone would convert it too. The quality is 82, not the 86 of WordPress: on the 151 photos of the set the
+loss is about the one of the JPEG sizes, and all sizes together weigh 37 MB instead of 56. PHP needs Imagick or GD with
+WebP. Without it the sizes stay JPEG, without an error; Tools > Site Health > Info > Media Handling lists the formats
+of the server. The block editor may make the sizes of a photo in the browser. Those stay JPEG.
+
 When a property is deleted permanently, `GalleryCleanup` deletes its attached photos with their files,
 except a photo that a post outside the gallery uses as its featured image: that one is detached and kept,
 so the other post keeps its image. Links from the property itself and from its own attachments (a video
@@ -812,8 +823,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
   follows a colon in its basic form, so no code has to decline it. The next pages have their number in the `<title>`.
 - The heading is a region of the Interactivity router, so it follows the filters like the list does. The router changes the `<title>` itself.
 - `Seo\SocialTags` prints Open Graph, which messengers and social networks read for the preview of a link: the title, the description,
-  the address and the languages. It takes them from the tags above and formats the title as WordPress does for the `<title>`. A property shows its cover, 1536 px wide, and
-  any other page the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
+  the address and the languages. It takes them from the tags above and formats the title as WordPress does for the `<title>`. A property shows its cover, 1536 px wide,
+  or the original when that size is WebP, because not every messenger shows it. Any other page has the photo of the theme, which comes through the `mbre_social_image` filter. A filtered page has no `og:url`, because
   that would take the filters away from a shared link.
 - The theme gives the site an icon, the sign of its logo, through the `get_site_icon_url` filter, so a fresh clone has one. An icon chosen
   in the settings of WordPress wins. The browser of a phone gets the `primary` color of `theme.json` as `theme-color`.

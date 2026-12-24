@@ -154,7 +154,7 @@ msgstr "Знайдено об’єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:91
+#: mb-real-estate.php:92
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 

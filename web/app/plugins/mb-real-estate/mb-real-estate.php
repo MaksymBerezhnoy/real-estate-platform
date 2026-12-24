@@ -48,6 +48,7 @@ use MB\RealEstate\Media\PhotoComments;
 use MB\RealEstate\Media\PhotosField;
 use MB\RealEstate\Media\ProtectedPhotos;
 use MB\RealEstate\Media\SharedPhotos;
+use MB\RealEstate\Media\WebpSizes;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
@@ -150,6 +151,7 @@ function boot(): void {
 		new ProtectedTerms( $access ),
 		new ProtectedPhotos( $access ),
 		new SharedPhotos(),
+		new WebpSizes(),
 		new PhotoComments(),
 		new GalleryCleanup(),
 		new PhotosField( new GalleryWriter() ),

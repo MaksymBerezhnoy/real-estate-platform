@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class SocialTags implements Service {
 
 	/**
-	 * A photo 1536 px wide: networks ask for at least 1200 px, and the original is twice as heavy.
+	 * A photo 1536 px wide: networks ask for at least 1200 px, and the original is heavier.
 	 */
 	private const IMAGE_SIZE = '1536x1536';
 
@@ -172,6 +172,11 @@ final class SocialTags implements Service {
 		// No card for a property with a password.
 		$card  = is_singular( Property::POST_TYPE ) ? ( new PropertyCardFactory() )->create( get_queried_object_id() ) : null;
 		$cover = null !== $card ? wp_get_attachment_image_src( $card->image_id, self::IMAGE_SIZE ) : false;
+
+		// Not every messenger shows WebP. The original is always JPEG, see WebpSizes.
+		if ( null !== $card && false !== $cover && str_ends_with( $cover[0], '.webp' ) ) {
+			$cover = wp_get_attachment_image_src( $card->image_id, 'full' );
+		}
 
 		if ( null !== $card && false !== $cover ) {
 			return array( $cover[0], $cover[1], $cover[2], $card->image_alt );
