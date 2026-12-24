@@ -499,7 +499,7 @@ loss is about the one of the JPEG sizes, and all sizes together weigh 37 MB inst
 WebP. Without it the sizes stay JPEG, without an error; Tools > Site Health > Info > Media Handling lists the formats
 of the server. The block editor may make the sizes of a photo in the browser. Those stay JPEG.
 A photo gets another name when one with its name and another extension is there: `photo.jpg` and `photo.jpeg` would have the
-same files as sizes.
+same files as sizes. Pairs uploaded before that are not protected: `wp media regenerate` would write the same files for both.
 
 When a property is deleted permanently, `GalleryCleanup` deletes its attached photos with their files,
 except a photo that a post outside the gallery uses as its featured image: that one is detached and kept,

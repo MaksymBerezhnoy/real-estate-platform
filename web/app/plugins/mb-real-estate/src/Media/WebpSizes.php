@@ -31,7 +31,7 @@ final class WebpSizes implements Service {
 	public function register(): void {
 		add_filter( 'image_editor_output_format', array( $this, 'convert_sizes' ), 10, 2 );
 		add_filter( 'wp_editor_set_quality', array( $this, 'set_quality' ), 10, 2 );
-		add_filter( 'wp_unique_filename', array( $this, 'keep_names_apart' ), 10, 3 );
+		add_filter( 'wp_unique_filename', array( $this, 'keep_names_apart' ), 10, 4 );
 	}
 
 	/**
@@ -66,17 +66,20 @@ final class WebpSizes implements Service {
 	}
 
 	/**
-	 * Gives a JPEG or WebP photo a name that no other one has, whatever its extension: their sizes would be the same files.
+	 * Gives a photo a name that no other one has, whatever its extension: their sizes would be the same files.
 	 *
-	 * WordPress checks this only when the format of the photo itself changes too.
+	 * WordPress checks this only when the format of the photo itself changes too. It saves an edited HEIC photo as JPEG.
 	 *
 	 * @param string $name      Unique file name.
 	 * @param string $extension Extension with a dot.
 	 * @param string $directory Directory.
+	 * @param mixed  $callback  Function of the caller that has chosen the name, or null.
 	 * @return string
 	 */
-	public function keep_names_apart( string $name, string $extension, string $directory ): string {
-		if ( ! in_array( strtolower( $extension ), array( '.jpg', '.jpeg', '.jpe', '.webp' ), true ) || ! is_dir( $directory ) ) {
+	public function keep_names_apart( string $name, string $extension, string $directory, mixed $callback ): string {
+		$is_photo = in_array( strtolower( $extension ), array( '.jpg', '.jpeg', '.jpe', '.webp', '.heic', '.heif' ), true );
+
+		if ( ! $is_photo || is_callable( $callback ) || ! is_dir( $directory ) ) {
 			return $name;
 		}
 
@@ -86,7 +89,7 @@ final class WebpSizes implements Service {
 		$number = 0;
 
 		// The photo itself or one of its sizes, such as "photo-300x200.webp".
-		while ( array() !== preg_grep( '/^' . preg_quote( $free, '/' ) . '(-\d+x\d+)?\.(jpe?g|jpe|webp)$/i', $files ) ) {
+		while ( array() !== preg_grep( '/^' . preg_quote( $free, '/' ) . '(-\d+x\d+)?\.(jpe?g|jpe|webp|hei[cf])$/i', $files ) ) {
 			++$number;
 			$free = "$base-$number";
 		}
