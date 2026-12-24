@@ -103,6 +103,7 @@ for ( const site of SITES ) {
 
 	test( `the new properties of ${ site.path } are a row that the keyboard scrolls on a phone`, async ( {
 		page,
+		browserName,
 	} ) => {
 		await page.setViewportSize( { width: 375, height: 812 } );
 		await page.goto( site.path );
@@ -118,9 +119,62 @@ for ( const site of SITES ) {
 		await expect( cards.nth( 1 ) ).not.toBeInViewport( { ratio: 0.5 } );
 		await expect( cards.last() ).not.toBeInViewport();
 
-		for ( const card of await cards.all() ) {
-			await card.getByRole( 'link' ).focus();
-			await expect( card ).toBeInViewport( { ratio: 0.95 } );
+		// Safari goes through links with Option and Tab unless its settings say otherwise.
+		const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+		const back = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+		const links = cards.getByRole( 'link' );
+		await links.first().focus();
+
+		for ( const [ key, index ] of [
+			[ tab, 1 ],
+			[ tab, 2 ],
+			[ tab, 3 ],
+			[ back, 2 ],
+			[ back, 1 ],
+			[ back, 0 ],
+		] ) {
+			await page.keyboard.press( key );
+			await expect( links.nth( index ) ).toBeFocused();
+			await expect( cards.nth( index ) ).toBeInViewport( {
+				ratio: 0.95,
+			} );
+		}
+
+		// Firefox stops at the row itself too. An error of the script would fail the test, see fixtures.js.
+		const row = cards.first().locator( 'xpath=ancestor::ul[1]' );
+		await row.evaluate( ( element ) => {
+			element.tabIndex = 0;
+		} );
+		await page.keyboard.press( back );
+		await expect( row ).toBeFocused();
+	} );
+
+	test( `a card of the row on ${ site.path } is wide enough for its facts`, async ( {
+		page,
+	} ) => {
+		// The facts of some properties take two lines on a card from 280 to 293 px wide.
+		for ( const [ width, least, most ] of [
+			[ 320, 256, 279 ],
+			[ 360, 294, 300 ],
+			[ 375, 294, 300 ],
+		] ) {
+			await page.setViewportSize( { width, height: 812 } );
+			await page.goto( site.path );
+			const cards = findSection( page, site.properties ).getByRole(
+				'article'
+			);
+			const [ first, second ] = await readBoxes( cards );
+
+			expect
+				.soft( first.width, `${ width } px` )
+				.toBeGreaterThan( least );
+			expect
+				.soft( first.width, `${ width } px` )
+				.toBeLessThanOrEqual( most );
+			// The next card is in sight.
+			expect
+				.soft( width - second.x, `${ width } px` )
+				.toBeGreaterThan( 8 );
 		}
 	} );
 
@@ -174,6 +228,17 @@ for ( const site of SITES ) {
 					0
 				);
 			} );
+		}
+
+		// A scrollbar takes a place that media queries count and the page does not get.
+		await page.addStyleTag( { content: 'html { margin-right: 15px; }' } );
+		for ( const width of [ 990, 1000, 1310, 1320, 1330 ] ) {
+			await page.setViewportSize( { width, height: 900 } );
+			expectFullLines(
+				await readBoxes(
+					findSection( page, site.agencies ).getByRole( 'listitem' )
+				)
+			);
 		}
 
 		await findSection( page, site.agencies )
