@@ -105,8 +105,22 @@
 		cursor: pointer;
 	}
 
-	&__button[hidden] {
+	&__button[hidden],
+	&__toggle {
 		display: none;
+	}
+
+	// The filters are items of the same row as the text field.
+	&__more {
+		display: contents;
+	}
+
+	// A link, not one more button next to the rooms.
+	&__reset {
+		display: inline-grid;
+		place-items: center;
+		min-height: 48px;
+		margin-inline-start: var(--wp--preset--spacing--30);
 	}
 
 	&__control:focus-visible,
@@ -167,6 +181,10 @@
 	&__legend {
 		float: left;
 		padding: 0;
+	}
+
+	&__rooms &__legend {
+		margin-inline-end: var(--wp--preset--spacing--10);
 	}
 
 	// Covers its label: invisible, but still reachable by keyboard and touch.
@@ -235,6 +253,61 @@
 	&__message-title {
 		font-size: var(--wp--preset--font-size--large);
 		font-weight: 700;
+	}
+
+	// A phone. The first properties are more important than the filters.
+	@media (max-width: 599px) {
+
+		&__rooms &__legend {
+			flex-basis: 100%;
+		}
+
+		&__reset {
+			margin-inline-start: 0;
+		}
+
+		&__toolbar {
+			flex-wrap: nowrap;
+		}
+
+		&__found {
+			flex: 1 0 110px;
+		}
+
+		&__sort {
+			min-width: 0;
+		}
+
+		&__sort &__control {
+			padding-inline: var(--wp--preset--spacing--30);
+		}
+
+		// The list says itself that it sorts. Screen readers still read the label.
+		&__sort &__label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+
+	// The button needs a script. Without it the filters stay in sight.
+	@media (max-width: 599px) and (scripting: enabled) {
+
+		// Leaves room for the button.
+		&__text {
+			flex-basis: 120px;
+		}
+
+		&__toggle {
+			display: inline-grid;
+		}
+
+		&__toggle[aria-expanded="false"] + &__more {
+			display: none;
+		}
 	}
 
 	&__pages {

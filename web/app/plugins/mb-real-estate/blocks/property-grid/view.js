@@ -96,7 +96,8 @@ const isFloorField = ( field ) => 'mbreError' in field.dataset;
 
 // Shows the error of a floor field or removes it. A screen reader hears it once, not after every pause.
 const checkFloor = ( field ) => {
-	const { errors, invalid } = getContext();
+	const context = getContext();
+	const { errors, invalid } = context;
 	const { mbreContext: key, mbreError: text } = field.dataset;
 	const isWrong = ! isFloor( field );
 
@@ -107,6 +108,11 @@ const checkFloor = ( field ) => {
 	errors[ key ] = isWrong ? text : '';
 	// Without a value there is no attribute.
 	invalid[ key ] = isWrong || null;
+
+	// A phone hides the filters behind a button.
+	if ( isWrong ) {
+		context.isOpen = true;
+	}
 };
 
 // While a floor is wrong, no filter is applied: the results would not match what the panel shows.
@@ -278,11 +284,26 @@ const { actions } = store( 'mbre/property-grid', {
 				} );
 			}
 		},
+		// Opens or closes the filters on a phone. A wrong floor stops the search, so they do not close over it.
+		toggleFilters() {
+			const context = getContext();
+
+			if (
+				! context.isOpen ||
+				! stopAtWrongFloor( getElement().ref.form )
+			) {
+				context.isOpen = ! context.isOpen;
+			}
+		},
 		changePage: followLink( 'results' ),
 		reset: followLink( 'panel' ),
 	},
 	callbacks: {
-		// Runs after every navigation, the back button included: the router keeps the old client context.
+		/*
+		 * Runs after every navigation, the back button included: the router keeps the old client context.
+		 * It must not read a field that an action changes: the change would run it again with the old answer.
+		 * It does read "errors" and "invalid" to write into them, so change their fields, never the whole objects.
+		 */
 		followServer() {
 			const server = getServerContext();
 			const context = getContext();
@@ -319,6 +340,11 @@ const { actions } = store( 'mbre/property-grid', {
 						field.value = server[ key ];
 					}
 				}
+			}
+
+			// Only opens: a panel that the visitor has opened stays so.
+			if ( server.isOpen ) {
+				context.isOpen = true;
 			}
 
 			if ( grid.isFollowing ) {

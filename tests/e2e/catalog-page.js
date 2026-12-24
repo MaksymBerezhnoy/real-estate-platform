@@ -26,7 +26,8 @@ const STRINGS = {
 		agency: ( name ) => `Agency: ${ name }`,
 		removeAgency: 'Remove the agency filter',
 		show: 'Show',
-		reset: 'Reset',
+		more: ( count ) => ( count ? `Filters (${ count })` : 'Filters' ),
+		reset: 'Reset the filters',
 		results: 'Found properties',
 		total: /^Properties found: /,
 		pages: 'Pages',
@@ -51,7 +52,8 @@ const STRINGS = {
 		agency: ( name ) => `Агентство: ${ name }`,
 		removeAgency: 'Прибрати фільтр за агентством',
 		show: 'Показати',
-		reset: 'Скинути',
+		more: ( count ) => ( count ? `Фільтри (${ count })` : 'Фільтри' ),
+		reset: 'Скинути фільтри',
 		results: "Знайдені об'єкти",
 		// WordPress may print the apostrophe of a text, unlike one of a label, as a typographic one.
 		total: /^Знайдено об['’]єктів: /,
@@ -129,6 +131,14 @@ export class CatalogPage {
 			.getByRole( 'radio', { name, exact: true } );
 	}
 
+	// The button that shows the filters on a phone, with the number of the chosen ones.
+	moreFilters( count = 0 ) {
+		return this.form.getByRole( 'button', {
+			name: this.strings.more( count ),
+			exact: true,
+		} );
+	}
+
 	async expectWrongFloor() {
 		await expect( this.wrongFloor ).toBeVisible();
 		await expect( this.floorFrom ).toHaveAttribute(
@@ -162,10 +172,10 @@ export class CatalogPage {
 	}
 
 	/*
-	 * Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	 * Returns a function that lists what a screen reader was told from now on.
 	 * The text of the live region is not enough: it looks the same after the second time.
 	 */
-	async recordWrongFloorAnnouncements() {
+	async recordAnnouncements() {
 		const texts = await this.page.evaluateHandle( () => {
 			const list = [];
 			new window.MutationObserver( ( changes ) => {
@@ -183,8 +193,15 @@ export class CatalogPage {
 			return list;
 		} );
 
+		return () => texts.jsonValue();
+	}
+
+	// Returns a function that counts how many times a screen reader was told about the wrong floor from now on.
+	async recordWrongFloorAnnouncements() {
+		const announcements = await this.recordAnnouncements();
+
 		return async () =>
-			( await texts.jsonValue() ).filter(
+			( await announcements() ).filter(
 				( text ) => text === this.strings.wrongFloor
 			).length;
 	}

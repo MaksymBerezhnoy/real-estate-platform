@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T03:54:51+02:00\n"
+"POT-Creation-Date: 2026-12-24T04:08:56+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -120,69 +120,80 @@ msgstr ""
 msgid "Next photo"
 msgstr ""
 
-#: blocks/property-grid/filters.php:36
+#: blocks/property-grid/filters.php:35
+msgid "Filters"
+msgstr ""
+
+#. translators: %d: number of the chosen filters.
+#: blocks/property-grid/filters.php:40
+#, php-format
+msgid "Filters (%d)"
+msgstr ""
+
+#: blocks/property-grid/filters.php:43
 msgid "Property filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:38
+#: blocks/property-grid/filters.php:45
 #: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:39
+#: blocks/property-grid/filters.php:46
 #: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:49
+#: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr ""
 
-#: blocks/property-grid/filters.php:50
+#: blocks/property-grid/filters.php:62
 msgid "District"
 msgstr ""
 
-#: blocks/property-grid/filters.php:51
+#: blocks/property-grid/filters.php:63
 #: src/Meta/MetaKey.php:56
 msgid "Price"
 msgstr ""
 
-#: blocks/property-grid/filters.php:54
+#: blocks/property-grid/filters.php:66
 #: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
 
-#: blocks/property-grid/filters.php:64
+#: blocks/property-grid/filters.php:76
 #: blocks/property-search/render.php:30
 msgid "Number of rooms"
 msgstr ""
 
-#: blocks/property-grid/filters.php:72
+#: blocks/property-grid/filters.php:84
 msgid "Show"
 msgstr ""
 
-#: blocks/property-grid/filters.php:74
-msgid "Reset"
+#: blocks/property-grid/filters.php:86
+#: blocks/property-grid/message.php:32
+msgid "Reset the filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:78
+#: blocks/property-grid/filters.php:91
 msgid "Houses are not shown: they have no floor."
 msgstr ""
 
 #. translators: %s: agency name.
-#: blocks/property-grid/filters.php:84
+#: blocks/property-grid/filters.php:97
 #, php-format
 msgid "Agency: %s"
 msgstr ""
 
-#: blocks/property-grid/filters.php:85
+#: blocks/property-grid/filters.php:98
 msgid "Remove the agency filter"
 msgstr ""
 
-#: blocks/property-grid/filters.php:90
+#: blocks/property-grid/filters.php:103
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr ""
@@ -217,10 +228,6 @@ msgstr ""
 
 #: blocks/property-grid/message.php:31
 msgid "Try a higher price or another district."
-msgstr ""
-
-#: blocks/property-grid/message.php:32
-msgid "Reset the filters"
 msgstr ""
 
 #: blocks/property-grid/message.php:34
@@ -273,7 +280,7 @@ msgstr ""
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr ""
 
-#: blocks/property-grid/render.php:96
+#: blocks/property-grid/render.php:98
 msgid "Found properties"
 msgstr ""
 
@@ -454,12 +461,12 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: src/Grid/GridFilters.php:310
+#: src/Grid/GridFilters.php:322
 msgid "Any price"
 msgstr ""
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:314
+#: src/Grid/GridFilters.php:326
 #, php-format
 msgid "Up to %s"
 msgstr ""

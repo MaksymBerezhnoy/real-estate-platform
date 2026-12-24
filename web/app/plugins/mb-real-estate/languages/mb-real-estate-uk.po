@@ -40,36 +40,36 @@ msgstr[0] "%d фото"
 msgstr[1] "%d фото"
 msgstr[2] "%d фото"
 
-#: blocks/property-grid/filters.php:36
+#: blocks/property-grid/filters.php:43
 msgid "Property filters"
 msgstr "Фільтри об'єктів"
 
-#: blocks/property-grid/filters.php:38
+#: blocks/property-grid/filters.php:45
 #: blocks/property-search/render.php:48
 msgid "Search by street or title"
 msgstr "Пошук за вулицею або назвою"
 
-#: blocks/property-grid/filters.php:39
+#: blocks/property-grid/filters.php:46
 #: blocks/property-search/render.php:49
 msgid "Street or title"
 msgstr "Вулиця або назва"
 
-#: blocks/property-grid/filters.php:49
+#: blocks/property-grid/filters.php:61
 #: blocks/property-search/render.php:26
 #: blocks/property-summary/render.php:108
 msgid "Property type"
 msgstr "Тип нерухомості"
 
-#: blocks/property-grid/filters.php:50
+#: blocks/property-grid/filters.php:62
 msgid "District"
 msgstr "Район"
 
-#: blocks/property-grid/filters.php:51
+#: blocks/property-grid/filters.php:63
 #: src/Meta/MetaKey.php:56
 msgid "Price"
 msgstr "Ціна"
 
-#: blocks/property-grid/filters.php:54
+#: blocks/property-grid/filters.php:66
 #: blocks/property-summary/render.php:103
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
@@ -85,20 +85,16 @@ msgctxt "floor range"
 msgid "to"
 msgstr "до"
 
-#: blocks/property-grid/filters.php:64
+#: blocks/property-grid/filters.php:76
 #: blocks/property-search/render.php:30
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
-#: blocks/property-grid/filters.php:72
+#: blocks/property-grid/filters.php:84
 msgid "Show"
 msgstr "Показати"
 
-#: blocks/property-grid/filters.php:74
-msgid "Reset"
-msgstr "Скинути"
-
-#: blocks/property-grid/filters.php:90
+#: blocks/property-grid/filters.php:103
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr "Сортування"
@@ -127,6 +123,7 @@ msgstr "За цими фільтрами об'єктів немає"
 msgid "Try a higher price or another district."
 msgstr "Спробуйте збільшити ціну або обрати інший район."
 
+#: blocks/property-grid/filters.php:86
 #: blocks/property-grid/message.php:32
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
@@ -153,7 +150,7 @@ msgstr "Пошук зараз недоступний"
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
 
-#: blocks/property-grid/render.php:96
+#: blocks/property-grid/render.php:98
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
@@ -279,12 +276,12 @@ msgstr "Усі райони"
 msgid "All"
 msgstr "Усі"
 
-#: src/Grid/GridFilters.php:310
+#: src/Grid/GridFilters.php:322
 msgid "Any price"
 msgstr "Будь-яка ціна"
 
 #. translators: %s: price.
-#: src/Grid/GridFilters.php:314
+#: src/Grid/GridFilters.php:326
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -773,7 +770,7 @@ msgctxt "block description"
 msgid "Search form that opens the property catalog with the chosen filters."
 msgstr "Форма пошуку, яка відкриває каталог нерухомості з вибраними фільтрами."
 
-#: blocks/property-grid/filters.php:78
+#: blocks/property-grid/filters.php:91
 msgid "Houses are not shown: they have no floor."
 msgstr "Будинки не показано: у них немає поверху."
 
@@ -828,12 +825,12 @@ msgid "The photos of the property appear here."
 msgstr "Тут з'являться фото об'єкта."
 
 #. translators: %s: agency name.
-#: blocks/property-grid/filters.php:84
+#: blocks/property-grid/filters.php:97
 #, php-format
 msgid "Agency: %s"
 msgstr "Агентство: %s"
 
-#: blocks/property-grid/filters.php:85
+#: blocks/property-grid/filters.php:98
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
@@ -1417,6 +1414,16 @@ msgstr "%1$s: %2$s"
 #, php-format
 msgid "Page %s"
 msgstr "сторінка %s"
+
+#. translators: %d: number of the chosen filters.
+#: blocks/property-grid/filters.php:40
+#, php-format
+msgid "Filters (%d)"
+msgstr "Фільтри (%d)"
+
+#: blocks/property-grid/filters.php:35
+msgid "Filters"
+msgstr "Фільтри"
 
 #: blocks/property-summary/block.json
 msgctxt "block description"

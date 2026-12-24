@@ -182,6 +182,18 @@ final class GridFilters {
 	}
 
 	/**
+	 * Counts the filters that a phone hides behind a button. The text and the agency stay in sight.
+	 *
+	 * @return int The two floors are one filter.
+	 */
+	public function count_hidden(): int {
+		$values = $this->values;
+		$hidden = array( $values['type'], $values['district'], $values['price_max'], $values['rooms'], $values['floor_min'] . $values['floor_max'] );
+
+		return count( array_diff( $hidden, array( '' ) ) );
+	}
+
+	/**
 	 * Returns the link to a page of the same search, relative to the current address.
 	 *
 	 * @param int $page Page number.
