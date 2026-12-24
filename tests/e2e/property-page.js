@@ -8,6 +8,7 @@ const STRINGS = {
 	en: {
 		type: 'Property type',
 		facts: [ 'Rooms', 'Area' ],
+		similar: 'Similar properties',
 		monthly: /^from \$[\d\s.,]+ per month$/,
 		gallery: 'Property photos',
 		nextPhoto: 'Next photo',
@@ -16,6 +17,7 @@ const STRINGS = {
 	uk: {
 		type: 'Тип нерухомості',
 		facts: [ 'Кімнати', 'Площа' ],
+		similar: "Схожі об'єкти",
 		monthly: /^від \$[\d\s.,]+ на місяць$/,
 		gallery: "Фото об'єкта",
 		nextPhoto: 'Наступне фото',
@@ -71,6 +73,11 @@ export class PropertyPage {
 		} );
 		this.monthlyLink = main.getByRole( 'link', { name: strings.monthly } );
 		this.calculator = calculator;
+		// The next element after the title.
+		this.address = this.heading
+			.locator( 'xpath=following-sibling::*[1]' )
+			.getByRole( 'paragraph' );
+		this.similar = main.getByRole( 'heading', { name: strings.similar } );
 		this.type = this.fact( strings.type );
 		// The calculator, only when it is the element the address points to.
 		this.linkTarget = calculator.region.and( page.locator( ':target' ) );
