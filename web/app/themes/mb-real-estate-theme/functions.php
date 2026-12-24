@@ -79,6 +79,23 @@ function mbre_term_links( string $taxonomy, array $texts ): array {
 }
 
 /**
+ * Returns links to the districts that the site shows first: in the hero, the tiles and the footer.
+ *
+ * @return array<string, array{string, string}> Names and addresses by slug.
+ */
+function mbre_main_districts(): array {
+	return mbre_term_links(
+		'mbre_location',
+		// Each has a photo, see assets/images/README.md.
+		array(
+			'podilskyi'   => __( 'Podilskyi', 'mb-real-estate-theme' ),
+			'pecherskyi'  => __( 'Pecherskyi', 'mb-real-estate-theme' ),
+			'dniprovskyi' => __( 'Dniprovskyi', 'mb-real-estate-theme' ),
+		)
+	);
+}
+
+/**
  * Reads pages in every language and status, all at once.
  *
  * @param array<string, mixed> $query Slugs or IDs to look for.

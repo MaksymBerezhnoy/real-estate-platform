@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
-<!-- wp:mbre/property-grid {"count":4} -->
+<!-- wp:mbre/property-grid {"count":4,"className":"is-style-row"} -->
 <!-- wp:mbre/property-card /-->
 <!-- /wp:mbre/property-grid --></div>
 <!-- /wp:group -->

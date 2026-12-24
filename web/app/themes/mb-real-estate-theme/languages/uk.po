@@ -81,44 +81,32 @@ msgstr "Усі об'єкти"
 msgid "Districts"
 msgstr "Райони"
 
-#: patterns/footer.php:35
-#: patterns/hero.php:19
+#: functions.php:91
 msgid "Podilskyi"
 msgstr "Подільський"
 
-#: patterns/footer.php:36
-#: patterns/hero.php:20
+#: functions.php:92
 msgid "Pecherskyi"
 msgstr "Печерський"
 
-#: patterns/footer.php:37
-#: patterns/hero.php:21
-msgid "Obolonskyi"
-msgstr "Оболонський"
-
-#: patterns/footer.php:38
-#: patterns/hero.php:22
-msgid "Holosiivskyi"
-msgstr "Голосіївський"
-
-#: patterns/footer.php:43
+#: patterns/footer.php:35
 msgid "Project"
 msgstr "Проєкт"
 
-#: patterns/about.php:34
-#: patterns/footer.php:46
+#: patterns/about.php:35
+#: patterns/footer.php:38
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:47
+#: patterns/footer.php:39
 msgid "For agencies"
 msgstr "Агентствам"
 
-#: patterns/footer.php:67
+#: patterns/footer.php:59
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr "Платформа продажу нерухомості в Києві. Об'єкти агентств міста в одному каталозі."
 
-#: patterns/footer.php:90
+#: patterns/footer.php:82
 msgid "A demo project on WordPress. The property data is generated."
 msgstr "Демо-проєкт на WordPress. Дані об'єктів згенеровані."
 
@@ -160,11 +148,11 @@ msgid "Agencies with links to their properties."
 msgstr "Агентства з посиланнями на їхні об'єкти."
 
 #: patterns/agencies-page.php:25
-#: patterns/agencies.php:18
+#: patterns/agencies.php:21
 msgid "Agencies in the catalog"
 msgstr "Агентства в каталозі"
 
-#: patterns/agencies.php:22
+#: patterns/agencies.php:25
 msgid "Choose an agency to see its properties in the catalog."
 msgstr "Оберіть агентство, щоб переглянути його об'єкти в каталозі."
 
@@ -191,35 +179,23 @@ msgstr "Заголовок над описом об'єкта."
 msgid "About the property"
 msgstr "Про об'єкт"
 
-#: patterns/districts.php:18
-msgid "Podilskyi district"
-msgstr "Подільський район"
-
-#: patterns/districts.php:19
-msgid "Pecherskyi district"
-msgstr "Печерський район"
-
-#: patterns/districts.php:20
-msgid "Dniprovskyi district"
-msgstr "Дніпровський район"
-
-#: patterns/districts.php:28
+#: patterns/districts.php:21
 msgid "All districts"
 msgstr "Усі райони"
 
-#: patterns/districts.php:32
+#: patterns/districts.php:25
 msgid "Districts of Kyiv"
 msgstr "Райони Києва"
 
-#: patterns/hero.php:29
+#: patterns/hero.php:21
 msgid "Find your home in Kyiv"
 msgstr "Знайдіть свій дім у Києві"
 
-#: patterns/hero.php:33
+#: patterns/hero.php:25
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr "Квартири та будинки від агентств міста в одному каталозі."
 
-#: patterns/hero.php:41
+#: patterns/hero.php:33
 msgid "Districts:"
 msgstr "Райони:"
 
@@ -233,12 +209,12 @@ msgctxt "Pattern description"
 msgid "Mortgage calculator with a price field."
 msgstr "Іпотечний калькулятор із полем ціни."
 
-#: patterns/mortgage.php:19
+#: patterns/mortgage.php:18
 msgid "Calculate your monthly payment"
 msgstr "Порахуйте щомісячний платіж"
 
 #: patterns/mortgage-page.php:16
-#: patterns/mortgage.php:23
+#: patterns/mortgage.php:22
 msgid "Enter the price of the home, then change the down payment, the term and the rate."
 msgstr "Введіть ціну житла, а потім змініть перший внесок, строк і ставку."
 
@@ -309,11 +285,11 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:298
+#: functions.php:359
 msgid "Language"
 msgstr "Мова"
 
-#: patterns/footer.php:45
+#: patterns/footer.php:37
 #: patterns/header.php:24
 msgid "About the project"
 msgstr "Про проєкт"
@@ -348,103 +324,103 @@ msgstr "Українська та англійська версії сторін
 msgid "Automatic checks of the code, the pages and their speed for every change."
 msgstr "Автоматичні перевірки коду, сторінок і їхньої швидкості для кожної зміни."
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "Two-room apartments, cheapest first"
 msgstr "Двокімнатні квартири, спочатку дешевші"
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "No filters, cheapest first"
 msgstr "Без фільтрів, спочатку дешевші"
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "An area of 2 × 2 km, for the future map"
 msgstr "Ділянка 2 × 2 км, для майбутньої карти"
 
-#: patterns/about.php:29
+#: patterns/about.php:30
 msgid "A house in one district, 3 rooms, up to $100,000"
 msgstr "Будинок в одному районі, 3 кімнати, до $100 000"
 
-#: patterns/about.php:35
+#: patterns/about.php:36
 msgid "Decisions and their reasons"
 msgstr "Рішення та їхні причини"
 
-#: patterns/about.php:36
+#: patterns/about.php:37
 msgid "How the search was measured"
 msgstr "Як вимірювали пошук"
 
-#: patterns/about.php:37
+#: patterns/about.php:38
 msgid "Plans in detail"
 msgstr "Плани докладно"
 
-#: patterns/about.php:38
+#: patterns/about.php:39
 msgid "Sources and licenses of the data and photos"
 msgstr "Джерела та ліцензії даних і фото"
 
-#: patterns/about.php:42
+#: patterns/about.php:43
 msgid "A demo catalog of apartments and houses for sale in Kyiv. It shows how a large catalog on WordPress can search fast and stay easy to maintain."
 msgstr "Демонстраційний каталог продажу квартир і будинків у Києві. Він показує, як великий каталог на WordPress може швидко шукати й залишатися простим у підтримці."
 
-#: patterns/about.php:46
+#: patterns/about.php:47
 msgid "The agencies, properties, prices and phone numbers are invented. The streets and the borders of the districts are real: they come from OpenStreetMap."
 msgstr "Агентства, об'єкти, ціни й телефони вигадані. Вулиці та межі районів справжні: вони взяті з OpenStreetMap."
 
-#: patterns/about.php:50
+#: patterns/about.php:51
 msgid "What is inside"
 msgstr "Що всередині"
 
-#: patterns/about.php:64
+#: patterns/about.php:65
 msgid "How fast the search is"
 msgstr "Наскільки швидкий пошук"
 
-#: patterns/about.php:68
+#: patterns/about.php:69
 msgid "One search among 100,000 properties, in milliseconds: with the usual WordPress query and with the table of the project."
 msgstr "Один пошук серед 100 000 об'єктів, у мілісекундах: звичайним запитом WordPress і через таблицю проєкту."
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Search"
 msgstr "Пошук"
 
-#: patterns/about.php:72
+#: patterns/about.php:73
 msgid "Table"
 msgstr "Таблиця"
 
-#: patterns/about.php:84
+#: patterns/about.php:85
 msgid "What comes next"
 msgstr "Що далі"
 
-#: patterns/about.php:88
+#: patterns/about.php:89
 msgid "First a map and a search in plain words, then a network of sites for agencies. Rentals, visitor accounts, requests to agencies and payments are not planned."
 msgstr "Спочатку карта й пошук звичайними словами, потім мережа сайтів для агентств. Оренда, кабінети відвідувачів, заявки до агентств і оплата не плануються."
 
-#: patterns/about.php:92
+#: patterns/about.php:93
 msgid "Read more"
 msgstr "Докладніше (англійською)"
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "1,997"
 msgstr "1997"
 
-#: patterns/about.php:26
+#: patterns/about.php:27
 msgid "2.7"
 msgstr "2,7"
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "1,869"
 msgstr "1869"
 
-#: patterns/about.php:27
+#: patterns/about.php:28
 msgid "7.8"
 msgstr "7,8"
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "1,279"
 msgstr "1279"
 
-#: patterns/about.php:28
+#: patterns/about.php:29
 msgid "0.9"
 msgstr "0,9"
 
-#: patterns/about.php:80
+#: patterns/about.php:81
 msgid "The last row is the limit of this approach: with a rare combination of filters the table is not faster. All of it was measured in a container on a laptop, not on a server, as the median of 21 runs."
 msgstr "Останній рядок показує межу цього підходу: за рідкісного поєднання фільтрів таблиця не швидша. Усе виміряно в контейнері на ноутбуці, а не на сервері, як медіану 21 запуску."
 
@@ -488,3 +464,11 @@ msgstr "Обрати житло в каталозі"
 msgctxt "Pattern description"
 msgid "Main heading of the catalog, with the chosen type and district."
 msgstr "Головний заголовок каталогу з вибраним типом і районом."
+
+#: functions.php:93
+msgid "Dniprovskyi"
+msgstr "Дніпровський"
+
+#: patterns/agencies.php:15
+msgid "All agencies"
+msgstr "Усі агентства"

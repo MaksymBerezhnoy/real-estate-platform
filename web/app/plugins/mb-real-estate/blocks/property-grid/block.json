@@ -44,6 +44,17 @@
 		"html": false,
 		"interactivity": true
 	},
+	"styles": [
+		{
+			"name": "default",
+			"label": "Grid",
+			"isDefault": true
+		},
+		{
+			"name": "row",
+			"label": "Row on a phone"
+		}
+	],
 	"variations": [
 		{
 			"name": "similar",

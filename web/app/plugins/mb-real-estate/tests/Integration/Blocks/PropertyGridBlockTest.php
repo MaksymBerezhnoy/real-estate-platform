@@ -169,7 +169,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'data-wp-', $grid );
 		$this->assertStringContainsString( 'data-wp-interactive="mbre/property-grid" data-wp-on--focusin="actions.showCard"', $row );
-		$this->assertStringContainsString( '(max-width: 599px) min(280px, 80vw), ' . GridImageSizes::for_align( 'wide' ) . '"', $row );
+		$this->assertStringContainsString( '(max-width: 599px) min(300px, 80vw), ' . GridImageSizes::for_align( 'wide' ) . '"', $row );
 	}
 
 	/**

@@ -29,12 +29,18 @@ final class GridImageSizes {
 	private const CONTENT = '(min-width: 808px) 368px, (min-width: 632px) calc(50vw - 36px), calc(100vw - 48px)';
 
 	/**
+	 * One scrolling row on a phone.
+	 */
+	private const ROW = '(max-width: 599px) min(300px, 80vw), ';
+
+	/**
 	 * Returns the sizes attribute of a photo.
 	 *
-	 * @param string $align Alignment of the grid, an empty string for none.
+	 * @param string $align  Alignment of the grid, an empty string for none.
+	 * @param bool   $is_row Whether the cards are one row on a phone.
 	 * @return string
 	 */
-	public static function for_align( string $align ): string {
-		return 'wide' === $align ? self::WIDE : self::CONTENT;
+	public static function for_align( string $align, bool $is_row = false ): string {
+		return ( $is_row ? self::ROW : '' ) . ( 'wide' === $align ? self::WIDE : self::CONTENT );
 	}
 }

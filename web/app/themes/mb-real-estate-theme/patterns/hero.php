@@ -13,15 +13,7 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 $mbre_photo     = get_theme_file_uri( 'assets/images/hero-kyiv-podil.webp' );
-$mbre_districts = mbre_term_links(
-	'mbre_location',
-	array(
-		'podilskyi'    => __( 'Podilskyi', 'mb-real-estate-theme' ),
-		'pecherskyi'   => __( 'Pecherskyi', 'mb-real-estate-theme' ),
-		'obolonskyi'   => __( 'Obolonskyi', 'mb-real-estate-theme' ),
-		'holosiivskyi' => __( 'Holosiivskyi', 'mb-real-estate-theme' ),
-	)
-);
+$mbre_districts = mbre_main_districts();
 ?>
 <!-- wp:cover {"url":"<?php echo esc_url( $mbre_photo ); ?>","dimRatio":60,"overlayColor":"contrast","isUserOverlayColor":true,"align":"full","className":"mbre-hero","style":{"spacing":{"padding":{"top":"var:preset|spacing|110","right":"var:preset|spacing|60","bottom":"var:preset|spacing|110","left":"var:preset|spacing|60"}}},"layout":{"type":"constrained"}} -->
 <div class="wp-block-cover alignfull mbre-hero" style="padding-top:var(--wp--preset--spacing--110);padding-right:var(--wp--preset--spacing--60);padding-bottom:var(--wp--preset--spacing--110);padding-left:var(--wp--preset--spacing--60)"><img class="wp-block-cover__image-background" alt="" src="<?php echo esc_url( $mbre_photo ); ?>" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-contrast-background-color has-background-dim-60 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:group {"align":"wide","layout":{"type":"constrained","contentSize":"940px","justifyContent":"left"}} -->
