@@ -102,7 +102,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--wp--preset--spacing--10);
-		font-size: var(--wp--preset--font-size--xx-small);
 		background: color-mix(in srgb, var(--wp--preset--color--contrast) 82%, transparent);
 	}
 
@@ -187,8 +186,8 @@
 		}
 	}
 
-	// A narrow card has no room for the icons of three facts on one line.
-	@container (max-width: 263px) {
+	// The card on the narrowest phones: three facts fit on a line without icons.
+	@container (max-width: 245px) {
 
 		&__facts {
 			column-gap: var(--wp--preset--spacing--40);

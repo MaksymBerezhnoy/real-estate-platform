@@ -956,8 +956,11 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
-- `cards.spec.js`: at five widths the footers of the cards in a row are on one line, and so are the three facts of a card.
-- `touch.spec.js`: on a phone every link and control of the main pages is at least 44 pixels high for a finger.
+- `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
+  three facts of a card, and on wider screens the facts have their icons.
+- `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. Breadcrumbs
+  that take several lines and the links in the text of the page about the project are at least 24 pixels high. The text of
+  a button with a border is in the middle of its height.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide

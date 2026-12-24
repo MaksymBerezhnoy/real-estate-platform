@@ -112,7 +112,6 @@
 		}
 	}
 
-	&__button,
 	&__link {
 		position: relative;
 		display: inline-block;
@@ -125,6 +124,10 @@
 			height: 44px;
 			transform: translateY(-50%);
 		}
+	}
+
+	&__button,
+	&__link {
 
 		&:focus-visible {
 			outline: 2px solid var(--wp--preset--color--primary);

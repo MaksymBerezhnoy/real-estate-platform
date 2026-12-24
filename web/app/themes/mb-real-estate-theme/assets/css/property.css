@@ -4,19 +4,21 @@
 	overflow-wrap: anywhere;
 }
 
-/* The lines of the breadcrumbs are apart, because the areas of the links are higher than the text. */
+/* Every link of the breadcrumbs keeps at least 24px of its height when they take several lines. */
 .wp-block-breadcrumbs ol {
-	row-gap: var(--wp--preset--spacing--20);
+	isolation: isolate;
+	row-gap: var(--wp--preset--spacing--10);
 }
 
 .wp-block-breadcrumbs a {
 	position: relative;
 }
 
-/* The area for a finger takes no space on the page. */
+/* The area for a finger takes no space on the page. It is under the texts: the links of the next line stay on top. */
 .wp-block-breadcrumbs a::after {
 	content: "";
 	position: absolute;
+	z-index: -1;
 	inset: 50% 0 auto;
 	height: 44px;
 	transform: translateY(-50%);
