@@ -298,6 +298,8 @@ const { actions } = store( 'mbre/property-grid', {
 
 			if (
 				! ref.contains( relatedTarget ) &&
+				// Another window took the focus: the field is still active and gets it back.
+				! ref.contains( ref.ownerDocument.activeElement ) &&
 				fields.every( isFloor ) &&
 				isReversed( fields )
 			) {
