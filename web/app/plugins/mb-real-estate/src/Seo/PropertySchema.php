@@ -149,13 +149,7 @@ final class PropertySchema implements Service {
 	private static function type( PropertyCard $card ): string {
 		$term = PropertyTerms::main( $card->id, PropertyType::TAXONOMY );
 
-		// The slug of a translated term is its own, so the slug of the default language decides.
-		if ( null !== $term && function_exists( 'pll_get_term' ) && function_exists( 'pll_default_language' ) ) {
-			$original = get_term( (int) pll_get_term( $term->term_id, (string) pll_default_language() ), PropertyType::TAXONOMY );
-			$term     = $original instanceof WP_Term ? $original : $term;
-		}
-
-		return self::TYPES[ $term->slug ?? '' ] ?? 'Accommodation';
+		return self::TYPES[ null === $term ? '' : PropertyTerms::original_slug( $term ) ] ?? 'Accommodation';
 	}
 
 	/**

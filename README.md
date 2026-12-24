@@ -786,6 +786,10 @@ canonical address of a property and the sitemap, but none for the home page, whi
   properties, and the one of a property its rooms, area, floor, price and address. A description is cut at 160 characters, so the
   address, the longest field, is the last one. The one of a page is its excerpt, a field that the plugin adds to the
   editor of pages. A property or a page with a password has none.
+- `Seo\CatalogTitle` names the catalog by the chosen type and district, for the `h1` and the `<title>`: "Apartments for sale in Kyiv:
+  Podilskyi District". Each type has a whole translated phrase, because Ukrainian changes the ending of the word. The name of the district
+  follows a colon in its basic form, so no code has to decline it. The next pages have their number in the `<title>`.
+- The heading is a region of the Interactivity router, so it follows the filters like the list does. The router changes the `<title>` itself.
 - A block theme renders the page before its head. So the grid passes its answer on with the `mbre_grid_page_shown`
   action, and the tags take no query.
 

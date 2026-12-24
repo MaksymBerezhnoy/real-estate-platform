@@ -168,4 +168,20 @@ final class PropertyTerms implements Service {
 			$terms  = array_map( 'get_term', $parent_ids );
 		}
 	}
+
+	/**
+	 * Returns the slug of a term in the default language: a translated term has a slug of its own.
+	 *
+	 * @param WP_Term $term Term.
+	 * @return string
+	 */
+	public static function original_slug( WP_Term $term ): string {
+		$original = null;
+
+		if ( function_exists( 'pll_get_term' ) && function_exists( 'pll_default_language' ) ) {
+			$original = get_term( (int) pll_get_term( $term->term_id, (string) pll_default_language() ), $term->taxonomy );
+		}
+
+		return $original instanceof WP_Term ? $original->slug : $term->slug;
+	}
 }

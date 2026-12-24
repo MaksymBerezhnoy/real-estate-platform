@@ -143,12 +143,12 @@ msgstr "Сторінки"
 msgid "Next"
 msgstr "Далі"
 
-#: src/Grid/GridPanel.php:54
+#: src/Grid/GridPanel.php:55
 msgid "The search is not available right now"
 msgstr "Пошук зараз недоступний"
 
 #. translators: %s: number of properties.
-#: src/Grid/GridPanel.php:58
+#: src/Grid/GridPanel.php:59
 #, php-format
 msgid "Properties found: %s"
 msgstr "Знайдено об'єктів: %s"
@@ -157,24 +157,24 @@ msgstr "Знайдено об'єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об'єкти"
 
-#: mb-real-estate.php:89
+#: mb-real-estate.php:90
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
 #. translators: %s: property title.
-#: src/Card/PropertyCardFactory.php:71
+#: src/Card/PropertyCardFactory.php:72
 #, php-format
 msgid "Photo: %s"
 msgstr "Фото: %s"
 
 #. translators: %s: price of a square meter.
-#: src/Card/PropertyCardFactory.php:77
+#: src/Card/PropertyCardFactory.php:78
 #, php-format
 msgid "%s per m²"
 msgstr "%s за м²"
 
 #. translators: %d: number of rooms.
-#: src/Card/PropertyCardFactory.php:79
+#: src/Card/PropertyCardFactory.php:80
 #, php-format
 msgid "%d room"
 msgid_plural "%d rooms"
@@ -182,28 +182,28 @@ msgstr[0] "%d кімн."
 msgstr[1] "%d кімн."
 msgstr[2] "%d кімн."
 
-#: src/Card/PropertyCardFactory.php:120
+#: src/Card/PropertyCardFactory.php:121
 msgid "New"
 msgstr "Нове"
 
-#: src/Card/PropertyCardFactory.php:121
+#: src/Card/PropertyCardFactory.php:122
 msgid "Price reduced"
 msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
-#: src/Card/PropertyCardFactory.php:142
+#: src/Card/PropertyCardFactory.php:143
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
 
 #. translators: %s: floor and number of floors, such as 5/9.
-#: src/Card/PropertyCardFactory.php:155
+#: src/Card/PropertyCardFactory.php:156
 #, php-format
 msgid "%s fl."
 msgstr "%s пов."
 
 #. translators: %d: number of floors.
-#: src/Card/PropertyCardFactory.php:159
+#: src/Card/PropertyCardFactory.php:160
 #, php-format
 msgid "%d floor"
 msgid_plural "%d floors"
@@ -211,28 +211,28 @@ msgstr[0] "%d поверх"
 msgstr[1] "%d поверхи"
 msgstr[2] "%d поверхів"
 
-#: src/Card/PropertyCardFactory.php:176
+#: src/Card/PropertyCardFactory.php:177
 msgid "Today"
 msgstr "Сьогодні"
 
-#: src/Card/PropertyCardFactory.php:176
+#: src/Card/PropertyCardFactory.php:177
 msgid "Yesterday"
 msgstr "Вчора"
 
-#: src/Card/PropertyCardFactory.php:177
+#: src/Card/PropertyCardFactory.php:178
 msgid "A week ago"
 msgstr "Тиждень тому"
 
-#: src/Card/PropertyCardFactory.php:178
+#: src/Card/PropertyCardFactory.php:179
 msgid "A month ago"
 msgstr "Місяць тому"
 
-#: src/Card/PropertyCardFactory.php:179
+#: src/Card/PropertyCardFactory.php:180
 msgid "A year ago"
 msgstr "Рік тому"
 
 #. translators: %d: number of days.
-#: src/Card/PropertyCardFactory.php:185
+#: src/Card/PropertyCardFactory.php:186
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
@@ -241,7 +241,7 @@ msgstr[1] "%d дні тому"
 msgstr[2] "%d днів тому"
 
 #. translators: %d: number of weeks.
-#: src/Card/PropertyCardFactory.php:187
+#: src/Card/PropertyCardFactory.php:188
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
@@ -250,7 +250,7 @@ msgstr[1] "%d тижні тому"
 msgstr[2] "%d тижнів тому"
 
 #. translators: %d: number of months.
-#: src/Card/PropertyCardFactory.php:189
+#: src/Card/PropertyCardFactory.php:190
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
@@ -259,7 +259,7 @@ msgstr[1] "%d місяці тому"
 msgstr[2] "%d місяців тому"
 
 #. translators: %d: number of years.
-#: src/Card/PropertyCardFactory.php:191
+#: src/Card/PropertyCardFactory.php:192
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
@@ -1251,34 +1251,34 @@ msgstr "Технічні повідомлення англійською."
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об'єктів; якщо її не вказано, основна мова сайту."
 
-#: src/Seo/SearchEngineTags.php:141
+#: src/Seo/SearchEngineTags.php:165
 msgid "Apartments and houses for sale in Kyiv from real estate agencies: prices, photos, districts and a mortgage calculator."
 msgstr "Квартири та будинки на продаж у Києві від агентств нерухомості: ціни, фото, райони та іпотечний калькулятор."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:174
+#: src/Seo/SearchEngineTags.php:198
 #, php-format
 msgid "Sold: %s."
 msgstr "Продано: %s."
 
 #. translators: %s: rooms, area, floor, price and address of a property.
-#: src/Seo/SearchEngineTags.php:174
+#: src/Seo/SearchEngineTags.php:198
 #, php-format
 msgid "For sale: %s."
 msgstr "Продається: %s."
 
-#: src/Seo/SearchEngineTags.php:190
+#: src/Seo/SearchEngineTags.php:214
 msgid "All apartments and houses for sale in Kyiv, with prices and photos. Choose by district, price, number of rooms and floor."
 msgstr "Усі квартири та будинки на продаж у Києві з цінами та фото. Вибір за районом, ціною, кількістю кімнат і поверхом."
 
 #. translators: %s: district.
-#: src/Seo/SearchEngineTags.php:197
+#: src/Seo/SearchEngineTags.php:221
 #, php-format
 msgid "%s, Kyiv: apartments and houses for sale, with prices and photos."
 msgstr "%s, Київ: квартири та будинки на продаж, з цінами та фото."
 
 #. translators: 1: district, 2: number of properties.
-#: src/Seo/SearchEngineTags.php:203
+#: src/Seo/SearchEngineTags.php:227
 #, php-format
 msgid "%1$s, Kyiv: %2$s property for sale. Apartments and houses with prices and photos."
 msgid_plural "%1$s, Kyiv: %2$s properties for sale. Apartments and houses with prices and photos."
@@ -1403,3 +1403,27 @@ msgstr "Пошук працює, але об'єкти з цими ID не вда
 #: src/Search/IndexHealth.php:143
 msgid "The reasons are in the PHP error log. When the cause is removed, save these properties again."
 msgstr "Причини записано в журналі помилок PHP. Коли причину усунено, збережіть ці об'єкти ще раз."
+
+#: src/Seo/CatalogTitle.php:48
+msgid "Apartments for sale in Kyiv"
+msgstr "Квартири на продаж у Києві"
+
+#: src/Seo/CatalogTitle.php:49
+msgid "Houses for sale in Kyiv"
+msgstr "Будинки на продаж у Києві"
+
+#: src/Seo/CatalogTitle.php:50
+msgid "Real estate for sale in Kyiv"
+msgstr "Нерухомість на продаж у Києві"
+
+#. translators: 1: such as "Apartments for sale in Kyiv", 2: name of the district in its basic form.
+#: src/Seo/CatalogTitle.php:60
+#, php-format
+msgid "%1$s: %2$s"
+msgstr "%1$s: %2$s"
+
+#. translators: %s: page number.
+#: src/Seo/SearchEngineTags.php:104
+#, php-format
+msgid "Page %s"
+msgstr "сторінка %s"

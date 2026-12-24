@@ -25,6 +25,7 @@ use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Seo\CatalogAlternates;
+use MB\RealEstate\Seo\CatalogTitle;
 use MB\RealEstate\Seo\PropertySchema;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
@@ -118,6 +119,37 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
 		wp_clean_theme_json_cache();
+	}
+
+	/**
+	 * The English type has a slug of its own, and the heading knows it all the same.
+	 *
+	 * @return void
+	 */
+	public function test_title_of_a_type(): void {
+		$this->visit( 'en', '/en/' );
+		$filters = new GridFilters( array( 'mbre_type' => (string) $this->terms['apartment']['en'] ), SearchSort::Newest, 'en' );
+
+		$this->assertNotSame( 'apartment', get_term( $this->terms['apartment']['en'] )->slug );
+		$this->assertSame( 'Apartments for sale in Kyiv', CatalogTitle::text( $filters ) );
+	}
+
+	/**
+	 * An English page names the district in English, also when the address has the ID of the Ukrainian one.
+	 *
+	 * @return void
+	 */
+	public function test_title_of_a_district(): void {
+		$this->visit( 'en', '/en/' );
+
+		$name = get_term( $this->terms['podilskyi']['en'] )->name;
+		$this->assertNotSame( get_term( $this->terms['podilskyi']['uk'] )->name, $name );
+
+		foreach ( $this->terms['podilskyi'] as $term_id ) {
+			$filters = new GridFilters( array( 'mbre_district' => (string) $term_id ), SearchSort::Newest, 'en' );
+
+			$this->assertSame( "Real estate for sale in Kyiv: $name", CatalogTitle::text( $filters ) );
+		}
 	}
 
 	/**
