@@ -108,8 +108,11 @@ const checkFloor = ( field ) => {
 	errors[ key ] = isWrong ? text : '';
 	// Without a value there is no attribute.
 	invalid[ key ] = isWrong || null;
+
 	// A phone hides the filters behind a button.
-	context.isOpen ||= isWrong;
+	if ( isWrong ) {
+		context.isOpen = true;
+	}
 };
 
 // While a floor is wrong, no filter is applied: the results would not match what the panel shows.
@@ -297,6 +300,7 @@ const { actions } = store( 'mbre/property-grid', {
 	},
 	callbacks: {
 		// Runs after every navigation, the back button included: the router keeps the old client context.
+		// It must only write to the context: a field that it reads would run it again without a new answer.
 		followServer() {
 			const server = getServerContext();
 			const context = getContext();
@@ -336,7 +340,9 @@ const { actions } = store( 'mbre/property-grid', {
 			}
 
 			// Only opens: a panel that the visitor has opened stays so.
-			context.isOpen ||= server.isOpen;
+			if ( server.isOpen ) {
+				context.isOpen = true;
+			}
 
 			if ( grid.isFollowing ) {
 				announce( server.found );

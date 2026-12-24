@@ -941,11 +941,11 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
   opens its property; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
+- `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
+  them open while the results change and does not hide a wrong floor or take back a search under way; a wide screen has no button;
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped.
-- `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
-  them open while the results change and does not hide a wrong floor; a wide screen has no button;
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
