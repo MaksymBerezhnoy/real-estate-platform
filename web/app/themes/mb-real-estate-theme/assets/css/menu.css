@@ -7,13 +7,9 @@
 	gap: var(--wp--preset--spacing--70);
 }
 
-/* Only the name of the site may shrink: the switcher keeps its width, and a link of the menu stays on one line. */
+/* The switcher keeps its width. The name of the site and the menu may shrink: with larger text they take more lines. */
 .mbre-header .mbre-languages {
 	flex: none;
-}
-
-.mbre-header .wp-block-navigation-item__content {
-	white-space: nowrap;
 }
 
 /* The name of the site may take two lines, but it does not make the row higher. */
