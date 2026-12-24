@@ -4,7 +4,6 @@ import { expect, test } from './fixtures.js';
 const PHONE_HEIGHT = 72;
 const ROW_HEIGHT = 73;
 const TOUCH_TARGET = 44;
-const LANGUAGE_TARGET = 40;
 
 const SITES = [
 	{
@@ -65,12 +64,8 @@ for ( const site of SITES ) {
 				await expect( languages ).toHaveCount( 2 );
 				for ( const link of await languages.all() ) {
 					const box = await link.boundingBox();
-					expect( box.width ).toBeGreaterThanOrEqual(
-						LANGUAGE_TARGET
-					);
-					expect( box.height ).toBeGreaterThanOrEqual(
-						LANGUAGE_TARGET
-					);
+					expect( box.width ).toBeGreaterThanOrEqual( TOUCH_TARGET );
+					expect( box.height ).toBeGreaterThanOrEqual( TOUCH_TARGET );
 				}
 
 				// Also the hidden ones: a button or a link that is not in the page would pass for hidden.

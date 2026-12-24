@@ -24,7 +24,7 @@
 	}
 
 	&__all {
-		padding-block: var(--wp--preset--spacing--20);
+		padding-block: var(--wp--preset--spacing--30);
 		font-weight: 600;
 	}
 
@@ -90,6 +90,8 @@
 		flex: 1 1 160px;
 		min-width: 0;
 		max-width: 100%;
+		// Safari does not apply a minimum height to a list.
+		height: 48px;
 	}
 
 	&__text {

@@ -524,7 +524,13 @@
 						}
 					}
 				},
-				"css": "&:not(.is-vertical) .wp-block-navigation-item__content{padding-block:11px;border-bottom:3px solid transparent}&:not(.is-vertical) .wp-block-navigation-item__content:hover{border-bottom-color:var(--wp--preset--color--primary)}&:not(.is-vertical) .wp-block-navigation-item__content[aria-current]{border-bottom-color:var(--wp--preset--color--primary)}&.is-vertical .wp-block-navigation-item__content{padding-block:6px}"
+				"css": "&:not(.is-vertical) .wp-block-navigation-item__content{padding-block:11px;border-bottom:3px solid transparent}&:not(.is-vertical) .wp-block-navigation-item__content:hover{border-bottom-color:var(--wp--preset--color--primary)}&:not(.is-vertical) .wp-block-navigation-item__content[aria-current]{border-bottom-color:var(--wp--preset--color--primary)}&.is-vertical .wp-block-navigation-item__content{padding-block:11px}"
+			},
+			"core/list": {
+				"css": "&.mbre-link-list a{display:inline-block}"
+			},
+			"core/paragraph": {
+				"css": "&.mbre-more-link a{display:inline-block;padding-block:var(--wp--preset--spacing--30)}"
 			},
 			"core/post-date": {
 				"color": {

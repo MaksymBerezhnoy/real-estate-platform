@@ -18,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
 <h2 class="wp-block-heading"><?php echo wp_kses( __( 'New properties', 'mb-real-estate-theme' ), array() ); ?></h2>
 <!-- /wp:heading -->
 
-<!-- wp:paragraph {"style":{"typography":{"fontWeight":"600"}}} -->
-<p style="font-weight:600"><a href="<?php echo esc_url( mbre_catalog_url() ); ?>"><?php echo wp_kses( __( 'All properties', 'mb-real-estate-theme' ), array() ); ?></a></p>
+<!-- wp:paragraph {"className":"mbre-more-link","style":{"typography":{"fontWeight":"600"}}} -->
+<p class="mbre-more-link" style="font-weight:600"><a href="<?php echo esc_url( mbre_catalog_url() ); ?>"><?php echo wp_kses( __( 'All properties', 'mb-real-estate-theme' ), array() ); ?></a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 

@@ -112,6 +112,20 @@
 		}
 	}
 
+	&__link {
+		position: relative;
+		display: inline-block;
+
+		// The area for a finger is higher than the text, but takes no space.
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 50% 0 auto;
+			height: 44px;
+			transform: translateY(-50%);
+		}
+	}
+
 	&__button,
 	&__link {
 

@@ -2,6 +2,8 @@
 // it as well, and the card would get two borders.
 .mbre-property-card {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	background: var(--wp--preset--color--base);
 	border: 1px solid var(--wp--preset--color--line);
 	border-radius: var(--wp--preset--border-radius--large);
@@ -72,7 +74,7 @@
 		padding: var(--wp--preset--spacing--10) var(--wp--preset--spacing--20);
 		border-radius: var(--wp--preset--border-radius--small);
 		color: var(--wp--preset--color--base);
-		font-size: var(--wp--preset--font-size--xx-small);
+		font-size: var(--wp--preset--font-size--x-small);
 		font-weight: 600;
 	}
 
@@ -104,6 +106,8 @@
 	}
 
 	&__body {
+		container-type: inline-size;
+		flex-grow: 1;
 		display: flex;
 		flex-direction: column;
 		gap: var(--wp--preset--spacing--20);
@@ -170,7 +174,7 @@
 	&__facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
+		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--20);
 		padding: 0;
 		font-weight: 500;
 		list-style: none;
@@ -182,7 +186,21 @@
 		}
 	}
 
+	// The card on the narrowest phones: three facts fit on a line without icons.
+	@container (max-width: 245px) {
+
+		&__facts {
+			column-gap: var(--wp--preset--spacing--40);
+		}
+
+		&__facts &__icon {
+			display: none;
+		}
+	}
+
 	&__footer {
+		// At the bottom of the card, so the footers of a row are on one line.
+		margin-top: auto;
 		padding-top: var(--wp--preset--spacing--30);
 		border-top: 1px solid var(--wp--preset--color--line);
 		// A long agency name of one word stays inside the card.
