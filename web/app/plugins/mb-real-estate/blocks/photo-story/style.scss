@@ -96,16 +96,30 @@
 		width: 100%;
 	}
 
-	/* The links on the photo stay clickable beside the text. */
+	/*
+	 * A step is taller than the holder of its text. The difference is
+	 * how far a visitor scrolls while the text waits.
+	 * The links on the photo stay clickable beside the text.
+	 */
 	.mbre-photo-story.has-scene:not(.is-static) > .mbre-photo-story__step {
 		display: flex;
-		align-items: center;
-		min-height: 110svh;
+		align-items: flex-start;
+		min-height: 175svh;
 		pointer-events: none;
 	}
 
+	/*
+	 * The holder is as tall as the screen and sticks to it while its step
+	 * passes, so the text waits in the middle and the picture changes.
+	 */
 	.has-scene > .mbre-photo-story__step > * {
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		width: 100%;
+		min-height: 100svh;
 	}
 
 	.has-scene:not(.is-static) .mbre-photo-story__place {
@@ -205,7 +219,7 @@
 	font-weight: 600;
 }
 
-/* A phone: shorter steps, and the text is under what it is about. */
+/* A phone: shorter steps, and the text waits under what it is about. */
 @media (max-width: 599px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 
 	.mbre-photo-story.has-scene:not(.is-static)::after {
@@ -213,7 +227,13 @@
 	}
 
 	.mbre-photo-story.has-scene:not(.is-static) > .mbre-photo-story__step {
-		align-items: flex-end;
+		min-height: 140svh;
+	}
+
+	/* The holder ends at the bottom of the screen. */
+	.has-scene > .mbre-photo-story__step > * {
+		top: 20svh;
+		justify-content: flex-end;
 		min-height: 80svh;
 		padding-bottom: 6svh;
 	}

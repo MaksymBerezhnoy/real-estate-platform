@@ -8,7 +8,7 @@ import {
 	PHOTO_FRAGMENT,
 	PHOTO_VERTEX,
 } from './shaders';
-import { clamp, getProgress, getState, getView } from './timeline.mjs';
+import { clamp, getProgress, getState, getStop, getView } from './timeline.mjs';
 
 const PHOTO = { width: 1920, height: 1280 };
 
@@ -281,12 +281,17 @@ export const startScene = async ( story ) => {
 		canvas.width = Math.max( 1, Math.round( width * density ) );
 		canvas.height = Math.max( 1, Math.round( height * density ) );
 
-		// On a phone the texts pass lower, under what they are about.
-		const middle = height * ( width < height ? 0.8 : 0.5 );
+		// A text waits in its holder, so its stop comes from the step, which moves with the page.
 		const { top, height: whole } = story.getBoundingClientRect();
 		stops = steps.map( ( step ) => {
-			const box = step.firstElementChild.getBoundingClientRect();
-			return box.top - top + box.height / 2 - middle;
+			const box = step.getBoundingClientRect();
+			const holder = step.firstElementChild;
+			return getStop(
+				box.top - top,
+				box.height,
+				holder.offsetHeight,
+				parseFloat( window.getComputedStyle( holder ).top ) || 0
+			);
 		} );
 		stops.push( whole - height );
 	};

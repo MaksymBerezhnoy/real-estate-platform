@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 // eslint-disable-next-line vitest/no-import-node-test -- Vitest is not installed, Node.js runs the tests.
 import { test } from 'node:test';
 
-import { getProgress, getState, getView } from './timeline.mjs';
+import { getProgress, getState, getStop, getView } from './timeline.mjs';
 
 const PHOTO = 1.5;
 
@@ -41,7 +41,16 @@ test( 'the visible part never leaves the photo', () => {
 	}
 } );
 
-test( 'a text in the middle of the screen meets its moment', () => {
+test( 'the moment of a text is halfway through its wait on the screen', () => {
+	// A desktop: the holder of the text is as tall as the screen and stops at its top.
+	assert.equal( getStop( 760, 1330, 760, 0 ), 1045 );
+	// A phone: the holder is shorter and stops lower.
+	assert.equal( getStop( 780, 1092, 624, 156 ), 858 );
+	// A step with no room to wait in.
+	assert.equal( getStop( 760, 760, 760, 0 ), 760 );
+} );
+
+test( 'a text halfway through its wait meets its moment', () => {
 	const stops = [ 800, 1600, 2400, 3000 ];
 
 	assert.equal( getProgress( -50, stops ), 0 );

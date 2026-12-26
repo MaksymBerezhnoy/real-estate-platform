@@ -88,7 +88,50 @@ const meetLabel = ( label ) =>
 		return null;
 	} );
 
+/*
+ * Scrolls through the story and returns for how many pixels of the way a text stands still in full sight.
+ */
+const measureWait = ( text ) =>
+	text.evaluate( ( element ) => {
+		const story = element.closest( '.photo_story__js' );
+		const pace = 20;
+		let wait = 0;
+		let last = null;
+		while ( story.getBoundingClientRect().bottom > window.innerHeight ) {
+			window.scrollBy( { top: pace, behavior: 'instant' } );
+			const { top, bottom } = element.getBoundingClientRect();
+			const isInSight = top >= 0 && bottom <= window.innerHeight;
+			if ( isInSight && last !== null && Math.abs( top - last ) < 1 ) {
+				wait += pace;
+			}
+			last = top;
+		}
+		return wait;
+	} );
+
 for ( const site of SITES ) {
+	for ( const [ screen, viewport ] of [
+		[ 'a phone', PHONE ],
+		[ 'a desktop', DESKTOP ],
+	] ) {
+		test( `the first text of the story on ${ site.path } waits in its place on ${ screen }`, async ( {
+			page,
+		} ) => {
+			await page.setViewportSize( viewport );
+			await page.goto( site.path );
+			const text = findStory( page )
+				.locator( '.photo_story_step__js' )
+				.first()
+				.locator( 'p' )
+				.first();
+
+			// Long enough to read it while the picture behind it changes.
+			expect( await measureWait( text ) ).toBeGreaterThanOrEqual(
+				viewport.height / 2
+			);
+		} );
+	}
+
 	test( `the scene of ${ site.path } waits for the first action of a visitor`, async ( {
 		page,
 	} ) => {

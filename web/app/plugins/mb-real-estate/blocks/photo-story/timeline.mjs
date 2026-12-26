@@ -3,14 +3,28 @@
 export const clamp = ( value, least = 0, most = 1 ) =>
 	Math.min( most, Math.max( least, value ) );
 
-// The moments when the texts stand in the middle of the screen.
+// The moments when the texts are halfway through their wait on the screen.
 const STEPS = [ 0.27, 0.55, 0.83 ];
+
+/**
+ * Returns how far the block is scrolled when a text is halfway through its wait.
+ *
+ * The holder of a text sticks to the screen while its step passes.
+ *
+ * @param {number} top    From the top of the block to the step of the text.
+ * @param {number} height Height of the step.
+ * @param {number} holder Height of the holder.
+ * @param {number} offset From the top of the screen to the holder that waits.
+ * @return {number} Pixels.
+ */
+export const getStop = ( top, height, holder, offset ) =>
+	top - offset + ( height - holder ) / 2;
 
 /**
  * Turns the scroll position into a moment of the scene, so a text of any height meets its picture.
  *
  * @param {number}   scrolled How far the block is scrolled, in pixels.
- * @param {number[]} stops    The same for every text in the middle of the screen, then for the end of the block.
+ * @param {number[]} stops    The same for every text halfway through its wait, then for the end of the block.
  * @return {number} Moment.
  */
 export const getProgress = ( scrolled, stops ) => {
