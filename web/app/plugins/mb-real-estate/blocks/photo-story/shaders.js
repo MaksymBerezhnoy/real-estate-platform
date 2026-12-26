@@ -39,7 +39,7 @@ void main(){
 	float gone=smoothstep(.3,.95,plan);
 	float t=build*1.08-m.r,built=smoothstep(0.,.02,t);
 	c=mix(c,paper,gone*(1.-built));
-	c=mix(c,vec3(1.,.95,.82),smoothstep(.04,.0,t)*built*step(build,.995)*mix(.7,.12,water));
+	c=mix(c,vec3(1.,.95,.82),(1.-smoothstep(0.,.04,t))*built*step(build,.995)*mix(.7,.12,water));
 	color=vec4(c,1.);
 }`;
 
@@ -109,4 +109,4 @@ void main(){
 export const LIGHT_FRAGMENT = `${ HEAD }
 in vec2 at;in vec2 core;in vec3 glow;out vec4 color;
 void main(){vec2 d=max(abs(at)-core,0.);float far=length(d)/(max(core.y*2.,3.)*1.5);
-color=vec4(glow*(smoothstep(.22,.0,far)*.8+pow(max(0.,1.-far),3.)*.3),1.);}`;
+color=vec4(glow*((1.-smoothstep(0.,.22,far))*.8+pow(max(0.,1.-far),3.)*.3),1.);}`;
