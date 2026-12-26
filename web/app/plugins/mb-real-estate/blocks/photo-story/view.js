@@ -3,6 +3,7 @@ import { startScene } from './scene';
 const START_EVENTS = [ 'scroll', 'pointermove', 'touchstart', 'keydown' ];
 
 const story = document.querySelector( '.photo_story__js[data-mbre-map]' );
+let isStarted = false;
 
 /**
  * Loads the scene. Any failure leaves the photo with the first text, as on a page without scripts.
@@ -14,13 +15,13 @@ const start = async () => {
 
 	// The styles give the scene its room, but not in an old browser and not to a visitor who asked for less motion.
 	const stage = story.querySelector( '.photo_story_stage__js' );
-	if ( window.getComputedStyle( stage ).position !== 'sticky' ) {
+	if ( isStarted || window.getComputedStyle( stage ).position !== 'sticky' ) {
 		return;
 	}
+	isStarted = true;
 
 	try {
 		await startScene( story );
-		story.classList.add( 'is-running' );
 	} catch {
 		story.classList.add( 'is-static' );
 	}
@@ -35,4 +36,13 @@ if ( story ) {
 			window.addEventListener( name, start, { passive: true } )
 		);
 	}
+
+	// A visitor may allow motion when the page is already open. A scene that runs follows this setting itself.
+	window
+		.matchMedia( '(prefers-reduced-motion: no-preference)' )
+		.addEventListener( 'change', ( { matches } ) => {
+			if ( matches ) {
+				start();
+			}
+		} );
 }

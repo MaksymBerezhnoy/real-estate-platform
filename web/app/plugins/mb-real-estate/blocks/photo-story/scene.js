@@ -186,6 +186,8 @@ const moveCar = ( { points, isLeaving, start, speed }, time ) => {
 /**
  * Prepares the scene of a story and draws it while the visitor scrolls.
  *
+ * The scene gives way to the photo while the visitor asks for less motion, and for good when the browser takes its picture away.
+ *
  * @param {HTMLElement} story Element of the block.
  * @return {Promise<void>} Resolves after the first picture is drawn.
  */
@@ -264,6 +266,7 @@ export const startScene = async ( story ) => {
 	);
 
 	const pointer = { x: 0, y: 0, goalX: 0, goalY: 0 };
+	const calm = window.matchMedia( '(prefers-reduced-motion: reduce)' );
 	let quality = 1;
 	let size = { width: 1, height: 1 };
 	let stops = [];
@@ -415,20 +418,26 @@ export const startScene = async ( story ) => {
 	const readProgress = () =>
 		getProgress( -story.getBoundingClientRect().top, stops );
 
-	resize();
 	let isInSight = true;
-	let shown = readProgress();
+	let isLost = false;
+	// Read once: Chrome sends no event for a change that a script has already seen in "matches".
+	let isCalm = calm.matches;
+	let frame = 0;
+	let shown = 0;
 	let time = 0;
 	let last = 0;
 	let frames = 0;
 	let slowFrames = 0;
 
+	const isOn = () => ! isLost && ! isCalm;
+
 	const animate = ( now ) => {
-		if ( ! isInSight ) {
+		frame = 0;
+		if ( ! isOn() || ! isInSight ) {
 			last = 0;
 			return;
 		}
-		window.requestAnimationFrame( animate );
+		frame = window.requestAnimationFrame( animate );
 
 		const delta = last ? Math.min( ( now - last ) / 1000, 0.1 ) : 0;
 		last = now;
@@ -456,32 +465,60 @@ export const startScene = async ( story ) => {
 		}
 	};
 
-	draw( shown, time );
-	new window.ResizeObserver( () => {
-		resize();
-		draw( shown, time );
-	} ).observe( stage );
-	new window.IntersectionObserver( ( entries ) => {
-		const wasInSight = isInSight;
-		isInSight = entries.at( -1 ).isIntersecting;
-		if ( isInSight && ! wasInSight ) {
-			window.requestAnimationFrame( animate );
+	// One loop at a time, and none while there is nothing to draw.
+	const wake = () => {
+		if ( ! frame && isOn() && isInSight ) {
+			frame = window.requestAnimationFrame( animate );
 		}
-	} ).observe( stage );
-	window.addEventListener(
-		'pointermove',
-		( { pointerType, clientX, clientY } ) => {
-			if ( pointerType === 'mouse' ) {
-				pointer.goalX = ( clientX / window.innerWidth ) * 2 - 1;
-				pointer.goalY = ( clientY / window.innerHeight ) * 2 - 1;
-			}
-		},
-		{ passive: true }
-	);
+	};
+
+	// Shows the scene where the page is now, or the photo under its dark layer.
+	const show = () => {
+		story.classList.toggle( 'is-running', isOn() );
+		if ( ! isOn() ) {
+			stage.style.removeProperty( '--mbre-dim' );
+			return;
+		}
+		resize();
+		shown = readProgress();
+		draw( shown, time );
+		wake();
+	};
+
+	const sizes = new window.ResizeObserver( () => {
+		if ( isOn() ) {
+			resize();
+			draw( shown, time );
+		}
+	} );
+	sizes.observe( stage );
+	const sight = new window.IntersectionObserver( ( entries ) => {
+		isInSight = entries.at( -1 ).isIntersecting;
+		wake();
+	} );
+	sight.observe( stage );
+	const follow = ( { pointerType, clientX, clientY } ) => {
+		if ( pointerType === 'mouse' ) {
+			pointer.goalX = ( clientX / window.innerWidth ) * 2 - 1;
+			pointer.goalY = ( clientY / window.innerHeight ) * 2 - 1;
+		}
+	};
+	window.addEventListener( 'pointermove', follow, { passive: true } );
+	// The styles take the room of the scene away and give it back, the scene follows them.
+	const heed = ( { matches } ) => {
+		isCalm = matches;
+		show();
+	};
+	calm.addEventListener( 'change', heed );
+	// The browser took the picture away. From now on the story is the photo.
 	canvas.addEventListener( 'webglcontextlost', () => {
-		isInSight = false;
-		story.classList.remove( 'is-running' );
+		isLost = true;
+		sizes.disconnect();
+		sight.disconnect();
+		window.removeEventListener( 'pointermove', follow );
+		calm.removeEventListener( 'change', heed );
+		show();
 		story.classList.add( 'is-static' );
 	} );
-	window.requestAnimationFrame( animate );
+	show();
 };
