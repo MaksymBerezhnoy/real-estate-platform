@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:52:01+02:00\n"
+"POT-Creation-Date: 2026-12-26T14:12:45+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -1407,6 +1407,16 @@ msgstr ""
 #: blocks/mortgage-calculator/block.json
 msgctxt "block description"
 msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
+msgstr ""
+
+#: blocks/photo-story/block.json
+msgctxt "block title"
+msgid "Photo Story"
+msgstr ""
+
+#: blocks/photo-story/block.json
+msgctxt "block description"
+msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr ""
 
 #: blocks/property-card/block.json
