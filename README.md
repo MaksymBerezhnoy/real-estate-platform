@@ -636,6 +636,23 @@ all of them, when that page exists. The districts on the home page are a pattern
 their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the tiles and
 the footer. The form in the hero has the list of all districts.
 
+The hero of the home page is the photo story block. It keeps a photo behind its content, and while the visitor scrolls
+it draws the lines of the city over the photo, drops a dot on ten roofs, builds the city back and brings the evening
+with links to the districts on the picture. A screen that is wider than tall shows both districts. A phone and a tablet
+held upright show a narrower part of the photo with one of them, and so does a phone on its side, where the second
+point is too close to the top edge for its label. The links come after the texts in the markup, so Tab goes from the
+search to them when the last picture is on the screen. The scene is drawn with WebGL 2 shaders, without a library. Its
+data is made from the photo by `bin/build-hero-story.py` and loads only after the first action of the visitor, so the
+first screen is the photo alone.
+
+The block is the photo with the heading and the search without JavaScript, without WebGL 2, when a file of the scene
+does not load, after the browser takes the WebGL context away and with `prefers-reduced-motion`. The scene follows
+this setting while the page is open: it gives way to the photo and comes back. The roofs, the roads and the labels are
+points of this photo, so another photo needs its own, and the scene has moments for three texts: one more would meet
+the last picture. The block is not in the inserter, because it has no control for its photo: the pattern of the theme
+adds it. The labels are placed from the left edge of the picture, so a language written from right to left would need
+its own styles. The site has no such language.
+
 The grid of properties has the block style "Row on a phone": below 600 px its cards are one line that scrolls sideways.
 A few lines of script bring the card into view when the keyboard comes to it, because Chrome does not scroll to a card
 that is partly in sight.
@@ -1005,9 +1022,18 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   of the footer are 34 pixels high on purpose. Breadcrumbs that take several lines and the links in the text of the page
   about the project are at least 24 pixels high, which level AA of WCAG asks for. The text of a button with a border is in
   the middle of its height.
-- `home-layout.spec.js`: on a phone the home page is shorter than 4500 pixels, Tab and Shift+Tab bring each card of the
-  row of new properties into view, a card has room for its facts, and a click on a card at the edge is not lost; on a
-  wide screen the sections of districts, agencies and the mortgage have no empty places, with a scrollbar too.
+- `home-layout.spec.js`: on a phone the home page, with only the first screen of the story of its hero, is shorter than
+  4500 pixels, Tab and Shift+Tab bring each card of the row of new properties into view, a card has room for its facts,
+  and a click on a card at the edge is not lost; on a wide screen the sections of districts, agencies and the mortgage
+  have no empty places, with a scrollbar too.
+- `story.spec.js`: the scene of the hero asks for its files only after the first action of a visitor, and at once on a
+  page that opens scrolled; the first text waits in its place while the picture changes; a district on the last picture
+  opens its catalog, both of them on a desktop and one on a phone, Tab goes from the search to them, and the text of a
+  step is not clicked through; a place at the right edge of the picture has its name. The hero is the photo with the
+  first text without JavaScript, without WebGL 2, when a file of the scene does not load, after the WebGL context is
+  lost, in a browser that does not know the `scripting` media feature and for a visitor who asked for less motion,
+  before the page was opened or on the way; the scene comes back when motion is allowed again. The tests that need the
+  scene are skipped in a browser without WebGL 2, but fail in CI, where the browsers have it.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide

@@ -177,24 +177,11 @@ final class HomePageTest extends WP_UnitTestCase {
 			$size = (array) wp_getimagesize( $file );
 			$this->assertSame( array( (string) $size[0], (string) $size[1] ), array( $tags->get_attribute( 'width' ), $tags->get_attribute( 'height' ) ) );
 		}
-
-		$covers = array(
-			'mbre-hero other' => 'high',
-			'other mbre-hero' => 'high',
-			'mbre-hero-small' => null,
-			'other'           => null,
-		);
-
-		foreach ( $covers as $classes => $priority ) {
-			$tags = new WP_HTML_Tag_Processor( $this->cover( $classes ) );
-			$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'img' ) ) );
-			$this->assertSame( $priority, $tags->get_attribute( 'fetchpriority' ), $classes );
-		}
 	}
 
 	/**
 	 * A district tile has one link, and the last one says that it leads to the whole catalog. The footer has the same
-	 * districts, and the hero has a list of all of them in its form instead.
+	 * districts, and the hero links to those that its photo shows.
 	 *
 	 * @return void
 	 */
@@ -209,7 +196,10 @@ final class HomePageTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '>All of Kyiv</a>', $tiles[0][3] );
 		$this->assertSame( $districts, array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) strstr( $page, '<footer' ), 'href' ) ) ) );
-		$this->assertStringNotContainsString( 'mbre_district=', (string) strstr( $html, 'New properties', true ) );
+		$this->assertSame(
+			array( $this->district_url( 'podilskyi' ), $this->district_url( 'obolonskyi' ) ),
+			array_values( preg_grep( '/mbre_district=/', $this->attributes( (string) strstr( $html, 'New properties', true ), 'href' ) ) )
+		);
 
 		$this->assertStringNotContainsString( '<img', $tiles[0][3] );
 	}
@@ -311,7 +301,7 @@ final class HomePageTest extends WP_UnitTestCase {
 		$this->assertContains( home_url( '/properties/' ), $this->attributes( $this->main( $html ), 'href' ) );
 		$this->assertContains( '/#mortgage', $links );
 		$this->assertContains( '/#agencies', $links );
-		$this->assertCount( 6, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'Tiles and the footer.' );
+		$this->assertCount( 8, preg_grep( '/^\/properties\/\?mbre_district=\d+$/', $links ), 'The hero, the tiles and the footer.' );
 
 		foreach ( $links as $link ) {
 			list( $url, $anchor ) = explode( '#', $link ) + array( 1 => '' );
@@ -353,21 +343,6 @@ final class HomePageTest extends WP_UnitTestCase {
 		get_front_page_template();
 
 		return get_the_block_template_html();
-	}
-
-	/**
-	 * Renders a cover block with a photo.
-	 *
-	 * @param string $classes Additional classes of the block.
-	 * @return string
-	 */
-	private function cover( string $classes ): string {
-		return do_blocks(
-			sprintf(
-				'<!-- wp:cover {"url":"/photo.webp","className":"%1$s"} --><div class="wp-block-cover %1$s"><img class="wp-block-cover__image-background" alt="" src="/photo.webp"/></div><!-- /wp:cover -->',
-				$classes
-			)
-		);
 	}
 
 	/**

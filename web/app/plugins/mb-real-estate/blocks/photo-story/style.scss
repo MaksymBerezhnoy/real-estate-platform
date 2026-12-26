@@ -1,0 +1,258 @@
+.mbre-photo-story {
+	position: relative;
+	isolation: isolate;
+	background: var(--wp--preset--color--contrast);
+}
+
+/*
+ * Without the scene this is the photo behind the first text,
+ * and the other texts are hidden.
+ */
+.mbre-photo-story__stage {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+}
+
+/* The dark layer that makes the first text readable. The scene lifts it. */
+.mbre-photo-story__stage::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--wp--preset--color--contrast);
+	opacity: var(--mbre-dim, 0.6);
+	pointer-events: none;
+}
+
+.mbre-photo-story__photo,
+.mbre-photo-story__scene {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.mbre-photo-story__scene {
+	visibility: hidden;
+}
+
+.mbre-photo-story.is-running .mbre-photo-story__scene {
+	visibility: visible;
+}
+
+.mbre-photo-story__first {
+	box-sizing: border-box;
+}
+
+.mbre-photo-story:not(.is-in-editor) .mbre-photo-story__step,
+.mbre-photo-story__places {
+	display: none;
+}
+
+/*
+ * The scene. The room for it is there from the first paint,
+ * so nothing moves when the script starts.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+
+	/*
+	 * Room for the last picture. Not a padding: a sticky element stops at it.
+	 * It lies over the picture, so the clicks go through it to the links.
+	 */
+	.mbre-photo-story.has-scene:not(.is-static)::after {
+		content: "";
+		display: block;
+		height: 60svh;
+		pointer-events: none;
+	}
+
+	.has-scene:not(.is-static) > .mbre-photo-story__stage {
+		position: sticky;
+		inset: 0 auto auto;
+		height: 100vh;
+		height: 100svh;
+	}
+
+	/*
+	 * The first text lies over the photo. A negative margin of the photo
+	 * itself would let it leave the block.
+	 */
+	.has-scene:not(.is-static) > .mbre-photo-story__stage + * {
+		margin-top: -100vh;
+		margin-top: -100svh;
+	}
+
+	.has-scene:not(.is-static) > .mbre-photo-story__first {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 100vh;
+		min-height: 100svh;
+	}
+
+	.has-scene:not(.is-static) > .mbre-photo-story__first > * {
+		width: 100%;
+	}
+
+	/*
+	 * A step is taller than the holder of its text. The difference is
+	 * how far a visitor scrolls while the text waits.
+	 * The links on the photo stay clickable beside the text.
+	 */
+	.mbre-photo-story.has-scene:not(.is-static) > .mbre-photo-story__step {
+		display: flex;
+		align-items: flex-start;
+		min-height: 175svh;
+		pointer-events: none;
+	}
+
+	/*
+	 * The holder is as tall as the screen and sticks to it while its step
+	 * passes, so the text waits in the middle and the picture changes.
+	 */
+	.has-scene > .mbre-photo-story__step > * {
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		width: 100%;
+		min-height: 100svh;
+	}
+
+	/*
+	 * The places are a layer as large as the block, between the picture
+	 * and the texts. Its screen sticks like the stage, so a point of the
+	 * photo is in the same place in both.
+	 */
+	.has-scene:not(.is-static) > .mbre-photo-story__places {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		display: block;
+	}
+
+	.mbre-photo-story__screen {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.mbre-photo-story__place {
+		position: absolute;
+		top: 0;
+		left: 0;
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 0.4s, visibility 0.4s;
+	}
+
+	.is-running .mbre-photo-story__place.is-visible {
+		visibility: visible;
+		opacity: 1;
+	}
+}
+
+/*
+ * A step lets the clicks through to the links on the photo,
+ * its text does not.
+ */
+.mbre-photo-story__panel {
+	max-width: 420px;
+	pointer-events: auto;
+}
+
+/* A label stands on a line above its point. */
+.mbre-photo-story__place::before {
+	content: "";
+	position: absolute;
+	bottom: 0;
+	left: -1px;
+	width: 2px;
+	height: 40px;
+	background: var(--wp--preset--color--base);
+}
+
+.mbre-photo-story__place--link::after {
+	content: "";
+	position: absolute;
+	bottom: -5px;
+	left: -5px;
+	width: 10px;
+	height: 10px;
+	background: var(--wp--preset--color--accent);
+	border-radius: var(--wp--preset--border-radius--full);
+}
+
+.mbre-photo-story__label {
+	position: absolute;
+	bottom: 38px;
+	left: 0;
+	padding: var(--wp--preset--spacing--20) var(--wp--preset--spacing--30);
+	background: color-mix(in srgb, var(--wp--preset--color--contrast) 88%, transparent);
+	border-radius: var(--wp--preset--border-radius--medium);
+	color: var(--wp--preset--color--base);
+	font-size: var(--wp--preset--font-size--small);
+	font-weight: 500;
+	line-height: 1.3;
+	white-space: nowrap;
+	transform: translateX(-20px);
+}
+
+/* Where the picture ends to the right of a point. */
+.mbre-photo-story__place.is-flipped .mbre-photo-story__label {
+	transform: translateX(calc(20px - 100%));
+}
+
+.mbre-photo-story__place--link .mbre-photo-story__label {
+	background: var(--wp--preset--color--base);
+	color: var(--wp--preset--color--contrast);
+	font-family: var(--wp--preset--font-family--heading);
+	font-size: var(--wp--preset--font-size--large);
+	font-weight: 800;
+}
+
+.mbre-photo-story__place--link:hover .mbre-photo-story__label {
+	color: var(--wp--preset--color--primary-hover);
+}
+
+.mbre-photo-story__place--link:focus-visible {
+	outline: none;
+}
+
+.mbre-photo-story__place--link:focus-visible .mbre-photo-story__label {
+	outline: 3px solid var(--wp--preset--color--accent);
+	outline-offset: 2px;
+}
+
+.mbre-photo-story__note {
+	display: block;
+	color: var(--wp--preset--color--primary);
+	font-family: var(--wp--preset--font-family--body);
+	font-size: var(--wp--preset--font-size--small);
+	font-weight: 600;
+}
+
+/* A phone: shorter steps, and the text waits under what it is about. */
+@media (max-width: 599px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+
+	.mbre-photo-story.has-scene:not(.is-static)::after {
+		height: 75svh;
+	}
+
+	.mbre-photo-story.has-scene:not(.is-static) > .mbre-photo-story__step {
+		min-height: 140svh;
+	}
+
+	/* The holder ends at the bottom of the screen. */
+	.has-scene > .mbre-photo-story__step > * {
+		top: 20svh;
+		justify-content: flex-end;
+		min-height: 80svh;
+		padding-bottom: 6svh;
+	}
+}

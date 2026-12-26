@@ -1,0 +1,44 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/photo-story",
+	"version": "0.1.0",
+	"title": "Photo Story",
+	"category": "theme",
+	"icon": "location-alt",
+	"description": "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"align": {
+			"type": "string",
+			"default": "full"
+		},
+		"photo": {
+			"type": "string",
+			"default": ""
+		},
+		"map": {
+			"type": "string",
+			"default": ""
+		},
+		"lines": {
+			"type": "string",
+			"default": ""
+		},
+		"places": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"example": {},
+	"supports": {
+		"align": [ "full" ],
+		"anchor": true,
+		"html": false,
+		"inserter": false
+	},
+	"editorScript": "file:./index.js",
+	"viewScriptModule": "file:./view.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

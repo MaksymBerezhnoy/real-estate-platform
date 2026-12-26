@@ -82,6 +82,7 @@ msgid "Districts"
 msgstr "Райони"
 
 #: functions.php:91
+#: patterns/hero.php:42
 msgid "Podilskyi"
 msgstr "Подільський"
 
@@ -180,10 +181,54 @@ msgid "Districts of Kyiv"
 msgstr "Райони Києва"
 
 #: patterns/hero.php:20
+msgid "River Station"
+msgstr "Річковий вокзал"
+
+#: patterns/hero.php:25
+msgid "Poshtova Square"
+msgstr "Поштова площа"
+
+#: patterns/hero.php:30
+msgid "Havanskyi Bridge"
+msgstr "Гаванський міст"
+
+#: patterns/hero.php:43
+msgid "Obolonskyi"
+msgstr "Оболонський"
+
+#: patterns/hero.php:52
+msgid "View properties"
+msgstr "Переглянути об’єкти"
+
+#: patterns/hero.php:67
+msgid "Start with a district"
+msgstr "Почніть із району"
+
+#: patterns/hero.php:68
+msgid "Podil, the river bank or a quiet street further away: choose the part of Kyiv that suits you."
+msgstr "Поділ, берег Дніпра чи тиха вулиця подалі: оберіть частину Києва, яка вам до вподоби."
+
+#: patterns/hero.php:71
+msgid "See what is around"
+msgstr "Подивіться, що поруч"
+
+#: patterns/hero.php:72
+msgid "On Podil the metro, the embankment and the old streets are a short walk from each other."
+msgstr "На Подолі від метро до набережної та старих вулиць кілька хвилин пішки."
+
+#: patterns/hero.php:75
+msgid "Open the homes for sale"
+msgstr "Перегляньте, що продається"
+
+#: patterns/hero.php:76
+msgid "Choose a district on the photo to see its properties in the catalog."
+msgstr "Оберіть район на фото, щоб побачити його об’єкти в каталозі."
+
+#: patterns/hero.php:84
 msgid "Find your home in Kyiv"
 msgstr "Знайдіть свій дім у Києві"
 
-#: patterns/hero.php:24
+#: patterns/hero.php:88
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr "Квартири та будинки від агентств міста в одному каталозі."
 
@@ -264,7 +309,7 @@ msgctxt "Pattern description"
 msgid "Site title, the main menu and the languages."
 msgstr "Назва сайту, головне меню та мови."
 
-#: functions.php:359
+#: functions.php:341
 msgid "Language"
 msgstr "Мова"
 

@@ -273,28 +273,10 @@ function mbre_print_theme_color(): void {
 add_action( 'wp_head', 'mbre_print_theme_color' );
 
 /**
- * Makes the browser load the hero photo first.
- *
- * The cover block cannot save this attribute, and WordPress adds it only to images with a width and a height.
- *
- * @param string $content Rendered cover block.
- * @return string
- */
-function mbre_prioritize_hero_photo( string $content ): string {
-	$tags = new WP_HTML_Tag_Processor( $content );
-
-	if ( $tags->next_tag() && $tags->has_class( 'mbre-hero' ) && $tags->next_tag( array( 'tag_name' => 'img' ) ) ) {
-		$tags->set_attribute( 'fetchpriority', 'high' );
-	}
-
-	return $tags->get_updated_html();
-}
-add_filter( 'render_block_core/cover', 'mbre_prioritize_hero_photo' );
-
-/**
  * Makes the browser load the photo of a district only when the visitor scrolls to it.
  *
- * The cover block cannot save these attributes either. Every photo of a tile has the same size.
+ * The cover block cannot save these attributes, and WordPress adds them only to images with a width and a height.
+ * Every photo of a tile has the same size.
  *
  * @param string $content Rendered cover block.
  * @return string

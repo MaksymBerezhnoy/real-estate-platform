@@ -1531,3 +1531,13 @@ msgstr "Показувати заголовок"
 #: build/mortgage-calculator/index.js:1
 msgid "Turn it off under a heading that says the same. Screen readers still read the title."
 msgstr "Вимкніть під заголовком із тим самим змістом. Програми зчитування з екрана все одно прочитають цей."
+
+#: blocks/photo-story/block.json
+msgctxt "block title"
+msgid "Photo Story"
+msgstr "Фотоісторія"
+
+#: blocks/photo-story/block.json
+msgctxt "block description"
+msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
+msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
