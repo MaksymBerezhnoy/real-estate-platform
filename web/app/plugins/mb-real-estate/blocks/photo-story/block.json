@@ -34,7 +34,8 @@
 	"supports": {
 		"align": [ "full" ],
 		"anchor": true,
-		"html": false
+		"html": false,
+		"inserter": false
 	},
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
