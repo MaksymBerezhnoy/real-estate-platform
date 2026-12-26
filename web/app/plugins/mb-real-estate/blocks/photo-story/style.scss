@@ -47,7 +47,7 @@
 }
 
 .mbre-photo-story:not(.is-in-editor) .mbre-photo-story__step,
-.mbre-photo-story__place {
+.mbre-photo-story__places {
 	display: none;
 }
 
@@ -122,12 +122,30 @@
 		min-height: 100svh;
 	}
 
-	.has-scene:not(.is-static) .mbre-photo-story__place {
+	/*
+	 * The places are a layer as large as the block, between the picture
+	 * and the texts. Its screen sticks like the stage, so a point of the
+	 * photo is in the same place in both.
+	 */
+	.has-scene:not(.is-static) > .mbre-photo-story__places {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		display: block;
+	}
+
+	.mbre-photo-story__screen {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.mbre-photo-story__place {
 		position: absolute;
 		top: 0;
 		left: 0;
-		z-index: 1;
-		display: block;
 		visibility: hidden;
 		opacity: 0;
 		transition: opacity 0.4s, visibility 0.4s;

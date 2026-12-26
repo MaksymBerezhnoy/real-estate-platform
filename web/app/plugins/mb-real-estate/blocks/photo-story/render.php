@@ -29,16 +29,21 @@ if ( '' !== $attributes['map'] && '' !== $attributes['lines'] ) {
 	<div class="mbre-photo-story__stage photo_story_stage__js">
 		<img class="mbre-photo-story__photo photo_story_photo__js" src="<?php echo esc_url( $attributes['photo'] ); ?>" alt="" width="1920" height="1280" fetchpriority="high">
 		<canvas class="mbre-photo-story__scene photo_story_scene__js" aria-hidden="true"></canvas>
-		<?php foreach ( $attributes['places'] as $mbre_place ) { ?>
-			<?php $mbre_url = (string) ( $mbre_place['url'] ?? '' ); ?>
-			<<?php echo '' === $mbre_url ? 'span aria-hidden="true"' : 'a href="' . esc_url( $mbre_url ) . '"'; ?> class="mbre-photo-story__place<?php echo '' === $mbre_url ? '' : ' mbre-photo-story__place--link'; ?> photo_story_place__js" data-mbre-x="<?php echo (int) ( $mbre_place['x'] ?? 0 ); ?>" data-mbre-y="<?php echo (int) ( $mbre_place['y'] ?? 0 ); ?>">
-				<span class="mbre-photo-story__label"><?php echo esc_html( (string) ( $mbre_place['text'] ?? '' ) ); ?>
-					<?php if ( ! empty( $mbre_place['note'] ) ) { ?>
-						<span class="mbre-photo-story__note"><?php echo esc_html( (string) $mbre_place['note'] ); ?></span>
-					<?php } ?>
-				</span>
-			</<?php echo '' === $mbre_url ? 'span' : 'a'; ?>>
-		<?php } ?>
 	</div>
 	<?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered inner blocks. ?>
+	<?php // The places lie over the photo, but come after the texts, where the keyboard looks for the links of the last picture. ?>
+	<div class="mbre-photo-story__places">
+		<div class="mbre-photo-story__screen">
+			<?php foreach ( $attributes['places'] as $mbre_place ) { ?>
+				<?php $mbre_url = (string) ( $mbre_place['url'] ?? '' ); ?>
+				<<?php echo '' === $mbre_url ? 'span aria-hidden="true"' : 'a href="' . esc_url( $mbre_url ) . '"'; ?> class="mbre-photo-story__place<?php echo '' === $mbre_url ? '' : ' mbre-photo-story__place--link'; ?> photo_story_place__js" data-mbre-x="<?php echo (int) ( $mbre_place['x'] ?? 0 ); ?>" data-mbre-y="<?php echo (int) ( $mbre_place['y'] ?? 0 ); ?>">
+					<span class="mbre-photo-story__label"><?php echo esc_html( (string) ( $mbre_place['text'] ?? '' ) ); ?>
+						<?php if ( ! empty( $mbre_place['note'] ) ) { ?>
+							<span class="mbre-photo-story__note"><?php echo esc_html( (string) $mbre_place['note'] ); ?></span>
+						<?php } ?>
+					</span>
+				</<?php echo '' === $mbre_url ? 'span' : 'a'; ?>>
+			<?php } ?>
+		</div>
+	</div>
 </div>
