@@ -636,6 +636,14 @@ all of them, when that page exists. The districts on the home page are a pattern
 their photos belong to fixed districts. `mbre_main_districts()` names these districts once for the tiles and
 the footer. The form in the hero has the list of all districts.
 
+The hero of the home page is the photo story block. It keeps a photo behind its content, and while the visitor scrolls
+it draws the lines of the city over the photo, drops a dot on ten roofs, builds the city back and brings the evening
+with links to the districts that the photo shows. The scene is drawn with WebGL 2 shaders, without a library. Its data
+is made from the photo by `bin/build-hero-story.py` and loads only after the first action of the visitor, so the first
+screen is the photo alone. Without JavaScript, without WebGL 2 and with `prefers-reduced-motion` the block stays the
+photo with the heading and the search. The roofs, the roads and the labels are points of this photo, so another photo
+needs its own.
+
 The grid of properties has the block style "Row on a phone": below 600 px its cards are one line that scrolls sideways.
 A few lines of script bring the card into view when the keyboard comes to it, because Chrome does not scroll to a card
 that is partly in sight.
@@ -1005,9 +1013,14 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   of the footer are 34 pixels high on purpose. Breadcrumbs that take several lines and the links in the text of the page
   about the project are at least 24 pixels high, which level AA of WCAG asks for. The text of a button with a border is in
   the middle of its height.
-- `home-layout.spec.js`: on a phone the home page is shorter than 4500 pixels, Tab and Shift+Tab bring each card of the
-  row of new properties into view, a card has room for its facts, and a click on a card at the edge is not lost; on a
-  wide screen the sections of districts, agencies and the mortgage have no empty places, with a scrollbar too.
+- `home-layout.spec.js`: on a phone the home page, with only the first screen of the story of its hero, is shorter than
+  4500 pixels, Tab and Shift+Tab bring each card of the row of new properties into view, a card has room for its facts,
+  and a click on a card at the edge is not lost; on a wide screen the sections of districts, agencies and the mortgage
+  have no empty places, with a scrollbar too.
+- `story.spec.js`: the scene of the hero asks for its files only after the first action of a visitor; a district on the
+  last picture opens its catalog, and the text of a step is not clicked through; the hero stays a photo for a visitor who
+  asked for less motion and in a browser that does not know the `scripting` media feature; a place at the right edge of
+  the picture has its name. The tests that need the scene are skipped in a browser without WebGL 2.
 - `preview.spec.js`: the photo of a link preview and the icon of the site exist, and a property has its own photo.
 - `property.spec.js`: the facts and the photos of a property, and the monthly payment that leads to the
   calculator; its sliders are off without JavaScript; on a phone the price comes right after the address, and on a wide

@@ -77,8 +77,14 @@ for ( const site of SITES ) {
 				const { height, sideScroll } = await page.evaluate( () => {
 					const { scrollHeight, scrollWidth, clientWidth } =
 						document.documentElement;
+					// The story of the hero is long on purpose: only its first screen counts.
+					const { offsetHeight, children } =
+						document.querySelector( '.photo_story__js' );
 					return {
-						height: scrollHeight,
+						height:
+							scrollHeight -
+							offsetHeight +
+							children[ 1 ].offsetHeight,
 						sideScroll: scrollWidth - clientWidth,
 					};
 				} );

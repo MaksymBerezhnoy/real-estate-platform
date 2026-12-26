@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T18:52:02+02:00\n"
+"POT-Creation-Date: 2026-12-26T14:12:45+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate-theme\n"
@@ -39,6 +39,7 @@ msgid "https://github.com/MaksymBerezhnoy"
 msgstr ""
 
 #: functions.php:91
+#: patterns/hero.php:42
 msgid "Podilskyi"
 msgstr ""
 
@@ -50,7 +51,7 @@ msgstr ""
 msgid "Dniprovskyi"
 msgstr ""
 
-#: functions.php:359
+#: functions.php:341
 msgid "Language"
 msgstr ""
 
@@ -358,10 +359,54 @@ msgid "Photo of Kyiv with the page title and the property search."
 msgstr ""
 
 #: patterns/hero.php:20
+msgid "River Station"
+msgstr ""
+
+#: patterns/hero.php:25
+msgid "Poshtova Square"
+msgstr ""
+
+#: patterns/hero.php:30
+msgid "Havanskyi Bridge"
+msgstr ""
+
+#: patterns/hero.php:43
+msgid "Obolonskyi"
+msgstr ""
+
+#: patterns/hero.php:52
+msgid "View properties"
+msgstr ""
+
+#: patterns/hero.php:67
+msgid "Start with a district"
+msgstr ""
+
+#: patterns/hero.php:68
+msgid "Podil, the river bank or a quiet street further away: choose the part of Kyiv that suits you."
+msgstr ""
+
+#: patterns/hero.php:71
+msgid "See what is around"
+msgstr ""
+
+#: patterns/hero.php:72
+msgid "On Podil the metro, the embankment and the old streets are a short walk from each other."
+msgstr ""
+
+#: patterns/hero.php:75
+msgid "Open the homes for sale"
+msgstr ""
+
+#: patterns/hero.php:76
+msgid "Choose a district on the photo to see its properties in the catalog."
+msgstr ""
+
+#: patterns/hero.php:84
 msgid "Find your home in Kyiv"
 msgstr ""
 
-#: patterns/hero.php:24
+#: patterns/hero.php:88
 msgid "Apartments and houses from the city agencies in one catalog."
 msgstr ""
 
