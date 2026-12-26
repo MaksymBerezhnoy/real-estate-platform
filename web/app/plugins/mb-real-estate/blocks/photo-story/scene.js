@@ -199,6 +199,8 @@ export const startScene = async ( story ) => {
 	].map( ( element ) => ( {
 		element,
 		isLink: element.matches( 'a' ),
+		isShown: false,
+		isFlipped: false,
 		x: Number( element.dataset.mbreX ) / PHOTO.width,
 		y: Number( element.dataset.mbreY ) / PHOTO.height,
 	} ) );
@@ -364,7 +366,8 @@ export const startScene = async ( story ) => {
 		}
 
 		stage.style.setProperty( '--mbre-dim', state.dim.toFixed( 3 ) );
-		places.forEach( ( { element, isLink, x, y }, index ) => {
+		places.forEach( ( place, index ) => {
+			const { element, isLink, x, y } = place;
 			const depth = depths[ index ];
 			const scale = 1 - view.relief * depth;
 			const [ left, top ] = [
@@ -382,17 +385,24 @@ export const startScene = async ( story ) => {
 				( [ shift, part, length ] ) =>
 					( shift / scale / part + 0.5 ) * length
 			);
-			// A label that does not fit is not shown.
-			const isInside =
-				left > 24 &&
-				left + element.firstElementChild.offsetWidth - 20 <
-					size.width &&
+			// A label stands to the right of its point, or to the left where the picture ends. One that fits neither side is not shown.
+			const reach = element.firstElementChild.offsetWidth - 20;
+			const fitsRight = left > 24 && left + reach < size.width;
+			const fitsLeft = left > reach && left + 24 < size.width;
+			const isShown =
+				( fitsRight || fitsLeft ) &&
 				top > 90 &&
-				top < size.height;
-			element.classList.toggle(
-				'is-visible',
-				isInside && ( isLink ? state.links : state.names )
-			);
+				top < size.height &&
+				( isLink ? state.links : state.names );
+			// A visible label keeps its side while it fits there, so it does not jump.
+			const keepsSide =
+				place.isShown && ( place.isFlipped ? fitsLeft : fitsRight );
+			if ( isShown && ! keepsSide ) {
+				place.isFlipped = ! fitsRight;
+			}
+			place.isShown = isShown;
+			element.classList.toggle( 'is-flipped', place.isFlipped );
+			element.classList.toggle( 'is-visible', isShown );
 			element.style.transform = `translate(${ left }px, ${ top }px)`;
 		} );
 	};

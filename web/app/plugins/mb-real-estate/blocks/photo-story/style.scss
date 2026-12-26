@@ -171,6 +171,11 @@
 	transform: translateX(-20px);
 }
 
+/* Where the picture ends to the right of a point. */
+.mbre-photo-story__place.is-flipped .mbre-photo-story__label {
+	transform: translateX(calc(20px - 100%));
+}
+
 .mbre-photo-story__place--link .mbre-photo-story__label {
 	background: var(--wp--preset--color--base);
 	color: var(--wp--preset--color--contrast);
