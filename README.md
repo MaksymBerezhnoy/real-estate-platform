@@ -1028,7 +1028,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `server.spec.js`: the bootstrap of the PHPUnit tests and the PHP files of the plugin and the theme answer
   nothing over HTTP.
 - `editor.spec.js`: a new price saved in the block editor is kept, and the previews of the blocks show it
-  without a page load; on an English page the preview of the grid shows English properties.
+  without a page load; on an English page the preview of the grid shows English properties; the canvas of the
+  site editor does not scroll sideways.
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 

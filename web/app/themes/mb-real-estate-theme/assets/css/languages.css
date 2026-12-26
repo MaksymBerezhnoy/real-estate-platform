@@ -1,5 +1,6 @@
-/* Polylang makes the switcher as wide as its container. */
-.mbre-languages.pll-switcher {
+/* Polylang makes the switcher as wide as its container. In the editor the class is on the wrapper of the block. */
+.mbre-languages.pll-switcher,
+.mbre-languages.wp-block-polylang-language-switcher {
 	width: auto;
 }
 

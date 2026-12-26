@@ -120,3 +120,31 @@ test( 'an editor changes the price, and the previews of the blocks follow withou
 		await expect( editor.price ).toHaveValue( `${ newPrice }` );
 	} );
 } );
+
+test( 'the canvas of the site editor is not wider than its window', async ( {
+	page,
+	baseURL,
+} ) => {
+	expect( password, 'E2E_ADMIN_PASSWORD has to be set' ).toBeTruthy();
+	expect( LOCAL_HOSTS, 'E2E_BASE_URL has to be a local site' ).toContain(
+		new URL( baseURL ).hostname
+	);
+
+	await EditorPage.logIn( page, password );
+	// The template of the home page. Its header is the fullest row: the name of the site, the menu and the languages.
+	await page.goto(
+		'/wp/wp-admin/site-editor.php?p=%2Fwp_template%2Fmb-real-estate-theme%2F%2Ffront-page&canvas=edit'
+	);
+	const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+	// The server draws the language switcher after the rest of the header is there.
+	await expect(
+		canvas.getByText( 'English', { exact: true } ).first()
+	).toBeVisible( PREVIEW );
+
+	const sideScroll = await canvas
+		.locator( 'html' )
+		.evaluate(
+			( { scrollWidth, clientWidth } ) => scrollWidth - clientWidth
+		);
+	expect( sideScroll ).toBe( 0 );
+} );
