@@ -61,3 +61,21 @@ test( 'a text halfway through its wait meets its moment', () => {
 	assert.equal( getProgress( 3000, stops ), 1 );
 	assert.equal( getProgress( 9000, stops ), 1 );
 } );
+
+test( 'the texts the scene has no moment for meet the last picture', () => {
+	const stops = [ 800, 1600, 2400, 3200, 3800 ];
+
+	assert.equal( getProgress( 2400, stops ), 0.83 );
+	assert.equal( getProgress( 3200, stops ), 1 );
+	assert.equal( getProgress( 3500, stops ), 1 );
+	assert.equal( getProgress( 3800, stops ), 1 );
+
+	// The scene never goes back while the page goes forward.
+	let last = 0;
+	for ( let scrolled = 0; scrolled <= 4000; scrolled += 50 ) {
+		const progress = getProgress( scrolled, stops );
+
+		assert.ok( progress >= last, `${ progress } at ${ scrolled }` );
+		last = progress;
+	}
+} );

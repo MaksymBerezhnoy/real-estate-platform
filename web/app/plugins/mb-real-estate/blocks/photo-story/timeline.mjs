@@ -28,7 +28,12 @@ export const getStop = ( top, height, holder, offset ) =>
  * @return {number} Moment.
  */
 export const getProgress = ( scrolled, stops ) => {
-	const moments = [ 0, ...STEPS.slice( 0, stops.length - 1 ), 1 ];
+	// A text the scene has no moment for meets the last picture.
+	const moments = [
+		0,
+		...stops.slice( 0, -1 ).map( ( _, index ) => STEPS[ index ] ?? 1 ),
+		1,
+	];
 	const points = [ 0, ...stops ];
 	const index = points.findIndex( ( point ) => point > scrolled );
 	if ( index === -1 ) {
