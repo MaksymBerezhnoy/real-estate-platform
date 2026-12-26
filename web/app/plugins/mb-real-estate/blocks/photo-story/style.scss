@@ -57,11 +57,15 @@
  */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 
-	/* Room for the last picture. Not a padding: a sticky element stops at it. */
+	/*
+	 * Room for the last picture. Not a padding: a sticky element stops at it.
+	 * It lies over the picture, so the clicks go through it to the links.
+	 */
 	.mbre-photo-story.has-scene:not(.is-static)::after {
 		content: "";
 		display: block;
 		height: 60svh;
+		pointer-events: none;
 	}
 
 	.has-scene:not(.is-static) > .mbre-photo-story__stage {
@@ -121,8 +125,13 @@
 	}
 }
 
+/*
+ * A step lets the clicks through to the links on the photo,
+ * its text does not.
+ */
 .mbre-photo-story__panel {
 	max-width: 420px;
+	pointer-events: auto;
 }
 
 /* A label stands on a line above its point. */
