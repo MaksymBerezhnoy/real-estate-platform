@@ -105,6 +105,7 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'published_at datetime NOT NULL',
 				'lat decimal(9,6) NOT NULL DEFAULT 0.000000',
 				'lng decimal(9,6) NOT NULL DEFAULT 0.000000',
+				'location point NOT NULL',
 				"search_text varchar(255) NOT NULL DEFAULT ''",
 				'PRIMARY KEY (post_id)',
 				'KEY newest (lang,is_sold,published_at,post_id)',
@@ -114,6 +115,7 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'KEY type_rooms_price (lang,is_sold,type_id,rooms,price)',
 				'KEY agency_newest (lang,is_sold,agency_id,published_at)',
 				'KEY map (lang,is_sold,lat,lng,price)',
+				'SPATIAL KEY location (location)',
 				'FULLTEXT KEY search_text (search_text)',
 			),
 			array_slice( $lines, 1, -1 )
@@ -123,12 +125,12 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 
 	/**
 	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys,
-	 * version 4 the rows without the names of the district.
+	 * version 4 the rows without the names of the district, version 5 the table without the point of the property.
 	 *
 	 * @return void
 	 */
 	public function test_version_follows_the_row_rules(): void {
-		$this->assertSame( 4, IndexSchema::VERSION );
+		$this->assertSame( 5, IndexSchema::VERSION );
 	}
 
 	/**
