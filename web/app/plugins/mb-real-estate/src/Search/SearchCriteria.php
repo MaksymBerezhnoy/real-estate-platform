@@ -120,7 +120,7 @@ final class SearchCriteria {
 	 * Reads a positive integer.
 	 *
 	 * @param mixed $value Raw value.
-	 * @param int   $max       Upper limit.
+	 * @param int   $max   Upper limit.
 	 * @return int 0 for anything else, also for a number that PHP cannot hold as an integer.
 	 */
 	private static function integer( mixed $value, int $max ): int {
@@ -131,7 +131,7 @@ final class SearchCriteria {
 	 * Reads a positive number.
 	 *
 	 * @param mixed $value Raw value.
-	 * @param float $max       Upper limit.
+	 * @param float $max   Upper limit.
 	 * @return float 0 when there is no such number.
 	 */
 	private static function number( mixed $value, float $max ): float {
