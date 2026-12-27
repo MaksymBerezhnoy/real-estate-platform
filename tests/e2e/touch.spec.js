@@ -146,7 +146,7 @@ for ( const { home, catalog: catalogPath, about, others, crumbs, agency } of [
 		catalog: '/properties/',
 		about: '/about/',
 		others: [ '/agencies/', '/mortgage/' ],
-		crumbs: 'Навігаційна стежка',
+		crumbs: 'Навігаційні стежки',
 		agency: 'Усі об’єкти агентства',
 	},
 	{
