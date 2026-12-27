@@ -67,8 +67,9 @@ final class QueryParser {
 		$text   = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', $text ) ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' );
 		$phrase = SearchCriteria::from_input( array( 'text' => $text ) )->text;
 
-		if ( '' === $phrase ) {
-			return ParsedQuery::fallback( ParsedQuery::NOTHING_RECOGNISED, $language, $phrase );
+		// The search ignores a phrase without words: nothing to ask the model about and nothing to search by.
+		if ( ! self::has_words( $phrase ) ) {
+			return ParsedQuery::fallback( ParsedQuery::NOTHING_RECOGNISED, $language, '' );
 		}
 
 		if ( ! $this->model->is_configured() ) {
@@ -161,14 +162,24 @@ final class QueryParser {
 			}
 		}
 
-		$words = SearchPhrase::parse( $filters['text'] ?? '' );
-
-		// The search ignores a text without words, and alone it would show the whole catalog.
-		if ( '' === $words->boolean_query() && array() === $words->patterns() ) {
+		// Alone such a text would show the whole catalog.
+		if ( ! self::has_words( $filters['text'] ?? '' ) ) {
 			unset( $filters['text'] );
 		}
 
 		return $filters;
+	}
+
+	/**
+	 * Checks whether the search would look for anything in a text.
+	 *
+	 * @param string $text Normalized text.
+	 * @return bool
+	 */
+	private static function has_words( string $text ): bool {
+		$words = SearchPhrase::parse( $text );
+
+		return '' !== $words->boolean_query() || array() !== $words->patterns();
 	}
 
 	/**
@@ -233,35 +244,54 @@ final class QueryParser {
 	private static function terms( string $taxonomy, string $language ): ?array {
 		global $wpdb;
 
-		// A cached list needs no query, and the error of somebody else's earlier query would still be here.
+		// The error of somebody else's earlier query would still be here.
 		$wpdb->flush();
 		$terms = get_terms(
 			array(
-				'taxonomy'   => $taxonomy,
-				'hide_empty' => false,
-				'lang'       => $language,
+				'taxonomy'      => $taxonomy,
+				'hide_empty'    => false,
+				'lang'          => $language,
+				// WordPress would keep the empty list of a failed query, a persistent cache for good.
+				'cache_results' => false,
 			)
 		);
 		$names = array();
 
-		if ( ! is_array( $terms ) || '' !== $wpdb->last_error ) {
+		if ( ! is_array( $terms ) || self::has_query_failed() ) {
 			return null;
 		}
 
 		foreach ( $terms as $term ) {
-			$other_names = '';
+			// Every query clears the error of the one before it.
+			$wpdb->flush();
+			$is_filter   = Location::TAXONOMY !== $taxonomy || Location::is_district( $term );
+			$other_names = $is_filter && Location::TAXONOMY === $taxonomy ? TermMetaKey::OtherNames->of( $term->term_id ) : '';
 
-			if ( Location::TAXONOMY === $taxonomy ) {
-				if ( ! Location::is_district( $term ) ) {
-					continue;
-				}
+			if ( self::has_query_failed() ) {
+				// The meta of all the terms is read at once and cached as empty when that fails.
+				wp_cache_delete_multiple( wp_list_pluck( $terms, 'term_id' ), 'term_meta' );
 
-				$other_names = TermMetaKey::OtherNames->of( $term->term_id );
+				return null;
 			}
 
-			$names[ $term->term_id ] = $term->name . ( '' === $other_names ? '' : " ($other_names)" );
+			if ( $is_filter ) {
+				$names[ $term->term_id ] = $term->name . ( '' === $other_names ? '' : " ($other_names)" );
+			}
 		}
 
 		return $names;
+	}
+
+	/**
+	 * Checks whether the last query of the database failed.
+	 *
+	 * @return bool
+	 *
+	 * @phpstan-impure
+	 */
+	private static function has_query_failed(): bool {
+		global $wpdb;
+
+		return '' !== $wpdb->last_error;
 	}
 }

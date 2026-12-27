@@ -191,25 +191,45 @@ final class QueryParserTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * When the terms cannot be read the model is not asked: it could not name a district.
+	 * When the terms or the other names of the districts cannot be read the model is not asked, and the failure is not cached.
 	 *
+	 * @dataProvider data_term_queries
+	 *
+	 * @param string $part Part of the query that fails.
 	 * @return void
 	 */
-	public function test_terms_not_read(): void {
-		$model  = new FakeModel( array( 'rooms' => 2 ) );
+	public function test_terms_not_read( string $part ): void {
+		$model  = new FakeModel( array( 'district' => $this->terms['district'] ) );
+		$parser = $this->parser( $model );
 		$result = null;
 
 		wp_cache_flush();
-		$this->with_broken_queries(
-			'term_taxonomy',
-			function () use ( $model, &$result ): void {
-				$result = $this->parser( $model )->parse( self::PHRASE, 'en' );
+		$broken = $this->with_broken_queries(
+			$part,
+			static function () use ( $parser, &$result ): void {
+				$result = $parser->parse( self::PHRASE, 'en' );
 			}
 		);
 
+		$this->assertGreaterThan( 0, $broken );
 		$this->assertSame( ParsedQuery::UNAVAILABLE, $result?->reason );
 		$this->assertSame( array( 'text' => mb_strtolower( self::PHRASE, 'UTF-8' ) ), $result->filters );
 		$this->assertSame( array(), $model->calls );
+
+		$this->assertSame( array( 'district' => $this->terms['district'] ), $parser->parse( self::PHRASE, 'en' )->filters );
+		$this->assertStringContainsString( 'Подільський (Поділ)', implode( '', array_column( $model->calls, 'instructions' ) ) );
+	}
+
+	/**
+	 * Returns the parts of the queries that read the terms.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_term_queries(): array {
+		return array(
+			'terms'       => array( 'term_taxonomy' ),
+			'other names' => array( 'termmeta' ),
+		);
 	}
 
 	/**
@@ -255,8 +275,8 @@ final class QueryParserTest extends WP_UnitTestCase {
 			'city as a district'    => array( 'district', 'city' ),
 			'city as a type'        => array( 'type', 'city' ),
 			'district as a type'    => array( 'type', 'district' ),
-			'huge district'         => array( 'district', 1.0e30 ),
-			'huge type'             => array( 'type', -1.0e30 ),
+			// PHP 8.5 raises a warning for the cast of such a float to an integer; older versions quietly give another number.
+			'district beyond int'   => array( 'district', 1.0e30 ),
 			'list for the text'     => array( 'text', array( 'Sadova' ) ),
 		);
 	}
@@ -354,6 +374,10 @@ final class QueryParserTest extends WP_UnitTestCase {
 		$empty = $parser->parse( " \n ", 'en' );
 		$this->assertCount( 1, $model->calls );
 		$this->assertSame( ParsedQuery::NOTHING_RECOGNISED, $empty->reason );
+
+		// The search finds no words in it either.
+		$this->assertSame( array(), $parser->parse( ' ?! - ', 'en' )->filters );
+		$this->assertCount( 1, $model->calls );
 		$this->assertSame( '{}', wp_json_encode( $empty->to_array()['filters'] ) );
 	}
 

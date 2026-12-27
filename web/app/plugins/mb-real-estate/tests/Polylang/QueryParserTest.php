@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Polylang;
 
+use MB\RealEstate\Ai\ParsedQuery;
 use MB\RealEstate\Ai\QueryParser;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\Rest\PropertiesController;
@@ -17,6 +18,7 @@ use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Tests\Integration\Ai\FakeModel;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use PLL_Admin;
 use PLL_Model;
 use Polylang;
@@ -27,6 +29,8 @@ use WP_UnitTestCase;
  * Search phrase parser tests with the real Polylang.
  */
 final class QueryParserTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
 
 	/**
 	 * Creates the languages and starts Polylang as the next request would.
@@ -83,6 +87,32 @@ final class QueryParserTest extends WP_UnitTestCase {
 		$model  = new FakeModel( array( 'district' => $districts['uk'] ) );
 		$parser = new QueryParser( $model, new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) );
 		$this->assertSame( array( 'text' => 'podil' ), $parser->parse( 'Podil', 'en' )->filters );
+	}
+
+	/**
+	 * When Polylang cannot read its languages every term looks untranslated: the model is not asked.
+	 *
+	 * @return void
+	 */
+	public function test_lost_languages(): void {
+		$this->create_district( 'Podilskyi', 'en' );
+		PLL()->model->clean_languages_cache();
+		wp_cache_flush();
+		wp_load_alloptions();
+
+		$options  = new Options();
+		$polylang = new PLL_Model( $options );
+		$polylang->set_languages_ready();
+		// The model keeps the empty list until the end of the process.
+		$this->with_broken_queries( "'term_language'", static fn (): array => $polylang->get_languages_list() );
+		( new Polylang() )->init_context( PLL_Admin::class, $polylang );
+
+		$model  = new FakeModel( array( 'rooms' => 2 ) );
+		$result = ( new QueryParser( $model, new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) ) )->parse( 'Podil', 'en' );
+
+		$this->assertSame( ParsedQuery::UNAVAILABLE, $result->reason );
+		$this->assertSame( array( 'text' => 'podil' ), $result->filters );
+		$this->assertSame( array(), $model->calls );
 	}
 
 	/**
