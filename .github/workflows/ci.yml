@@ -144,6 +144,33 @@ jobs:
       - name: Run PHPUnit
         run: composer test
 
+  # The demo site runs MySQL, development and the other jobs run MariaDB. The two differ in spatial columns,
+  # in FULLTEXT and in the query planner, so the suites that use the database run on both. A job of its own,
+  # not a matrix: the name of the PHPUnit check stays what it was.
+  phpunit-mysql:
+    name: PHPUnit (MySQL 8.4)
+    runs-on: ubuntu-latest
+    env:
+      WP_TESTS_DB_HOST: 127.0.0.1:3306
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/database
+        with:
+          name: db_tests
+          image: mysql:8.4
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4
+
+      - name: Run PHPUnit
+        run: composer test
+
   playwright:
     name: Playwright
     runs-on: ubuntu-latest
