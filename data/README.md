@@ -219,6 +219,23 @@ The files in `data/osm/` are a derived database distributed under the ODbL, not 
 that covers the code of this repository. Any public map or page built from them must credit
 "© OpenStreetMap contributors".
 
+## Map
+
+The map block, `mbre/property-map`, draws its map with a library from npm and with tiles from the
+servers of OpenStreetMap. Neither is stored in Git: the library is installed by `npm ci` and bundled
+into the script of the block, and the browser of the visitor requests the tiles.
+
+| Asset | Version | Source | License and terms |
+| --- | --- | --- | --- |
+| Leaflet, the script, its stylesheet and three images | 1.9.4, pinned in `package.json` of the plugin | [leafletjs.com](https://leafletjs.com/), npm package [leaflet](https://www.npmjs.com/package/leaflet) | [BSD 2-Clause](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE) |
+| Map tiles, `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Current | [OpenStreetMap](https://www.openstreetmap.org/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), data under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); use under the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) |
+
+The map shows "© OpenStreetMap contributors" with a link to the copyright page in its corner, as the
+license requires, next to the link to Leaflet. The tile policy allows a site with little traffic like
+this demo and gives no guarantee of service: the tiles are requested only as the visitor moves the
+map, never in bulk, and the browser sends its usual referrer. A site with real traffic needs a tile
+provider of its own, which is one constant in `blocks/property-map/view.js`.
+
 ## Fonts
 
 The theme serves its two typefaces from its own folder,

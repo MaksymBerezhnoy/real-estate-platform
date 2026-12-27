@@ -657,6 +657,12 @@ also for a property that has only a part of a district, and the one with the low
 several. After a location is moved to another parent or deleted, the index gets the new district at the end of
 the same request (see "Moved locations").
 
+The map block, `mbre/property-map`, shows a map of Kyiv and a column for the list of properties beside it; for
+now the map has no properties and the column says so. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
+`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and
+the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
+licenses and the tile policy are in [data/README.md](data/README.md#map).
+
 The agencies block shows the agencies with the most properties for sale, three by default and 24 at most, each with
 their number and a link from `CatalogTerms::url()` to them in the catalog. The number comes from the index, by the rules
 of the catalog: the count of a term includes sold properties and both languages. While the index cannot answer, the
@@ -1356,7 +1362,7 @@ own first, see [Before going to production](#before-going-to-production).
 ## License
 
 The code is licensed under [GPL-2.0-or-later](LICENSE). Third-party assets (photos,
-OpenStreetMap data, fonts) keep their own licenses and are listed with their sources as they
+OpenStreetMap data and map tiles, fonts, the map library) keep their own licenses and are listed with their sources as they
 are added. The photo of the home page is listed in
 [the images directory of the theme](web/app/themes/mb-real-estate-theme/assets/images/README.md).
 
