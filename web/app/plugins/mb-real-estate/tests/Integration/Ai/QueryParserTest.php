@@ -353,6 +353,11 @@ final class QueryParserTest extends WP_UnitTestCase {
 		$this->assertSame( ParsedQuery::NOT_CONFIGURED, $this->parser( $model )->parse( self::PHRASE, 'en' )->reason );
 		$this->assertSame( array(), $model->calls );
 
+		// A client that fails already at this check is a failed provider.
+		$broken = new FakeModel( array( 'rooms' => 2 ), null );
+		$this->assertSame( ParsedQuery::PROVIDER_ERROR, $this->parser( $broken )->parse( self::PHRASE, 'en' )->reason );
+		$this->assertSame( array(), $broken->calls );
+
 		$result = $this->parser( new NoModel() )->parse( self::PHRASE, 'en' );
 		$this->assertSame( ParsedQuery::NOT_CONFIGURED, $result->reason );
 		$this->assertSame( array( 'text' => mb_strtolower( self::PHRASE, 'UTF-8' ) ), $result->filters );

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Ai;
 
+use LogicException;
 use MB\RealEstate\Contracts\FilterModel;
 use Throwable;
 
@@ -28,17 +29,23 @@ final class FakeModel implements FilterModel {
 	 * Constructor.
 	 *
 	 * @param array<array-key, mixed>|Throwable $answer        Answer to give or failure to throw.
-	 * @param bool                              $is_configured Whether the model has its key.
+	 * @param bool|null                         $is_configured Whether the model has its key; null makes the check fail.
 	 */
-	public function __construct( private readonly array|Throwable $answer, private readonly bool $is_configured = true ) {
+	public function __construct( private readonly array|Throwable $answer, private readonly ?bool $is_configured = true ) {
 	}
 
 	/**
 	 * Checks whether the model can be called.
 	 *
 	 * @return bool
+	 *
+	 * @throws LogicException When the check is set to fail.
 	 */
 	public function is_configured(): bool {
+		if ( null === $this->is_configured ) {
+			throw new LogicException( 'The configuration cannot be read.' );
+		}
+
 		return $this->is_configured;
 	}
 

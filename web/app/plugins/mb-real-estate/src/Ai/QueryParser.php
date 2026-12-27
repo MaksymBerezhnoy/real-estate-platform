@@ -72,7 +72,13 @@ final class QueryParser {
 			return ParsedQuery::fallback( ParsedQuery::NOTHING_RECOGNISED, $language, '' );
 		}
 
-		if ( ! $this->model->is_configured() ) {
+		try {
+			$is_configured = $this->model->is_configured();
+		} catch ( Throwable ) {
+			return ParsedQuery::fallback( ParsedQuery::PROVIDER_ERROR, $language, $phrase );
+		}
+
+		if ( ! $is_configured ) {
 			return ParsedQuery::fallback( ParsedQuery::NOT_CONFIGURED, $language, $phrase );
 		}
 
@@ -248,17 +254,32 @@ final class QueryParser {
 		$wpdb->flush();
 		$terms = get_terms(
 			array(
-				'taxonomy'      => $taxonomy,
-				'hide_empty'    => false,
-				'lang'          => $language,
+				'taxonomy'               => $taxonomy,
+				'hide_empty'             => false,
+				'lang'                   => $language,
 				// WordPress would keep the empty list of a failed query, a persistent cache for good.
-				'cache_results' => false,
+				'cache_results'          => false,
+				// The meta of queued terms is read all at once and cached as empty when that fails: only the districts need it.
+				'update_term_meta_cache' => false,
 			)
 		);
 		$names = array();
 
 		if ( ! is_array( $terms ) || self::has_query_failed() ) {
 			return null;
+		}
+
+		$term_ids = wp_list_pluck( $terms, 'term_id' );
+
+		if ( Location::TAXONOMY === $taxonomy ) {
+			$wpdb->flush();
+			update_termmeta_cache( $term_ids );
+
+			if ( self::has_query_failed() ) {
+				wp_cache_delete_multiple( $term_ids, 'term_meta' );
+
+				return null;
+			}
 		}
 
 		foreach ( $terms as $term ) {
@@ -268,8 +289,7 @@ final class QueryParser {
 			$other_names = $is_filter && Location::TAXONOMY === $taxonomy ? TermMetaKey::OtherNames->of( $term->term_id ) : '';
 
 			if ( self::has_query_failed() ) {
-				// The meta of all the terms is read at once and cached as empty when that fails.
-				wp_cache_delete_multiple( wp_list_pluck( $terms, 'term_id' ), 'term_meta' );
+				wp_cache_delete_multiple( $term_ids, 'term_meta' );
 
 				return null;
 			}
