@@ -431,26 +431,42 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 The phrase parser (`Ai\QueryParser`) talks to a language model through the interface
 `Contracts\FilterModel`. `Ai\ClaudeModel` implements it for the
 [Claude Messages API](https://platform.claude.com/docs/en/api/messages/create) with the WordPress
-HTTP API, without an SDK: one `POST` per phrase, no retries, 8 seconds in all.
+HTTP API, without an SDK: one `POST` per phrase, no retries, with a timeout of 8 seconds. With the
+cURL transport that is the limit of the whole call; with the `fsockopen` fallback of WordPress it
+is the limit of the connection and of each read.
 
 - **Model.** `claude-haiku-5-5`, the small fast model meant for extraction, with thinking turned
-  off and low effort: the answer is ten short fields. The filter `mbre_ai_model` changes the ID.
+  off and low effort: the answer is ten short fields. The filter `mbre_ai_model` changes the ID to
+  another model with structured outputs. `thinking: disabled` and the effort are sent only to the
+  default model: several larger models answer `thinking: disabled` with a 400 error, which would
+  turn every phrase into a fallback. Another model gets only the fields that every such model
+  accepts (`model`, `max_tokens`, `system`, `messages`, `output_config.format`), thinks as it does
+  by default and has 4,096 tokens for that; whether it answers within the timeout is for whoever
+  sets the filter to check.
 - **Constrained answer.** The request carries the JSON Schema of the answer in
   `output_config.format`
   ([structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)),
-  so the model can only answer with the known fields, and a district or a type can only be one of
-  the offered term IDs. The parser checks the answer again anyway. The provider compiles a schema
-  before the model runs and keeps it for up to 24 hours; a new list of districts or types means a
+  so the answer is held to the known fields, and a district or a type to the offered term IDs. In
+  rare cases an answer may still not match the schema, so the parser checks every field again. The
+  provider compiles a schema on its first use and keeps it for 24 hours since the last use; a new
+  list of districts or types means a
   new schema, and the first phrase after that may be slower or end as a `timeout` fallback.
 - **What is sent to the provider:** the visitor's phrase (at most 200 characters), the
   instructions of the plugin and the names and IDs of the property types and districts in the
   language of the request. The phrase is the only user message: it is data for the model, never
   part of the instructions.
-- **What is not sent:** no cookies, IP address, user ID or other personal data, and no address
-  of the site (the request has its own `User-Agent`).
-- **The key** is given to the constructor on the server and goes only into the request header. It
-  is never in a log, an exception message, a cache key, a REST response or the browser. The phrase
-  is not logged either. Without a key `is_configured()` is false and the plain search is used.
+- **What is not sent:** no cookies, IP address or user ID, nothing else about the visitor, and no
+  address of the site (the request has its own `User-Agent`). The phrase is free text: what a
+  visitor types into it is sent as it is.
+- **The key** is a
+  [Developer API key](https://platform.claude.com/docs/en/manage-claude/api-keys) created in the
+  Claude Console, and its usage is billed to that Console organization: a claude.ai subscription
+  is not such a key. It must be scoped to one workspace: a key scoped to the organization needs an
+  `anthropic-workspace-id` header, which the client does not send, and gets a 400 error on every
+  call. The key is given to the constructor on the server and goes only into the request header.
+  It is never in a log, an exception message, a cache key, a REST response or the browser, and the
+  object hides it from `var_dump()` and `print_r()` and refuses to be serialized. The phrase is
+  not logged either. Without a key `is_configured()` is false and the plain search is used.
 - **Failures.** A failed connection, a timeout, a status other than 200, a refusal, an answer cut
   off by the token limit or one that is not a JSON object all become `Ai\ModelFailure`, whose
   message names only the status and the provider's error type.

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Ai;
 
+use LogicException;
 use MB\RealEstate\Ai\ClaudeModel;
 use MB\RealEstate\Ai\ModelFailure;
 use MB\RealEstate\Contracts\FilterModel;
@@ -185,7 +186,6 @@ final class ClaudeModelTest extends WP_UnitTestCase {
 			array(
 				'model'         => 'claude-haiku-5-5',
 				'max_tokens'    => 1024,
-				'thinking'      => array( 'type' => 'disabled' ),
 				'system'        => 'Instructions.',
 				'messages'      => array(
 					array(
@@ -194,32 +194,100 @@ final class ClaudeModelTest extends WP_UnitTestCase {
 					),
 				),
 				'output_config' => array(
-					'effort' => 'low',
 					'format' => array(
 						'type'   => 'json_schema',
 						'schema' => self::SCHEMA,
 					),
+					'effort' => 'low',
 				),
+				'thinking'      => array( 'type' => 'disabled' ),
 			),
 			json_decode( $args['body'], true )
 		);
 	}
 
 	/**
-	 * Checks that the filter changes the model and an empty value does not.
+	 * Checks that another model gets no field that only the default model is known to accept.
 	 */
-	public function test_the_model_id_can_be_filtered(): void {
+	public function test_another_model_gets_only_the_common_fields(): void {
 		$this->answer_with( self::message( 'end_turn' ) );
-		add_filter( 'mbre_ai_model', static fn (): string => 'claude-sonnet-5-6' );
+		add_filter( 'mbre_ai_model', static fn (): string => ' claude-sonnet-5-6 ' );
 
 		( new ClaudeModel( self::KEY ) )->complete( 'Instructions.', self::PHRASE, self::SCHEMA );
 
-		add_filter( 'mbre_ai_model', static fn (): string => ' ', 11 );
+		$this->assertSame(
+			array(
+				'model'         => 'claude-sonnet-5-6',
+				'max_tokens'    => 4096,
+				'system'        => 'Instructions.',
+				'messages'      => array(
+					array(
+						'role'    => 'user',
+						'content' => self::PHRASE,
+					),
+				),
+				'output_config' => array(
+					'format' => array(
+						'type'   => 'json_schema',
+						'schema' => self::SCHEMA,
+					),
+				),
+			),
+			json_decode( $this->requests[0]['args']['body'], true )
+		);
+	}
+
+	/**
+	 * Checks that a filter value that is no model ID leaves the default request.
+	 *
+	 * @dataProvider data_unusable_model_ids
+	 *
+	 * @param mixed $value Value returned by the filter.
+	 */
+	public function test_an_unusable_filter_value_keeps_the_default_model( mixed $value ): void {
+		$this->answer_with( self::message( 'end_turn' ) );
+		add_filter( 'mbre_ai_model', static fn (): mixed => $value );
 
 		( new ClaudeModel( self::KEY ) )->complete( 'Instructions.', self::PHRASE, self::SCHEMA );
 
-		$this->assertSame( 'claude-sonnet-5-6', json_decode( $this->requests[0]['args']['body'], true )['model'] );
-		$this->assertSame( ClaudeModel::MODEL, json_decode( $this->requests[1]['args']['body'], true )['model'] );
+		$request = json_decode( $this->requests[0]['args']['body'], true );
+
+		$this->assertSame( ClaudeModel::MODEL, $request['model'] );
+		$this->assertSame( array( 'type' => 'disabled' ), $request['thinking'] );
+	}
+
+	/**
+	 * Returns filter values that are no model ID.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function data_unusable_model_ids(): array {
+		return array(
+			'blank string' => array( ' ' ),
+			'null'         => array( null ),
+			'array'        => array( array( 'claude-sonnet-5-6' ) ),
+			'number'       => array( 5 ),
+			'false'        => array( false ),
+		);
+	}
+
+	/**
+	 * Checks that the key is in no dump of the object and that the object is not serialized.
+	 */
+	public function test_the_key_stays_out_of_dumps_and_serialization(): void {
+		$model = new ClaudeModel( self::KEY );
+
+		ob_start();
+		var_dump( $model ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_dump -- The dump is what is tested.
+		$dump = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( self::KEY, $dump );
+		$this->assertStringNotContainsString( self::KEY, print_r( $model, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- The dump is what is tested.
+		$this->assertStringContainsString( '(hidden)', $dump );
+
+		$this->expectException( LogicException::class );
+
+		serialize( $model ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The refusal is what is tested.
 	}
 
 	/**

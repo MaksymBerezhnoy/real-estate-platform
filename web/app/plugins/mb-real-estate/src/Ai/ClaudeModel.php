@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Ai;
 
+use LogicException;
 use MB\RealEstate\Contracts\FilterModel;
 use SensitiveParameter;
 use stdClass;
@@ -25,7 +26,7 @@ final class ClaudeModel implements FilterModel {
 	public const API_VERSION = '2026-10-21';
 
 	/**
-	 * Default model, changed with the filter "mbre_ai_model".
+	 * Default model, changed with the filter "mbre_ai_model" to another one with structured outputs.
 	 */
 	public const MODEL = 'claude-haiku-5-5';
 
@@ -33,6 +34,11 @@ final class ClaudeModel implements FilterModel {
 	 * Room for ten short fields, about twice what a full answer takes.
 	 */
 	public const MAX_TOKENS = 1024;
+
+	/**
+	 * Room for a model of the filter, which thinks before it answers.
+	 */
+	public const MAX_TOKENS_WITH_THINKING = 4096;
 
 	/**
 	 * API key.
@@ -48,6 +54,26 @@ final class ClaudeModel implements FilterModel {
 	 */
 	public function __construct( #[SensitiveParameter] string $key ) {
 		$this->key = trim( $key );
+	}
+
+	/**
+	 * Hides the key from var_dump() and print_r().
+	 *
+	 * @return array<string, string>
+	 */
+	public function __debugInfo(): array {
+		return array( 'key' => $this->is_configured() ? '(hidden)' : '(none)' );
+	}
+
+	/**
+	 * Refuses to be serialized: the key would be in the result.
+	 *
+	 * @return never -- phpcs:ignore Squiz.Commenting.FunctionComment.InvalidNoReturn -- The sniff does not know the type "never".
+	 *
+	 * @throws LogicException Always.
+	 */
+	public function __serialize(): never {
+		throw new LogicException( 'A language model client cannot be serialized.' );
 	}
 
 	/**
@@ -74,27 +100,33 @@ final class ClaudeModel implements FilterModel {
 			throw new ModelFailure( 'No language model is configured.' );
 		}
 
-		$body = wp_json_encode(
-			array(
-				'model'         => self::model(),
-				'max_tokens'    => self::MAX_TOKENS,
-				'thinking'      => array( 'type' => 'disabled' ),
-				'system'        => $instructions,
-				'messages'      => array(
-					array(
-						'role'    => 'user',
-						'content' => $text,
-					),
+		$model   = self::model();
+		$request = array(
+			'model'         => $model,
+			'max_tokens'    => self::MAX_TOKENS_WITH_THINKING,
+			'system'        => $instructions,
+			'messages'      => array(
+				array(
+					'role'    => 'user',
+					'content' => $text,
 				),
-				'output_config' => array(
-					'effort' => 'low',
-					'format' => array(
-						'type'   => 'json_schema',
-						'schema' => $schema,
-					),
+			),
+			'output_config' => array(
+				'format' => array(
+					'type'   => 'json_schema',
+					'schema' => $schema,
 				),
-			)
+			),
 		);
+
+		// Only the default model is known to accept these: several larger models answer "disabled" with 400.
+		if ( self::MODEL === $model ) {
+			$request['max_tokens']              = self::MAX_TOKENS;
+			$request['thinking']                = array( 'type' => 'disabled' );
+			$request['output_config']['effort'] = 'low';
+		}
+
+		$body = wp_json_encode( $request );
 
 		if ( false === $body ) {
 			throw new ModelFailure( 'The request to the language model could not be encoded.' );
@@ -161,9 +193,10 @@ final class ClaudeModel implements FilterModel {
 		/**
 		 * Filters the ID of the Claude model that reads search phrases.
 		 *
-		 * @param string $model Model ID.
+		 * @param mixed $model Model ID.
 		 */
-		$model = trim( (string) apply_filters( 'mbre_ai_model', self::MODEL ) );
+		$model = apply_filters( 'mbre_ai_model', self::MODEL );
+		$model = is_string( $model ) ? trim( $model ) : '';
 
 		return '' !== $model ? $model : self::MODEL;
 	}
