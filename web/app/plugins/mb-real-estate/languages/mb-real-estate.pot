@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T14:12:45+02:00\n"
+"POT-Creation-Date: 2026-12-27T22:59:33+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -316,6 +316,18 @@ msgstr ""
 
 #: blocks/property-grid/render.php:98
 msgid "Found properties"
+msgstr ""
+
+#: blocks/property-map/render.php:28
+msgid "Map"
+msgstr ""
+
+#: blocks/property-map/render.php:31
+msgid "Properties on the map"
+msgstr ""
+
+#: blocks/property-map/render.php:32
+msgid "The properties on the map will be listed here."
 msgstr ""
 
 #: blocks/property-search/render.php:36
@@ -1377,6 +1389,10 @@ msgstr ""
 msgid "One level below the heading above the grid."
 msgstr ""
 
+#: build/property-map/index.js:1
+msgid "Visitors see a map of Kyiv here, with the list of properties beside it."
+msgstr ""
+
 #: build/property-summary/index.js:1
 msgid "Nothing to show: the property has no such data, is not published or has a password."
 msgstr ""
@@ -1467,6 +1483,16 @@ msgstr ""
 #: blocks/property-grid/block.json
 msgctxt "block variation description"
 msgid "Shows properties like the current one: the same type and district, a close price."
+msgstr ""
+
+#: blocks/property-map/block.json
+msgctxt "block title"
+msgid "Property Map"
+msgstr ""
+
+#: blocks/property-map/block.json
+msgctxt "block description"
+msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr ""
 
 #: blocks/property-search/block.json

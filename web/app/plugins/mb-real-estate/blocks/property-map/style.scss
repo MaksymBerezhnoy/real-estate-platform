@@ -1,0 +1,41 @@
+.mbre-property-map {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--wp--preset--spacing--60);
+
+	// The list wraps under the map when it would get less than its 380 px.
+	&__map {
+		flex: 999 1 600px;
+		min-width: 0;
+	}
+
+	&__canvas {
+		height: min(680px, 80vh);
+		border: 1px solid var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--large);
+		background: var(--wp--preset--color--surface);
+		// The library stacks its panes up to z-index 1000: this keeps them
+		// below the menu of the site.
+		isolation: isolate;
+	}
+
+	// Two classes: the stylesheet of the library sets a font of its own.
+	& &__canvas {
+		font-family: inherit;
+	}
+
+	&__list {
+		flex: 1 1 380px;
+		max-width: 100%;
+	}
+
+	&__empty {
+		margin: 0;
+		padding: var(--wp--preset--spacing--70) var(--wp--preset--spacing--50);
+		border: 1px dashed var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--large);
+		color: var(--wp--preset--color--muted);
+		text-align: center;
+	}
+}

@@ -1541,3 +1541,29 @@ msgstr "Фотоісторія"
 msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
+
+#: blocks/property-map/render.php:28
+msgid "Map"
+msgstr "Карта"
+
+#: blocks/property-map/render.php:31
+msgid "Properties on the map"
+msgstr "Об’єкти на карті"
+
+#: blocks/property-map/render.php:32
+msgid "The properties on the map will be listed here."
+msgstr "Тут з’явиться список об’єктів, показаних на карті."
+
+#: build/property-map/index.js:1
+msgid "Visitors see a map of Kyiv here, with the list of properties beside it."
+msgstr "Відвідувачі бачать тут карту Києва, а поруч список об’єктів."
+
+#: blocks/property-map/block.json
+msgctxt "block title"
+msgid "Property Map"
+msgstr "Карта об’єктів"
+
+#: blocks/property-map/block.json
+msgctxt "block description"
+msgid "Shows a map of Kyiv with a column for the list of properties beside it."
+msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
