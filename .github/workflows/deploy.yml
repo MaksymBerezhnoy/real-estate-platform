@@ -1,6 +1,6 @@
 name: Deploy
 
-# The file of the default branch always runs here, so a pull request cannot change what has the secrets.
+# After CI the file of the default branch runs here, so a pull request from a fork cannot change it or read the secrets.
 on:
   workflow_run:
     workflows:
@@ -14,11 +14,6 @@ on:
 permissions:
   contents: read
   actions: read
-
-# One deployment at a time. A started one is never cancelled: it would leave the server half updated.
-concurrency:
-  group: deploy-demo
-  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -34,6 +29,12 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # One deployment at a time. A started one is never cancelled: it would leave the server half updated.
+    # On the job, not on the workflow: there a run that the condition above skips would also join the group,
+    # and the group keeps one waiting run only.
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
     steps:
       # After CI: the commit that CI has checked, which may be older than the head of main.
       # By hand: the newest commit of main with a successful CI run.
@@ -55,7 +56,8 @@ jobs:
           ref: ${{ steps.commit.outputs.sha }}
           persist-credentials: false
 
-      # The build comes before the first step with a secret: the install scripts of the packages never see one.
+      # The build comes before the first step with a secret, so no secret is in the environment of the install
+      # scripts of the packages. They still run in the same job, as the same user.
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
@@ -87,6 +89,17 @@ jobs:
           for name in SSH_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
             [ -n "${!name}" ] || { echo "::error::The secret DEPLOY_$name is empty."; exit 1; }
           done
+          # OpenSSH names the server by its IP address in some errors, and the log is public. Nothing is printed
+          # here but the mask commands, which the log shows masked.
+          addresses="$(getent ahosts "$SSH_HOST" 2> /dev/null | cut -d ' ' -f 1 | sort -u || true)"
+          [ -n "$addresses" ] || { echo '::error::The address in the secret DEPLOY_SSH_HOST does not resolve.'; exit 1; }
+          while read -r address; do
+            echo "::add-mask::$address"
+          done <<< "$addresses"
+          # Without the default port: its mask would hide every "22" in the log.
+          if [ -n "$SSH_PORT" ] && [ "$SSH_PORT" != 22 ]; then
+            echo "::add-mask::$SSH_PORT"
+          fi
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key

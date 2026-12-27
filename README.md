@@ -914,11 +914,14 @@ yet**: the secrets below are created by the owner after the workflow is merged, 
 `DEPLOY_ENABLED` is `true` every run is skipped.
 
 - **When.** After a run of CI that a push to `main` started and that succeeded: CI also runs on pull requests, and this
-  workflow has secrets. Or by hand, from `main` only. It runs from the default branch, so a pull request cannot change
-  it before it is merged.
+  workflow has secrets. Or by hand, from `main` only. After CI it runs from the default branch, so a pull request from a
+  fork can neither change it nor read the secrets.
 - **Which commit.** The one that CI checked, not the head of `main` at that moment. A manual run takes the newest commit
-  of `main` with a successful CI run. Running an old CI run again deploys its commit again: that is the way back.
-- **One at a time.** A started deployment is never cancelled, the next one waits.
+  of `main` with a successful CI run. Running an old CI run of `main` again deploys its commit again, which is the only way back, with two limits: GitHub
+  runs a run again for 30 days only, and the deployment scripts are taken from the deployed commit, so a commit older
+  than `bin/deploy-upload.sh` fails before the upload.
+- **One at a time.** A started deployment is never cancelled, the next one waits. Of several waiting ones GitHub
+  keeps the newest.
 - **Build.** On the runner, because the host has neither Node.js nor a new enough default PHP:
   `composer install --no-dev` and `npm ci && npm run build`. The server gets a ready tree and never runs Git, Composer
   or npm.

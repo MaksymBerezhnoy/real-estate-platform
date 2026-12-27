@@ -27,7 +27,7 @@ if [ "$version" != "$(cat "$marker" 2> /dev/null || true)" ]; then
 	echo "$version" > "$marker"
 fi
 
-# Quiet: it prints the addresses of the pages it creates.
-wp mbre pages setup --quiet
+# It prints the addresses of the pages it creates, and the log is public. Its warnings stay.
+wp mbre pages setup 2>&1 | sed -E 's#https?://[^[:space:]]+#(address)#g'
 wp mbre index rebuild
 wp cache flush
