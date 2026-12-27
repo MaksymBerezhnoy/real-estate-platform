@@ -866,10 +866,12 @@ canonical address of a property and the sitemap, but none for the home page, whi
 
 ## Deployment
 
-The project has no public server yet, and **these commands have never been run one after another on a real one**. The
-first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu container, the others from the
-site that GitHub Actions builds for the browser tests, with the password asked for instead of passed. The last two, the
-removal of the page and the rebuild, are in neither of them.
+The project has a demo site on shared hosting; its address is not published yet. The site was made from a copy of the
+local database, not with the commands below, and it is updated by hand after a merge: an automatic deployment is part of
+stage 2 ([Roadmap](#roadmap)). So **these commands of a clean installation have still never been run one after another
+on a real server**. The first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu
+container, the others from the site that GitHub Actions builds for the browser tests, with the password asked for
+instead of passed. The last two, the removal of the page and the rebuild, are in neither of them.
 
 ```bash
 composer install --no-dev --no-interaction   # WordPress too
@@ -1233,7 +1235,8 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
 A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model
 does not search, its answer passes the same checks as any request, and the key stays on the server. That route gets a
-limit of requests per address.
+limit of requests per address. Before both, an automatic deployment: a merge into `main` with green checks updates the
+demo site without manual steps.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
