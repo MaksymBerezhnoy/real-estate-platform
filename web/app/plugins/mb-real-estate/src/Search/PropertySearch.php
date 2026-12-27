@@ -207,8 +207,8 @@ final class PropertySearch {
 			'floor >= %d'      => max( $criteria->floor_min, $criteria->floor_max > 0 ? 1 : 0 ),
 			'MATCH (search_text) AGAINST (%s IN BOOLEAN MODE)' => $phrase->boolean_query(),
 			( SearchCriteria::MAX_ROOMS === $criteria->rooms ? 'rooms >= %d' : 'rooms = %d' ) => $criteria->rooms,
-			// Planar coordinates, as in the column. A point on the border is found on MariaDB.
-			'ST_Contains( ST_GeomFromText( %s, 0 ), location )' => $criteria->polygon?->wkt(),
+			// Planar coordinates, as in the column. A point on the border is found: ST_Contains leaves it out on MySQL.
+			'ST_Intersects( ST_GeomFromText( %s, 0 ), location )' => $criteria->polygon?->wkt(),
 		);
 		$filters  = array_filter( $filters );
 		$patterns = $phrase->patterns();

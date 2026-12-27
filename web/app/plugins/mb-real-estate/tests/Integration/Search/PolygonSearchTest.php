@@ -251,8 +251,8 @@ final class PolygonSearchTest extends WP_UnitTestCase {
 
 		$count = current( array_filter( $queries, static fn ( string $query ): bool => str_starts_with( $query, 'SELECT COUNT(*)' ) ) );
 		$this->assertIsString( $count );
-		$this->assertSame( 1, substr_count( $count, 'ST_Contains' ) );
-		$this->assertStringNotContainsString( 'MBRContains', $count );
+		$this->assertSame( 1, substr_count( $count, 'ST_Intersects' ) );
+		$this->assertStringNotContainsString( 'Contains', $count );
 
 		// phpcs:ignore WordPress.DB -- The query that the search has just prepared and run.
 		$plan = $wpdb->get_row( 'EXPLAIN ' . str_replace( ' WHERE ', ' FORCE INDEX (location) WHERE ', $count ), ARRAY_A );

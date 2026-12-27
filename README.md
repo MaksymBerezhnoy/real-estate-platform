@@ -361,9 +361,11 @@ $result  = $search->search( SearchCriteria::from_input( $input, $polygon ) );
   found the points of both halves of a "bow tie"), so it never reaches the database. Coordinates are
   rounded to 6 decimal places, as in the index; a vertex repeated in a row is one vertex; the direction of
   the ring does not matter. The check compares every pair of edges, so the caller limits the number of
-  vertices. The search adds one condition, `ST_Contains( polygon, location )`, in planar coordinates
+  vertices (1,000 take about 0.1 s) before the call. The search adds one condition,
+  `ST_Intersects( polygon, location )`, in planar coordinates
   (SRID 0): an edge is a straight line in degrees, which is what a map in the Mercator projection draws
-  between two vertices. A property exactly on the border is found. One without coordinates has the
+  between two vertices. A property exactly on the border is found, on both servers: `ST_Contains` finds it
+  on MariaDB and leaves it out on MySQL 8. One without coordinates has the
   point (0, 0) and is never in an area over Kyiv. There is no separate bounding box condition: with it
   MariaDB read the whole table. A small area is answered from the spatial key, a large one from the
   key of the other filters or of the sort order

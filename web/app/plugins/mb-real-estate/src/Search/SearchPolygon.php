@@ -36,7 +36,8 @@ final class SearchPolygon {
 	/**
 	 * Builds the polygon from untrusted vertices and closes the ring.
 	 *
-	 * Compares every pair of edges: the caller limits the number of vertices.
+	 * Compares every pair of edges, so the time grows with the square of the number of vertices:
+	 * the caller must limit that number before the call.
 	 *
 	 * @param mixed $vertices List of [ longitude, latitude ] pairs, closed or not.
 	 * @return self|null Null unless this is a ring of at least 3 different vertices that does not touch or cross itself.
