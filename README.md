@@ -867,8 +867,8 @@ canonical address of a property and the sitemap, but none for the home page, whi
 ## Deployment
 
 The project has a demo site on shared hosting; its address is not published yet. The site was made from a copy of the
-local database, not with the commands below, and it is updated by hand after a merge: an automatic deployment is part of
-stage 2 ([Roadmap](#roadmap)). So **these commands of a clean installation have still never been run one after another
+local database, not with the commands below, and a merge into `main` updates it through
+[a workflow](#automatic-deployment-of-the-demo). So **these commands of a clean installation have still never been run one after another
 on a real server**. The first and the third come from `bin/setup-benchmark-server.sh`, which was tried in an Ubuntu
 container, the others from the site that GitHub Actions builds for the browser tests, with the password asked for
 instead of passed. The last two, the removal of the page and the rebuild, are in neither of them.
@@ -906,6 +906,49 @@ wp mbre index rebuild
   ([details](docs/benchmarks/scaling.md#emptying-redis-on-a-large-site)).
 
 Then go through [Before going to production](#before-going-to-production).
+
+### Automatic deployment of the demo
+
+`.github/workflows/deploy.yml` updates the demo site after every merge into `main`. **It has not run against the server
+yet**: the secrets below are created by the owner after the workflow is merged, and until the variable
+`DEPLOY_ENABLED` is `true` every run is skipped.
+
+- **When.** After a run of CI that a push to `main` started and that succeeded: CI also runs on pull requests, and this
+  workflow has secrets. Or by hand, from `main` only. It runs from the default branch, so a pull request cannot change
+  it before it is merged.
+- **Which commit.** The one that CI checked, not the head of `main` at that moment. A manual run takes the newest commit
+  of `main` with a successful CI run. Running an old CI run again deploys its commit again: that is the way back.
+- **One at a time.** A started deployment is never cancelled, the next one waits.
+- **Build.** On the runner, because the host has neither Node.js nor a new enough default PHP:
+  `composer install --no-dev` and `npm ci && npm run build`. The server gets a ready tree and never runs Git, Composer
+  or npm.
+- **Upload.** `bin/deploy-upload.sh` sends with rsync only `config/`, `vendor/`, `web/wp/`, `web/app/mu-plugins/`,
+  `web/app/plugins/`, `web/app/themes/`, the two PHP files of `web/` and three files of the root, and deletes old files
+  only inside those folders. `.env`, `web/.htaccess`, `web/app/uploads/`, `web/app/languages/` and
+  `web/app/object-cache.php` are outside all of them. The `tests/` of the plugin are not sent. Folders get the mode
+  755 and files 644. A plugin put on the server by hand would be deleted: plugins come from `composer.json`.
+- **Commands.** `bin/deploy-remote.sh` runs on the server: `wp core update-db`, `wp language core update` when the
+  version of WordPress has changed (the last one is kept in `.deployed-wordpress-version`), `wp mbre pages setup`,
+  `wp mbre index rebuild`, `wp cache flush`.
+- **Check.** The home page, `/properties/` and `/wp-json/mbre/v1/properties` must answer 200, or the run fails. The
+  home page answers 200 with an empty index too, the other two do not.
+- **Limits.** The files are replaced in place, not by switching a folder: for a few seconds a request can meet a mix of
+  two versions. There is no automatic way back either: the failed run is red, and the site stays as the step left it.
+
+Everything about the server is a secret of the repository, because the log of a public repository is public and
+GitHub masks only secrets in it:
+
+| Name | What it holds |
+| --- | --- |
+| `DEPLOY_ENABLED` | Variable, not a secret. `true` turns the workflow on, anything else skips every run |
+| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Address of the SSH server and the account |
+| `DEPLOY_SSH_PORT` | Port, when it is not 22 |
+| `DEPLOY_SSH_KEY` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
+| `DEPLOY_PATH` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
+| `DEPLOY_PHP` | Path of the PHP 8.3 binary for the command line on the server |
+| `DEPLOY_WP_CLI` | Path of the WP-CLI phar on the server, run with that PHP |
+| `DEPLOY_URL` | Address of the site with the scheme and without the slash at the end |
 
 ## Security
 
@@ -1235,8 +1278,8 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 **Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
 A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model
 does not search, its answer passes the same checks as any request, and the key stays on the server. That route gets a
-limit of requests per address. Before both, an automatic deployment: a merge into `main` with green checks updates the
-demo site without manual steps.
+limit of requests per address. Done so far: [the automatic deployment](#automatic-deployment-of-the-demo), a merge
+into `main` with green checks updates the demo site without manual steps.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
