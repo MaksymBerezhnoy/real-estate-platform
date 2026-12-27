@@ -87,7 +87,7 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->assertSame( IndexSchema::VERSION, (int) get_option( IndexSchema::VERSION_OPTION ) );
 
 		$sql   = $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $this->table->name() ), ARRAY_N )[1];
-		$lines = array_map( static fn ( string $line ): string => trim( $line, ' ,' ), explode( "\n", str_replace( '`', '', $sql ) ) );
+		$lines = array_map( static fn ( string $line ): string => self::as_mariadb_prints( trim( $line, ' ,' ) ), explode( "\n", str_replace( '`', '', $sql ) ) );
 
 		$this->assertSame(
 			array(
@@ -119,6 +119,27 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 			array_slice( $lines, 1, -1 )
 		);
 		$this->assertStringStartsWith( ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4', end( $lines ) );
+	}
+
+	/**
+	 * Rewrites a line of SHOW CREATE TABLE from MySQL 8 the way MariaDB prints the same column.
+	 *
+	 * MySQL 8 leaves out the display width of integers, quotes numeric defaults and names the collation of a
+	 * text column when it is not the default one of the character set.
+	 *
+	 * @param string $line Line without backticks.
+	 * @return string
+	 */
+	private static function as_mariadb_prints( string $line ): string {
+		$widths = array(
+			'bigint'  => 'bigint(20)',
+			'int'     => 'int(10)',
+			'tinyint' => 'tinyint(3)',
+		);
+		$line   = (string) preg_replace_callback( '/ (bigint|int|tinyint) unsigned /', static fn ( array $found ): string => ' ' . $widths[ $found[1] ] . ' unsigned ', $line );
+		$line   = (string) preg_replace( "/ DEFAULT '(\\d+(?:\\.\\d+)?)'$/", ' DEFAULT $1', $line );
+
+		return (string) preg_replace( '/ COLLATE utf8mb4_\w+ /', ' ', $line );
 	}
 
 	/**

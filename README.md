@@ -1018,7 +1018,10 @@ The code does not cover the points below: they belong to the server, or are a de
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse, k6 and the block linters, unit
-tests and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+tests and build in GitHub Actions. PHPUnit runs twice, on MariaDB 10.11 as in DDEV (the `PHPUnit` check) and on
+MySQL 8.4 (`PHPUnit (MySQL 8.4)`): the two servers differ in spatial columns, in `FULLTEXT` and in the query
+planner, and a site may be hosted on either. The PHP checks run locally with the same commands (for the blocks,
+see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
