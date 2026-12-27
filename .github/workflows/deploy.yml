@@ -1,0 +1,151 @@
+name: Deploy
+
+# After CI the file of the default branch runs here, so a pull request from a fork cannot change it or read the secrets.
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: Deploy the demo
+    # CI also runs on pull requests, from forks too, and such a run may come from a branch called "main".
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One deployment at a time. A started one is never cancelled: it would leave the server half updated.
+    # On the job, not on the workflow: there a run that the condition above skips would also join the group,
+    # and the group keeps one waiting run only. A skipped job is expected to stay out of the group of the job:
+    # the documentation of GitHub does not say so.
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
+    steps:
+      # After CI: the commit that CI has checked, which may be older than the head of main.
+      # By hand: the newest commit of main with a successful CI run.
+      - name: Choose the commit
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="$VERIFIED_SHA"
+          if [ -z "$sha" ]; then
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')"
+          fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::No commit of main with a successful CI run was found.'; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+          persist-credentials: false
+
+      # The build comes before the first step with a secret, so no secret is in the environment of the install
+      # scripts of the packages. They still run in the same job, as the same user.
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      # The variable also reaches the install of the plugin, which a Composer script of the root starts.
+      - name: Install the PHP dependencies without the development packages
+        env:
+          COMPOSER_NO_DEV: 1
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/app/plugins/mb-real-estate/.nvmrc
+
+      - name: Build the blocks
+        working-directory: web/app/plugins/mb-real-estate
+        run: npm ci && npm run build
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_SSH_PORT }}
+        run: |
+          for name in SSH_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
+            [ -n "${!name}" ] || { echo "::error::The secret DEPLOY_$name is empty."; exit 1; }
+          done
+          # OpenSSH names the server by its IP address in some errors, and the log is public. Nothing is printed
+          # here but the mask commands, which the log shows masked.
+          addresses="$(getent ahosts "$SSH_HOST" 2> /dev/null | cut -d ' ' -f 1 | sort -u || true)"
+          [ -n "$addresses" ] || { echo '::error::The address in the secret DEPLOY_SSH_HOST does not resolve.'; exit 1; }
+          while read -r address; do
+            echo "::add-mask::$address"
+          done <<< "$addresses"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/deploy_known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host demo
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port ${SSH_PORT:-22}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            UserKnownHostsFile ~/.ssh/deploy_known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload the files
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: bin/deploy-upload.sh demo "$DEPLOY_PATH"
+
+      - name: Run the commands on the server
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PHP: ${{ secrets.DEPLOY_PHP }}
+          DEPLOY_WP_CLI: ${{ secrets.DEPLOY_WP_CLI }}
+        # The three values are quoted here for the shell of the server.
+        run: |
+          # shellcheck disable=SC2029
+          ssh demo "bash -s -- $(printf '%q ' "$DEPLOY_PATH" "$DEPLOY_PHP" "$DEPLOY_WP_CLI")" < bin/deploy-remote.sh
+
+      # The home page answers 200 with an empty index too, the catalog and the search do not.
+      - name: Check that the site answers
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOYED_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          [ -n "$DEPLOY_URL" ] || { echo '::error::The secret DEPLOY_URL is empty.'; exit 1; }
+          failed=0
+          for path in / /properties/ /wp-json/mbre/v1/properties; do
+            for attempt in 1 2 3; do
+              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "${DEPLOY_URL%/}$path" || true)"
+              [ "$code" = 200 ] && break
+              sleep 5
+            done
+            echo "$path: $code after $attempt attempt(s)"
+            [ "$code" = 200 ] || failed=1
+          done
+          [ "$failed" = 0 ] || { echo '::error::The site does not answer 200 after the deployment.'; exit 1; }
+          echo "Deployed commit $DEPLOYED_SHA." >> "$GITHUB_STEP_SUMMARY"
