@@ -1,10 +1,13 @@
 name: Database
-description: Starts MariaDB on port 3306 with an empty database, user and password "db".
+description: Starts MariaDB or MySQL on port 3306 with an empty database, user and password "db".
 
 inputs:
   name:
     description: Name of the database.
     default: db
+  image:
+    description: Official image of the server with its tag, mariadb or mysql.
+    default: mariadb:10.11
 
 runs:
   using: composite
@@ -14,12 +17,12 @@ runs:
     # three registries. The first one is a cache of Docker Hub without a stated limit, but it does not promise
     # to keep an image. Amazon has answered "Data limit exceeded" here, Docker Hub "authentication required"
     # and 429.
-    - name: Start MariaDB
+    - name: Start the database server
       shell: bash
       env:
         DATABASE: ${{ inputs.name }}
-        # Same major version as the DDEV database in .ddev/config.yaml.
-        IMAGE: library/mariadb:10.11
+        # The default is the same major version as the DDEV database in .ddev/config.yaml.
+        IMAGE: library/${{ inputs.image }}
         REGISTRIES: mirror.gcr.io public.ecr.aws/docker docker.io
       run: |
         image=
@@ -37,16 +40,24 @@ runs:
         [ -n "$image" ] || { echo "::error::No registry gave the image $IMAGE."; exit 1; }
         echo "The database runs from $image"
 
-        docker run --detach --name mariadb --publish 127.0.0.1:3306:3306 \
-          --env MARIADB_ROOT_PASSWORD=root --env MARIADB_DATABASE="$DATABASE" \
-          --env MARIADB_USER=db --env MARIADB_PASSWORD=db "$image"
-        for _ in {1..60}; do
-          [ "$(docker inspect --format '{{.State.Running}}' mariadb)" = true ] || break
-          if docker exec mariadb healthcheck.sh --connect --innodb_initialized 2> /dev/null; then
+        # Both images read the MYSQL_ variables. Only the image of MariaDB has healthcheck.sh. For MySQL the
+        # check connects over TCP as the new user: the server that prepares the data directory listens on a
+        # socket only, so the connection succeeds once the real server is up.
+        if [[ "$IMAGE" == library/mariadb:* ]]; then
+          ready=(healthcheck.sh --connect --innodb_initialized)
+        else
+          ready=(mysql --protocol=tcp --host=127.0.0.1 --user=db --password=db --execute='SELECT 1' "$DATABASE")
+        fi
+        docker run --detach --name database --publish 127.0.0.1:3306:3306 \
+          --env MYSQL_ROOT_PASSWORD=root --env MYSQL_DATABASE="$DATABASE" \
+          --env MYSQL_USER=db --env MYSQL_PASSWORD=db "$image"
+        for _ in {1..90}; do
+          [ "$(docker inspect --format '{{.State.Running}}' database)" = true ] || break
+          if docker exec database "${ready[@]}" > /dev/null 2>&1; then
             exit 0
           fi
           sleep 1
         done
-        docker logs mariadb
-        echo '::error::MariaDB did not start.'
+        docker logs database
+        echo "::error::The database server did not start from $image."
         exit 1

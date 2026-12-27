@@ -910,12 +910,14 @@ Then go through [Before going to production](#before-going-to-production).
 ### Automatic deployment of the demo
 
 `.github/workflows/deploy.yml` updates the demo site after every merge into `main`. **It has not run against the server
-yet**: the secrets below are created by the owner after the workflow is merged, and until the variable
-`DEPLOY_ENABLED` is `true` every run is skipped.
+yet**: the environment and the secrets below are created by the owner after the workflow is merged, and until the
+variable `DEPLOY_ENABLED` is `true` every run is skipped.
 
 - **When.** After a run of CI that a push to `main` started and that succeeded: CI also runs on pull requests, and this
   workflow has secrets. Or by hand, from `main` only. After CI it runs from the default branch, so a pull request from a
-  fork can neither change it nor read the secrets.
+  fork can neither change it nor read the secrets. The job runs in the environment `demo`, which holds the secrets and
+  lets only the branch `main` deploy: a branch pushed to this repository cannot read them by changing a workflow. Both
+  kinds of run have the ref `main`, the one after CI too, so the rule lets them through.
 - **Which commit.** The one that CI checked, not the head of `main` at that moment. A manual run takes the newest commit
   of `main` with a successful CI run. Running an old CI run of `main` again, or an old run of this workflow, deploys its commit again. That is the
   quickest way back, with two limits: GitHub runs a run again for 30 days only, and the deployment scripts are taken
@@ -939,20 +941,31 @@ yet**: the secrets below are created by the owner after the workflow is merged, 
 - **Limits.** The files are replaced in place, not by switching a folder: for a few seconds a request can meet a mix of
   two versions. There is no automatic way back either: the failed run is red, and the site stays as the step left it.
 
-Everything about the server is a secret of the repository, because the log of a public repository is public and
-GitHub masks only secrets in it:
+Everything about the server is a secret, because the log of a public repository is public and GitHub masks only
+secrets in it. The secrets belong to the environment `demo`, not to the repository: any branch of the repository can
+read a repository secret from a workflow that it changes. So none of these names is created as a repository secret.
 
-| Name | What it holds |
-| --- | --- |
-| `DEPLOY_ENABLED` | Variable, not a secret. `true` turns the workflow on, anything else skips every run |
-| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Address of the SSH server and the account |
-| `DEPLOY_SSH_PORT` | Port, when it is not 22. Leave it out for 22: GitHub would mask every "22" in the log |
-| `DEPLOY_SSH_KEY` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
-| `DEPLOY_SSH_KNOWN_HOSTS` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
-| `DEPLOY_PATH` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
-| `DEPLOY_PHP` | Path of the PHP 8.3 binary for the command line on the server |
-| `DEPLOY_WP_CLI` | Path of the WP-CLI phar on the server, run with that PHP |
-| `DEPLOY_URL` | Address of the site with the scheme and without the slash at the end |
+Set it up in this order, in the settings of the repository:
+
+1. **Environments → New environment**, name `demo`. Create it before the first run: GitHub creates a missing
+   environment by itself, without any rule.
+2. **Deployment branches and tags → Selected branches and tags**, one rule of the type branch with the pattern
+   `main`. No tag rule. GitHub matches the rule against the ref of the run.
+3. **Environment secrets** of `demo`: every `DEPLOY_*` secret of the table.
+4. **Secrets and variables → Actions → Variables → Repository variables**: `DEPLOY_ENABLED`. It cannot be a variable
+   of the environment: the condition of the job is checked before the environment is attached, and would see nothing.
+
+| Name | Where | What it holds |
+| --- | --- | --- |
+| `DEPLOY_ENABLED` | Repository variable | Not a secret. `true` turns the workflow on, anything else skips every run |
+| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Secret of `demo` | Address of the SSH server and the account |
+| `DEPLOY_SSH_PORT` | Secret of `demo` | Port, when it is not 22. Leave it out for 22: GitHub would mask every "22" in the log |
+| `DEPLOY_SSH_KEY` | Secret of `demo` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Secret of `demo` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
+| `DEPLOY_PATH` | Secret of `demo` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
+| `DEPLOY_PHP` | Secret of `demo` | Path of the PHP 8.3 binary for the command line on the server |
+| `DEPLOY_WP_CLI` | Secret of `demo` | Path of the WP-CLI phar on the server, run with that PHP |
+| `DEPLOY_URL` | Secret of `demo` | Address of the site with the scheme and without the slash at the end |
 
 ## Security
 
@@ -1005,7 +1018,10 @@ The code does not cover the points below: they belong to the server, or are a de
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse, k6 and the block linters, unit
-tests and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+tests and build in GitHub Actions. PHPUnit runs twice, on MariaDB 10.11 as in DDEV (the `PHPUnit` check) and on
+MySQL 8.4 (`PHPUnit (MySQL 8.4)`): the two servers differ in spatial columns, in `FULLTEXT` and in the query
+planner, and a site may be hosted on either. The PHP checks run locally with the same commands (for the blocks,
+see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
