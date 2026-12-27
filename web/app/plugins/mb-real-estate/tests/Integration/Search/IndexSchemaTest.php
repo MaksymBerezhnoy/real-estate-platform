@@ -105,7 +105,8 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'published_at datetime NOT NULL',
 				'lat decimal(9,6) NOT NULL DEFAULT 0.000000',
 				'lng decimal(9,6) NOT NULL DEFAULT 0.000000',
-				'location point NOT NULL',
+				// MySQL 8 must get the SRID, or its optimizer ignores the spatial key; MariaDB does not know the attribute.
+				str_contains( $wpdb->db_server_info(), 'MariaDB' ) ? 'location point NOT NULL' : 'location point NOT NULL /*!80003 SRID 0 */',
 				"search_text varchar(255) NOT NULL DEFAULT ''",
 				'PRIMARY KEY (post_id)',
 				'KEY newest (lang,is_sold,published_at,post_id)',
