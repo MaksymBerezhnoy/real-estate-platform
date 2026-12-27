@@ -199,21 +199,32 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 	 */
 	public static function provide_wrong_areas(): array {
 		return array(
-			'words'                     => array( 'a,b,c,d,e,f', 'rest_invalid_type' ),
-			'pairs as lists'            => array( array( array( '50.4', '30.5' ), array( '50.4', '30.6' ), array( '50.5', '30.6' ) ), 'rest_invalid_type' ),
-			'named values'              => array( array( 'lat' => '50.4' ), 'rest_invalid_type' ),
-			'odd count'                 => array( self::SQUARE . ',50.45', 'mbre_polygon_not_pairs' ),
-			'two vertices'              => array( '50.4,30.5,50.4,30.6', 'mbre_polygon_not_pairs' ),
-			'longitude first'           => array( '30.5,50.4,30.6,50.4,30.6,50.5', 'mbre_polygon_out_of_bounds' ),
-			'vertex without a place'    => array( '0,0,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
-			'latitude out of range'     => array( '91,30.5,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
-			'infinite number'           => array( '1e999,30.5,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
-			'outside the city'          => array( '51.4,30.5,51.4,30.6,51.5,30.6', 'mbre_polygon_out_of_bounds' ),
-			'crossing edges'            => array( '50.4,30.5,50.5,30.6,50.4,30.6,50.5,30.5', 'mbre_polygon_not_simple' ),
-			'vertices on one line'      => array( '50.4,30.5,50.4,30.55,50.4,30.6', 'mbre_polygon_not_simple' ),
-			'one vertex three times'    => array( '50.4,30.5,50.4,30.5,50.4,30.5', 'mbre_polygon_not_simple' ),
-			'too long'                  => array( self::SQUARE . str_repeat( ' ', PropertiesController::MAX_POLYGON_LENGTH ), 'mbre_polygon_too_long' ),
-			'one vertex over the limit' => array( self::circle( PropertiesController::MAX_POLYGON_VERTICES + 1 ), 'rest_too_many_items' ),
+			'words'                      => array( 'a,b,c,d,e,f', 'rest_invalid_type' ),
+			'pairs as lists'             => array( array( array( '50.4', '30.5' ), array( '50.4', '30.6' ), array( '50.5', '30.6' ) ), 'rest_invalid_type' ),
+			'named values'               => array( array( 'lat' => '50.4' ), 'rest_invalid_type' ),
+			'separators only'            => array( ',', 'mbre_polygon_empty_item' ),
+			'many separators'            => array( ',,,,,,,', 'mbre_polygon_empty_item' ),
+			'space only'                 => array( ' ', 'mbre_polygon_empty_item' ),
+			'line break only'            => array( "\n", 'mbre_polygon_empty_item' ),
+			'empty items'                => array( '50.4,,30.5,,50.4,,30.6,,50.5,,30.6', 'mbre_polygon_empty_item' ),
+			'missing coordinates'        => array( '50.4,,,30.6,50.5,30.6,50.5,30.5', 'mbre_polygon_empty_item' ),
+			'leading comma'              => array( ',' . self::SQUARE, 'mbre_polygon_empty_item' ),
+			'trailing comma'             => array( self::SQUARE . ',', 'mbre_polygon_empty_item' ),
+			'empty item in a list'       => array( array( '50.4', '', '30.5', '50.4', '30.6', '50.5', '30.6' ), 'rest_invalid_type' ),
+			'spaces for commas'          => array( '50.4 30.5 50.4 30.6 50.5 30.6', 'rest_invalid_type' ),
+			'closed ring over the limit' => array( self::circle( PropertiesController::MAX_POLYGON_VERTICES, true ), 'rest_too_many_items' ),
+			'odd count'                  => array( self::SQUARE . ',50.45', 'mbre_polygon_not_pairs' ),
+			'two vertices'               => array( '50.4,30.5,50.4,30.6', 'mbre_polygon_not_pairs' ),
+			'longitude first'            => array( '30.5,50.4,30.6,50.4,30.6,50.5', 'mbre_polygon_out_of_bounds' ),
+			'vertex without a place'     => array( '0,0,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
+			'latitude out of range'      => array( '91,30.5,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
+			'infinite number'            => array( '1e999,30.5,50.4,30.6,50.5,30.6', 'mbre_polygon_out_of_bounds' ),
+			'outside the city'           => array( '51.4,30.5,51.4,30.6,51.5,30.6', 'mbre_polygon_out_of_bounds' ),
+			'crossing edges'             => array( '50.4,30.5,50.5,30.6,50.4,30.6,50.5,30.5', 'mbre_polygon_not_simple' ),
+			'vertices on one line'       => array( '50.4,30.5,50.4,30.55,50.4,30.6', 'mbre_polygon_not_simple' ),
+			'one vertex three times'     => array( '50.4,30.5,50.4,30.5,50.4,30.5', 'mbre_polygon_not_simple' ),
+			'too long'                   => array( self::SQUARE . str_repeat( ' ', PropertiesController::MAX_POLYGON_LENGTH ), 'mbre_polygon_too_long' ),
+			'one vertex over the limit'  => array( self::circle( PropertiesController::MAX_POLYGON_VERTICES + 1 ), 'rest_too_many_items' ),
 		);
 	}
 
@@ -227,6 +238,9 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( array( 5, 3, 2, 1 ), $this->numbers( $response ) );
+
+		// The repeated vertex of a closed ring counts.
+		$this->assertSame( 200, $this->request( array( 'polygon' => self::circle( PropertiesController::MAX_POLYGON_VERTICES - 1, true ) ) )->get_status() );
 
 		$options = rest_handle_options_request( null, rest_get_server(), new WP_REST_Request( 'OPTIONS', '/mbre/v1/properties' ) )->get_data();
 		$schema  = $options['endpoints'][0]['args']['polygon'];
@@ -249,10 +263,11 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 	/**
 	 * Returns a ring around the square of the tests.
 	 *
-	 * @param int $vertices Number of vertices.
+	 * @param int  $vertices Number of different vertices.
+	 * @param bool $closed   Whether the first vertex is repeated at the end.
 	 * @return string
 	 */
-	private static function circle( int $vertices ): string {
+	private static function circle( int $vertices, bool $closed = false ): string {
 		$numbers = array();
 
 		for ( $i = 0; $i < $vertices; $i++ ) {
@@ -261,7 +276,7 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 			$numbers[] = sprintf( '%.6F', 30.55 + 0.08 * cos( $angle ) );
 		}
 
-		return implode( ',', $numbers );
+		return implode( ',', $closed ? array( ...$numbers, $numbers[0], $numbers[1] ) : $numbers );
 	}
 
 	/**

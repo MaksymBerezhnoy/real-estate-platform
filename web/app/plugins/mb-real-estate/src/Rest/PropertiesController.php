@@ -239,8 +239,15 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			return new WP_Error( 'mbre_polygon_too_long', sprintf( __( '%1$s must be at most %2$d bytes long.', 'mb-real-estate' ), $param, self::MAX_POLYGON_LENGTH ) );
 		}
 
+		$items = self::polygon_items( $value );
+
+		if ( null === $items ) {
+			/* translators: %s: argument name. */
+			return new WP_Error( 'mbre_polygon_empty_item', sprintf( __( '%s must be numbers separated by commas, with no empty item.', 'mb-real-estate' ), $param ) );
+		}
+
 		// The type, the numbers and their count, from the schema.
-		$valid = rest_validate_request_arg( $value, $request, $param );
+		$valid = rest_validate_request_arg( $items, $request, $param );
 
 		if ( true !== $valid ) {
 			return $valid;
@@ -293,9 +300,26 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return array<int, array<int, float>> Longitude and latitude of each vertex, as a polygon takes them.
 	 */
 	private static function polygon_vertices( mixed $value ): array {
-		$numbers = is_string( $value ) || is_array( $value ) ? array_map( 'floatval', array_values( wp_parse_list( $value ) ) ) : array();
+		$numbers = array_map( 'floatval', array_filter( self::polygon_items( $value ) ?? array(), 'is_scalar' ) );
 
 		return array_map( 'array_reverse', array_chunk( $numbers, 2 ) );
+	}
+
+	/**
+	 * Splits a map area into its items. WordPress would drop the empty ones and close up the rest.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return array<int, mixed>|null Empty only for an empty string or list. Null for an empty item of a string or for another type.
+	 */
+	private static function polygon_items( mixed $value ): ?array {
+		// The schema checks the items of a list.
+		if ( ! is_string( $value ) ) {
+			return is_array( $value ) ? $value : null;
+		}
+
+		$items = '' === $value ? array() : array_map( 'trim', explode( ',', $value ) );
+
+		return in_array( '', $items, true ) ? null : $items;
 	}
 
 	/**

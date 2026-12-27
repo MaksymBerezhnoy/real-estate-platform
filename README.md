@@ -395,8 +395,10 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   ```
 
   The value is the latitude and the longitude of each vertex in turn, in degrees, separated by
-  commas: the order of Leaflet, not of GeoJSON. The ring may be closed or not. Limits: 3 to 100
-  vertices (the edges are compared pair by pair, 100 vertices take about 2 ms), 4,000 bytes,
+  commas: the order of Leaflet, not of GeoJSON. A space may follow a comma; an empty item
+  (`50.44,,30.50`, a comma at either end) is refused. The ring may be closed or not. Limits: 3 to
+  100 vertices, counting the repeated last vertex of a closed ring (the edges are compared pair by
+  pair, 100 vertices take about 2 ms), 4,000 bytes,
   every vertex between 49.9 and 50.9 degrees of latitude and 29.8 and 31.3 of longitude (Kyiv with
   a margin of about 30 km), and edges that neither touch nor cross. Anything else is answered with
   400 `rest_invalid_param`; an empty value means no area. There is no limit on the size of the
