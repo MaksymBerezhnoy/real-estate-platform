@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Theme;
 
-use WP_Block_Patterns_Registry;
 use Closure;
+use WP_Block_Patterns_Registry;
 use WP_Hook;
 use WP_Locale_Switcher;
 use WP_Textdomain_Registry;
