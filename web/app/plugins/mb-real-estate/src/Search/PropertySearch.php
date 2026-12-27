@@ -125,8 +125,8 @@ final class PropertySearch {
 
 		$phrase = SearchPhrase::parse( $criteria->text );
 
-		// A district, an agency or a text narrows the rows without the price key: one query sorts them.
-		if ( $criteria->district > 0 || $criteria->agency > 0 || '' !== $phrase->boolean_query() || array() !== $phrase->patterns() ) {
+		// A district, an agency, an area or a text narrows the rows without the price key: one query sorts them.
+		if ( null !== $criteria->polygon || $criteria->district > 0 || $criteria->agency > 0 || '' !== $phrase->boolean_query() || array() !== $phrase->patterns() ) {
 			return $this->ids( $where, $values, 'price = 0, price, post_id', $per_page, $offset );
 		}
 
@@ -207,6 +207,8 @@ final class PropertySearch {
 			'floor >= %d'      => max( $criteria->floor_min, $criteria->floor_max > 0 ? 1 : 0 ),
 			'MATCH (search_text) AGAINST (%s IN BOOLEAN MODE)' => $phrase->boolean_query(),
 			( SearchCriteria::MAX_ROOMS === $criteria->rooms ? 'rooms >= %d' : 'rooms = %d' ) => $criteria->rooms,
+			// Planar coordinates, as in the column. A point on the border is found: ST_Contains leaves it out on MySQL.
+			'ST_Intersects( ST_GeomFromText( %s, 0 ), location )' => $criteria->polygon?->wkt(),
 		);
 		$filters  = array_filter( $filters );
 		$patterns = $phrase->patterns();
