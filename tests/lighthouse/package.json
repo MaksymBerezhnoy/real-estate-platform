@@ -10,6 +10,6 @@
 		"test": "lhci autorun && node check-pages.mjs"
 	},
 	"devDependencies": {
-		"@lhci/cli": "0.17.0"
+		"@lhci/cli": "0.18.0"
 	}
 }
