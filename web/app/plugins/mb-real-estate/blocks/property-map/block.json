@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "mbre/property-map",
+	"version": "0.1.0",
+	"title": "Property Map",
+	"category": "theme",
+	"icon": "location-alt",
+	"description": "Shows a map of Kyiv with a column for the list of properties beside it.",
+	"textdomain": "mb-real-estate",
+	"attributes": {
+		"align": {
+			"type": "string",
+			"default": "wide"
+		}
+	},
+	"supports": {
+		"align": [ "wide" ],
+		"anchor": true,
+		"html": false,
+		"interactivity": true,
+		"multiple": false
+	},
+	"example": {},
+	"editorScript": "file:./index.js",
+	"viewScriptModule": "file:./view.js",
+	"style": "file:./style-index.css",
+	"viewStyle": "file:./view.css",
+	"render": "file:./render.php"
+}

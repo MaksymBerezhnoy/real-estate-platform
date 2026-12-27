@@ -83,9 +83,9 @@ jobs:
       - name: Run JavaScript tests
         run: npm run test:js
 
-      # Without these files PHP silently skips the index page and the property panel.
+      # Without these files PHP silently skips the index page and the property panel, and the map has no script or styles.
       - name: Build blocks and editor scripts
-        run: npm run build && test -f build/admin/index-page.asset.php && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php
+        run: npm run build && test -f build/admin/index-page.asset.php && test -f build/editor/property-panel.asset.php && test -f build/property-grid/view.asset.php && test -f build/property-map/view.js && test -f build/property-map/view.css
 
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
