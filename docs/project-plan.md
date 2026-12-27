@@ -89,7 +89,7 @@
 | AI-поиск (этап 2) | API языковой модели, WP HTTP API, transients | Превращение текста запроса в фильтры каталога |
 | Процесс | Git feature-branch workflow, pull requests, GitHub Actions | История проекта и автопроверки |
 | Качество | PHPCS / WPCS, PHPStan level 6 | Проверки на каждый PR |
-| Тесты | PHPUnit, Playwright | Юнит-тесты поиска и E2E-сценарии |
+| Тесты | PHPUnit, Playwright | Юнит-тесты поиска и E2E-сценарии. PHPUnit в CI идёт на двух серверах: MariaDB 10.11 (как в DDEV) и MySQL 8.4, потому что они расходятся в пространственных колонках, `FULLTEXT` и планировщике запросов |
 | Нагрузка и метрики | k6, Lighthouse CI | Короткий нагрузочный тест поиска с порогами и проверка Core Web Vitals в CI |
 | Развёртывание (этап 2) | GitHub Actions, SSH | Демо-сайт обновляется из `main` после зелёных проверок, без ручных шагов |
 | Переводы | Polylang (бесплатная версия) для контента, gettext-файлы плагина и темы для интерфейса | Двуязычный каталог: украинский без префикса, английский в `/en/`. Переводятся объекты, типы, локации и удобства; агентства общие для обоих языков, их названия - имена собственные |
@@ -119,7 +119,7 @@ real-estate-platform/            # Bedrock
 ├── .env.example                 # includes the language model API key name (stage 2)
 ├── .github/actions/             # WP-CLI and a site with generated data, shared by CI jobs
 ├── .github/workflows/
-│   ├── ci.yml                   # PHPCS, PHPStan, block lint, tests and build, PHPUnit, Playwright
+│   ├── ci.yml                   # PHPCS, PHPStan, block lint, tests and build, PHPUnit (MariaDB and MySQL), Playwright
 │   ├── deploy.yml               # demo site update after a green CI run of a push to main (stage 2)
 │   └── performance.yml          # k6, Lighthouse CI
 ├── config/
