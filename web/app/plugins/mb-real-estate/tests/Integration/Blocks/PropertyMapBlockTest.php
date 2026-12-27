@@ -55,7 +55,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The wrapper names the store and where Kyiv is, the map element starts the script, and the list says it is empty.
+	 * The wrapper names the store, where Kyiv is and the texts of the map, the map element starts the script, and the list says it is empty.
 	 *
 	 * @return void
 	 */
@@ -68,12 +68,19 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 'mbre/property-map', $tags->get_attribute( 'data-wp-interactive' ) );
 
 		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
-		$this->assertSame( array( 'center', 'zoom', 'maxZoom' ), array_keys( $context ) );
+		$this->assertSame( array( 'center', 'zoom', 'maxZoom', 'texts' ), array_keys( $context ) );
 		$this->assertEqualsWithDelta( array( 50.45, 30.52 ), $context['center'], 0.01, 'Latitude, then longitude, of Kyiv.' );
+		$this->assertSame(
+			array(
+				'zoomIn'      => 'Zoom in',
+				'zoomOut'     => 'Zoom out',
+				'attribution' => '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+			),
+			$context['texts']
+		);
 
-		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'section' ) ) );
-		$this->assertSame( 'Map', $tags->get_attribute( 'aria-label' ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__canvas' ) ) );
+		$this->assertSame( array( 'region', 'Map' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'aria-label' ) ), 'The keyboard stop of the map has a role and a name.' );
 		$this->assertSame( 'callbacks.showMap', $tags->get_attribute( 'data-wp-init' ) );
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );

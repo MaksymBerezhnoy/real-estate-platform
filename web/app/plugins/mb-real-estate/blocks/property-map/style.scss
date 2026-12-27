@@ -5,24 +5,32 @@
 	gap: var(--wp--preset--spacing--60);
 
 	// The list wraps under the map when it would get less than its 380 px.
-	&__map {
+	&__canvas {
 		flex: 999 1 600px;
 		min-width: 0;
-	}
-
-	&__canvas {
 		height: min(680px, 80vh);
 		border: 1px solid var(--wp--preset--color--control-border);
 		border-radius: var(--wp--preset--border-radius--large);
-		background: var(--wp--preset--color--surface);
 		// The library stacks its panes up to z-index 1000: this keeps them
 		// below the menu of the site.
 		isolation: isolate;
+
+		// A finger on the map moves the map, not the page: a part of the page
+		// stays on the screen to scroll by.
+		@media (max-width: 599px) {
+			height: 60vh;
+		}
 	}
 
-	// Two classes: the stylesheet of the library sets a font of its own.
+	// Two classes: the stylesheet of the library, loaded later, sets its own.
 	& &__canvas {
+		background: var(--wp--preset--color--surface);
 		font-family: inherit;
+
+		// The links of the credit differ from its text not only by color.
+		.leaflet-control-attribution a {
+			text-decoration: underline;
+		}
 	}
 
 	&__list {

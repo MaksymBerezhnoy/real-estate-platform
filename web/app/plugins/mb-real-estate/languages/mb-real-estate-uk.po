@@ -1542,15 +1542,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:28
+#: blocks/property-map/render.php:39
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:31
+#: blocks/property-map/render.php:40
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:32
+#: blocks/property-map/render.php:41
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1567,3 +1567,17 @@ msgstr "Карта об’єктів"
 msgctxt "block description"
 msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
+
+#: blocks/property-map/render.php:23
+msgid "Zoom in"
+msgstr "Наблизити"
+
+#: blocks/property-map/render.php:24
+msgid "Zoom out"
+msgstr "Віддалити"
+
+#. translators: %s: OpenStreetMap, a link.
+#: blocks/property-map/render.php:28
+#, php-format
+msgid "© %s contributors"
+msgstr "© учасники %s"
