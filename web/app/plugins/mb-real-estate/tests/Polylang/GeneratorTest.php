@@ -150,7 +150,7 @@ final class GeneratorTest extends WP_UnitTestCase {
 				$post->post_content,
 				$post->post_date,
 				$post->post_status,
-				array_intersect_key( get_post_meta( $post->ID ), array_flip( array_column( MetaKey::cases(), 'value' ) ) ),
+				$this->meta( $post->ID ),
 				array_map( fn ( string $taxonomy ): array => $this->term_ids( $post->ID, $taxonomy ), self::TAXONOMIES ),
 			),
 			$this->properties( 'uk' )
@@ -471,6 +471,19 @@ final class GeneratorTest extends WP_UnitTestCase {
 	 */
 	private static function alt( int $attachment_id ): string {
 		return (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+	}
+
+	/**
+	 * Returns the registered meta fields of a property.
+	 *
+	 * @param int $post_id Property ID.
+	 * @return array<string, list<string>>
+	 */
+	private function meta( int $post_id ): array {
+		$meta = get_post_meta( $post_id );
+		$this->assertIsArray( $meta );
+
+		return array_intersect_key( $meta, array_flip( array_column( MetaKey::cases(), 'value' ) ) );
 	}
 
 	/**

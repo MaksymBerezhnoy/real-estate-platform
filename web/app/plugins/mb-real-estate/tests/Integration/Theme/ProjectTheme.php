@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Theme;
 
 use WP_Block_Patterns_Registry;
+use Closure;
 use WP_Hook;
+use WP_Locale_Switcher;
 use WP_Textdomain_Registry;
 use WP_Translation_Controller;
 
@@ -29,11 +31,18 @@ final class ProjectTheme {
 	private static ?array $hooks = null;
 
 	/**
-	 * Core registry of the test run and its locale while the theme is translated.
+	 * Core registry of the test run, its locale and its locale switcher while the theme is translated.
 	 *
-	 * @var array{WP_Textdomain_Registry, string}|null
+	 * @var array{WP_Textdomain_Registry, string, WP_Locale_Switcher}|null
 	 */
 	private static ?array $translations = null;
+
+	/**
+	 * Filter that gives the site the locale of the theme.
+	 *
+	 * @var Closure|null
+	 */
+	private static ?Closure $locale = null;
 
 	/**
 	 * Activates the theme with its functions and patterns.
@@ -42,7 +51,7 @@ final class ProjectTheme {
 	 * @return void
 	 */
 	public static function activate( string $locale = 'en_US' ): void {
-		self::$translations ??= array( $GLOBALS['wp_textdomain_registry'], WP_Translation_Controller::get_instance()->get_locale() );
+		self::$translations ??= array( $GLOBALS['wp_textdomain_registry'], WP_Translation_Controller::get_instance()->get_locale(), $GLOBALS['wp_locale_switcher'] );
 		// A copy: WordPress keeps the folder of the translations there once it reads the templates of the theme.
 		$GLOBALS['wp_textdomain_registry'] = clone $GLOBALS['wp_textdomain_registry']; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restored in deactivate().
 
@@ -73,12 +82,18 @@ final class ProjectTheme {
 
 		remove_theme_support( 'block-templates' );
 
+		if ( null !== self::$locale ) {
+			remove_filter( 'locale', self::$locale );
+			self::$locale = null;
+		}
+
 		if ( null !== self::$translations ) {
 			unload_textdomain( self::SLUG, true );
 			// A reloadable unload keeps the file in the controller, and loading it set the locale.
 			WP_Translation_Controller::get_instance()->unload_textdomain( self::SLUG );
 			WP_Translation_Controller::get_instance()->set_locale( self::$translations[1] );
 			$GLOBALS['wp_textdomain_registry'] = self::$translations[0]; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restores the core registry.
+			$GLOBALS['wp_locale_switcher']     = self::$translations[2]; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Restores the core switcher.
 			self::$translations                = null;
 		}
 	}
@@ -119,6 +134,9 @@ final class ProjectTheme {
 	/**
 	 * Registers the translations the way WordPress does before functions.php, for another locale.
 	 *
+	 * The locale is the one of the site, as on a page where Polylang has chosen the language, and the locale
+	 * switcher starts from it: WordPress switches to the locale of the site and back while it saves a post.
+	 *
 	 * @param string $locale Locale.
 	 * @return void
 	 */
@@ -127,7 +145,12 @@ final class ProjectTheme {
 		$registry->init();
 		$GLOBALS['wp_textdomain_registry'] = $registry; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- A fresh core registry, restored in deactivate().
 
-		add_filter( 'determine_locale', static fn (): string => $locale );
+		self::$locale = static fn (): string => $locale;
+		add_filter( 'locale', self::$locale );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- A fresh core switcher, restored in deactivate().
+		$GLOBALS['wp_locale_switcher'] = new WP_Locale_Switcher();
+		$GLOBALS['wp_locale_switcher']->init();
+
 		unload_textdomain( self::SLUG, true );
 		unset( $GLOBALS['l10n_unloaded'][ self::SLUG ] );
 		wp_get_theme()->load_textdomain();
