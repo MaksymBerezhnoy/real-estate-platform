@@ -66,3 +66,19 @@ function mbre_bench_measure( callable $callback, int $runs, ?callable $before = 
 
 	return mbre_bench_percentiles( array_slice( $times, 1 ) );
 }
+
+/**
+ * Returns the statement that copies every row of the index table to another language with a neutral text.
+ *
+ * The columns are named: a column added to the table later must not shift the values.
+ *
+ * @param string $table    Index table.
+ * @param string $language Language of the copies.
+ * @return string
+ */
+function mbre_bench_copy_language_sql( string $table, string $language ): string {
+	$columns = 'type_id, district_id, agency_id, price, area, rooms, floor, floors_total, is_sold, published_at, lat, lng, location';
+
+	return "INSERT INTO $table (post_id, lang, $columns, search_text)
+		SELECT post_id + 100000000, '$language', $columns, CONCAT('property ', post_id) FROM $table";
+}

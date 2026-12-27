@@ -158,6 +158,24 @@ final class IndexPointTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The benchmark copies the rows to a second language with their points.
+	 *
+	 * @return void
+	 */
+	public function test_benchmark_copies_the_point(): void {
+		global $wpdb;
+
+		require_once dirname( __DIR__, 7 ) . '/bin/benchmark/functions.php';
+
+		$this->rebuild();
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The statement of the benchmark, as it runs there.
+		$this->assertSame( 2, $wpdb->query( mbre_bench_copy_language_sql( $this->table->name(), 'xx' ) ) );
+		$this->assertSame( array( 30.4789, 50.4621 ), $this->point( $this->post_ids[0] + 100000000 ) );
+		$this->assertSame( 'xx', $wpdb->get_var( $wpdb->prepare( 'SELECT lang FROM %i WHERE post_id = %d', $this->table->name(), $this->post_ids[1] + 100000000 ) ) );
+	}
+
+	/**
 	 * Only MySQL from version 8 gets the SRID attribute: MariaDB rejects it, and so does MySQL 5.7.
 	 *
 	 * @return void
