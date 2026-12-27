@@ -49,6 +49,41 @@ Median / 95th percentile, ms. "Key" is the key of `EXPLAIN` for the count and fo
   same times within the noise of the measurement (it was measured first, on the same day). It is
   not used because MySQL 8 leaves out a point on the border and MariaDB finds it.
 
+## MariaDB refuses one plan, and the search switches it off
+
+Found on 2026-12-28, after the measurement above. For an area between the two sizes of the table
+(from about 0.03 degrees across) MariaDB 10.11 can read the spatial key and drop rows with a
+**rowid filter** built from another key: `EXPLAIN` shows `range|filter`, the key
+`location|district_newest` and "Using rowid filter". Outside a transaction, which is how WordPress
+runs its queries, that statement fails:
+
+```
+ERROR 1207 (25000): Update locks cannot be acquired during a READ UNCOMMITTED transaction
+```
+
+This is [MDEV-26123](https://jira.mariadb.org/browse/MDEV-26123), not fixed in MariaDB 10.11.19. Inside a
+transaction the same statement answers, which is why the test suite of WordPress, which wraps
+every test in a transaction, did not see it. MySQL 8.4 has no rowid filter and answers.
+
+- **The fix:** on MariaDB a query with a polygon runs as
+  `SET STATEMENT optimizer_switch = 'rowid_filter=off' FOR SELECT ...`. The switch lasts for that
+  one statement, leaves the spatial key and every other key to the optimizer, and is not sent to
+  MySQL or with a query that has no polygon. `IGNORE INDEX (location)` would also answer, but takes
+  the spatial key away from the small areas that it serves in 0.1 ms.
+- **The nine scenarios of the table were measured again** with and without the switch, inside a
+  transaction so that both answer: the same keys, and times within the noise of the measurement
+  (for example the count of the whole city 4.95 and 4.80 ms, "cheapest" of the district 2.84 and
+  2.85 ms). The table stays as it is.
+- **A sweep of 200 areas** through `PropertySearch` itself, outside a transaction: 100 rectangles
+  and 100 irregular rings of 5 to 40 vertices, from 0 to 6,034 matches (median 364), each with no
+  filter, with the rooms, a highest price, a type, a district, a word of the address and three
+  filters at once, in each of the four sort orders, pages 1 and 2. 11,200 searches, **no database
+  error**, and every total without a filter equal to the total of a full scan. Without the switch
+  1,064 of the 9,836 queries of the first pages would have used the refused plan. A search (the
+  count and the page of IDs) took 2.9 ms at the median and 20 ms at the 95th percentile; with a word
+  of the address 18 ms and 31 ms, without it at most 49 ms (a ring of 40 vertices over a large part
+  of the city, checked row by row).
+
 ## Query
 
 ```sql

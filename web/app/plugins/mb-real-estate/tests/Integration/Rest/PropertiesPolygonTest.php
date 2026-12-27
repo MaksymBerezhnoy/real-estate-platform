@@ -110,6 +110,48 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The link to the next page carries the area in one form and finds the same properties.
+	 *
+	 * @dataProvider provide_other_forms
+	 *
+	 * @param mixed $polygon The square in another form.
+	 * @return void
+	 */
+	public function test_next_page_link( mixed $polygon ): void {
+		$first = $this->request(
+			array(
+				'polygon'  => $polygon,
+				'per_page' => '3',
+			)
+		);
+
+		$this->assertSame( array( 5, 3, 2 ), $this->numbers( $first ) );
+		$this->assertSame( 1, preg_match( '/<([^>]+)>; rel="next"/', $first->get_headers()['Link'], $link ) );
+
+		wp_parse_str( (string) wp_parse_url( $link[1], PHP_URL_QUERY ), $arguments );
+		unset( $arguments['rest_route'] );
+
+		$this->assertSame( self::SQUARE, $arguments['polygon'] );
+
+		$second = $this->request( $arguments );
+
+		$this->assertSame( array( 1 ), $this->numbers( $second ) );
+		$this->assertSame( $first->get_headers()['X-WP-Total'], $second->get_headers()['X-WP-Total'] );
+	}
+
+	/**
+	 * Provides other forms of the square.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function provide_other_forms(): array {
+		return array(
+			'spaces' => array( str_replace( ',', ' , ', self::SQUARE ) ),
+			'list'   => array( explode( ',', self::SQUARE ) ),
+		);
+	}
+
+	/**
 	 * The area works with the filters and with every sort order.
 	 *
 	 * @dataProvider provide_arguments
@@ -223,13 +265,21 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 			'crossing edges'             => array( '50.4,30.5,50.5,30.6,50.4,30.6,50.5,30.5', 'mbre_polygon_not_simple' ),
 			'vertices on one line'       => array( '50.4,30.5,50.4,30.55,50.4,30.6', 'mbre_polygon_not_simple' ),
 			'one vertex three times'     => array( '50.4,30.5,50.4,30.5,50.4,30.5', 'mbre_polygon_not_simple' ),
-			'too long'                   => array( self::SQUARE . str_repeat( ' ', PropertiesController::MAX_POLYGON_LENGTH ), 'mbre_polygon_too_long' ),
+			'one byte too long'          => array( str_pad( self::SQUARE, PropertiesController::MAX_POLYGON_LENGTH + 1 ), 'mbre_polygon_too_long' ),
+			'letters after a number'     => array( '50.4abc,30.5,50.4,30.6,50.5,30.6', 'rest_invalid_type' ),
+			'no-break space only'        => array( "\u{00A0}", 'rest_invalid_type' ),
+			'no-break space in a number' => array( "50.4\u{00A0},30.5,50.4,30.6,50.5,30.6", 'rest_invalid_type' ),
+			'null byte only'             => array( "\0", 'mbre_polygon_empty_item' ),
+			'null byte in a number'      => array( "50\0.4,30.5,50.4,30.6,50.5,30.6", 'rest_invalid_type' ),
+			'null in a list'             => array( array( null, '30.5', '50.4', '30.6', '50.5', '30.6' ), 'rest_invalid_type' ),
+			'true in a list'             => array( array( true, '30.5', '50.4', '30.6', '50.5', '30.6' ), 'rest_invalid_type' ),
+			'false in a list'            => array( array( false, '30.5', '50.4', '30.6', '50.5', '30.6' ), 'rest_invalid_type' ),
 			'one vertex over the limit'  => array( self::circle( PropertiesController::MAX_POLYGON_VERTICES + 1 ), 'rest_too_many_items' ),
 		);
 	}
 
 	/**
-	 * The largest allowed area is accepted, and the schema states the limit that rejects a larger one.
+	 * The largest area and the longest string are accepted, and the schema states the limit of the vertices.
 	 *
 	 * @return void
 	 */
@@ -241,6 +291,9 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 
 		// The repeated vertex of a closed ring counts.
 		$this->assertSame( 200, $this->request( array( 'polygon' => self::circle( PropertiesController::MAX_POLYGON_VERTICES - 1, true ) ) )->get_status() );
+
+		// The longest string that is read: spaces around a number do not count as its part.
+		$this->assertSame( 200, $this->request( array( 'polygon' => str_pad( self::SQUARE, PropertiesController::MAX_POLYGON_LENGTH ) ) )->get_status() );
 
 		$options = rest_handle_options_request( null, rest_get_server(), new WP_REST_Request( 'OPTIONS', '/mbre/v1/properties' ) )->get_data();
 		$schema  = $options['endpoints'][0]['args']['polygon'];

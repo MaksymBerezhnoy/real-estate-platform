@@ -249,7 +249,8 @@ final class PolygonSearchTest extends WP_UnitTestCase {
 		$this->run_search( array(), self::SQUARE );
 		remove_filter( 'query', $record );
 
-		$count = current( array_filter( $queries, static fn ( string $query ): bool => str_starts_with( $query, 'SELECT COUNT(*)' ) ) );
+		// MariaDB gets the statement with an optimizer switch in front.
+		$count = current( array_filter( array_map( static fn ( string $query ): string => (string) strstr( $query, 'SELECT ' ), $queries ), static fn ( string $query ): bool => str_starts_with( $query, 'SELECT COUNT(*)' ) ) );
 		$this->assertIsString( $count );
 		$this->assertSame( 1, substr_count( $count, 'ST_Intersects' ) );
 		$this->assertStringNotContainsString( 'Contains', $count );

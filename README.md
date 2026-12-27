@@ -369,7 +369,9 @@ $result  = $search->search( SearchCriteria::from_input( $input, $polygon ) );
   point (0, 0) and is never in an area over Kyiv. There is no separate bounding box condition: with it
   MariaDB read the whole table. A small area is answered from the spatial key, a large one from the
   key of the other filters or of the sort order
-  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)).
+  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)). On MariaDB the query runs with the
+  rowid filter of the optimizer switched off for that statement: with it the server refuses some areas
+  with the error 1207 ([MDEV-26123](https://jira.mariadb.org/browse/MDEV-26123)).
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
@@ -402,8 +404,9 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   every vertex between 49.9 and 50.9 degrees of latitude and 29.8 and 31.3 of longitude (Kyiv with
   a margin of about 30 km), and edges that neither touch nor cross. Anything else is answered with
   400 `rest_invalid_param`; an empty value means no area. There is no limit on the size of the
-  area besides the box: an area as large as the city is answered from the other keys in a few
-  milliseconds ([measurement](docs/benchmarks/polygon-search.md)).
+  area besides the box: on 19 thousand rows a rectangle around the whole city is answered in 5 to 8
+  milliseconds, and the slowest search of a sweep over 200 areas of every size and shape in 54
+  ([measurement](docs/benchmarks/polygon-search.md)).
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
