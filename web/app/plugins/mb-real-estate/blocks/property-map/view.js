@@ -27,6 +27,13 @@ store( 'mbre/property-map', {
 				inertia: hasMotion,
 			} );
 
+			if ( ! hasMotion ) {
+				// The arrow keys move the map with panBy(), which slides unless it is told not to.
+				const panBy = map.panBy;
+				map.panBy = ( offset, options ) =>
+					panBy.call( map, offset, { ...options, animate: false } );
+			}
+
 			control
 				.zoom( {
 					zoomInTitle: texts.zoomIn,

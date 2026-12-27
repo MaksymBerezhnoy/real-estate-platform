@@ -7,9 +7,10 @@
 	// The list wraps under the map when it would get less than its 380 px.
 	&__canvas {
 		flex: 999 1 600px;
+		box-sizing: border-box;
 		min-width: 0;
 		height: min(680px, 80vh);
-		border: 1px solid var(--wp--preset--color--control-border);
+		border: 1px solid var(--wp--preset--color--silver);
 		border-radius: var(--wp--preset--border-radius--large);
 		// The library stacks its panes up to z-index 1000: this keeps them
 		// below the menu of the site.
@@ -22,13 +23,34 @@
 		}
 	}
 
-	// Two classes: the stylesheet of the library, loaded later, sets its own.
+	// Two classes: the stylesheet of the library, loaded later, sets its own
+	// background, fonts, colors and sizes.
 	& &__canvas {
 		background: var(--wp--preset--color--surface);
 		font-family: inherit;
 
+		// The arrow keys move the map in focus.
+		&:focus-visible {
+			outline: 2px solid var(--wp--preset--color--primary);
+			outline-offset: 2px;
+		}
+
+		// The zoom buttons, large enough for a finger.
+		.leaflet-bar a {
+			width: 44px;
+			height: 44px;
+			font-family: inherit;
+			line-height: 44px;
+
+			// A button that cannot zoom further stays grey.
+			&:not(.leaflet-disabled) {
+				color: var(--wp--preset--color--contrast);
+			}
+		}
+
 		// The links of the credit differ from its text not only by color.
 		.leaflet-control-attribution a {
+			color: var(--wp--preset--color--primary);
 			text-decoration: underline;
 		}
 	}
