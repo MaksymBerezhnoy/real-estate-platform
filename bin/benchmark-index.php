@@ -72,14 +72,13 @@ $key_sets = array(
 $language = ( new IndexLanguage() )->current();
 $other    = 'en' === $language ? 'uk' : 'en';
 
-if ( 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table WHERE lang = '$other'" ) ) {
-	$wpdb->query(
-		"INSERT INTO $table SELECT post_id + 100000000, '$other', type_id, district_id, agency_id, price, area, rooms,
-        floor, floors_total, is_sold, published_at, lat, lng, CONCAT('property ', post_id) FROM $table"
-	);
+// Not checked, a failed copy would leave every scenario of the second language without rows.
+if ( 0 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table WHERE lang = '$other'" ) && false === $wpdb->query( mbre_bench_copy_language_sql( $table, $other ) ) ) {
+	WP_CLI::error( 'The rows of the second language cannot be added: ' . $wpdb->last_error );
 }
 
-$current = array_unique( $wpdb->get_col( "SHOW INDEX FROM $table WHERE Key_name NOT IN ('PRIMARY', 'search_text')", 2 ) );
+// The spatial key stays, like the FULLTEXT one: every set is measured with the keys that the site always has.
+$current = array_unique( $wpdb->get_col( "SHOW INDEX FROM $table WHERE Key_name NOT IN ('PRIMARY', 'search_text', 'location')", 2 ) );
 $changes = array_map( static fn ( string $name ): string => "DROP KEY $name", $current );
 
 foreach ( $key_sets[ $key_set ] as $name => $columns ) {

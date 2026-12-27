@@ -159,6 +159,15 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
   columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
   agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
+- **Point.** Since schema version 5 the column `location POINT NOT NULL` holds the place of a property for the
+  search inside a drawn area, with `SPATIAL KEY location (location)`. X is the longitude and y the latitude,
+  as planar coordinates (SRID 0): at the size of a city a polygon on a plane selects the same properties as
+  one on the globe. `IndexTable::write()` builds the point from the same values that go to `lat` and `lng`,
+  so the rebuild and the synchronization cannot store different ones. A property without coordinates gets
+  the point (0, 0), far from any area drawn over Kyiv: a spatial index does not accept `NULL`. On MySQL 8 the
+  column is declared as `POINT NOT NULL SRID 0`, because its optimizer ignores a spatial index on a column
+  without an SRID attribute; MariaDB and MySQL 5.7 do not know the attribute and get the plain declaration.
+  `IndexTable::point_type()` chooses between the two by the server.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
