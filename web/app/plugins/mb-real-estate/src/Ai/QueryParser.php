@@ -12,7 +12,9 @@ namespace MB\RealEstate\Ai;
 use MB\RealEstate\Contracts\FilterModel;
 use MB\RealEstate\Meta\TermMetaKey;
 use MB\RealEstate\Rest\PropertiesController;
+use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchPhrase;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use Throwable;
@@ -30,25 +32,37 @@ final class QueryParser {
 	private const FILTERS = array( 'type', 'district', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'floor_min', 'floor_max', 'text' );
 
 	/**
+	 * Arguments that limit one figure from below and from above.
+	 */
+	private const RANGES = array( 'price', 'area', 'floor' );
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FilterModel          $model      Language model.
 	 * @param PropertiesController $properties Search endpoint, for the schema of its arguments.
+	 * @param IndexLanguage        $languages  Languages of the index.
 	 */
 	public function __construct(
 		private readonly FilterModel $model,
 		private readonly PropertiesController $properties,
+		private readonly IndexLanguage $languages = new IndexLanguage(),
 	) {
 	}
 
 	/**
 	 * Reads the filters from a phrase. Never throws for a failure of the model.
 	 *
+	 * The filters are plain text and numbers, not HTML: whoever prints them escapes them.
+	 *
 	 * @param string $text     Untrusted, unslashed phrase.
-	 * @param string $language Two-letter language of the terms to choose from.
+	 * @param mixed  $language Untrusted language code; the default language stands in for an unknown one.
 	 * @return ParsedQuery
 	 */
-	public function parse( string $text, string $language ): ParsedQuery {
+	public function parse( string $text, mixed $language ): ParsedQuery {
+		$language = $this->languages->requested( $language );
+		// The case of the letters helps the model; the length is that of the plain search.
+		$text   = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', wp_check_invalid_utf8( $text, true ) ) ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' );
 		$phrase = SearchCriteria::from_input( array( 'text' => $text ) )->text;
 
 		if ( '' === $phrase ) {
@@ -59,12 +73,18 @@ final class QueryParser {
 			return ParsedQuery::fallback( ParsedQuery::NOT_CONFIGURED, $language, $phrase );
 		}
 
+		$types     = self::terms( PropertyType::TAXONOMY, $language );
+		$districts = self::terms( Location::TAXONOMY, $language );
+
+		// Without the terms a district would be dropped from the answer and the whole city found; the search is not answered then either.
+		if ( null === $types || null === $districts || $this->languages->is_list_lost() ) {
+			return ParsedQuery::fallback( ParsedQuery::UNAVAILABLE, $language, $phrase );
+		}
+
 		$terms = array(
-			'type'     => self::terms( PropertyType::TAXONOMY, $language ),
-			'district' => self::terms( Location::TAXONOMY, $language ),
+			'type'     => $types,
+			'district' => $districts,
 		);
-		// The case of the letters helps the model; the length is that of the plain search.
-		$text = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', $text ) ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' );
 
 		try {
 			$answer = $this->model->complete( self::instructions( $language, $terms ), $text, $this->schema( $terms ) );
@@ -101,14 +121,21 @@ final class QueryParser {
 		}
 
 		foreach ( $known as $name => $value ) {
-			$is_typed = 'string' === $params[ $name ]['type'] ? is_string( $value ) : is_int( $value ) || is_float( $value );
+			$type = $params[ $name ]['type'];
+
+			// JSON has one type of number: 90000.0 is an integer when PHP can hold it as one.
+			if ( 'integer' === $type && is_float( $value ) && floor( $value ) === $value && abs( $value ) < PHP_INT_MAX ) {
+				$value = (int) $value;
+			}
+
+			$is_typed = 'string' === $type ? is_string( $value ) : is_int( $value ) || is_float( $value );
 
 			// The REST API would take "2" and true for numbers: a request has only strings, an answer has types.
 			if ( ! $is_typed || true !== rest_validate_value_from_schema( $value, $params[ $name ], $name ) ) {
 				continue;
 			}
 
-			if ( isset( $terms[ $name ] ) && ! isset( $terms[ $name ][ (int) $value ] ) ) {
+			if ( isset( $terms[ $name ] ) && ( ! is_int( $value ) || ! isset( $terms[ $name ][ $value ] ) ) ) {
 				continue;
 			}
 
@@ -123,7 +150,23 @@ final class QueryParser {
 		}
 
 		// 0 and an empty string mean "any".
-		return array_filter( $filters );
+		$filters = array_filter( $filters );
+
+		// A mistake of the model that would find nothing.
+		foreach ( self::RANGES as $range ) {
+			if ( ( $filters[ "{$range}_min" ] ?? 0 ) > ( $filters[ "{$range}_max" ] ?? PHP_INT_MAX ) ) {
+				unset( $filters[ "{$range}_min" ], $filters[ "{$range}_max" ] );
+			}
+		}
+
+		$words = SearchPhrase::parse( $filters['text'] ?? '' );
+
+		// The search ignores a text without words, and alone it would show the whole catalog.
+		if ( '' === $words->boolean_query() && array() === $words->patterns() ) {
+			unset( $filters['text'] );
+		}
+
+		return $filters;
 	}
 
 	/**
@@ -183,9 +226,13 @@ final class QueryParser {
 	 *
 	 * @param string $taxonomy Taxonomy.
 	 * @param string $language Language of the terms, for Polylang.
-	 * @return array<int, string> Names by term ID, a district with its other names in brackets.
+	 * @return array<int, string>|null Names by term ID, a district with its other names in brackets. Null when they could not be read.
 	 */
-	private static function terms( string $taxonomy, string $language ): array {
+	private static function terms( string $taxonomy, string $language ): ?array {
+		global $wpdb;
+
+		// A cached list needs no query, and the error of somebody else's earlier query would still be here.
+		$wpdb->flush();
 		$terms = get_terms(
 			array(
 				'taxonomy'   => $taxonomy,
@@ -195,12 +242,15 @@ final class QueryParser {
 		);
 		$names = array();
 
-		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+		if ( ! is_array( $terms ) || '' !== $wpdb->last_error ) {
+			return null;
+		}
+
+		foreach ( $terms as $term ) {
 			$other_names = '';
 
 			if ( Location::TAXONOMY === $taxonomy ) {
-				// A location is a district when its parent is a city.
-				if ( 1 !== count( get_ancestors( $term->term_id, $taxonomy, 'taxonomy' ) ) ) {
+				if ( ! Location::is_district( $term ) ) {
 					continue;
 				}
 

@@ -31,6 +31,11 @@ final class ParsedQuery {
 	public const NOTHING_RECOGNISED = 'nothing_recognised';
 
 	/**
+	 * The terms to choose from could not be read: the search itself is likely to fail too.
+	 */
+	public const UNAVAILABLE = 'unavailable';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string               $status   PARSED or FALLBACK.

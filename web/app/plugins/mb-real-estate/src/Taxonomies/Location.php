@@ -11,6 +11,7 @@ namespace MB\RealEstate\Taxonomies;
 
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\PostTypes\Property;
+use WP_Term;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,6 +21,16 @@ defined( 'ABSPATH' ) || exit;
 final class Location implements Service {
 
 	public const TAXONOMY = 'mbre_location';
+
+	/**
+	 * Checks whether a location is a district: its parent is a city.
+	 *
+	 * @param WP_Term $term Location.
+	 * @return bool
+	 */
+	public static function is_district( WP_Term $term ): bool {
+		return 1 === count( get_ancestors( $term->term_id, self::TAXONOMY, 'taxonomy' ) );
+	}
 
 	/**
 	 * Registers the service's hooks.

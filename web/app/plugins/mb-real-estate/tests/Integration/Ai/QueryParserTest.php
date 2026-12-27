@@ -22,6 +22,7 @@ use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use Throwable;
@@ -31,6 +32,8 @@ use WP_UnitTestCase;
  * Search phrase parser tests with a fake language model.
  */
 final class QueryParserTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
 
 	private const PHRASE = 'Двокімнатна на Подолі до 90 000 $';
 
@@ -89,19 +92,19 @@ final class QueryParserTest extends WP_UnitTestCase {
 			'text'      => '  Верхній_Вал ',
 		);
 		$model  = new FakeModel( $answer );
-		$result = $this->parser( $model )->parse( '  ' . self::PHRASE . "\n", 'uk' );
+		$result = $this->parser( $model )->parse( '  ' . self::PHRASE . "\n", 'en' );
 
 		$expected = array( 'text' => 'верхній вал' ) + array_filter( $answer );
 		$this->assertSame( ParsedQuery::PARSED, $result->status );
 		$this->assertNull( $result->reason );
 		$this->assertEqualsCanonicalizing( array_keys( $expected ), array_keys( $result->filters ) );
 		$this->assertEquals( $expected, $result->filters );
-		$this->assertSame( 'uk', $result->to_array()['lang'] );
+		$this->assertSame( 'en', $result->to_array()['lang'] );
 		$this->assertSame( $result->filters, (array) $result->to_array()['filters'] );
 
 		$call = $model->calls[0];
 		$this->assertSame( self::PHRASE, $call['text'] );
-		$this->assertStringContainsString( 'language "uk"', $call['instructions'] );
+		$this->assertStringContainsString( 'language "en"', $call['instructions'] );
 		$this->assertStringContainsString( "{$this->terms['type']} = Квартира", $call['instructions'] );
 		$this->assertStringContainsString( "{$this->terms['district']} = Подільський (Поділ)", $call['instructions'] );
 		$this->assertSame( array( 0, $this->terms['district'] ), $call['schema']['properties']['district']['enum'] );
@@ -112,17 +115,101 @@ final class QueryParserTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The language of the request reaches the model and the result.
+	 * A site without Polylang has one language, whatever the request names.
 	 *
 	 * @return void
 	 */
-	public function test_english_request(): void {
+	public function test_unknown_language(): void {
 		$model  = new FakeModel( array( 'rooms' => 3 ) );
-		$result = $this->parser( $model )->parse( 'Three rooms', 'en' );
+		$result = $this->parser( $model )->parse( 'Three rooms', array( 'uk' ) );
 
 		$this->assertSame( array( 'rooms' => 3 ), $result->filters );
 		$this->assertSame( 'en', $result->language );
-		$this->assertStringContainsString( 'language "en"', $model->calls[0]['instructions'] );
+	}
+
+	/**
+	 * Whole numbers of JSON are integers, also the ID of a term.
+	 *
+	 * @return void
+	 */
+	public function test_whole_floats(): void {
+		$answer = array(
+			'district'  => (float) $this->terms['district'],
+			'price_max' => 90000.0,
+		);
+
+		$this->assertSame(
+			array(
+				'district'  => $this->terms['district'],
+				'price_max' => 90000,
+			),
+			$this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'en' )->filters
+		);
+	}
+
+	/**
+	 * A range turned upside down is dropped as a whole, a text without words too; markup stays plain text.
+	 *
+	 * @return void
+	 */
+	public function test_contradictions(): void {
+		$answer = array(
+			'rooms'     => 2,
+			'price_min' => 90000,
+			'price_max' => 50000,
+			'area_min'  => 80.5,
+			'area_max'  => 40,
+			'floor_min' => 9,
+			'floor_max' => 2,
+			'text'      => ' - ',
+		);
+
+		$this->assertSame( array( 'rooms' => 2 ), $this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'en' )->filters );
+		$this->assertSame( ParsedQuery::NOTHING_RECOGNISED, $this->parser( new FakeModel( array( 'text' => '?!' ) ) )->parse( self::PHRASE, 'en' )->reason );
+
+		$equal = array(
+			'floor_min' => 5,
+			'floor_max' => 5,
+			'text'      => '<b>Sadova</b>',
+		);
+		$this->assertSame( array( 'text' => '<b>sadova</b>' ) + $equal, $this->parser( new FakeModel( $equal ) )->parse( self::PHRASE, 'en' )->filters );
+	}
+
+	/**
+	 * Bytes that are not UTF-8 are removed, and a phrase made of them is not sent.
+	 *
+	 * @return void
+	 */
+	public function test_invalid_utf8(): void {
+		$model  = new FakeModel( array( 'rooms' => 0 ) );
+		$parser = $this->parser( $model );
+
+		$this->assertSame( array( 'text' => 'podil flat' ), $parser->parse( "Podil\xff flat", 'en' )->filters );
+		$this->assertSame( 'Podil flat', $model->calls[0]['text'] );
+		$this->assertSame( array(), $parser->parse( "\xff\xfe", 'en' )->filters );
+		$this->assertCount( 1, $model->calls );
+	}
+
+	/**
+	 * When the terms cannot be read the model is not asked: it could not name a district.
+	 *
+	 * @return void
+	 */
+	public function test_terms_not_read(): void {
+		$model  = new FakeModel( array( 'rooms' => 2 ) );
+		$result = null;
+
+		wp_cache_flush();
+		$this->with_broken_queries(
+			'term_taxonomy',
+			function () use ( $model, &$result ): void {
+				$result = $this->parser( $model )->parse( self::PHRASE, 'en' );
+			}
+		);
+
+		$this->assertSame( ParsedQuery::UNAVAILABLE, $result?->reason );
+		$this->assertSame( array( 'text' => mb_strtolower( self::PHRASE, 'UTF-8' ) ), $result->filters );
+		$this->assertSame( array(), $model->calls );
 	}
 
 	/**
@@ -131,16 +218,16 @@ final class QueryParserTest extends WP_UnitTestCase {
 	 * @dataProvider data_dropped_values
 	 *
 	 * @param string $name  Field.
-	 * @param mixed  $value Value; "city" stands for the ID of a term that is not a district.
+	 * @param mixed  $value Value; "city" and "district" stand for the IDs of those terms.
 	 * @return void
 	 */
 	public function test_wrong_value_is_dropped( string $name, mixed $value ): void {
 		$answer = array(
 			'rooms' => 1,
-			$name   => 'city' === $value ? $this->terms['city'] : $value,
+			$name   => is_string( $value ) ? $this->terms[ $value ] ?? $value : $value,
 		);
 
-		$this->assertSame( array( 'rooms' => 1 ), $this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'uk' )->filters );
+		$this->assertSame( array( 'rooms' => 1 ), $this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'en' )->filters );
 	}
 
 	/**
@@ -166,7 +253,11 @@ final class QueryParserTest extends WP_UnitTestCase {
 			'too long text'         => array( 'text', str_repeat( 'я', SearchCriteria::MAX_TEXT_LENGTH + 1 ) ),
 			'unknown district'      => array( 'district', 999999 ),
 			'city as a district'    => array( 'district', 'city' ),
-			'district as a type'    => array( 'type', 'city' ),
+			'city as a type'        => array( 'type', 'city' ),
+			'district as a type'    => array( 'type', 'district' ),
+			'huge district'         => array( 'district', 1.0e30 ),
+			'huge type'             => array( 'type', -1.0e30 ),
+			'list for the text'     => array( 'text', array( 'Sadova' ) ),
 		);
 	}
 
@@ -181,7 +272,7 @@ final class QueryParserTest extends WP_UnitTestCase {
 			'price_max' => 50000,
 		);
 
-		$this->assertSame( array( 'price_max' => 50000 ), $this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'uk' )->filters );
+		$this->assertSame( array( 'price_max' => 50000 ), $this->parser( new FakeModel( $answer ) )->parse( self::PHRASE, 'en' )->filters );
 	}
 
 	/**
@@ -194,13 +285,13 @@ final class QueryParserTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_fallback( array|Throwable $answer, string $reason ): void {
-		$result = $this->parser( new FakeModel( $answer ) )->parse( ' Садова_вулиця,  5 ', 'uk' );
+		$result = $this->parser( new FakeModel( $answer ) )->parse( ' Садова_вулиця,  5 ', 'en' );
 
 		$this->assertSame(
 			array(
 				'status'  => ParsedQuery::FALLBACK,
 				'reason'  => $reason,
-				'lang'    => 'uk',
+				'lang'    => 'en',
 				'filters' => array( 'text' => 'садова вулиця, 5' ),
 			),
 			array_merge( $result->to_array(), array( 'filters' => (array) $result->to_array()['filters'] ) )
@@ -239,7 +330,7 @@ final class QueryParserTest extends WP_UnitTestCase {
 	public function test_not_configured(): void {
 		$model = new FakeModel( array( 'rooms' => 2 ), false );
 
-		$this->assertSame( ParsedQuery::NOT_CONFIGURED, $this->parser( $model )->parse( self::PHRASE, 'uk' )->reason );
+		$this->assertSame( ParsedQuery::NOT_CONFIGURED, $this->parser( $model )->parse( self::PHRASE, 'en' )->reason );
 		$this->assertSame( array(), $model->calls );
 
 		$result = $this->parser( new NoModel() )->parse( self::PHRASE, 'en' );
@@ -255,12 +346,12 @@ final class QueryParserTest extends WP_UnitTestCase {
 	public function test_text_limits(): void {
 		$model  = new FakeModel( array( 'rooms' => 0 ) );
 		$parser = $this->parser( $model );
-		$result = $parser->parse( str_repeat( 'Ї', SearchCriteria::MAX_TEXT_LENGTH + 50 ), 'uk' );
+		$result = $parser->parse( str_repeat( 'Ї', SearchCriteria::MAX_TEXT_LENGTH + 50 ), 'en' );
 
 		$this->assertSame( str_repeat( 'Ї', SearchCriteria::MAX_TEXT_LENGTH ), $model->calls[0]['text'] );
 		$this->assertSame( str_repeat( 'ї', SearchCriteria::MAX_TEXT_LENGTH ), $result->filters['text'] );
 
-		$empty = $parser->parse( " \n ", 'uk' );
+		$empty = $parser->parse( " \n ", 'en' );
 		$this->assertCount( 1, $model->calls );
 		$this->assertSame( ParsedQuery::NOTHING_RECOGNISED, $empty->reason );
 		$this->assertSame( '{}', wp_json_encode( $empty->to_array()['filters'] ) );
