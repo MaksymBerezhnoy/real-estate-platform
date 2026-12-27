@@ -172,7 +172,7 @@ final class QueryParserTest extends WP_UnitTestCase {
 			'floor_max' => 5,
 			'text'      => '<b>Sadova</b>',
 		);
-		$this->assertSame( array( 'text' => '<b>sadova</b>' ) + $equal, $this->parser( new FakeModel( $equal ) )->parse( self::PHRASE, 'en' )->filters );
+		$this->assertSame( array_merge( $equal, array( 'text' => '<b>sadova</b>' ) ), $this->parser( new FakeModel( $equal ) )->parse( self::PHRASE, 'en' )->filters );
 	}
 
 	/**

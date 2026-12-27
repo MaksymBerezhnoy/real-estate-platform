@@ -61,8 +61,10 @@ final class QueryParser {
 	 */
 	public function parse( string $text, mixed $language ): ParsedQuery {
 		$language = $this->languages->requested( $language );
+		// WordPress puts the replacement character where the bytes are not UTF-8.
+		$text = str_replace( "\u{FFFD}", '', wp_check_invalid_utf8( $text, true ) );
 		// The case of the letters helps the model; the length is that of the plain search.
-		$text   = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', wp_check_invalid_utf8( $text, true ) ) ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' );
+		$text   = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', $text ) ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' );
 		$phrase = SearchCriteria::from_input( array( 'text' => $text ) )->text;
 
 		if ( '' === $phrase ) {

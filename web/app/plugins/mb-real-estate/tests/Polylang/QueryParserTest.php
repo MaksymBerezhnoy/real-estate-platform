@@ -40,9 +40,19 @@ final class QueryParserTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'The suite needs a process of its own: use "composer test:polylang".' );
 		}
 
-		( new Polylang() )->init_context( PLL_Admin::class, new PLL_Model( new Options() ) );
+		$this->start_polylang();
 		( new LanguageSetup() )->run();
-		( new Polylang() )->init_context( PLL_Admin::class, new PLL_Model( new Options() ) );
+		$this->start_polylang();
+	}
+
+	/**
+	 * Starts Polylang with the stored languages.
+	 *
+	 * @return void
+	 */
+	private function start_polylang(): void {
+		$options = new Options();
+		( new Polylang() )->init_context( PLL_Admin::class, new PLL_Model( $options ) );
 	}
 
 	/**
