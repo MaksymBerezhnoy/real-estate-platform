@@ -80,9 +80,10 @@ every test in a transaction, did not see it. MySQL 8.4 has no rowid filter and a
   filters at once, in each of the four sort orders, pages 1 and 2. 11,200 searches, **no database
   error**, and every total without a filter equal to the total of a full scan. Without the switch
   1,064 of the 9,836 queries of the first pages would have used the refused plan. A search (the
-  count and the page of IDs) took 2.9 ms at the median and 20 ms at the 95th percentile; with a word
-  of the address 18 ms and 31 ms, without it at most 49 ms (a ring of 40 vertices over a large part
-  of the city, checked row by row).
+  count and the page of IDs) took 2.9 ms at the median and 20 ms at the 95th percentile. With a word
+  of the address it took 18 ms at the median, 31 ms at the 95th percentile and 54 ms at most, the
+  slowest search of the sweep; without a word at most 49 ms (a ring of 40 vertices over a large
+  part of the city, checked row by row).
 
 ## Query
 

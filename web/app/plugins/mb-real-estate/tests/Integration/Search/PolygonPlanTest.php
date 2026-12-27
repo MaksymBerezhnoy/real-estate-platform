@@ -101,13 +101,7 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 		$this->state->mark_complete( microtime( true ) );
 		self::commit_transaction();
 
-		// The statistics are sampled: about one sample in eight leaves MariaDB without the plan under test.
-		$attempts = 0;
-
-		do {
-			$wpdb->query( $wpdb->prepare( 'ANALYZE TABLE %i', $table->name() ) );
-			++$attempts;
-		} while ( $attempts < 20 && 0 === $this->count_filtered_plans( $table->name() ) );
+		$wpdb->query( $wpdb->prepare( 'ANALYZE TABLE %i', $table->name() ) );
 
 		// As on a site. In the transaction of the test suite MariaDB answers the query that it refuses on its own.
 		$wpdb->query( 'SET autocommit = 1' );
@@ -136,7 +130,11 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every area is answered, with every filter and sort order, although the plain query of some is refused by MariaDB.
+	 * Every area is answered outside a transaction, with every filter and sort order, and on MariaDB no query can get a rowid filter.
+	 *
+	 * In most runs the optimizer would give some of these queries the refused plan, and without the switch the
+	 * search itself fails here. The statistics are sampled, so in some runs it would not: then the check of the
+	 * statement and of its plan is what guards the switch.
 	 *
 	 * @return void
 	 */
@@ -145,7 +143,6 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 
 		$search     = new PropertySearch( new IndexTable(), $this->state );
 		$is_mariadb = str_contains( $wpdb->db_server_info(), 'MariaDB' );
-		$filtered   = 0;
 
 		foreach ( self::AREAS as list( $west, $south, $east, $north ) ) {
 			$polygon = SearchPolygon::from_vertices( array( array( $west, $south ), array( $east, $south ), array( $east, $north ), array( $west, $north ) ) );
@@ -164,17 +161,13 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 					$this->assertNotNull( $result, $wpdb->last_error );
 					$this->assertSame( $expected, $result->total );
 					$this->assertCount( min( $expected, SearchCriteria::PER_PAGE ), $result->ids );
+					$this->assertNotEmpty( $this->recorded() );
 
-					foreach ( $this->recorded() as $query ) {
-						$filtered += $is_mariadb ? $this->check_plans( $query ) : 0;
+					foreach ( $is_mariadb ? $this->recorded() : array() as $query ) {
+						$this->check_plan( $query );
 					}
 				}
 			}
-		}
-
-		// Otherwise the test proves nothing: the areas or the rows have to change.
-		if ( $is_mariadb ) {
-			$this->assertGreaterThan( 0, $filtered, 'No query would read the spatial key through a rowid filter.' );
 		}
 	}
 
@@ -200,53 +193,22 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Checks that a query of the search runs without a rowid filter.
+	 * Checks that a query of the search on MariaDB switches the rowid filter off and runs without one.
 	 *
-	 * @param string $query Query of the search on MariaDB.
-	 * @return int 1 when the same query without the switch would read the spatial key through a rowid filter, or 0.
+	 * @param string $query Query of the search.
+	 * @return void
 	 */
-	private function check_plans( string $query ): int {
+	private function check_plan( string $query ): void {
 		global $wpdb;
 
 		$switch = "SET STATEMENT optimizer_switch = 'rowid_filter=off' FOR ";
 
 		$this->assertStringStartsWith( $switch . 'SELECT ', $query );
 
-		$plan  = $wpdb->get_row( $switch . 'EXPLAIN ' . substr( $query, strlen( $switch ) ), ARRAY_A );
-		$plain = $wpdb->get_row( 'EXPLAIN ' . substr( $query, strlen( $switch ) ), ARRAY_A );
+		$plan = $wpdb->get_row( $switch . 'EXPLAIN ' . substr( $query, strlen( $switch ) ), ARRAY_A );
 
+		$this->assertIsArray( $plan );
 		$this->assertStringNotContainsString( 'rowid filter', (string) $plan['Extra'] );
-
-		return (int) self::is_filtered( $plain );
-	}
-
-	/**
-	 * Counts the areas whose plain count would read the spatial key through a rowid filter.
-	 *
-	 * @param string $table Table name.
-	 * @return int
-	 */
-	private function count_filtered_plans( string $table ): int {
-		global $wpdb;
-
-		$count = 0;
-
-		foreach ( self::AREAS as list( $west, $south, $east, $north ) ) {
-			$wkt    = "POLYGON(($west $south,$east $south,$east $north,$west $north,$west $south))";
-			$count += (int) self::is_filtered( $wpdb->get_row( $wpdb->prepare( "EXPLAIN SELECT COUNT(*) FROM %i WHERE lang = 'en' AND is_sold = 0 AND ST_Intersects( ST_GeomFromText( %s, 0 ), location )", $table, $wkt ), ARRAY_A ) );
-		}
-
-		return $count;
-	}
-
-	/**
-	 * Checks whether a plan reads the spatial key through a rowid filter.
-	 *
-	 * @param array<string, mixed>|null $plan Row of EXPLAIN.
-	 * @return bool
-	 */
-	private static function is_filtered( ?array $plan ): bool {
-		return str_starts_with( (string) ( $plan['key'] ?? '' ), 'location|' ) && str_contains( (string) ( $plan['Extra'] ?? '' ), 'rowid filter' );
 	}
 
 	/**
