@@ -426,6 +426,37 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
+### Language model provider
+
+The phrase parser (`Ai\QueryParser`) talks to a language model through the interface
+`Contracts\FilterModel`. `Ai\ClaudeModel` implements it for the
+[Claude Messages API](https://platform.claude.com/docs/en/api/messages/create) with the WordPress
+HTTP API, without an SDK: one `POST` per phrase, no retries, 8 seconds in all.
+
+- **Model.** `claude-haiku-5-5`, the small fast model meant for extraction, with thinking turned
+  off and low effort: the answer is ten short fields. The filter `mbre_ai_model` changes the ID.
+- **Constrained answer.** The request carries the JSON Schema of the answer in
+  `output_config.format`
+  ([structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)),
+  so the model can only answer with the known fields, and a district or a type can only be one of
+  the offered term IDs. The parser checks the answer again anyway. The provider compiles a schema
+  before the model runs and keeps it for up to 24 hours; a new list of districts or types means a
+  new schema, and the first phrase after that may be slower or end as a `timeout` fallback.
+- **What is sent to the provider:** the visitor's phrase (at most 200 characters), the
+  instructions of the plugin and the names and IDs of the property types and districts in the
+  language of the request. The phrase is the only user message: it is data for the model, never
+  part of the instructions.
+- **What is not sent:** no cookies, IP address, user ID or other personal data, and no address
+  of the site (the request has its own `User-Agent`).
+- **The key** is given to the constructor on the server and goes only into the request header. It
+  is never in a log, an exception message, a cache key, a REST response or the browser. The phrase
+  is not logged either. Without a key `is_configured()` is false and the plain search is used.
+- **Failures.** A failed connection, a timeout, a status other than 200, a refusal, an answer cut
+  off by the token limit or one that is not a JSON object all become `Ai\ModelFailure`, whose
+  message names only the status and the provider's error type.
+
+No test calls the provider: the HTTP layer is replaced with the `pre_http_request` filter.
+
 ## Object cache
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
