@@ -128,7 +128,7 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$items = $this->request( array() )->get_data();
 		$help  = rest_handle_options_request( null, rest_get_server(), new WP_REST_Request( 'OPTIONS', '/mbre/v1/properties' ) )->get_data();
 
-		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'floor_min', 'floor_max', 'text', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
+		$this->assertSame( array( 'type', 'district', 'agency', 'rooms', 'price_min', 'price_max', 'area_min', 'area_max', 'floor_min', 'floor_max', 'text', 'polygon', 'sort', 'page', 'per_page' ), array_keys( $help['endpoints'][0]['args'] ) );
 
 		// Without Polylang the site has one language, and a language in the address changes nothing.
 		$this->assertCount( 3, $this->found( array( 'lang' => 'xx' ) ) );

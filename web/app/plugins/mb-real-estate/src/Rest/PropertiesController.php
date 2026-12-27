@@ -16,6 +16,7 @@ use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchPolygon;
 use MB\RealEstate\Search\SearchSort;
 use WP_Error;
 use WP_Post;
@@ -35,6 +36,21 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * Header of a response from an index that may lack some properties.
 	 */
 	public const INCOMPLETE_HEADER = 'X-MBRE-Index-Incomplete';
+
+	/**
+	 * Most vertices of a map area. Its edges are checked pair by pair: 100 vertices take about 2 ms.
+	 */
+	public const MAX_POLYGON_VERTICES = 100;
+
+	/**
+	 * Most bytes of a map area sent as one string.
+	 */
+	public const MAX_POLYGON_LENGTH = 4000;
+
+	/**
+	 * Box that holds every vertex of a map area, Kyiv with a margin: west, south, east, north.
+	 */
+	public const POLYGON_BOUNDS = array( 29.8, 49.9, 31.3, 50.9 );
 
 	/**
 	 * Seconds after which a client may repeat a request that the index could not answer.
@@ -137,7 +153,10 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			}
 		}
 
-		$criteria = SearchCriteria::from_input( $input );
+		// Checked by validate_polygon(); empty for any place.
+		$vertices = self::polygon_vertices( $request['polygon'] );
+		$polygon  = array() === $vertices ? null : SearchPolygon::from_vertices( $vertices );
+		$criteria = SearchCriteria::from_input( $input, $polygon );
 		$result   = $this->search->search( $criteria, $language );
 
 		if ( null === $result ) {
@@ -204,6 +223,79 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		$response->header( 'Cache-Control', 'no-store' );
 
 		return $response;
+	}
+
+	/**
+	 * Checks a map area: the cheap limits first, the edges last.
+	 *
+	 * @param mixed           $value   Raw value.
+	 * @param WP_REST_Request $request Request.
+	 * @param string          $param   Argument name.
+	 * @return true|WP_Error
+	 */
+	public function validate_polygon( $value, $request, $param ) {
+		if ( is_string( $value ) && strlen( $value ) > self::MAX_POLYGON_LENGTH ) {
+			/* translators: 1: argument name, 2: number of bytes. */
+			return new WP_Error( 'mbre_polygon_too_long', sprintf( __( '%1$s must be at most %2$d bytes long.', 'mb-real-estate' ), $param, self::MAX_POLYGON_LENGTH ) );
+		}
+
+		// The type, the numbers and their count, from the schema.
+		$valid = rest_validate_request_arg( $value, $request, $param );
+
+		if ( true !== $valid ) {
+			return $valid;
+		}
+
+		$vertices = self::polygon_vertices( $value );
+
+		if ( array() === $vertices ) {
+			return true;
+		}
+
+		if ( count( $vertices ) < 3 || 2 !== count( end( $vertices ) ) ) {
+			/* translators: %s: argument name. */
+			return new WP_Error( 'mbre_polygon_not_pairs', sprintf( __( '%s must be the latitude and the longitude of at least 3 vertices.', 'mb-real-estate' ), $param ) );
+		}
+
+		list( $west, $south, $east, $north ) = self::POLYGON_BOUNDS;
+
+		foreach ( $vertices as list( $longitude, $latitude ) ) {
+			// Also false for an infinite number.
+			if ( ! ( $south <= $latitude && $latitude <= $north && $west <= $longitude && $longitude <= $east ) ) {
+				/* translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees. */
+				return new WP_Error( 'mbre_polygon_out_of_bounds', sprintf( __( 'Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s.', 'mb-real-estate' ), $param, $south, $north, $west, $east ) );
+			}
+		}
+
+		// Last: the only check that is not linear, and get_items() repeats it to get the polygon.
+		if ( null === SearchPolygon::from_vertices( $vertices ) ) {
+			/* translators: %s: argument name. */
+			return new WP_Error( 'mbre_polygon_not_simple', sprintf( __( '%s must have at least 3 different vertices and edges that neither touch nor cross.', 'mb-real-estate' ), $param ) );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Returns a map area as one string, so that the page links keep the form of the address.
+	 *
+	 * @param mixed $value Raw value that has passed validate_polygon().
+	 * @return string
+	 */
+	public function sanitize_polygon( $value ): string {
+		return implode( ',', array_merge( ...array_map( 'array_reverse', self::polygon_vertices( $value ) ) ) );
+	}
+
+	/**
+	 * Reads the vertices of a map area.
+	 *
+	 * @param mixed $value Raw value: latitude and longitude in turn, as a list or a string with commas.
+	 * @return array<int, array<int, float>> Longitude and latitude of each vertex, as a polygon takes them.
+	 */
+	private static function polygon_vertices( mixed $value ): array {
+		$numbers = is_string( $value ) || is_array( $value ) ? array_map( 'floatval', array_values( wp_parse_list( $value ) ) ) : array();
+
+		return array_map( 'array_reverse', array_chunk( $numbers, 2 ) );
 	}
 
 	/**
@@ -332,6 +424,14 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 				'type'        => 'string',
 				'maxLength'   => SearchCriteria::MAX_TEXT_LENGTH,
 				'default'     => '',
+			),
+			'polygon'  => array(
+				'description'       => __( 'Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found.', 'mb-real-estate' ),
+				'type'              => 'array',
+				'items'             => array( 'type' => 'number' ),
+				'maxItems'          => 2 * self::MAX_POLYGON_VERTICES,
+				'validate_callback' => array( $this, 'validate_polygon' ),
+				'sanitize_callback' => array( $this, 'sanitize_polygon' ),
 			),
 			'sort'     => array(
 				'description' => __( 'Sort order.', 'mb-real-estate' ),

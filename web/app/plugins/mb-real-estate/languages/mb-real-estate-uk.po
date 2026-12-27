@@ -402,83 +402,83 @@ msgstr "У кошику об’єктів не знайдено."
 msgid "All Properties"
 msgstr "Усі об’єкти"
 
-#: src/Rest/PropertiesController.php:199
+#: src/Rest/PropertiesController.php:218
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об’єктів тимчасово недоступний."
 
-#: src/Rest/PropertiesController.php:148
+#: src/Rest/PropertiesController.php:167
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:254
+#: src/Rest/PropertiesController.php:346
 msgid "Property ID."
 msgstr "ID об’єкта."
 
-#: src/Rest/PropertiesController.php:258
+#: src/Rest/PropertiesController.php:350
 msgid "Property page URL."
 msgstr "URL сторінки об’єкта."
 
-#: src/Rest/PropertiesController.php:263
+#: src/Rest/PropertiesController.php:355
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:267
+#: src/Rest/PropertiesController.php:359
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:297
+#: src/Rest/PropertiesController.php:389
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:298
+#: src/Rest/PropertiesController.php:390
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:299
+#: src/Rest/PropertiesController.php:391
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:301
+#: src/Rest/PropertiesController.php:393
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:304
+#: src/Rest/PropertiesController.php:396
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:305
+#: src/Rest/PropertiesController.php:397
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:306
+#: src/Rest/PropertiesController.php:398
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:307
+#: src/Rest/PropertiesController.php:399
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:308
+#: src/Rest/PropertiesController.php:400
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:309
+#: src/Rest/PropertiesController.php:401
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:331
+#: src/Rest/PropertiesController.php:423
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:337
+#: src/Rest/PropertiesController.php:437
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:343
+#: src/Rest/PropertiesController.php:443
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:350
+#: src/Rest/PropertiesController.php:450
 msgid "Properties per page."
 msgstr "Об’єктів на сторінці."
 
@@ -658,7 +658,7 @@ msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
 msgstr "Показує опубліковані об’єкти у вигляді сітки карток."
 
-#: src/Rest/PropertiesController.php:118
+#: src/Rest/PropertiesController.php:134
 msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
@@ -1224,7 +1224,7 @@ msgstr "Незавершена перебудова або null, якщо її �
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:316
+#: src/Rest/PropertiesController.php:408
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
@@ -1581,3 +1581,31 @@ msgstr "Віддалити"
 #, php-format
 msgid "© %s contributors"
 msgstr "© учасники %s"
+
+#. translators: 1: argument name, 2: number of bytes.
+#: src/Rest/PropertiesController.php:239
+#, php-format
+msgid "%1$s must be at most %2$d bytes long."
+msgstr "%1$s має бути не довшим за %2$d байтів."
+
+#. translators: %s: argument name.
+#: src/Rest/PropertiesController.php:257
+#, php-format
+msgid "%s must be the latitude and the longitude of at least 3 vertices."
+msgstr "%s має містити широту й довготу щонайменше 3 вершин."
+
+#. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
+#: src/Rest/PropertiesController.php:266
+#, php-format
+msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
+msgstr "Кожна вершина %1$s повинна мати широту від %2$s до %3$s і довготу від %4$s до %5$s."
+
+#. translators: %s: argument name.
+#: src/Rest/PropertiesController.php:273
+#, php-format
+msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
+msgstr "%s повинен мати щонайменше 3 різні вершини та сторони, які не торкаються одна одної й не перетинаються."
+
+#: src/Rest/PropertiesController.php:429
+msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
+msgstr "Область карти для пошуку, порожньо для будь-якого місця: широта й довгота кожної вершини по черзі, у градусах (lat1,lng1,lat2,lng2,...). Щонайменше 3 вершини в Києві або поблизу; сторони не можуть торкатися одна одної чи перетинатися. Об’єкт на межі знаходиться."
