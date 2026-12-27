@@ -101,6 +101,7 @@ final class IndexTable {
 			published_at  DATETIME NOT NULL,
 			lat           DECIMAL(9,6) NOT NULL DEFAULT 0,
 			lng           DECIMAL(9,6) NOT NULL DEFAULT 0,
+			location      ' . self::point_type( $wpdb->db_server_info(), (string) $wpdb->db_version() ) . ',
 			search_text   VARCHAR(255) NOT NULL DEFAULT \'\',
 			PRIMARY KEY (post_id),
 			KEY newest (lang, is_sold, published_at, post_id),
@@ -110,11 +111,27 @@ final class IndexTable {
 			KEY type_rooms_price (lang, is_sold, type_id, rooms, price),
 			KEY agency_newest (lang, is_sold, agency_id, published_at),
 			KEY map (lang, is_sold, lat, lng, price),
+			SPATIAL KEY location (location),
 			FULLTEXT KEY search_text (search_text)
 		) ENGINE=InnoDB ' . $wpdb->get_charset_collate();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The only variable part is the charset clause of WordPress.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The variable parts are the point type and the charset clause of WordPress.
 		return false !== $wpdb->query( $wpdb->prepare( $sql, $name ) );
+	}
+
+	/**
+	 * Returns the type of the location column for a database server.
+	 *
+	 * MySQL 8 uses a spatial index only on a column with an SRID, and MariaDB does not know the attribute.
+	 *
+	 * @param string $server_info Server description, as wpdb::db_server_info() returns it.
+	 * @param string $version     Server version, as wpdb::db_version() returns it.
+	 * @return string
+	 */
+	public static function point_type( string $server_info, string $version ): string {
+		$has_srid = ! str_contains( $server_info, 'MariaDB' ) && version_compare( $version, '8.0', '>=' );
+
+		return 'POINT NOT NULL' . ( $has_srid ? ' SRID 0' : '' );
 	}
 
 	/**
@@ -130,7 +147,7 @@ final class IndexTable {
 	}
 
 	/**
-	 * Writes rows with one statement.
+	 * Writes rows with one statement. Each gets its point from the same longitude and latitude as lng and lat.
 	 *
 	 * @param string                                      $name          Table name.
 	 * @param array<int, array<string, int|float|string>> $rows          Rows with the same columns.
@@ -144,14 +161,15 @@ final class IndexTable {
 			return true;
 		}
 
-		$columns = array_keys( reset( $rows ) );
+		$columns = array( ...array_keys( reset( $rows ) ), 'location' );
 		$tuples  = array();
 		$values  = array();
 
 		foreach ( $rows as $row ) {
 			$formats  = array_map( static fn ( int|float|string $value ): string => is_int( $value ) ? '%d' : ( is_float( $value ) ? '%F' : '%s' ), $row );
-			$tuples[] = '(' . implode( ', ', $formats ) . ')';
+			$tuples[] = '(' . implode( ', ', $formats ) . ', POINT(%F, %F))';
 			array_push( $values, ...array_values( $row ) );
+			array_push( $values, (float) ( $row['lng'] ?? 0 ), (float) ( $row['lat'] ?? 0 ) );
 		}
 
 		$sql = ( $keep_existing ? 'INSERT' : 'REPLACE' ) . ' INTO %i (' . implode( ', ', $columns ) . ') VALUES ' . implode( ', ', $tuples );
