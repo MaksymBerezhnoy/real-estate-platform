@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Unit\Search;
 
 use MB\RealEstate\Search\SearchCriteria;
+use MB\RealEstate\Search\SearchPolygon;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,7 +33,22 @@ final class SearchCriteriaTest extends TestCase {
 		'sort'      => 'newest',
 		'page'      => 1,
 		'per_page'  => 12,
+		'polygon'   => null,
 	);
+
+	/**
+	 * The polygon comes built, never from the input.
+	 *
+	 * @return void
+	 */
+	public function test_polygon(): void {
+		$vertices = array( array( 30.5, 50.4 ), array( 30.6, 50.4 ), array( 30.6, 50.5 ) );
+		$polygon  = SearchPolygon::from_vertices( $vertices );
+
+		$this->assertNotNull( $polygon );
+		$this->assertSame( $polygon, SearchCriteria::from_input( array(), $polygon )->polygon );
+		$this->assertNull( SearchCriteria::from_input( array( 'polygon' => $vertices ) )->polygon );
+	}
 
 	/**
 	 * Input is cast, limited or ignored.

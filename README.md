@@ -330,6 +330,10 @@ too. On Multisite only the current site is cleaned.
 
 ```php
 $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
+
+// Only the properties inside an area of the map, with the same filters, sort orders and pages.
+$polygon = SearchPolygon::from_vertices( array( array( 30.50, 50.40 ), array( 30.60, 50.40 ), array( 30.55, 50.50 ) ) );
+$result  = $search->search( SearchCriteria::from_input( $input, $polygon ) );
 ```
 
 - `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
@@ -350,6 +354,20 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   a regular expression in the rows found. A text of only such words checks every row of the
   language. Also checked this way are common words ("вулиця") next to a rarer
   one, because the index would return most of the table for them. A common word alone stays slow.
+- **Area.** `SearchPolygon::from_vertices()` takes a ring of `[ longitude, latitude ]` pairs and closes it
+  when the caller did not. It returns null, and the caller must not search then, unless the ring has at
+  least 3 different vertices, every coordinate is a finite number in range (180 and 90 degrees), and no
+  two edges touch, cross or overlap: MySQL and MariaDB give no defined answer for such a ring (MariaDB
+  found the points of both halves of a "bow tie"), so it never reaches the database. Coordinates are
+  rounded to 6 decimal places, as in the index; a vertex repeated in a row is one vertex; the direction of
+  the ring does not matter. The check compares every pair of edges, so the caller limits the number of
+  vertices. The search adds one condition, `ST_Contains( polygon, location )`, in planar coordinates
+  (SRID 0): an edge is a straight line in degrees, which is what a map in the Mercator projection draws
+  between two vertices. A property exactly on the border is found. One without coordinates has the
+  point (0, 0) and is never in an area over Kyiv. There is no separate bounding box condition: with it
+  MariaDB read the whole table. A small area is answered from the spatial key, a large one from the
+  key of the other filters or of the sort order
+  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)).
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.

@@ -40,20 +40,21 @@ final class SearchCriteria {
 	/**
 	 * Constructor.
 	 *
-	 * @param int        $type      Property type term ID.
-	 * @param int        $district  District term ID.
-	 * @param int        $agency    Agency term ID.
-	 * @param int        $rooms     Number of rooms, see MAX_ROOMS.
-	 * @param int        $price_min Lowest price in US dollars.
-	 * @param int        $price_max Highest price in US dollars.
-	 * @param float      $area_min  Smallest area in square meters.
-	 * @param float      $area_max  Largest area in square meters.
-	 * @param int        $floor_min Lowest floor.
-	 * @param int        $floor_max Highest floor.
-	 * @param string     $text      Words from the title or the address.
-	 * @param SearchSort $sort      Sort order.
-	 * @param int        $page      Page number from 1.
-	 * @param int        $per_page  Properties per page.
+	 * @param int                $type      Property type term ID.
+	 * @param int                $district  District term ID.
+	 * @param int                $agency    Agency term ID.
+	 * @param int                $rooms     Number of rooms, see MAX_ROOMS.
+	 * @param int                $price_min Lowest price in US dollars.
+	 * @param int                $price_max Highest price in US dollars.
+	 * @param float              $area_min  Smallest area in square meters.
+	 * @param float              $area_max  Largest area in square meters.
+	 * @param int                $floor_min Lowest floor.
+	 * @param int                $floor_max Highest floor.
+	 * @param string             $text      Words from the title or the address.
+	 * @param SearchSort         $sort      Sort order.
+	 * @param int                $page      Page number from 1.
+	 * @param int                $per_page  Properties per page.
+	 * @param SearchPolygon|null $polygon   Area of the map, null for any place.
 	 */
 	private function __construct(
 		public readonly int $type,
@@ -70,16 +71,18 @@ final class SearchCriteria {
 		public readonly SearchSort $sort,
 		public readonly int $page,
 		public readonly int $per_page,
+		public readonly ?SearchPolygon $polygon,
 	) {
 	}
 
 	/**
 	 * Builds the criteria from untrusted, unslashed input: limits numbers and ignores nonsense.
 	 *
-	 * @param array<array-key, mixed> $input Input. Unknown keys are ignored.
+	 * @param array<array-key, mixed> $input   Input. Unknown keys are ignored.
+	 * @param SearchPolygon|null      $polygon Area of the map, null for any place.
 	 * @return self
 	 */
-	public static function from_input( array $input ): self {
+	public static function from_input( array $input, ?SearchPolygon $polygon = null ): self {
 		$max_price = (int) MetaKey::Price->range()[1];
 		$max_area  = (float) MetaKey::Area->range()[1];
 		$max_floor = (int) MetaKey::Floor->range()[1];
@@ -100,6 +103,7 @@ final class SearchCriteria {
 			sort: SearchSort::from_value( $input['sort'] ?? null ),
 			page: max( 1, self::integer( $input['page'] ?? null, self::MAX_PAGE ) ),
 			per_page: self::integer( $input['per_page'] ?? null, self::MAX_PER_PAGE ) ?: self::PER_PAGE, // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- 0 means that there is no value.
+			polygon: $polygon,
 		);
 	}
 
@@ -116,7 +120,7 @@ final class SearchCriteria {
 	 * Reads a positive integer.
 	 *
 	 * @param mixed $value Raw value.
-	 * @param int   $max   Upper limit.
+	 * @param int   $max       Upper limit.
 	 * @return int 0 for anything else, also for a number that PHP cannot hold as an integer.
 	 */
 	private static function integer( mixed $value, int $max ): int {
@@ -127,7 +131,7 @@ final class SearchCriteria {
 	 * Reads a positive number.
 	 *
 	 * @param mixed $value Raw value.
-	 * @param float $max   Upper limit.
+	 * @param float $max       Upper limit.
 	 * @return float 0 when there is no such number.
 	 */
 	private static function number( mixed $value, float $max ): float {
