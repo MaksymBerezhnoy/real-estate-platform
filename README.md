@@ -917,9 +917,10 @@ yet**: the secrets below are created by the owner after the workflow is merged, 
   workflow has secrets. Or by hand, from `main` only. After CI it runs from the default branch, so a pull request from a
   fork can neither change it nor read the secrets.
 - **Which commit.** The one that CI checked, not the head of `main` at that moment. A manual run takes the newest commit
-  of `main` with a successful CI run. Running an old CI run of `main` again deploys its commit again, which is the only way back, with two limits: GitHub
-  runs a run again for 30 days only, and the deployment scripts are taken from the deployed commit, so a commit older
-  than `bin/deploy-upload.sh` fails before the upload.
+  of `main` with a successful CI run. Running an old CI run of `main` again, or an old run of this workflow, deploys its commit again. That is the
+  quickest way back, with two limits: GitHub runs a run again for 30 days only, and the deployment scripts are taken
+  from the deployed commit, so a commit older than `bin/deploy-upload.sh` fails before the upload. A pull request that
+  reverts the change has neither limit.
 - **One at a time.** A started deployment is never cancelled, the next one waits. Of several waiting ones GitHub
   keeps the newest.
 - **Build.** On the runner, because the host has neither Node.js nor a new enough default PHP:
@@ -945,7 +946,7 @@ GitHub masks only secrets in it:
 | --- | --- |
 | `DEPLOY_ENABLED` | Variable, not a secret. `true` turns the workflow on, anything else skips every run |
 | `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Address of the SSH server and the account |
-| `DEPLOY_SSH_PORT` | Port, when it is not 22 |
+| `DEPLOY_SSH_PORT` | Port, when it is not 22. Leave it out for 22: GitHub would mask every "22" in the log |
 | `DEPLOY_SSH_KEY` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
 | `DEPLOY_SSH_KNOWN_HOSTS` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
 | `DEPLOY_PATH` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
