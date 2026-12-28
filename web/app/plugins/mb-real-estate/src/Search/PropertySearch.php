@@ -19,6 +19,11 @@ defined( 'ABSPATH' ) || exit;
 final class PropertySearch {
 
 	/**
+	 * First MariaDB with the rowid filter and its optimizer switch.
+	 */
+	private const ROWID_FILTER_VERSION = '10.4.3';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IndexTable $table Index table.
@@ -46,13 +51,14 @@ final class PropertySearch {
 		}
 
 		list( $where, $values ) = $this->conditions( $criteria, $language );
+		$select                 = $this->select( $criteria );
 
 		// Errors go to the log, not into the page or the JSON.
 		$is_shown = $wpdb->hide_errors();
 
 		try {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Conditions with placeholders only.
-			$total = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE $where", $this->table->name(), ...$values ) );
+			$total = $wpdb->get_var( $wpdb->prepare( "$select COUNT(*) FROM %i WHERE $where", $this->table->name(), ...$values ) );
 			$ids   = array();
 
 			if ( null === $total ) {
@@ -62,7 +68,7 @@ final class PropertySearch {
 			if ( $criteria->offset() < (int) $total ) {
 				$ids = $this->is_unknown_price_sorted( $criteria )
 					? $this->unknown_price_last( $criteria, $where, $values, (int) $total )
-					: $this->ids( $where, $values, $criteria->sort->order_by(), $criteria->per_page, $criteria->offset() );
+					: $this->ids( $select, $where, $values, $criteria->sort->order_by(), $criteria->per_page, $criteria->offset() );
 
 				if ( null === $ids ) {
 					return null;
@@ -127,7 +133,7 @@ final class PropertySearch {
 
 		// A district, an agency, an area or a text narrows the rows without the price key: one query sorts them.
 		if ( null !== $criteria->polygon || $criteria->district > 0 || $criteria->agency > 0 || '' !== $phrase->boolean_query() || array() !== $phrase->patterns() ) {
-			return $this->ids( $where, $values, 'price = 0, price, post_id', $per_page, $offset );
+			return $this->ids( $this->select( $criteria ), $where, $values, 'price = 0, price, post_id', $per_page, $offset );
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Conditions with placeholders only.
@@ -144,8 +150,8 @@ final class PropertySearch {
 		if ( $offset < $known ) {
 			$count = min( $per_page, $known - $offset );
 			$ids   = $is_reverse
-				? $this->ids( "$where AND price > 0", $values, 'price DESC, post_id DESC', $count, $known - $offset - $count )
-				: $this->ids( "$where AND price > 0", $values, 'price, post_id', $count, $offset );
+				? $this->ids( 'SELECT', "$where AND price > 0", $values, 'price DESC, post_id DESC', $count, $known - $offset - $count )
+				: $this->ids( 'SELECT', "$where AND price > 0", $values, 'price, post_id', $count, $offset );
 
 			if ( null === $ids ) {
 				return null;
@@ -157,7 +163,7 @@ final class PropertySearch {
 		}
 
 		if ( $offset + $per_page > $known && (int) $unknown > 0 ) {
-			$rest = $this->ids( "$where AND price = 0", $values, 'post_id', $per_page - count( $ids ), max( 0, $offset - $known ) );
+			$rest = $this->ids( 'SELECT', "$where AND price = 0", $values, 'post_id', $per_page - count( $ids ), max( 0, $offset - $known ) );
 
 			return null === $rest ? null : array( ...$ids, ...$rest );
 		}
@@ -168,6 +174,7 @@ final class PropertySearch {
 	/**
 	 * Returns a page of IDs.
 	 *
+	 * @param string                       $select   SELECT keyword, as select() gives it.
 	 * @param string                       $where    WHERE clause with placeholders.
 	 * @param array<int, int|float|string> $values   Placeholder values.
 	 * @param string                       $order_by Fixed ORDER BY clause.
@@ -175,14 +182,31 @@ final class PropertySearch {
 	 * @param int                          $offset   IDs to skip.
 	 * @return array<int, string>|null Null on a database error.
 	 */
-	private function ids( string $where, array $values, string $order_by, int $limit, int $offset ): ?array {
+	private function ids( string $select, string $where, array $values, string $order_by, int $limit, int $offset ): ?array {
 		global $wpdb;
 
-		$sql = "SELECT post_id FROM %i WHERE $where ORDER BY $order_by LIMIT %d OFFSET %d";
+		$sql = "$select post_id FROM %i WHERE $where ORDER BY $order_by LIMIT %d OFFSET %d";
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Conditions with placeholders and a fixed order.
 		$ids = $wpdb->get_col( $wpdb->prepare( $sql, $this->table->name(), ...array( ...$values, $limit, $offset ) ) );
 
 		return '' === $wpdb->last_error ? $ids : null;
+	}
+
+	/**
+	 * Returns the SELECT keyword of a query with the conditions of the criteria.
+	 *
+	 * MariaDB fails with the error 1207 when it reads the spatial key through a rowid filter (MDEV-26123),
+	 * so a query with a polygon runs without that filter. MySQL has neither the filter nor the statement.
+	 *
+	 * @param SearchCriteria $criteria Criteria.
+	 * @return string
+	 */
+	private function select( SearchCriteria $criteria ): string {
+		global $wpdb;
+
+		$has_filter = null !== $criteria->polygon && str_contains( $wpdb->db_server_info(), 'MariaDB' ) && version_compare( $wpdb->db_version(), self::ROWID_FILTER_VERSION, '>=' );
+
+		return $has_filter ? "SET STATEMENT optimizer_switch = 'rowid_filter=off' FOR SELECT" : 'SELECT';
 	}
 
 	/**

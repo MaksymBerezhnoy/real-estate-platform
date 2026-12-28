@@ -369,7 +369,9 @@ $result  = $search->search( SearchCriteria::from_input( $input, $polygon ) );
   point (0, 0) and is never in an area over Kyiv. There is no separate bounding box condition: with it
   MariaDB read the whole table. A small area is answered from the spatial key, a large one from the
   key of the other filters or of the sort order
-  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)).
+  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)). On MariaDB the query runs with the
+  rowid filter of the optimizer switched off for that statement: with it the server refuses some areas
+  with the error 1207 ([MDEV-26123](https://jira.mariadb.org/browse/MDEV-26123)).
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
@@ -387,6 +389,24 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   `price_min`, `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max` (0-200), `text`, `sort`
   (`newest`, `price-asc`, `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the
   PHP call, the endpoint answers a wrong value with 400. An `OPTIONS` request returns both schemas.
+- **Map area.** `polygon` limits the search to an area drawn on the map and works with every other
+  argument; the headers count only the properties inside it or on its border:
+
+  ```bash
+  curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?polygon=50.44,30.50,50.44,30.56,50.47,30.56,50.47,30.50&rooms=2&_fields=id,title,latitude,longitude'
+  ```
+
+  The value is the latitude and the longitude of each vertex in turn, in degrees, separated by
+  commas: the order of Leaflet, not of GeoJSON. A space may follow a comma; an empty item
+  (`50.44,,30.50`, a comma at either end) is refused. The ring may be closed or not. Limits: 3 to
+  100 vertices, counting the repeated last vertex of a closed ring (the edges are compared pair by
+  pair, 100 vertices take about 2 ms), 4,000 bytes,
+  every vertex between 49.9 and 50.9 degrees of latitude and 29.8 and 31.3 of longitude (Kyiv with
+  a margin of about 30 km), and edges that neither touch nor cross. Anything else is answered with
+  400 `rest_invalid_param`; an empty value means no area. There is no limit on the size of the
+  area besides the box: on 19 thousand rows a rectangle around the whole city is answered in 5 to 8
+  milliseconds, and the slowest search of a sweep over 200 areas of every size and shape in 54
+  ([measurement](docs/benchmarks/polygon-search.md)).
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
