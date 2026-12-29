@@ -141,7 +141,10 @@
 	// Always there, with room for its line: a screen reader announces a text
 	// only in a region it already knows, and nothing moves when the text comes.
 	&__status {
-		min-height: 1.6em;
+		min-height: 1.4em;
+		// Most of the gaps of the column around a line that is mostly empty.
+		margin-block: calc(var(--wp--preset--spacing--20) * -1);
+		line-height: 1.4;
 		color: var(--wp--preset--color--contrast);
 		font-size: var(--wp--preset--font-size--small);
 	}
@@ -160,8 +163,12 @@
 		font-size: var(--wp--preset--font-size--small);
 	}
 
+	// A long example takes two lines on a phone, away from the border.
 	&__example {
+		padding-block: var(--wp--preset--spacing--20);
 		border: 1px solid var(--wp--preset--color--silver);
+		border-radius: var(--wp--preset--border-radius--x-large);
+		line-height: 1.4;
 		font-weight: 400;
 		text-align: start;
 	}

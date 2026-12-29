@@ -112,6 +112,14 @@ test( 'an answer of the parser decides what the catalog shows and says', () => {
 		[ 200, parsed( { rooms: 2 } ), { rooms: '2' }, 'parsed' ],
 		// Nothing of the answer can be used: the phrase is searched, and nothing is said about the AI.
 		[ 200, parsed( { rooms: 9 } ), typed, 'plain' ],
+		// Words only are a text search, not filters.
+		[ 200, parsed( { text: 'metro' } ), { text: 'metro' }, 'plain' ],
+		[
+			200,
+			parsed( { text: 'metro', rooms: 2 } ),
+			{ rooms: '2', text: 'metro' },
+			'parsed',
+		],
 		[ 200, parsed( null ), typed, 'plain' ],
 		[
 			200,

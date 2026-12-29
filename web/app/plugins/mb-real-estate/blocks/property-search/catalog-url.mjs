@@ -81,9 +81,14 @@ export const readAnswer = ( status, answer, phrase, limits ) => {
 	const isAnswered = status >= 200 && status < 300;
 
 	if ( isAnswered && answer?.status === 'parsed' ) {
-		return Object.keys( filters ).length
-			? { values: filters, notice: 'parsed' }
-			: { values: typed, notice: 'plain' };
+		const { text, ...chosen } = filters;
+
+		// Only words were kept: that is a text search, and the panel has no filter to show for it.
+		if ( ! Object.keys( chosen ).length ) {
+			return { values: text ? { text } : typed, notice: 'plain' };
+		}
+
+		return { values: filters, notice: 'parsed' };
 	}
 
 	if ( isAnswered && answer?.status === 'fallback' ) {

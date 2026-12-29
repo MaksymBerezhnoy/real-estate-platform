@@ -385,6 +385,8 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		}
 
 		$this->assertStringContainsString( 'Читаємо ваш запит', $state['texts']['pending'] );
+		$this->assertSame( 'Введіть, що ви шукаєте.', $state['texts']['empty'] );
+		$this->assertStringContainsString( 'placeholder="2 кімнати на Подолі до 120 000"', $html );
 		$this->assertStringContainsString( '%s', $state['texts']['limited'] );
 		$this->assertDoesNotMatchRegularExpression( '/[A-Za-z]{4}/', str_replace( 'AI', '', $state['texts']['limited'] ) );
 	}

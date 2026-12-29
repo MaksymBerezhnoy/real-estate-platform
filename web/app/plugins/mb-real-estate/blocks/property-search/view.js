@@ -15,6 +15,9 @@ const loadRequest = () => import( /* webpackIgnore: true */ state.request );
 // The catalog reads this entry of the session storage once, see the view script of the property grid.
 const NOTICE = 'mbre_search_notice';
 
+// Keeps the chosen mode for the visitor who comes back from the catalog. The phrase is not kept.
+const MODE = 'mbre_search_mode';
+
 // Stops the request under way when the form no longer waits for its answer.
 let pending = new AbortController();
 
@@ -48,16 +51,30 @@ const { state } = store( 'mbre/property-search', {
 			const context = getContext();
 
 			// The answer under way would open the catalog from the other mode.
-			if ( ! context.isBusy ) {
-				Object.assign( context, {
-					isAi: getElement().ref.value === 'ai',
-					isLimited: false,
-					status: '',
-				} );
+			if ( context.isBusy ) {
+				return;
+			}
+
+			Object.assign( context, {
+				isAi: getElement().ref.value === 'ai',
+				isLimited: false,
+				status: '',
+			} );
+
+			try {
+				window.sessionStorage.setItem( MODE, context.isAi ? 'ai' : '' );
+			} catch {
+				// Without the storage the form starts in the classic mode.
 			}
 		},
 		type( event ) {
-			getContext().phrase = event.target.value;
+			const context = getContext();
+			context.phrase = event.target.value;
+
+			// The hint about an empty phrase has done its work.
+			if ( ! context.isLimited ) {
+				context.status = '';
+			}
 		},
 		useExample() {
 			const context = getContext();
@@ -83,9 +100,16 @@ const { state } = store( 'mbre/property-search', {
 			}
 
 			event.preventDefault();
+
+			if ( context.isBusy ) {
+				return;
+			}
+
 			const phrase = context.phrase.trim();
 
-			if ( context.isBusy || ! phrase ) {
+			// The browser stops an empty field itself, but not one of spaces.
+			if ( ! phrase ) {
+				context.status = state.texts.empty;
 				return;
 			}
 
@@ -148,7 +172,14 @@ const { state } = store( 'mbre/property-search', {
 	callbacks: {
 		// Shows the switch of the modes: it needs this script.
 		start() {
-			getContext().isLive = true;
+			const context = getContext();
+			context.isLive = true;
+
+			try {
+				context.isAi = window.sessionStorage.getItem( MODE ) === 'ai';
+			} catch {
+				// The classic mode.
+			}
 		},
 	},
 } );

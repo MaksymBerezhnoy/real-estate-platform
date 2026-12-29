@@ -23,6 +23,7 @@ const STRINGS = {
 		examples: 'Try:',
 		plainSearch: 'Search by text',
 		pending: 'Reading your request…',
+		emptyPhrase: 'Type what you are looking for.',
 		limited:
 			/^The AI search has had too many requests\. Try again after \d{1,2}:\d{2}/,
 		note: /^Experimental\. Your request is sent to a language model/,
@@ -46,6 +47,7 @@ const STRINGS = {
 		examples: 'Спробуйте:',
 		plainSearch: 'Шукати за текстом',
 		pending: 'Читаємо ваш запит…',
+		emptyPhrase: 'Введіть, що ви шукаєте.',
 		limited:
 			/^До AI-пошуку надійшло забагато запитів\. Спробуйте після \d{1,2}:\d{2}/,
 		note: /^Експериментально\. Ваш запит надсилається мовній моделі/,

@@ -255,6 +255,11 @@ for ( const [ name, answer, notice ] of [
 		'plain',
 	],
 	[
+		'a parsed answer with nothing but words',
+		parsed( { text: PHRASE } ),
+		'plain',
+	],
+	[
 		'a phrase the parser refuses',
 		answerWith( { code: 'rest_invalid_param' }, 400 ),
 		'plain',
@@ -476,9 +481,11 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await expect( catalog.twoRooms ).toBeChecked();
 	expect( requests ).toHaveLength( 2 );
 
+	// The visitor comes back to the mode they used; the phrase is not kept.
 	await page.goBack();
 	await expect( home.modes ).toBeVisible();
-	await home.aiMode.click();
+	await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'true' );
+	await expect( home.phrase ).toBeVisible();
 	await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
 	await expect( home.status ).toBeEmpty();
 } );
@@ -552,7 +559,7 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 		! process.env.CI && ! ( await home.modes.count() ),
 		'The site has no API key, so no AI mode.'
 	);
-	await stubParser( page, parsed( { rooms: 2 } ) );
+	const requests = await stubParser( page, parsed( { rooms: 2 } ) );
 
 	await expect( home.classicMode ).toHaveAttribute( 'aria-pressed', 'true' );
 	await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'false' );
@@ -570,6 +577,16 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 	await test.step( 'an empty phrase is not sent', async () => {
 		await page.keyboard.press( 'Enter' );
 		expect( new URL( page.url() ).pathname ).toBe( '/' );
+		await expect( home.status ).toBeEmpty();
+	} );
+
+	await test.step( 'a phrase of spaces is not sent either, and the form says what to do', async () => {
+		await page.keyboard.type( '   ' );
+		await page.keyboard.press( 'Enter' );
+		await expect( home.status ).toHaveText( home.strings.emptyPhrase );
+		expect( requests ).toHaveLength( 0 );
+		// The hint goes when the visitor types.
+		await page.keyboard.type( 'a' );
 		await expect( home.status ).toBeEmpty();
 	} );
 

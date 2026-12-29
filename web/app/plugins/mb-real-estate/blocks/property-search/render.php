@@ -60,7 +60,8 @@ $mbre_is_ai = true === apply_filters( 'mbre_ai_search_offered', false );
 
 if ( $mbre_is_ai ) {
 	$mbre_examples = array(
-		__( 'Two-room apartment in Podil up to 120,000', 'mb-real-estate' ),
+		// The first one is also the placeholder of the field: it has to fit a phone.
+		__( 'Two rooms in Podil up to 120,000', 'mb-real-estate' ),
 		__( 'House in Holosiiv up to 300,000', 'mb-real-estate' ),
 		__( 'Three rooms in Obolon from 80 m²', 'mb-real-estate' ),
 	);
@@ -86,6 +87,7 @@ if ( $mbre_is_ai ) {
 			),
 			'texts'    => array(
 				'pending' => __( 'Reading your request…', 'mb-real-estate' ),
+				'empty'   => __( 'Type what you are looking for.', 'mb-real-estate' ),
 				/* translators: %s: time of day, such as 14:35. */
 				'limited' => __( 'The AI search has had too many requests. Try again after %s, or search by text now.', 'mb-real-estate' ),
 			),
