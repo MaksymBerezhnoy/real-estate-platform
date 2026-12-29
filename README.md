@@ -605,6 +605,35 @@ curl -X POST -H 'Content-Type: application/json' \
 - Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers
   from the database; answers kept in a persistent object cache stay there until they expire.
 
+### AI search mode
+
+The search form (`mbre/property-search`, on the home page and on the page that was not found) has
+two modes when the site has an API key: "Classic", the fields it always had, and "AI search",
+one field for a request in the visitor's own words, such as "two-room apartment in Podil up to
+120,000". The mode is experimental, and the form says so.
+
+- **What is sent.** Only on "Find", once per request, the phrase and the language of the page go
+  to the phrase parser endpoint above, and from there to the language model. Nothing is sent while
+  typing, and nothing else about the visitor is sent.
+- **What comes back.** The parser answers with catalog filters. The form opens the catalog with
+  them in the address, the same address the filter panel would make, so it can be shared and Back
+  returns to the form. The panel shows what was understood as its ordinary chosen values, with one
+  line above it; on a phone the filters are opened. Any of them can be changed there.
+- **When the phrase is not understood** or the model does not answer (an error, no answer in ten
+  seconds, no connection), the phrase is searched as plain text and the catalog says so in one
+  line. After too many requests the form says when to try again and offers the plain search.
+  While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
+- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.3 KB
+  (the switch and the handlers), and 1.7 KB more with the first phrase sent.
+- **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
+  `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
+  a model to call); the page gets a yes or a no and nothing about the key.
+- **The answer is not trusted** by the form either: it reads only the known filters, drops a value
+  the catalog would refuse, and never prints a text from the answer as HTML. The catalog checks
+  its address again, as it does for any visitor.
+- A price or an area limit that is not in the lists of the panel ("up to 90,000") is accepted from
+  the address and added to its list. Before, only the listed limits were.
+
 ## Object cache
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
@@ -1283,6 +1312,16 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
   opens its property; a district and the lowest price work together; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
+- `ai-search.spec.js`: the AI mode of the search form with the answers of the parser given by the test, never by a
+  model: a parsed phrase opens the catalog with its filters and a line about them; an answer with unknown or wrong
+  fields is cut down to what the catalog takes; every kind of fallback, an error, no connection and a broken answer
+  search the phrase as text; a refusal for too many requests says when to try again; a second click sends nothing
+  and the mode cannot be left while waiting; ten seconds without an answer end the wait (the test shortens that one
+  timer); the English page asks in English; the modes and a phrase work from the keyboard and on a phone; without
+  JavaScript the form is the classic one. One scenario adds up the scripts of the home page with the mode on and
+  holds them to the budget of Lighthouse, whose own site has no key. `fixtures.js` stops, in every spec, a request
+  to the parser that the test has not answered, so no test can reach the language model.
+  The site needs any value in `ANTHROPIC_API_KEY` to offer the mode; outside CI the tests are skipped without it.
 - `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
   them open while the results change and does not hide a wrong floor or take back a search under way; a wide
   screen has no button.

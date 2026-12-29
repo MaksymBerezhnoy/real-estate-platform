@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T18:56:20+02:00\n"
+"POT-Creation-Date: 2026-12-29T19:13:50+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -143,83 +143,83 @@ msgstr ""
 msgid "Property filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:45
-#: blocks/property-search/render.php:56
+#: blocks/property-grid/filters.php:46
+#: blocks/property-search/render.php:137
 msgid "Search by district, street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:57
+#: blocks/property-grid/filters.php:47
+#: blocks/property-search/render.php:138
 msgid "District, street or title"
 msgstr ""
 
-#: blocks/property-grid/filters.php:61
-#: blocks/property-search/render.php:31
+#: blocks/property-grid/filters.php:62
+#: blocks/property-search/render.php:35
 #: blocks/property-summary/render.php:109
 msgid "Property type"
 msgstr ""
 
-#: blocks/property-grid/filters.php:62
-#: blocks/property-search/render.php:27
+#: blocks/property-grid/filters.php:63
+#: blocks/property-search/render.php:31
 msgid "District"
 msgstr ""
 
-#: blocks/property-grid/filters.php:66
-#: src/Grid/GridFilters.php:367
+#: blocks/property-grid/filters.php:67
+#: src/Grid/GridFilters.php:401
 msgid "Price from"
 msgstr ""
 
-#: blocks/property-grid/filters.php:67
-#: blocks/property-search/render.php:39
-#: src/Grid/GridFilters.php:158
+#: blocks/property-grid/filters.php:68
+#: blocks/property-search/render.php:43
+#: src/Grid/GridFilters.php:163
 msgid "Price to"
 msgstr ""
 
-#: blocks/property-grid/filters.php:72
-#: src/Grid/GridFilters.php:382
+#: blocks/property-grid/filters.php:73
+#: src/Grid/GridFilters.php:417
 msgid "Area from"
 msgstr ""
 
-#: blocks/property-grid/filters.php:73
-#: src/Grid/GridFilters.php:397
+#: blocks/property-grid/filters.php:74
+#: src/Grid/GridFilters.php:433
 msgid "Area to"
 msgstr ""
 
-#: blocks/property-grid/filters.php:77
+#: blocks/property-grid/filters.php:78
 #: blocks/property-summary/render.php:104
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
 msgstr ""
 
-#: blocks/property-grid/filters.php:87
-#: blocks/property-search/render.php:35
+#: blocks/property-grid/filters.php:88
+#: blocks/property-search/render.php:39
 msgid "Number of rooms"
 msgstr ""
 
-#: blocks/property-grid/filters.php:95
+#: blocks/property-grid/filters.php:96
 msgid "Show"
 msgstr ""
 
-#: blocks/property-grid/filters.php:97
+#: blocks/property-grid/filters.php:98
 #: blocks/property-grid/message.php:38
 msgid "Reset the filters"
 msgstr ""
 
-#: blocks/property-grid/filters.php:102
+#: blocks/property-grid/filters.php:103
 msgid "Houses are not shown: they have no floor."
 msgstr ""
 
 #. translators: %s: agency name.
-#: blocks/property-grid/filters.php:108
+#: blocks/property-grid/filters.php:109
 #, php-format
 msgid "Agency: %s"
 msgstr ""
 
-#: blocks/property-grid/filters.php:109
+#: blocks/property-grid/filters.php:110
 msgid "Remove the agency filter"
 msgstr ""
 
-#: blocks/property-grid/filters.php:114
+#: blocks/property-grid/filters.php:115
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr ""
@@ -314,7 +314,27 @@ msgstr ""
 msgid "Floor “to”: enter a whole number from 1 to %d."
 msgstr ""
 
-#: blocks/property-grid/render.php:98
+#: blocks/property-grid/render.php:62
+msgid "Your request was turned into the filters below. Change any of them if they are not what you meant."
+msgstr ""
+
+#: blocks/property-grid/render.php:63
+msgid "No filters were found in your request, so it was searched as text."
+msgstr ""
+
+#: blocks/property-grid/render.php:64
+msgid "The AI search is not available right now, so your request was searched as text."
+msgstr ""
+
+#: blocks/property-grid/render.php:65
+msgid "Your request was searched as text."
+msgstr ""
+
+#: blocks/property-grid/render.php:66
+msgid "Nothing to search by was found in your request, so the whole catalog is shown."
+msgstr ""
+
+#: blocks/property-grid/render.php:114
 msgid "Found properties"
 msgstr ""
 
@@ -368,36 +388,101 @@ msgstr ""
 msgid "The properties could not be loaded."
 msgstr ""
 
-#: blocks/property-map/render.php:56
-msgid "The properties of this area could not be loaded. The map still shows the previous ones."
-msgstr ""
-
-#: blocks/property-map/render.php:66
+#: blocks/property-map/render.php:65
 msgid "Map"
 msgstr ""
 
-#: blocks/property-map/render.php:70
+#: blocks/property-map/render.php:69
 msgid "Try again"
 msgstr ""
 
-#: blocks/property-map/render.php:73
+#: blocks/property-map/render.php:72
 msgid "Properties on the map"
 msgstr ""
 
-#: blocks/property-map/render.php:74
+#: blocks/property-map/render.php:73
 msgid "The properties on the map will be listed here."
 msgstr ""
 
-#: blocks/property-search/render.php:36
+#: blocks/property-search/render.php:40
 msgid "Rooms: all"
 msgstr ""
 
-#: blocks/property-search/render.php:51
-msgid "Search by parameters"
+#: blocks/property-search/render.php:64
+msgid "Two rooms in Podil up to 120,000"
+msgstr ""
+
+#: blocks/property-search/render.php:65
+msgid "House in Holosiiv up to 300,000"
 msgstr ""
 
 #: blocks/property-search/render.php:66
+msgid "Three rooms in Obolon from 80 m²"
+msgstr ""
+
+#: blocks/property-search/render.php:89
+msgid "Reading your request…"
+msgstr ""
+
+#: blocks/property-search/render.php:90
+msgid "Type what you are looking for."
+msgstr ""
+
+#. translators: %s: time of day, such as 14:35.
+#: blocks/property-search/render.php:92
+#, php-format
+msgid "The AI search has had too many requests. Try again after %s, or search by text now."
+msgstr ""
+
+#: blocks/property-search/render.php:119
+#: blocks/property-search/render.php:124
+msgid "Search by parameters"
+msgstr ""
+
+#: blocks/property-search/render.php:125
+msgid "Describe what matters to you"
+msgstr ""
+
+#: blocks/property-search/render.php:127
+msgid "Search mode"
+msgstr ""
+
+#: blocks/property-search/render.php:128
+msgctxt "search mode"
+msgid "Classic"
+msgstr ""
+
+#: blocks/property-search/render.php:129
+msgid "AI search"
+msgstr ""
+
+#: blocks/property-search/render.php:147
 msgid "Search"
+msgstr ""
+
+#: blocks/property-search/render.php:152
+msgid "Your request"
+msgstr ""
+
+#: blocks/property-search/render.php:153
+msgid "Your request in your own words"
+msgstr ""
+
+#: blocks/property-search/render.php:157
+msgctxt "AI search button"
+msgid "Find"
+msgstr ""
+
+#: blocks/property-search/render.php:160
+msgid "Search by text"
+msgstr ""
+
+#: blocks/property-search/render.php:162
+msgid "Try:"
+msgstr ""
+
+#: blocks/property-search/render.php:167
+msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
 msgstr ""
 
 #: blocks/property-summary/render.php:51
@@ -439,7 +524,7 @@ msgstr ""
 msgid "Call the agency"
 msgstr ""
 
-#: mb-real-estate.php:102
+#: mb-real-estate.php:103
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -538,7 +623,7 @@ msgstr ""
 
 #. translators: %s: area in square meters.
 #: src/Card/PropertyCardFactory.php:143
-#: src/Grid/GridFilters.php:413
+#: src/Grid/GridFilters.php:449
 #, php-format
 msgid "%s m²"
 msgstr ""
@@ -609,28 +694,28 @@ msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Grid/GridFilters.php:139
+#: src/Grid/GridFilters.php:143
 msgid "All types"
 msgstr ""
 
-#: src/Grid/GridFilters.php:148
+#: src/Grid/GridFilters.php:152
 msgid "All districts"
 msgstr ""
 
 #. translators: %s: highest price or area.
-#: src/Grid/GridFilters.php:160
-#: src/Grid/GridFilters.php:399
+#: src/Grid/GridFilters.php:165
+#: src/Grid/GridFilters.php:435
 #, php-format
 msgid "Up to %s"
 msgstr ""
 
-#: src/Grid/GridFilters.php:173
+#: src/Grid/GridFilters.php:178
 msgid "All"
 msgstr ""
 
 #. translators: %s: lowest price or area.
-#: src/Grid/GridFilters.php:369
-#: src/Grid/GridFilters.php:384
+#: src/Grid/GridFilters.php:403
+#: src/Grid/GridFilters.php:419
 #, php-format
 msgid "From %s"
 msgstr ""

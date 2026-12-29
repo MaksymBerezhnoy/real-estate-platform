@@ -265,6 +265,16 @@
 		margin-top: var(--wp--preset--spacing--40);
 	}
 
+	// What the AI mode of the search form has understood.
+	&__notice {
+		margin: 0 0 var(--wp--preset--spacing--40);
+		padding: var(--wp--preset--spacing--30) var(--wp--preset--spacing--40);
+		background: var(--wp--preset--color--primary-tint);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--contrast);
+		font-size: var(--wp--preset--font-size--small);
+	}
+
 	// A long name of one word wraps inside the panel.
 	&__agency-name {
 		min-width: 0;
