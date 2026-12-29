@@ -87,6 +87,21 @@ final class RandomContentTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The rules that the activation stores have no random content: the plugin was not loaded in that request.
+	 *
+	 * @return void
+	 */
+	public function test_activation(): void {
+		remove_all_filters( 'wp_enable_random_content_redirect' );
+		flush_rewrite_rules( false );
+		$this->assertNotSame( array(), preg_grep( '/random/', array_keys( (array) get_option( 'rewrite_rules' ) ) ) );
+
+		\MB\RealEstate\activate();
+
+		$this->assertSame( array(), preg_grep( '/random/', array_keys( (array) get_option( 'rewrite_rules' ) ) ) );
+	}
+
+	/**
 	 * Without the plugin's filter the same addresses redirect to the property.
 	 *
 	 * @dataProvider data_addresses

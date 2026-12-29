@@ -244,6 +244,8 @@ function activate(): void {
 		wp_schedule_single_event( time(), BackgroundFill::HOOK, array( 1 ) );
 	}
 
+	// The plugin was not loaded when the request began, so its services have no hooks yet.
+	( new RandomContent() )->register();
 	flush_rewrite_rules();
 }
 register_activation_hook( MBRE_PLUGIN_FILE, __NAMESPACE__ . '\\activate' );

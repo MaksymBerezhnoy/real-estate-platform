@@ -16,8 +16,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Keeps a string of WordPress translated while the translation of WordPress is older than WordPress.
  *
- * WordPress 7.2 gave some strings a context, and a translation made for an earlier version has them
- * only without it. An entry can be removed once the translation of every language of the site has it.
+ * WordPress 7.2 gave the label of the breadcrumbs a context, and a translation made for an earlier version
+ * has it only without one. An entry can be removed once the translation of every language of the site has it.
  */
 final class CoreContextFallback implements Service {
 
