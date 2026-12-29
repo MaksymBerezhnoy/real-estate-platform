@@ -396,6 +396,11 @@
 		padding: var(--wp--preset--spacing--10);
 		list-style: none;
 
+		// An area without properties has no list: "display" above would show it.
+		&[hidden] {
+			display: none;
+		}
+
 		// The cards of the previous area, until the answer for the new one comes.
 		&--stale {
 			opacity: 0.6;

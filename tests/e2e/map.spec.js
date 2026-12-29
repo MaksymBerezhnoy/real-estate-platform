@@ -1305,7 +1305,8 @@ for ( const site of SITES ) {
 					'a[href="/property/stub-1/"].mbre-property-card__link'
 				);
 				new window.MutationObserver( () => {
-					const text = node.textContent.trim();
+					// The numbers have no-break spaces.
+					const text = node.textContent.replace( /\s+/g, ' ' ).trim();
 
 					if ( text !== window.mbreSaid.at( -1 ) ) {
 						window.mbreSaid.push( text );
