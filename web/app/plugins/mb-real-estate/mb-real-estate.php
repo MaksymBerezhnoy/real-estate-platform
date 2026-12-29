@@ -18,6 +18,12 @@ declare( strict_types=1 );
 namespace MB\RealEstate;
 
 use MB\RealEstate\Admin\IndexPage;
+use MB\RealEstate\Ai\CachedModel;
+use MB\RealEstate\Ai\ClaudeModel;
+use MB\RealEstate\Ai\FailureLog;
+use MB\RealEstate\Ai\NoModel;
+use MB\RealEstate\Ai\QueryParser;
+use MB\RealEstate\Ai\RequestLimits;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
@@ -54,6 +60,7 @@ use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\Meta\TermMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
+use MB\RealEstate\Rest\ParseController;
 use MB\RealEstate\Rest\PasswordAccess;
 use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Rest\ProtectedTerms;
@@ -128,6 +135,11 @@ function boot(): void {
 	$schema       = new IndexSchema( $index_table, $index_state );
 	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
 	$index_health = new IndexHealth( $index_table, $index_state, $schema );
+	$properties   = new PropertiesController( $search );
+	// Set from ANTHROPIC_API_KEY of .env in config/application.php. The key goes nowhere else.
+	$ai_key      = defined( 'MBRE_AI_API_KEY' ) && is_string( constant( 'MBRE_AI_API_KEY' ) ) ? trim( constant( 'MBRE_AI_API_KEY' ) ) : '';
+	$ai_failures = new FailureLog( '' !== $ai_key );
+	$ai_model    = new CachedModel( '' === $ai_key ? new NoModel() : new ClaudeModel( $ai_key ), $ai_failures );
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -172,7 +184,9 @@ function boot(): void {
 		new PropertyPanel( __DIR__ . '/build/editor' ),
 		new IndexPage( __DIR__ . '/build/admin' ),
 		new BlockSettings(),
-		new PropertiesController( $search ),
+		$properties,
+		new ParseController( new QueryParser( $ai_model, $properties ), new RequestLimits(), $properties, $ai_model ),
+		$ai_failures,
 		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
 	);
 

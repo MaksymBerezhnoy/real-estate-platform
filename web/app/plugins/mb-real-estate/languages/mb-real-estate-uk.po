@@ -145,7 +145,7 @@ msgstr "Знайдено об’єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:93
+#: mb-real-estate.php:100
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -180,7 +180,7 @@ msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
 #: src/Card/PropertyCardFactory.php:143
-#: src/Grid/GridFilters.php:414
+#: src/Grid/GridFilters.php:413
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
@@ -270,7 +270,7 @@ msgstr "Усі"
 
 #. translators: %s: highest price or area.
 #: src/Grid/GridFilters.php:160
-#: src/Grid/GridFilters.php:400
+#: src/Grid/GridFilters.php:399
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -410,75 +410,75 @@ msgstr "Пошук об’єктів тимчасово недоступний."
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:373
+#: src/Rest/PropertiesController.php:370
 msgid "Property ID."
 msgstr "ID об’єкта."
 
-#: src/Rest/PropertiesController.php:377
+#: src/Rest/PropertiesController.php:374
 msgid "Property page URL."
 msgstr "URL сторінки об’єкта."
 
-#: src/Rest/PropertiesController.php:382
+#: src/Rest/PropertiesController.php:379
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:386
+#: src/Rest/PropertiesController.php:383
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:413
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:417
+#: src/Rest/PropertiesController.php:414
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:418
+#: src/Rest/PropertiesController.php:415
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:420
+#: src/Rest/PropertiesController.php:417
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:423
+#: src/Rest/PropertiesController.php:420
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:424
+#: src/Rest/PropertiesController.php:421
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:422
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:426
+#: src/Rest/PropertiesController.php:423
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:427
+#: src/Rest/PropertiesController.php:424
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:428
+#: src/Rest/PropertiesController.php:425
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:450
+#: src/Rest/PropertiesController.php:447
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:461
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:470
+#: src/Rest/PropertiesController.php:467
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:477
+#: src/Rest/PropertiesController.php:474
 msgid "Properties per page."
 msgstr "Об’єктів на сторінці."
 
@@ -538,35 +538,35 @@ msgstr "Додати особливість"
 msgid "No features found."
 msgstr "Особливостей не знайдено."
 
-#: src/Taxonomies/Location.php:44
+#: src/Taxonomies/Location.php:55
 msgid "Locations"
 msgstr "Локації"
 
-#: src/Taxonomies/Location.php:45
+#: src/Taxonomies/Location.php:56
 msgid "Location"
 msgstr "Локація"
 
-#: src/Taxonomies/Location.php:46
+#: src/Taxonomies/Location.php:57
 msgid "Search Locations"
 msgstr "Шукати локації"
 
-#: src/Taxonomies/Location.php:47
+#: src/Taxonomies/Location.php:58
 msgid "All Locations"
 msgstr "Усі локації"
 
-#: src/Taxonomies/Location.php:48
+#: src/Taxonomies/Location.php:59
 msgid "Parent Location"
 msgstr "Батьківська локація"
 
-#: src/Taxonomies/Location.php:49
+#: src/Taxonomies/Location.php:60
 msgid "Edit Location"
 msgstr "Редагувати локацію"
 
-#: src/Taxonomies/Location.php:50
+#: src/Taxonomies/Location.php:61
 msgid "Add New Location"
 msgstr "Додати локацію"
 
-#: src/Taxonomies/Location.php:51
+#: src/Taxonomies/Location.php:62
 msgid "No locations found."
 msgstr "Локацій не знайдено."
 
@@ -1188,6 +1188,7 @@ msgstr "Остання проблема: %s"
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
 
+#: src/Ai/FailureLog.php:145
 #: src/Search/IndexHealth.php:205
 msgid "Property search"
 msgstr "Пошук нерухомості"
@@ -1224,7 +1225,7 @@ msgstr "Незавершена перебудова або null, якщо її �
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:435
+#: src/Rest/PropertiesController.php:432
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
@@ -1472,7 +1473,7 @@ msgid "What else people call the district, separated by commas. The text search 
 msgstr "Як ще називають район, через кому. Текстовий пошук знаходить об’єкти району за цими назвами."
 
 #: blocks/property-grid/filters.php:66
-#: src/Grid/GridFilters.php:368
+#: src/Grid/GridFilters.php:367
 msgid "Price from"
 msgstr "Ціна від"
 
@@ -1483,18 +1484,18 @@ msgid "Price to"
 msgstr "Ціна до"
 
 #: blocks/property-grid/filters.php:72
-#: src/Grid/GridFilters.php:383
+#: src/Grid/GridFilters.php:382
 msgid "Area from"
 msgstr "Площа від"
 
 #: blocks/property-grid/filters.php:73
-#: src/Grid/GridFilters.php:398
+#: src/Grid/GridFilters.php:397
 msgid "Area to"
 msgstr "Площа до"
 
 #. translators: %s: lowest price or area.
-#: src/Grid/GridFilters.php:370
-#: src/Grid/GridFilters.php:385
+#: src/Grid/GridFilters.php:369
+#: src/Grid/GridFilters.php:384
 #, php-format
 msgid "From %s"
 msgstr "Від %s"
@@ -1606,7 +1607,7 @@ msgstr "Кожна вершина %1$s повинна мати широту ві
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr "%s повинен мати щонайменше 3 різні вершини та сторони, які не торкаються одна одної й не перетинаються."
 
-#: src/Rest/PropertiesController.php:456
+#: src/Rest/PropertiesController.php:453
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr "Область карти для пошуку, порожньо для будь-якого місця: широта й довгота кожної вершини по черзі, у градусах (lat1,lng1,lat2,lng2,...). Щонайменше 3 вершини в Києві або поблизу; сторони не можуть торкатися одна одної чи перетинатися. Об’єкт на межі знаходиться."
 
@@ -1615,3 +1616,57 @@ msgstr "Область карти для пошуку, порожньо для �
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr "%s має складатися з чисел через кому, без порожніх елементів."
+
+#: src/Ai/FailureLog.php:98
+msgid "Language model of the AI search"
+msgstr "Мовна модель AI-пошуку"
+
+#. translators: 1: number of failures, 2: date and time, 3: technical message in English.
+#: src/Ai/FailureLog.php:129
+#, php-format
+msgid "Calls of the language model failed in a row: %1$d. The last one, on %2$s: %3$s"
+msgstr "Невдалих викликів мовної моделі поспіль: %1$d. Останній, %2$s: %3$s"
+
+#: src/Rest/ParseController.php:95
+msgid "Search phrase in the words of the visitor."
+msgstr "Пошукова фраза словами відвідувача."
+
+#: src/Rest/ParseController.php:131
+msgid "Too many search phrases. Try again later or use the filters."
+msgstr "Забагато пошукових фраз. Спробуйте пізніше або скористайтеся фільтрами."
+
+#: src/Ai/FailureLog.php:113
+msgid "The language model of the AI search has no recorded failure"
+msgstr "Мовна модель AI-пошуку не має записаних збоїв"
+
+#: src/Ai/FailureLog.php:114
+msgid "The last call of the language model succeeded, or none was made yet."
+msgstr "Останній виклик мовної моделі був успішним, або викликів ще не було."
+
+#: src/Ai/FailureLog.php:117
+msgid "The AI search is off: no API key is set"
+msgstr "AI-пошук вимкнено: ключ API не задано"
+
+#: src/Ai/FailureLog.php:118
+msgid "Visitors get the plain text search. Set ANTHROPIC_API_KEY in .env to turn the AI search on."
+msgstr "Відвідувачі отримують звичайний текстовий пошук. Щоб увімкнути AI-пошук, задайте ANTHROPIC_API_KEY у .env."
+
+#: src/Ai/FailureLog.php:125
+msgid "The AI search cannot use its language model"
+msgstr "AI-пошук не може користуватися мовною моделлю"
+
+#: src/Ai/FailureLog.php:125
+msgid "The language model of the AI search failed lately"
+msgstr "Мовна модель AI-пошуку нещодавно дала збій"
+
+#: src/Ai/FailureLog.php:135
+msgid "The provider refuses the request, and that does not pass by itself. Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider."
+msgstr "Провайдер відхиляє запит, і це не мине саме собою. Перевірте ключ API (ANTHROPIC_API_KEY у .env), ідентифікатор моделі та обліковий запис провайдера."
+
+#: src/Ai/FailureLog.php:136
+msgid "A timeout, a rate limit or an overload of the provider usually passes by itself. If the number keeps growing, check the status of the provider and the limits of the account."
+msgstr "Тайм-аут, обмеження частоти або перевантаження провайдера зазвичай минають самі собою. Якщо число зростає, перевірте стан провайдера та ліміти облікового запису."
+
+#: src/Ai/FailureLog.php:137
+msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
+msgstr "Тим часом відвідувачі отримують звичайний текстовий пошук. Запис зникне після наступної відповіді мовної моделі."

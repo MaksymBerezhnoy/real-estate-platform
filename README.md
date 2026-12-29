@@ -505,7 +505,8 @@ is the limit of the connection and of each read.
   Claude Console, and its usage is billed to that Console organization: a claude.ai subscription
   is not such a key. It must be scoped to one workspace: a key scoped to the organization needs an
   `anthropic-workspace-id` header, which the client does not send, and gets a 400 error on every
-  call. The key is given to the constructor on the server and goes only into the request header.
+  call. The key comes from `.env` (see the endpoint below), is given to the constructor on the server
+  and goes only into the request header.
   It is never in a log, an exception message, a cache key, a REST response or the browser, and the
   object hides it from `var_dump()` and `print_r()` and refuses to be serialized. The phrase is
   not logged either. Without a key `is_configured()` is false and the plain search is used.
@@ -514,6 +515,95 @@ is the limit of the connection and of each read.
   message names only the status and the provider's error type.
 
 No test calls the provider: the HTTP layer is replaced with the `pre_http_request` filter.
+
+### Phrase parser endpoint
+
+`POST /wp-json/mbre/v1/search/parse` (`Rest\ParseController`) turns a phrase into the arguments of
+the search endpoint. It is public like the search: it changes nothing and returns nothing private.
+A nonce would add nothing: for logged-out visitors WordPress makes the same one for everybody and
+prints it on every page. What the route protects is the bill of the provider, with the limits
+below.
+
+```bash
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"text":"two rooms in Podil up to 90000","lang":"en"}' \
+  https://real-estate-platform.ddev.site/wp-json/mbre/v1/search/parse
+```
+
+- **Request.** `text`: required string of 1 to 200 characters. `lang`: a language of the site, as
+  in the search; the default one when it is missing. Anything else is a 400.
+- **Answer.** Always a 200 with `Cache-Control: no-store`:
+  `{ "status": "parsed", "reason": null, "lang": "en", "filters": { "district": 34, "rooms": 2, "price_max": 90000 } }`.
+  `filters` holds arguments of `GET /mbre/v1/properties` and can be sent there with `lang` as it
+  is. When the phrase could not be read, `status` is `fallback`, `filters` is `{ "text": "..." }`
+  (the phrase for the plain text search; plain text, not HTML) and `reason` says why:
+  `not_configured` (no key), `provider_error`, `timeout`, `invalid_answer`, `nothing_recognised`
+  (also a phrase without words, with empty `filters`) or `unavailable` (the districts could not be
+  read).
+- **Limits.** 10 requests a minute per client address, 60 a minute and 1,000 a day (UTC) for the
+  whole site (`Ai\RequestLimits`), counted in fixed windows of the clock. Over a limit the answer
+  is a 429 with `Retry-After` (seconds to the end of the window) and the model is not called.
+  Every admitted request counts, also one answered from the cache. Without a key nothing is
+  counted. The minute is counted before the day, so a request that the minute refuses does not
+  use up the day. A request whose clock is still in the window before (a slow one, or a server
+  with another clock) counts in the current window.
+- **What the limits do not promise.** A window is fixed, so a client can send its limit at the
+  end of one minute and again at the start of the next: twice the limit within a few seconds.
+  The limits of the site are strict in one window. The limit of an address is not quite: the
+  first request of a new minute deletes the address counters of earlier minutes, so an address
+  whose late requests still carry the clock of the old minute can get a fresh 10 there (30
+  instead of 20 across two minutes was observed). When a counter cannot be written, such as
+  after a deadlock, the request is refused with a `Retry-After` of 5 seconds; under a flood
+  without pauses (40 parallel processes were tried) InnoDB deadlocks refuse most requests this
+  way: fewer are admitted than the limits allow, never more. A server clock that jumps far
+  ahead leaves a window of the future in the counters, and the route then refuses every request
+  until the real time catches up or the options `mbre_ai_limit_minute`, `mbre_ai_limit_day` and
+  `mbre_ai_limit_address_*` are deleted. A distributed client can use up the daily limit and
+  switch the AI search off for everybody until midnight UTC: that is accepted, the bill stays
+  bounded and the plain search keeps working.
+- **The address** is `REMOTE_ADDR` only: `X-Forwarded-For` and similar headers are
+  written by the client. Behind a reverse proxy or a CDN that address is the proxy, so all
+  visitors share one limit until the web server is set up to restore the real address. An IPv6
+  client is counted by its /64 network.
+- **Where the counters live.** In the options table, with or without an object cache, so that a
+  flush of the cache cannot reset a limit. A counter is one row that is not autoloaded and never
+  read through the options cache; one statement (`INSERT ... ON DUPLICATE KEY UPDATE` with
+  `LAST_INSERT_ID( value )`) increments it and returns the new count, so requests that arrive
+  together are each counted, on MariaDB and on MySQL. If the statement fails the request is
+  refused. There are two rows for the site and one per address, named by a keyed hash of the
+  address, never the address. A site that is over a limit is noticed with one read and writes
+  nothing; a request refused for its address still increments the row of that address. The
+  first request of a minute deletes the address rows of earlier minutes, so the table holds
+  those of the last minute with requests: normally up to about 60, under a parallel flood
+  several hundred until the next minute removes them. The growth stays bounded.
+- **The limits bound the number of calls, not their cost or duration.** A call holds a PHP worker
+  for up to 8 seconds: one address can hold 10 at once and the site 60, a minute. There is no
+  cap on calls in flight; on a host with few workers lower `PER_MINUTE`. Set a spend limit for
+  the workspace at the provider as the backstop: it holds even when this code is wrong.
+- **Cache.** `Ai\CachedModel` keeps an answer of the model for 24 hours in a transient. Its key is
+  a hash of the model ID, the instructions (they name the language, the types and the districts),
+  the schema (their term IDs) and the phrase in lower case, so another language, a renamed or new
+  district or another model asks again. The API key is not part of it. A failure of the provider
+  is not kept; the kept answer is checked again on every request. At most one transient per
+  admitted request, so up to 1,000 (2,000 rows) a day without an object cache. WordPress deletes
+  an expired one when it is read and all of them with its daily event `delete_expired_transients`,
+  which it schedules on the first load of an admin page; a site whose cron never runs keeps them.
+- **The key** goes into `.env` as `ANTHROPIC_API_KEY`; `config/application.php` turns it into the
+  constant `MBRE_AI_API_KEY`, which only the bootstrap of the plugin reads. Without it the route
+  answers `not_configured`, calls nobody and writes nothing to the database.
+- **What an administrator sees.** A visitor never sees a failure of the provider, only the plain
+  search. So the last failure is kept in the option `mbre_ai_last_failure` (time, number of
+  failures in a row and the message of `Ai\ModelFailure`: the HTTP status and the error type, no
+  key and no phrase) and shown in Tools → Site Health. A status of 400, 401, 403 or 404 is
+  critical, "The AI search cannot use its language model": a mistyped model ID, a key of the
+  wrong kind or an account problem, which does not pass by itself. A timeout, 429 or 5xx is a
+  recommendation, "The language model of the AI search failed lately". The next answer of the
+  model removes the record; an answer from the cache does not, so after a repair it stays until
+  a phrase that is not kept yet. Without a key the record is ignored and Site Health says that
+  the AI search is off.
+- Every answer of the route, also a 400 and a 429, has `Cache-Control: no-store`.
+- Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers
+  from the database; answers kept in a persistent object cache stay there until they expire.
 
 ## Object cache
 

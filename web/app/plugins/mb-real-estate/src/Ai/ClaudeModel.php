@@ -189,7 +189,7 @@ final class ClaudeModel implements FilterModel {
 	 *
 	 * @return string
 	 */
-	private static function model(): string {
+	public static function model(): string {
 		/**
 		 * Filters the ID of the Claude model that reads search phrases.
 		 *
