@@ -303,17 +303,17 @@ const { state, actions } = store( 'mbre/property-map', {
 function addMarker( map, item, texts, locale ) {
 	const { id } = item;
 	const link = document.createElement( 'a' );
-	const price = document.createElement( 'span' );
-	const name = document.createElement( 'span' );
+	const price = getPriceLabel( item.price, texts, locale );
 
 	link.className = 'mbre-property-map__marker';
 	link.href = item.link;
 	// A property without a price still has something to click.
-	price.textContent = getPriceLabel( item.price, texts, locale ) || '•';
+	link.textContent = price || '•';
 	// The name of the link starts with what is visible.
-	name.className = 'screen-reader-text';
-	name.textContent = `, ${ item.title }`;
-	link.append( price, name );
+	link.setAttribute(
+		'aria-label',
+		price ? `${ price }, ${ item.title }` : item.title
+	);
 
 	const select = () => {
 		state.selectedId = id;
