@@ -67,7 +67,8 @@ final class ParseController implements Service {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function forbid_caching( WP_HTTP_Response $response, WP_REST_Server $server, WP_REST_Request $request ): WP_HTTP_Response {
-		if ( '/mbre/v1' . self::ROUTE === $request->get_route() ) {
+		// WordPress matches a route in any case of its letters.
+		if ( 0 === strcasecmp( '/mbre/v1' . self::ROUTE, $request->get_route() ) ) {
 			$response->header( 'Cache-Control', 'no-store' );
 		}
 

@@ -48,6 +48,11 @@ final class RequestLimits {
 	private const WINDOW = 1000000000;
 
 	/**
+	 * Seconds to wait after a counter could not be written, such as after a deadlock.
+	 */
+	public const RETRY_AFTER_FAILURE = 5;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Closure|null $clock Returns the Unix time; the clock of the server when null.
@@ -66,8 +71,9 @@ final class RequestLimits {
 
 		$now  = null === $this->clock ? time() : (int) ( $this->clock )();
 		$site = array(
-			'day'    => array( DAY_IN_SECONDS, self::PER_DAY ),
+			// The minute first: a request that it refuses must not use up the day.
 			'minute' => array( MINUTE_IN_SECONDS, self::PER_MINUTE ),
+			'day'    => array( DAY_IN_SECONDS, self::PER_DAY ),
 		);
 
 		// Not from the options cache: another request may have counted since it was filled.
@@ -77,7 +83,8 @@ final class RequestLimits {
 		foreach ( $site as $name => list( $seconds, $most ) ) {
 			$value = (int) ( $stored[ self::PREFIX . $name ]->option_value ?? 0 );
 
-			if ( intdiv( $value, self::WINDOW ) === intdiv( $now, $seconds ) && $value % self::WINDOW >= $most ) {
+			// A newer window than that of this clock belongs to a request that was faster or to another server.
+			if ( intdiv( $value, self::WINDOW ) >= intdiv( $now, $seconds ) && $value % self::WINDOW >= $most ) {
 				return $seconds - $now % $seconds;
 			}
 		}
@@ -94,7 +101,11 @@ final class RequestLimits {
 			}
 
 			// A failed statement refuses the request: the limits must not open when the database is in trouble.
-			if ( 0 === $count || $count > $most ) {
+			if ( 0 === $count ) {
+				return self::RETRY_AFTER_FAILURE;
+			}
+
+			if ( $count > $most ) {
 				return $seconds - $now % $seconds;
 			}
 		}
@@ -122,6 +133,8 @@ final class RequestLimits {
 	/**
 	 * Adds one request to a counter with a single statement and returns the new count of the window.
 	 *
+	 * Only a newer window starts the count again: a request with an older clock counts in the stored one.
+	 *
 	 * @param string $name   Counter.
 	 * @param int    $window Number of the current window.
 	 * @return int 0 when the statement failed.
@@ -134,7 +147,7 @@ final class RequestLimits {
 		$result = $wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO %i ( option_name, option_value, autoload ) VALUES ( %s, %d, 'off' )
-				ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID( IF( CAST( option_value AS UNSIGNED ) DIV %d = %d, CAST( option_value AS UNSIGNED ) + 1, %d ) )",
+				ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID( IF( CAST( option_value AS UNSIGNED ) DIV %d >= %d, CAST( option_value AS UNSIGNED ) + 1, %d ) )",
 				$wpdb->options,
 				self::PREFIX . $name,
 				$first,

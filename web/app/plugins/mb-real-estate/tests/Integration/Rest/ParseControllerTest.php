@@ -313,6 +313,11 @@ final class ParseControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 		$this->assertSame( 0, self::options_with( 'mbre_ai_' ) );
 		$this->assertArrayNotHasKey( 'Cache-Control', self::serve( new WP_REST_Request( 'GET', '/mbre/v1' ) )->get_headers() );
+
+		$shouted = new WP_REST_Request( 'POST', '/MBRE/V1/Search/Parse' );
+		$shouted->set_body_params( array( 'text' => 'Podil' ) );
+		$this->assertSame( 200, self::serve( $shouted )->get_status() );
+		$this->assertSame( 'no-store', self::serve( $shouted )->get_headers()['Cache-Control'] );
 		$this->assertSame( 'not_configured', $body['reason'] );
 		$this->assertSame( array( 'text' => str_repeat( 'ї', 200 ) ), $body['filters'] );
 		$this->assertSame( 404, rest_do_request( new WP_REST_Request( 'GET', '/mbre/v1' . ParseController::ROUTE ) )->get_status() );

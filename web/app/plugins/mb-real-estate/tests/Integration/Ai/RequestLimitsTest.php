@@ -126,6 +126,8 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 		// The last free place of the minute, and two new addresses.
 		$admitted += $this->admit_two_at_once( '192.0.2.1', '192.0.2.2' );
 		$this->assertSame( RequestLimits::PER_MINUTE, $admitted );
+		// The request that the minute refused did not use up the day.
+		$this->assertSame( RequestLimits::PER_MINUTE, self::counted( 'day' ) );
 	}
 
 	/**
@@ -170,8 +172,55 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( 1, $broken );
-		$this->assertSame( 50, $wait );
+		$this->assertSame( RequestLimits::RETRY_AFTER_FAILURE, $wait );
 		$this->assertSame( 0, $limits->admit( '203.0.113.7' ) );
+
+		// The counter of the day is the third one: a passing failure must not send the client away until midnight.
+		$this->with_broken_queries(
+			'INSERT INTO',
+			static function () use ( $limits, &$wait ): void {
+				$wait = $limits->admit( '203.0.113.7' );
+			},
+			3
+		);
+		$this->assertSame( RequestLimits::RETRY_AFTER_FAILURE, $wait );
+	}
+
+	/**
+	 * A request whose clock is still in the minute before counts in the current one and does not start it again.
+	 *
+	 * @return void
+	 */
+	public function test_late_request(): void {
+		$limits = $this->limits();
+		$late   = new RequestLimits( fn (): int => $this->now - 15 );
+
+		for ( $request = 1; $request <= RequestLimits::PER_ADDRESS; $request++ ) {
+			$this->assertSame( 0, $limits->admit( '203.0.113.7' ) );
+		}
+
+		$this->assertGreaterThan( 0, $late->admit( '203.0.113.7' ) );
+		$this->assertGreaterThan( 0, $limits->admit( '203.0.113.7' ) );
+
+		for ( $client = 1; $client <= RequestLimits::PER_MINUTE - RequestLimits::PER_ADDRESS; $client++ ) {
+			$this->assertSame( 0, ( 0 === $client % 2 ? $late : $limits )->admit( "198.51.100.$client" ), "Client $client." );
+		}
+
+		$this->assertGreaterThan( 0, $late->admit( '192.0.2.1' ) );
+		$this->assertGreaterThan( 0, $limits->admit( '192.0.2.2' ) );
+		$this->assertSame( RequestLimits::PER_MINUTE, self::counted( 'minute' ) );
+	}
+
+	/**
+	 * Returns the count stored in a counter of the site.
+	 *
+	 * @param string $name Counter.
+	 * @return int
+	 */
+	private static function counted( string $name ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", RequestLimits::PREFIX . $name ) ) % 1000000000;
 	}
 
 	/**

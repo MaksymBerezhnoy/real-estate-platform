@@ -542,7 +542,12 @@ curl -X POST -H 'Content-Type: application/json' \
   whole site (`Ai\RequestLimits`), counted in fixed windows of the clock. Over a limit the answer
   is a 429 with `Retry-After` (seconds to the end of the window) and the model is not called.
   Every admitted request counts, also one answered from the cache. Without a key nothing is
-  counted. A window is fixed, so a client can send its limit at the end of one minute and again
+  counted. The minute is counted before the day, so a request that the minute refuses does not
+  use up the day. A request whose clock is still in the window before (a slow one, or a server
+  with another clock) counts in the current window. When a counter cannot be written, such as
+  after a deadlock, the request is refused with a `Retry-After` of 5 seconds. A distributed
+  client can use up the daily limit and switch the AI search off for everybody until midnight
+  UTC: that is accepted, the bill stays bounded and the plain search keeps working. A window is fixed, so a client can send its limit at the end of one minute and again
   at the start of the next: twice the limit within a few seconds, never more than the limit in
   one window. The address is `REMOTE_ADDR` only: `X-Forwarded-For` and similar headers are
   written by the client. Behind a reverse proxy or a CDN that address is the proxy, so all
@@ -557,7 +562,8 @@ curl -X POST -H 'Content-Type: application/json' \
   address, never the address. A site that is over a limit is noticed with one read and writes
   nothing; a request refused for its address still increments the row of that address. The
   first request of a minute deletes the address rows of earlier minutes, so the table holds
-  those of the last minute with requests: about 60.
+  those of the last minute with requests: normally up to about 60, under a parallel flood
+  several hundred until the next minute removes them. The growth stays bounded.
 - **The limits bound the number of calls, not their cost or duration.** A call holds a PHP worker
   for up to 8 seconds: one address can hold 10 at once and the site 60, a minute. There is no
   cap on calls in flight; on a host with few workers lower `PER_MINUTE`. Set a spend limit for
