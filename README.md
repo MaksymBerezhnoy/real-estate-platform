@@ -846,16 +846,25 @@ several. After a location is moved to another parent or deleted, the index gets 
 the same request (see "Moved locations").
 
 The map block, `mbre/property-map`, shows a map of Kyiv with the properties of the visible area as price labels, and
-a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the script
-asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest first
-and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
-older one. A label is a link to the property, named by its price and title. When the area has more properties than
-the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to zoom in: there is no
-clustering. The map cannot leave the box that the endpoint accepts: `render.php` passes
-`PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
-zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
-`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and
-the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
+a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the
+script asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest
+first and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels
+the older one. A marker is a link to the property, named by its price and title, drawn as a price label or as a
+point. In the order of the answer a label takes the first place where it fits: over its point, above it, below it,
+left or right of it (then a short tail of the label ends at the point, so a point always means a property without a
+label). A place fits when the label touches no label placed before it, no control and no edge of the map and neither
+it nor its tail covers the point of another property. A property with no free place is a point only; it becomes a
+label under the pointer, in focus and on the first tap of a finger, and that label always reaches its point. Points
+that meet on the screen, within 5 px at the current zoom, are drawn beside each other: the first one stays, a
+neighbour moves 16 px at most, and only properties in the very same place go further, as many as there are. The
+script computes this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move.
+When the area has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total`
+and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
+area has, so points that are close still lie on each other when the map is zoomed out. The map cannot leave the box
+that the endpoint accepts: `render.php` passes `PropertiesController::POLYGON_BOUNDS` to the script, which uses it
+as the bounds of the map and for its lowest zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
+`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module
+and the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
 licenses and the tile policy are in [data/README.md](data/README.md#map).
 
 The agencies block shows the agencies with the most properties for sale, three by default and 24 at most, each with
