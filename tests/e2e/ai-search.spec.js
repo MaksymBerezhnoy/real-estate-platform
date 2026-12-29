@@ -65,20 +65,17 @@ const openAiMode = async ( page ) => {
 		test.skip( true, 'The site has no API key, so no AI mode.' );
 	}
 
+	// A district the catalog can filter by, read while the classic fields are there.
+	const option = home.district.locator( 'option:not([value=""])' ).first();
+	home.firstDistrict = {
+		id: Number( await option.getAttribute( 'value' ) ),
+		name: ( await option.textContent() ).trim(),
+	};
+
 	await home.aiMode.click();
 	await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'true' );
 
 	return home;
-};
-
-// A district the catalog can filter by: its term ID and name.
-const readDistrict = async ( home ) => {
-	const option = home.district.locator( 'option:not([value=""])' ).first();
-
-	return {
-		id: Number( await option.getAttribute( 'value' ) ),
-		name: ( await option.textContent() ).trim(),
-	};
 };
 
 const readFilters = ( page ) =>
@@ -103,7 +100,7 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 	page,
 } ) => {
 	const home = await openAiMode( page );
-	const district = await readDistrict( home );
+	const district = home.firstDistrict;
 	const requests = await stubParser(
 		page,
 		parsed( { district: district.id, rooms: 2, price_max: 90000 } )
@@ -313,7 +310,7 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await expect( home.findButton ).toHaveAttribute( 'aria-disabled', 'true' );
 	// The phrase stays readable, and the page is not blocked.
 	await expect( home.phrase ).toHaveValue( PHRASE );
-	await expect( home.phrase ).toHaveAttribute( 'readonly', '' );
+	await expect( home.phrase ).toHaveJSProperty( 'readOnly', true );
 
 	await home.findButton.click();
 	await home.phrase.press( 'Enter' );
@@ -328,7 +325,8 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await expect( home.modes ).toBeVisible();
 	await home.aiMode.click();
 	await expect( home.aiForm ).toHaveAttribute( 'aria-busy', 'false' );
-	await expect( home.status ).toBeEmpty();
+	// An empty status takes no place.
+	await expect( home.status ).toBeHidden();
 } );
 
 test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
@@ -357,7 +355,7 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 	await test.step( 'an empty phrase is not sent', async () => {
 		await page.keyboard.press( 'Enter' );
 		expect( new URL( page.url() ).pathname ).toBe( '/' );
-		await expect( home.status ).toBeEmpty();
+		await expect( home.status ).toBeHidden();
 	} );
 
 	await test.step( 'an example fills the field and can be changed', async () => {
@@ -439,7 +437,8 @@ test.describe( 'without JavaScript', () => {
 		await home.searchButton.click();
 		const catalog = await CatalogPage.on( page );
 
-		expect( readFilters( page ) ).toEqual( { mbre_text: 'Поділ' } );
+		// A plain form also sends its empty lists.
+		expect( readFilters( page ).mbre_text ).toBe( 'Поділ' );
 		await expect( catalog.text ).toHaveValue( 'Поділ' );
 	} );
 } );

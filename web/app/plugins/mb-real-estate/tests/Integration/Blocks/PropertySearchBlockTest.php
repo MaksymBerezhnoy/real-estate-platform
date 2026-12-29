@@ -262,6 +262,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( 'data-wp-', $plain );
 		$this->assertStringNotContainsString( 'AI search', $plain );
+		$this->assertNotContains( 'mbre-property-search-view-script-module', wp_script_modules()->get_queue() );
 	}
 
 	/**

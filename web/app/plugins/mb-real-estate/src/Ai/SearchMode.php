@@ -40,6 +40,23 @@ final class SearchMode implements Service {
 	 */
 	public function register(): void {
 		add_filter( self::FILTER, array( $this, 'is_offered' ) );
+		add_filter( 'render_block_mbre/property-search', array( $this, 'skip_script' ) );
+	}
+
+	/**
+	 * Takes the script of the form off the page when the mode is not offered: the classic form needs none.
+	 *
+	 * WordPress enqueues the view script of a block after its template, so the template cannot do it.
+	 *
+	 * @param string $html Rendered block.
+	 * @return string
+	 */
+	public function skip_script( string $html ): string {
+		if ( true !== apply_filters( 'mbre_ai_search_offered', false ) ) {
+			wp_dequeue_script_module( 'mbre-property-search-view-script-module' );
+		}
+
+		return $html;
 	}
 
 	/**
