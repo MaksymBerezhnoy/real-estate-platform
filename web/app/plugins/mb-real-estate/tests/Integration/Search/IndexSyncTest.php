@@ -906,7 +906,9 @@ final class IndexSyncTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the index row of a property.
+	 * Returns the index row of a property, read from the database on every call.
+	 *
+	 * @phpstan-impure
 	 *
 	 * @param int $post_id Property ID.
 	 * @return object|null

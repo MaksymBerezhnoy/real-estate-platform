@@ -28,7 +28,7 @@ The agencies, properties and prices are fictional.
 Requirements: [DDEV](https://ddev.com) with a Docker provider.
 
 The plugin and the theme need WordPress 7.0 or later, the first version with the core breadcrumbs block, and
-PHP 8.3. The project pins WordPress 7.1.4.
+PHP 8.3. The project pins WordPress 7.2.
 
 ```bash
 git clone https://github.com/MaksymBerezhnoy/real-estate-platform.git
