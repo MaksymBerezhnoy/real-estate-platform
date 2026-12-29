@@ -22,7 +22,7 @@ show](#measurement-methodology).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
 The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The second, the
-map and the AI search, is done except for the list of properties beside the map. The plan is in
+map and the AI search, is done except for a link to the map from the catalog. The plan is in
 [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
@@ -1479,8 +1479,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
-That is 208 tests in each browser, 416 in all; 83 of them in each browser are the four specs of the map and the AI
-search (18, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
+That is 218 tests in each browser, 436 in all; 93 of them in each browser are the four specs of the map and the AI
+search (28, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
 cd tests/e2e
@@ -1655,7 +1655,7 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 after a merge with green checks; a spatial key in the index table and [the search inside an area](#search-endpoint);
 [the map search](#map-search) with a drawn area; [the phrase parser](#phrase-parser-endpoint) behind a limit of
 requests, with the key on the server; [the AI mode](#ai-search-mode) of the search form; browser tests of all of it
-with the model stubbed. Still to come: the list of properties beside the map and a link to the map from the catalog.
+with the model stubbed. Still to come: a link to the map from the catalog.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
