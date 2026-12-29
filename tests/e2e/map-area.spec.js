@@ -694,7 +694,9 @@ for ( const site of SITES ) {
 			`${ site.tooFew } ${ site.failedKept }`
 		);
 		await expect( retry ).toBeVisible();
-		expect( polygons ).toHaveLength( 2 );
+		// The request that failed is not repeated by itself when the drawing ends.
+		await expectNoRequest( page, polygons, 2 );
+		await expect( retry ).toBeVisible();
 
 		await retry.click();
 		await expect( getNotice( page ) ).toHaveText( site.found );

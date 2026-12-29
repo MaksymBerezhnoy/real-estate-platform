@@ -90,8 +90,6 @@ const view = {
 	press: null,
 	// The time of the page until which the map takes no click.
 	quietUntil: 0,
-	// The map moved while an area was drawn, and nothing was searched then.
-	isStale: false,
 };
 
 const { state, actions } = store( 'mbre/property-map', {
@@ -211,11 +209,8 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// The markers do not matter while an area is drawn: the search waits for its end.
 			if ( state.isDrawing ) {
-				view.isStale = true;
 				return;
 			}
-
-			view.isStale = false;
 
 			// "Try again" hides as soon as the status changes: the focus goes to the map first.
 			if (
@@ -225,17 +220,8 @@ const { state, actions } = store( 'mbre/property-map', {
 				map.getContainer().focus( { preventScroll: true } );
 			}
 
-			const bounds = map.getBounds();
 			const isArea = state.area !== '';
-			const polygon =
-				state.area ||
-				getPolygon(
-					[
-						[ bounds.getSouth(), bounds.getWest() ],
-						[ bounds.getNorth(), bounds.getEast() ],
-					],
-					search.bounds
-				);
+			const polygon = getSearchArea();
 
 			// The request on its way is for this very area: a move of the map around a drawn area.
 			if (
@@ -342,6 +328,8 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// A map that still slides after a drag would move under the first corner.
 			map.stop();
+			// Stopping counts as a move. Whether the map did move is asked when the drawing ends.
+			window.clearTimeout( view.timer );
 			view.draft = [];
 			view.draftShape = createPolygon( [], {
 				className:
@@ -471,7 +459,6 @@ const { state, actions } = store( 'mbre/property-map', {
 			// Every move, zoom and resize ends with "moveend": one request after the map has rested.
 			const loadLater = () => {
 				if ( state.isDrawing ) {
-					view.isStale = true;
 					return;
 				}
 
@@ -551,7 +538,6 @@ const { state, actions } = store( 'mbre/property-map', {
 					areaShape: null,
 					press: null,
 					quietUntil: 0,
-					isStale: false,
 				} );
 				// A map that appears again starts without a drawing and without an area.
 				Object.assign( state, {
@@ -718,9 +704,28 @@ function addClickedPoint( { latlng, originalEvent } ) {
 	addPoint( latlng );
 }
 
-// Searches the visible area after a drawing that left the search as it was, if the map moved meanwhile.
+// What the search is asked for: the drawn area, or the visible part of the map.
+function getSearchArea() {
+	const bounds = view.map.getBounds();
+
+	return (
+		state.area ||
+		getPolygon(
+			[
+				[ bounds.getSouth(), bounds.getWest() ],
+				[ bounds.getNorth(), bounds.getEast() ],
+			],
+			view.search.bounds
+		)
+	);
+}
+
+/*
+ * After a drawing that left the search as it was: searches if the map moved meanwhile. A request
+ * that failed before the drawing is not repeated behind the visitor's back.
+ */
 function loadStale() {
-	if ( view.isStale ) {
+	if ( view.map && getSearchArea() !== view.requested ) {
 		actions.load();
 	}
 }
