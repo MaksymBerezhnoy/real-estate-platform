@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T14:12:45+02:00\n"
+"POT-Creation-Date: 2026-12-27T23:10:05+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -316,6 +316,32 @@ msgstr ""
 
 #: blocks/property-grid/render.php:98
 msgid "Found properties"
+msgstr ""
+
+#: blocks/property-map/render.php:23
+msgid "Zoom in"
+msgstr ""
+
+#: blocks/property-map/render.php:24
+msgid "Zoom out"
+msgstr ""
+
+#. translators: %s: OpenStreetMap, a link.
+#: blocks/property-map/render.php:28
+#, php-format
+msgid "© %s contributors"
+msgstr ""
+
+#: blocks/property-map/render.php:39
+msgid "Map"
+msgstr ""
+
+#: blocks/property-map/render.php:40
+msgid "Properties on the map"
+msgstr ""
+
+#: blocks/property-map/render.php:41
+msgid "The properties on the map will be listed here."
 msgstr ""
 
 #: blocks/property-search/render.php:36
@@ -753,91 +779,125 @@ msgstr ""
 msgid "The index could not be rebuilt."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:118
+#: src/Rest/PropertiesController.php:134
 msgid "The search takes its arguments from the URL only."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:148
+#: src/Rest/PropertiesController.php:167
 msgid "The page number is larger than the number of pages."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:199
+#: src/Rest/PropertiesController.php:218
 msgid "The property search is temporarily unavailable."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:254
+#. translators: 1: argument name, 2: number of bytes.
+#: src/Rest/PropertiesController.php:239
+#, php-format
+msgid "%1$s must be at most %2$d bytes long."
+msgstr ""
+
+#. translators: %s: argument name.
+#: src/Rest/PropertiesController.php:246
+#, php-format
+msgid "%s must be numbers separated by commas, with no empty item."
+msgstr ""
+
+#. translators: %s: argument name.
+#: src/Rest/PropertiesController.php:264
+#, php-format
+msgid "%s must be the latitude and the longitude of at least 3 vertices."
+msgstr ""
+
+#. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
+#: src/Rest/PropertiesController.php:273
+#, php-format
+msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
+msgstr ""
+
+#. translators: %s: argument name.
+#: src/Rest/PropertiesController.php:280
+#, php-format
+msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
+msgstr ""
+
+#: src/Rest/PropertiesController.php:373
 msgid "Property ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:258
+#: src/Rest/PropertiesController.php:377
 msgid "Property page URL."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:263
+#: src/Rest/PropertiesController.php:382
 msgid "Title as plain text."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:267
+#: src/Rest/PropertiesController.php:386
 msgid "Publication date in GMT."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:297
+#: src/Rest/PropertiesController.php:416
 msgid "Property type term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:298
+#: src/Rest/PropertiesController.php:417
 msgid "District term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:299
+#: src/Rest/PropertiesController.php:418
 msgid "Agency term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:301
+#: src/Rest/PropertiesController.php:420
 msgid "Number of rooms; 4 means four or more."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:304
+#: src/Rest/PropertiesController.php:423
 msgid "Lowest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:305
+#: src/Rest/PropertiesController.php:424
 msgid "Highest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:306
+#: src/Rest/PropertiesController.php:425
 msgid "Smallest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:307
+#: src/Rest/PropertiesController.php:426
 msgid "Largest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:308
+#: src/Rest/PropertiesController.php:427
 msgid "Lowest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:309
+#: src/Rest/PropertiesController.php:428
 msgid "Highest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:316
+#: src/Rest/PropertiesController.php:435
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:331
+#: src/Rest/PropertiesController.php:450
 msgid "Words from the title or the address."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:337
+#: src/Rest/PropertiesController.php:456
+msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
+msgstr ""
+
+#: src/Rest/PropertiesController.php:464
 msgid "Sort order."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:343
+#: src/Rest/PropertiesController.php:470
 msgid "Page number."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:350
+#: src/Rest/PropertiesController.php:477
 msgid "Properties per page."
 msgstr ""
 
@@ -1377,6 +1437,10 @@ msgstr ""
 msgid "One level below the heading above the grid."
 msgstr ""
 
+#: build/property-map/index.js:1
+msgid "Visitors see a map of Kyiv here, with the list of properties beside it."
+msgstr ""
+
 #: build/property-summary/index.js:1
 msgid "Nothing to show: the property has no such data, is not published or has a password."
 msgstr ""
@@ -1467,6 +1531,16 @@ msgstr ""
 #: blocks/property-grid/block.json
 msgctxt "block variation description"
 msgid "Shows properties like the current one: the same type and district, a close price."
+msgstr ""
+
+#: blocks/property-map/block.json
+msgctxt "block title"
+msgid "Property Map"
+msgstr ""
+
+#: blocks/property-map/block.json
+msgctxt "block description"
+msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr ""
 
 #: blocks/property-search/block.json

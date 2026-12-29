@@ -354,8 +354,7 @@ final class GridFilters {
 	 * @return bool
 	 */
 	private static function is_filter( WP_Term $term ): bool {
-		// A location is a district when its parent is a city.
-		return Location::TAXONOMY !== $term->taxonomy || 1 === count( get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' ) );
+		return Location::TAXONOMY !== $term->taxonomy || Location::is_district( $term );
 	}
 
 	/**

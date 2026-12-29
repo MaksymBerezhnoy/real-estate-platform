@@ -87,7 +87,7 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 		$this->assertSame( IndexSchema::VERSION, (int) get_option( IndexSchema::VERSION_OPTION ) );
 
 		$sql   = $wpdb->get_row( $wpdb->prepare( 'SHOW CREATE TABLE %i', $this->table->name() ), ARRAY_N )[1];
-		$lines = array_map( static fn ( string $line ): string => trim( $line, ' ,' ), explode( "\n", str_replace( '`', '', $sql ) ) );
+		$lines = array_map( static fn ( string $line ): string => self::as_mariadb_prints( trim( $line, ' ,' ) ), explode( "\n", str_replace( '`', '', $sql ) ) );
 
 		$this->assertSame(
 			array(
@@ -105,6 +105,8 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'published_at datetime NOT NULL',
 				'lat decimal(9,6) NOT NULL DEFAULT 0.000000',
 				'lng decimal(9,6) NOT NULL DEFAULT 0.000000',
+				// MySQL 8 must get the SRID, or its optimizer ignores the spatial key; MariaDB does not know the attribute.
+				str_contains( $wpdb->db_server_info(), 'MariaDB' ) ? 'location point NOT NULL' : 'location point NOT NULL /*!80003 SRID 0 */',
 				"search_text varchar(255) NOT NULL DEFAULT ''",
 				'PRIMARY KEY (post_id)',
 				'KEY newest (lang,is_sold,published_at,post_id)',
@@ -114,6 +116,7 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 				'KEY type_rooms_price (lang,is_sold,type_id,rooms,price)',
 				'KEY agency_newest (lang,is_sold,agency_id,published_at)',
 				'KEY map (lang,is_sold,lat,lng,price)',
+				'SPATIAL KEY location (location)',
 				'FULLTEXT KEY search_text (search_text)',
 			),
 			array_slice( $lines, 1, -1 )
@@ -122,13 +125,34 @@ final class IndexSchemaTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Rewrites a line of SHOW CREATE TABLE from MySQL 8 the way MariaDB prints the same column.
+	 *
+	 * MySQL 8 leaves out the display width of integers, quotes numeric defaults and names the collation of a
+	 * text column when it is not the default one of the character set.
+	 *
+	 * @param string $line Line without backticks.
+	 * @return string
+	 */
+	private static function as_mariadb_prints( string $line ): string {
+		$widths = array(
+			'bigint'  => 'bigint(20)',
+			'int'     => 'int(10)',
+			'tinyint' => 'tinyint(3)',
+		);
+		$line   = (string) preg_replace_callback( '/ (bigint|int|tinyint) unsigned /', static fn ( array $found ): string => ' ' . $widths[ $found[1] ] . ' unsigned ', $line );
+		$line   = (string) preg_replace( "/ DEFAULT '(\\d+(?:\\.\\d+)?)'$/", ' DEFAULT $1', $line );
+
+		return (string) preg_replace( '/ COLLATE utf8mb4_\w+ /', ' ', $line );
+	}
+
+	/**
 	 * Version 2 drops the rows written under the first row rules, version 3 the table with the first keys,
-	 * version 4 the rows without the names of the district.
+	 * version 4 the rows without the names of the district, version 5 the table without the point of the property.
 	 *
 	 * @return void
 	 */
 	public function test_version_follows_the_row_rules(): void {
-		$this->assertSame( 4, IndexSchema::VERSION );
+		$this->assertSame( 5, IndexSchema::VERSION );
 	}
 
 	/**

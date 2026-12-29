@@ -159,6 +159,15 @@ password. One indexed table replaces the join per filter that `meta_query` and `
 - **Keys.** Every key starts with `lang, is_sold`, the columns of every search. A count whose filter
   columns are all in one key reads that key alone. There is one key per sort order, one each for the district, the type with rooms and the
   agency, and `map (lang, is_sold, lat, lng, price)` for map markers.
+- **Point.** Since schema version 5 the column `location POINT NOT NULL` holds the place of a property for the
+  search inside a drawn area, with `SPATIAL KEY location (location)`. X is the longitude and y the latitude,
+  as planar coordinates (SRID 0): at the size of a city a polygon on a plane selects the same properties as
+  one on the globe. `IndexTable::write()` builds the point from the same values that go to `lat` and `lng`,
+  so the rebuild and the synchronization cannot store different ones. A property without coordinates gets
+  the point (0, 0), far from any area drawn over Kyiv: a spatial index does not accept `NULL`. On MySQL 8 the
+  column is declared as `POINT NOT NULL SRID 0`, because its optimizer ignores a spatial index on a column
+  without an SRID attribute; MariaDB and MySQL 5.7 do not know the attribute and get the plain declaration.
+  `IndexTable::point_type()` chooses between the two by the server.
 - **Charset.** The table gets the charset and collation of the site from
   `$wpdb->get_charset_collate()`; only the `lang` column is ASCII.
 - **Synchronization.** Hooks on saving, meta, terms, status and deletion only mark a property as
@@ -321,6 +330,10 @@ too. On Multisite only the current site is cleaned.
 
 ```php
 $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
+
+// Only the properties inside an area of the map, with the same filters, sort orders and pages.
+$polygon = SearchPolygon::from_vertices( array( array( 30.50, 50.40 ), array( 30.60, 50.40 ), array( 30.55, 50.50 ) ) );
+$result  = $search->search( SearchCriteria::from_input( $input, $polygon ) );
 ```
 
 - `SearchCriteria` is always valid: nonsense in the input is ignored and numbers are limited, so an
@@ -329,7 +342,7 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   floor of 0 is a house: such a property is left out when that value has a limit. A sort order alone
   keeps it, so the total does not change: it comes last in every order by that value. A grid without the
   filter panel leaves it out when it is sorted by that value. For
-  "cheapest" with a district, an agency or a text one query sorts the matches; otherwise they are
+  "cheapest" with a district, an agency, an area of the map or a text one query sorts the matches; otherwise they are
   read in the order of the price key, the known prices from the nearer end, then the unknown ones.
   The rule is a heuristic tuned on one data volume (`docs/benchmarks/property-index.md`). Deep
   pages of "most expensive" and "largest" inside a district still miss 20 ms: a page read in the
@@ -341,6 +354,24 @@ $result = $search->search( SearchCriteria::from_input( wp_unslash( $_GET ) ) );
   a regular expression in the rows found. A text of only such words checks every row of the
   language. Also checked this way are common words ("вулиця") next to a rarer
   one, because the index would return most of the table for them. A common word alone stays slow.
+- **Area.** `SearchPolygon::from_vertices()` takes a ring of `[ longitude, latitude ]` pairs and closes it
+  when the caller did not. It returns null, and the caller must not search then, unless the ring has at
+  least 3 different vertices, every coordinate is a finite number in range (180 and 90 degrees), and no
+  two edges touch, cross or overlap: MySQL and MariaDB give no defined answer for such a ring (MariaDB
+  found the points of both halves of a "bow tie"), so it never reaches the database. Coordinates are
+  rounded to 6 decimal places, as in the index; a vertex repeated in a row is one vertex; the direction of
+  the ring does not matter. The check compares every pair of edges, so the caller limits the number of
+  vertices (1,000 take about 0.1 s) before the call. The search adds one condition,
+  `ST_Intersects( polygon, location )`, in planar coordinates
+  (SRID 0): an edge is a straight line in degrees, which is what a map in the Mercator projection draws
+  between two vertices. A property exactly on the border is found, on both servers: `ST_Contains` finds it
+  on MariaDB and leaves it out on MySQL 8. One without coordinates has the
+  point (0, 0) and is never in an area over Kyiv. There is no separate bounding box condition: with it
+  MariaDB read the whole table. A small area is answered from the spatial key, a large one from the
+  key of the other filters or of the sort order
+  ([measured on 19 thousand rows](docs/benchmarks/polygon-search.md)). On MariaDB the query runs with the
+  rowid filter of the optimizer switched off for that statement: with it the server refuses some areas
+  with the error 1207 ([MDEV-26123](https://jira.mariadb.org/browse/MDEV-26123)).
 - `search()` returns null when the index cannot answer: the table is missing or is being filled. Show
   an error then, not an empty catalog. After a failed write it still answers, with
   `is_complete = false`.
@@ -358,6 +389,24 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   `price_min`, `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max` (0-200), `text`, `sort`
   (`newest`, `price-asc`, `price-desc`, `area-desc`), `page`, `per_page` (up to 100). Unlike the
   PHP call, the endpoint answers a wrong value with 400. An `OPTIONS` request returns both schemas.
+- **Map area.** `polygon` limits the search to an area drawn on the map and works with every other
+  argument; the headers count only the properties inside it or on its border:
+
+  ```bash
+  curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?polygon=50.44,30.50,50.44,30.56,50.47,30.56,50.47,30.50&rooms=2&_fields=id,title,latitude,longitude'
+  ```
+
+  The value is the latitude and the longitude of each vertex in turn, in degrees, separated by
+  commas: the order of Leaflet, not of GeoJSON. A space may follow a comma; an empty item
+  (`50.44,,30.50`, a comma at either end) is refused. The ring may be closed or not. Limits: 3 to
+  100 vertices, counting the repeated last vertex of a closed ring (the edges are compared pair by
+  pair, 100 vertices take about 2 ms), 4,000 bytes,
+  every vertex between 49.9 and 50.9 degrees of latitude and 29.8 and 31.3 of longitude (Kyiv with
+  a margin of about 30 km), and edges that neither touch nor cross. Anything else is answered with
+  400 `rest_invalid_param`; an empty value means no area. There is no limit on the size of the
+  area besides the box: on 19 thousand rows a rectangle around the whole city is answered in 5 to 8
+  milliseconds, and the slowest search of a sweep over 200 areas of every size and shape in 54
+  ([measurement](docs/benchmarks/polygon-search.md)).
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
@@ -416,6 +465,53 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   needed.
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
+
+### Language model provider
+
+The phrase parser (`Ai\QueryParser`) talks to a language model through the interface
+`Contracts\FilterModel`. `Ai\ClaudeModel` implements it for the
+[Claude Messages API](https://platform.claude.com/docs/en/api/messages/create) with the WordPress
+HTTP API, without an SDK: one `POST` per phrase, no retries, with a timeout of 8 seconds. With the
+cURL transport that is the limit of the whole call; with the `fsockopen` fallback of WordPress it
+is the limit of the connection and of each read.
+
+- **Model.** `claude-haiku-5-5`, the small fast model meant for extraction, with thinking turned
+  off and low effort: the answer is ten short fields. The filter `mbre_ai_model` changes the ID to
+  another model with structured outputs. `thinking: disabled` and the effort are sent only to the
+  default model: several larger models answer `thinking: disabled` with a 400 error, which would
+  turn every phrase into a fallback. Another model gets only the fields that every such model
+  accepts (`model`, `max_tokens`, `system`, `messages`, `output_config.format`), thinks as it does
+  by default and has 4,096 tokens for that; whether it answers within the timeout is for whoever
+  sets the filter to check.
+- **Constrained answer.** The request carries the JSON Schema of the answer in
+  `output_config.format`
+  ([structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)),
+  so the answer is held to the known fields, and a district or a type to the offered term IDs. In
+  rare cases an answer may still not match the schema, so the parser checks every field again. The
+  provider compiles a schema on its first use and keeps it for 24 hours since the last use; a new
+  list of districts or types means a
+  new schema, and the first phrase after that may be slower or end as a `timeout` fallback.
+- **What is sent to the provider:** the visitor's phrase (at most 200 characters), the
+  instructions of the plugin and the names and IDs of the property types and districts in the
+  language of the request. The phrase is the only user message: it is data for the model, never
+  part of the instructions.
+- **What is not sent:** no cookies, IP address or user ID, nothing else about the visitor, and no
+  address of the site (the request has its own `User-Agent`). The phrase is free text: what a
+  visitor types into it is sent as it is.
+- **The key** is a
+  [Developer API key](https://platform.claude.com/docs/en/manage-claude/api-keys) created in the
+  Claude Console, and its usage is billed to that Console organization: a claude.ai subscription
+  is not such a key. It must be scoped to one workspace: a key scoped to the organization needs an
+  `anthropic-workspace-id` header, which the client does not send, and gets a 400 error on every
+  call. The key is given to the constructor on the server and goes only into the request header.
+  It is never in a log, an exception message, a cache key, a REST response or the browser, and the
+  object hides it from `var_dump()` and `print_r()` and refuses to be serialized. The phrase is
+  not logged either. Without a key `is_configured()` is false and the plain search is used.
+- **Failures.** A failed connection, a timeout, a status other than 200, a refusal, an answer cut
+  off by the token limit or one that is not a JSON object all become `Ai\ModelFailure`, whose
+  message names only the status and the provider's error type.
+
+No test calls the provider: the HTTP layer is replaced with the `pre_http_request` filter.
 
 ## Object cache
 
@@ -627,6 +723,12 @@ The card, the breadcrumbs and the search index name the same district: the secon
 also for a property that has only a part of a district, and the one with the lowest ID when there are
 several. After a location is moved to another parent or deleted, the index gets the new district at the end of
 the same request (see "Moved locations").
+
+The map block, `mbre/property-map`, shows a map of Kyiv and a column for the list of properties beside it; for
+now the map has no properties and the column says so. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
+`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and
+the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
+licenses and the tile policy are in [data/README.md](data/README.md#map).
 
 The agencies block shows the agencies with the most properties for sale, three by default and 24 at most, each with
 their number and a link from `CatalogTerms::url()` to them in the catalog. The number comes from the index, by the rules
@@ -910,12 +1012,14 @@ Then go through [Before going to production](#before-going-to-production).
 ### Automatic deployment of the demo
 
 `.github/workflows/deploy.yml` updates the demo site after every merge into `main`. **It has not run against the server
-yet**: the secrets below are created by the owner after the workflow is merged, and until the variable
-`DEPLOY_ENABLED` is `true` every run is skipped.
+yet**: the environment and the secrets below are created by the owner after the workflow is merged, and until the
+variable `DEPLOY_ENABLED` is `true` every run is skipped.
 
 - **When.** After a run of CI that a push to `main` started and that succeeded: CI also runs on pull requests, and this
   workflow has secrets. Or by hand, from `main` only. After CI it runs from the default branch, so a pull request from a
-  fork can neither change it nor read the secrets.
+  fork can neither change it nor read the secrets. The job runs in the environment `demo`, which holds the secrets and
+  lets only the branch `main` deploy: a branch pushed to this repository cannot read them by changing a workflow. Both
+  kinds of run have the ref `main`, the one after CI too, so the rule lets them through.
 - **Which commit.** The one that CI checked, not the head of `main` at that moment. A manual run takes the newest commit
   of `main` with a successful CI run. Running an old CI run of `main` again, or an old run of this workflow, deploys its commit again. That is the
   quickest way back, with two limits: GitHub runs a run again for 30 days only, and the deployment scripts are taken
@@ -939,20 +1043,31 @@ yet**: the secrets below are created by the owner after the workflow is merged, 
 - **Limits.** The files are replaced in place, not by switching a folder: for a few seconds a request can meet a mix of
   two versions. There is no automatic way back either: the failed run is red, and the site stays as the step left it.
 
-Everything about the server is a secret of the repository, because the log of a public repository is public and
-GitHub masks only secrets in it:
+Everything about the server is a secret, because the log of a public repository is public and GitHub masks only
+secrets in it. The secrets belong to the environment `demo`, not to the repository: any branch of the repository can
+read a repository secret from a workflow that it changes. So none of these names is created as a repository secret.
 
-| Name | What it holds |
-| --- | --- |
-| `DEPLOY_ENABLED` | Variable, not a secret. `true` turns the workflow on, anything else skips every run |
-| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Address of the SSH server and the account |
-| `DEPLOY_SSH_PORT` | Port, when it is not 22. Leave it out for 22: GitHub would mask every "22" in the log |
-| `DEPLOY_SSH_KEY` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
-| `DEPLOY_SSH_KNOWN_HOSTS` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
-| `DEPLOY_PATH` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
-| `DEPLOY_PHP` | Path of the PHP 8.3 binary for the command line on the server |
-| `DEPLOY_WP_CLI` | Path of the WP-CLI phar on the server, run with that PHP |
-| `DEPLOY_URL` | Address of the site with the scheme and without the slash at the end |
+Set it up in this order, in the settings of the repository:
+
+1. **Environments → New environment**, name `demo`. Create it before the first run: GitHub creates a missing
+   environment by itself, without any rule.
+2. **Deployment branches and tags → Selected branches and tags**, one rule of the type branch with the pattern
+   `main`. No tag rule. GitHub matches the rule against the ref of the run.
+3. **Environment secrets** of `demo`: every `DEPLOY_*` secret of the table.
+4. **Secrets and variables → Actions → Variables → Repository variables**: `DEPLOY_ENABLED`. It cannot be a variable
+   of the environment: the condition of the job is checked before the environment is attached, and would see nothing.
+
+| Name | Where | What it holds |
+| --- | --- | --- |
+| `DEPLOY_ENABLED` | Repository variable | Not a secret. `true` turns the workflow on, anything else skips every run |
+| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER` | Secret of `demo` | Address of the SSH server and the account |
+| `DEPLOY_SSH_PORT` | Secret of `demo` | Port, when it is not 22. Leave it out for 22: GitHub would mask every "22" in the log |
+| `DEPLOY_SSH_KEY` | Secret of `demo` | Private key made for the deployment only, without a passphrase. Its public half is in `authorized_keys` of the account |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Secret of `demo` | Line of `known_hosts` with the host key of the server: the output of `ssh-keyscan`, compared with the fingerprint that the host publishes. The connection fails on any other key |
+| `DEPLOY_PATH` | Secret of `demo` | Absolute path of the site folder on the server, the one with `.env` and `web/` |
+| `DEPLOY_PHP` | Secret of `demo` | Path of the PHP 8.3 binary for the command line on the server |
+| `DEPLOY_WP_CLI` | Secret of `demo` | Path of the WP-CLI phar on the server, run with that PHP |
+| `DEPLOY_URL` | Secret of `demo` | Address of the site with the scheme and without the slash at the end |
 
 ## Security
 
@@ -1005,7 +1120,10 @@ The code does not cover the points below: they belong to the server, or are a de
 ## Code quality
 
 Every pull request runs PHPCS, PHPStan, PHPUnit, Playwright, Lighthouse, k6 and the block linters, unit
-tests and build in GitHub Actions. The PHP checks run locally with the same commands (for the blocks, see above):
+tests and build in GitHub Actions. PHPUnit runs twice, on MariaDB 10.11 as in DDEV (the `PHPUnit` check) and on
+MySQL 8.4 (`PHPUnit (MySQL 8.4)`): the two servers differ in spatial columns, in `FULLTEXT` and in the query
+planner, and a site may be hosted on either. The PHP checks run locally with the same commands (for the blocks,
+see above):
 
 ```bash
 ddev composer lint      # PHPCS with WordPress Coding Standards
@@ -1311,7 +1429,7 @@ own first, see [Before going to production](#before-going-to-production).
 ## License
 
 The code is licensed under [GPL-2.0-or-later](LICENSE). Third-party assets (photos,
-OpenStreetMap data, fonts) keep their own licenses and are listed with their sources as they
+OpenStreetMap data and map tiles, fonts, the map library) keep their own licenses and are listed with their sources as they
 are added. The photo of the home page is listed in
 [the images directory of the theme](web/app/themes/mb-real-estate-theme/assets/images/README.md).
 
