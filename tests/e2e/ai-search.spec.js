@@ -403,7 +403,8 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await expect( home.phrase ).toHaveValue( PHRASE );
 	await expect( home.phrase ).toHaveJSProperty( 'readOnly', true );
 
-	await home.findButton.click();
+	// By force: Playwright itself would wait until the button is enabled again.
+	await home.findButton.click( { force: true } );
 	await home.phrase.press( 'Enter' );
 	expect( requests ).toHaveLength( 1 );
 
@@ -433,7 +434,7 @@ test( 'the form waits for the answer without a second request, and Back returns 
 		// The event of a usual load, which may come after a quick visitor has sent a phrase.
 		await show( false );
 		await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
-		await home.findButton.click();
+		await home.findButton.click( { force: true } );
 		expect( requests ).toHaveLength( 1 );
 
 		await show( true );
