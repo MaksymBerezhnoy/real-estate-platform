@@ -30,6 +30,11 @@ $mbre_image       = array(
 	'alt'   => $mbre_card->image_alt,
 );
 
+// The photo beside the text, for a narrow list.
+if ( 'row' === ( $block->context['mbre/cardLayout'] ?? null ) ) {
+	$mbre_class .= ' mbre-property-card--row';
+}
+
 // Without it WordPress assumes that the photo is as wide as the screen.
 if ( is_string( $mbre_sizes ) && '' !== $mbre_sizes ) {
 	$mbre_image['sizes'] = $mbre_sizes;

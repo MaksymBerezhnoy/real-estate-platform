@@ -198,6 +198,27 @@
 		}
 	}
 
+	// The photo beside the text, for a narrow list such as the one beside the map.
+	&--row {
+		flex-direction: row;
+	}
+
+	&--row &__media {
+		flex: 0 0 132px;
+		aspect-ratio: auto;
+		min-height: 104px;
+		border-radius: var(--wp--preset--border-radius--large) 0 0 var(--wp--preset--border-radius--large);
+	}
+
+	&--row &__body {
+		min-width: 0;
+		padding: var(--wp--preset--spacing--30);
+	}
+
+	&--row &__price {
+		font-size: var(--wp--preset--font-size--x-large);
+	}
+
 	&__footer {
 		// At the bottom of the card, so the footers of a row are on one line.
 		margin-top: auto;

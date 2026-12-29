@@ -1,4 +1,6 @@
 .mbre-property-map {
+	// For the query at the end of the file.
+	container-type: inline-size;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -332,14 +334,14 @@
 		}
 	}
 
-	// As tall without the button as with it, so the page does not jump.
+	// At the top of the list. As tall without the button as with it, so the
+	// list does not jump.
 	&__status {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0 var(--wp--preset--spacing--30);
 		min-height: 44px;
-		margin-top: var(--wp--preset--spacing--10);
 		color: var(--wp--preset--color--muted);
 		font-size: var(--wp--preset--font-size--small);
 	}
@@ -373,7 +375,39 @@
 
 	&__list {
 		flex: 1 1 380px;
+		display: flex;
+		flex-direction: column;
+		gap: var(--wp--preset--spacing--20);
 		max-width: 100%;
+		min-width: 0;
+	}
+
+	&__waiting {
+		margin: 0;
+		color: var(--wp--preset--color--muted);
+	}
+
+	// The padding keeps the focus ring of a card inside a list that scrolls.
+	&__cards {
+		display: flex;
+		flex-direction: column;
+		gap: var(--wp--preset--spacing--30);
+		margin: 0;
+		padding: var(--wp--preset--spacing--10);
+		list-style: none;
+
+		// The cards of the previous area, until the answer for the new one comes.
+		&--stale {
+			opacity: 0.6;
+		}
+	}
+
+	// The property whose marker is under the pointer or in focus, and the
+	// other way round.
+	&__item--selected {
+		border-radius: var(--wp--preset--border-radius--large);
+		outline: 2px solid var(--wp--preset--color--primary);
+		outline-offset: 2px;
 	}
 
 	&__empty {
@@ -383,5 +417,20 @@
 		border-radius: var(--wp--preset--border-radius--large);
 		color: var(--wp--preset--color--muted);
 		text-align: center;
+	}
+}
+
+// Beside the map the list is as tall as the map and scrolls by itself.
+// 1004 px is the width at which the two columns and the gap between them fit
+// on one line.
+@container (min-width: 1004px) {
+
+	.mbre-property-map__list {
+		max-height: min(680px, 80vh);
+	}
+
+	.mbre-property-map__cards {
+		min-height: 0;
+		overflow-y: auto;
 	}
 }

@@ -134,7 +134,8 @@ final class PropertiesControllerTest extends WP_UnitTestCase {
 		$this->assertCount( 3, $this->found( array( 'lang' => 'xx' ) ) );
 
 		$schema = $help['schema'];
-		$this->assertSame( array_keys( $items[0] ), array_keys( $schema['properties'] ) );
+		// The card is in the schema and only in an answer that names it, see PropertiesCardFieldTest.
+		$this->assertSame( array_merge( array_keys( $items[0] ), array( PropertiesController::CARD_FIELD ) ), array_keys( $schema['properties'] ) );
 		$this->assertTrue( rest_validate_value_from_schema( $items[0], $schema ) );
 	}
 

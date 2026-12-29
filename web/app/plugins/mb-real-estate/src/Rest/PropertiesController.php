@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Rest;
 
+use MB\RealEstate\Card\CardCache;
+use MB\RealEstate\Card\CardMarkup;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\I18n\TranslatedTerms;
 use MB\RealEstate\Meta\MetaKey;
@@ -51,6 +53,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * Box that holds every vertex of a map area, Kyiv with a margin: west, south, east, north.
 	 */
 	public const POLYGON_BOUNDS = array( 29.8, 49.9, 31.3, 50.9 );
+
+	/**
+	 * Field with the card of a property as HTML. Returned only when "_fields" names it.
+	 */
+	public const CARD_FIELD = 'card_html';
 
 	/**
 	 * Seconds after which a client may repeat a request that the index could not answer.
@@ -167,12 +174,29 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			return new WP_Error( 'mbre_invalid_page_number', __( 'The page number is larger than the number of pages.', 'mb-real-estate' ), array( 'status' => 400 ) );
 		}
 
-		// The terms are for the permalink filter of Polylang.
-		_prime_post_caches( $result->ids );
+		$has_cards = self::has_cards( $request );
 
-		$posts    = array_filter( array_map( 'get_post', $result->ids ), static fn ( ?WP_Post $post ): bool => null !== $post && Property::is_public( $post ) );
-		$prepare  = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
-		$response = new WP_REST_Response( array_values( array_map( $prepare, $posts ) ) );
+		if ( $has_cards ) {
+			// Everything the cards read, in a fixed number of queries.
+			CardCache::prime( $result->ids );
+		} else {
+			// The terms are for the permalink filter of Polylang.
+			_prime_post_caches( $result->ids );
+		}
+
+		// A request to the REST API has the locale of the site, whatever language it asks for.
+		$locale      = $has_cards ? $this->language->locale( $language ) : '';
+		$is_switched = '' !== $locale && switch_to_locale( $locale );
+
+		$posts   = array_filter( array_map( 'get_post', $result->ids ), static fn ( ?WP_Post $post ): bool => null !== $post && Property::is_public( $post ) );
+		$prepare = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
+		$items   = array_values( array_map( $prepare, $posts ) );
+
+		if ( $is_switched ) {
+			restore_previous_locale();
+		}
+
+		$response = new WP_REST_Response( $items );
 
 		$response->header( 'X-WP-Total', (string) $result->total );
 		$response->header( 'X-WP-TotalPages', (string) $result->total_pages );
@@ -223,6 +247,18 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		$response->header( 'Cache-Control', 'no-store' );
 
 		return $response;
+	}
+
+	/**
+	 * Checks whether the request names the card field.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	private static function has_cards( WP_REST_Request $request ): bool {
+		$fields = $request['_fields'];
+
+		return ( is_string( $fields ) || is_array( $fields ) ) && in_array( self::CARD_FIELD, wp_parse_list( $fields ), true );
 	}
 
 	/**
@@ -332,12 +368,18 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	public function prepare_item_for_response( $item, $request ) {
 		$fields = $this->get_fields_for_response( $request );
 		$values = array(
-			'id'       => static fn (): int => $item->ID,
-			'link'     => static fn (): string => (string) get_permalink( $item ),
-			'title'    => static fn (): string => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-			'date_gmt' => static fn (): string => (string) mysql_to_rfc3339( $item->post_date_gmt ),
+			'id'             => static fn (): int => $item->ID,
+			'link'           => static fn (): string => (string) get_permalink( $item ),
+			'title'          => static fn (): string => html_entity_decode( wp_strip_all_tags( get_the_title( $item ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
+			'date_gmt'       => static fn (): string => (string) mysql_to_rfc3339( $item->post_date_gmt ),
+			self::CARD_FIELD => static fn (): string => CardMarkup::render( $item->ID ),
 		);
 		$data   = array();
+
+		// Without "_fields" WordPress takes every field of the schema: the card is not one of them.
+		if ( ! self::has_cards( $request ) ) {
+			$fields = array_diff( $fields, array( self::CARD_FIELD ) );
+		}
 
 		// A field is computed only when it is asked for.
 		foreach ( $values as $name => $value ) {
@@ -389,6 +431,11 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 		foreach ( self::META_FIELDS as $name => $key ) {
 			$properties[ $name ] = array( 'description' => $key->description() ) + $key->schema();
 		}
+
+		$properties[ self::CARD_FIELD ] = array(
+			'description' => __( 'Compact property card as HTML, in the language of the request. Returned only when _fields names it.', 'mb-real-estate' ),
+			'type'        => 'string',
+		);
 
 		$this->schema = array(
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',

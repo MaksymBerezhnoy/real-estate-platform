@@ -7,6 +7,7 @@
 
 declare( strict_types=1 );
 
+use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Search\IndexLanguage;
 
@@ -14,6 +15,9 @@ defined( 'ABSPATH' ) || exit;
 
 // The search refuses an area outside this box, so the map never leaves it.
 list( $mbre_west, $mbre_south, $mbre_east, $mbre_north ) = PropertiesController::POLYGON_BOUNDS;
+
+// The cards of the list come from the search, after the page: their stylesheet has to be on it already.
+array_map( 'wp_enqueue_style', WP_Block_Type_Registry::get_instance()->get_registered( 'mbre/property-card' )->style_handles ?? array() );
 
 // What the server knows of the state: without it the "Draw area" button would lose aria-pressed until the script starts.
 wp_interactivity_state( 'mbre/property-map', array( 'isDrawing' => false ) );
@@ -97,14 +101,19 @@ $mbre_wrapper = array(
 				<p class="mbre-property-map__hint" aria-hidden="true" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.hint" data-wp-on--mousedown="actions.keepFocus" data-wp-text="state.hint"></p>
 			</div>
 		</div>
-		<?php // Says how many properties the area has. Empty until the first answer. ?>
+	</div>
+	<aside class="mbre-property-map__list" aria-label="<?php esc_attr_e( 'Properties on the map', 'mb-real-estate' ); ?>">
+		<?php // Says how many properties the area has and how many of them are listed. Empty until the first answer. ?>
 		<div class="mbre-property-map__status">
 			<?php // The first part is shown over the map, and here it is only announced. ?>
 			<p class="mbre-property-map__notice" role="status"><span class="mbre-property-map__spoken" data-wp-text="state.hint"></span> <span data-wp-text="state.notice"></span></p>
 			<button class="mbre-property-map__retry" type="button" hidden data-wp-init="callbacks.keepRetry" data-wp-bind--hidden="!state.canRetry" data-wp-on--click="actions.retry"><?php esc_html_e( 'Try again', 'mb-real-estate' ); ?></button>
 		</div>
-	</div>
-	<aside class="mbre-property-map__list" aria-label="<?php esc_attr_e( 'Properties on the map', 'mb-real-estate' ); ?>">
-		<p class="mbre-property-map__empty"><?php esc_html_e( 'The properties on the map will be listed here.', 'mb-real-estate' ); ?></p>
+		<p class="mbre-property-map__waiting" hidden data-wp-bind--hidden="!state.isWaiting"><?php esc_html_e( 'Loading the properties…', 'mb-real-estate' ); ?></p>
+		<?php // The script fills it with the cards of the answer that draws the markers. ?>
+		<ul class="mbre-property-map__cards" role="list" aria-label="<?php esc_attr_e( 'Properties in this area', 'mb-real-estate' ); ?>" hidden data-wp-watch="callbacks.drawList" data-wp-bind--hidden="!state.hasCards" data-wp-bind--aria-busy="state.isLoading" data-wp-class--mbre-property-map__cards--stale="state.isLoading"></ul>
+		<noscript>
+			<p class="mbre-property-map__empty"><?php esc_html_e( 'The map and the list of its properties need JavaScript.', 'mb-real-estate' ); ?> <a href="<?php echo esc_url( (string) get_post_type_archive_link( Property::POST_TYPE ) ); ?>"><?php esc_html_e( 'Open the catalog', 'mb-real-estate' ); ?></a></p>
+		</noscript>
 	</aside>
 </div>

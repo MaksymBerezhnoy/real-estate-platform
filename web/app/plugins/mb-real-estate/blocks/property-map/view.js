@@ -19,6 +19,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 
 import { getArea, getVertices } from './area.mjs';
+import { getCardNodes } from './cards.mjs';
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
 import {
 	getTail,
@@ -33,8 +34,16 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 // Milliseconds the map has to rest before its properties are asked for.
 const MOVE_DELAY = 300;
 
-// What a marker needs. The answer has latitude and longitude from the same search as the area.
-const FIELDS = [ 'id', 'link', 'title', 'price', 'latitude', 'longitude' ];
+// What a marker needs, and the card of the list. One answer draws both, so they always match.
+const FIELDS = [
+	'id',
+	'link',
+	'title',
+	'price',
+	'latitude',
+	'longitude',
+	'card_html',
+];
 
 // What moves or zooms the map under a pointer that marks corners: a drag, a double click, Shift and a drag.
 const DRAWING_HANDLERS = [ 'dragging', 'doubleClickZoom', 'boxZoom' ];
@@ -73,6 +82,9 @@ const view = {
 	search: null,
 	// By property ID: { marker, link, size, isFull }.
 	markers: new Map(),
+	// The list beside the map, and its items by property ID.
+	list: null,
+	cards: new Map(),
 	// The elements that lie over the map: no price label goes under them.
 	controls: [],
 	// The "Try again" button, while it is on the page.
@@ -109,7 +121,8 @@ const { state, actions } = store( 'mbre/property-map', {
 	state: {
 		/*
 		 * The properties of the last answer, newest first, at most "perPage" of the context:
-		 * { id, link, title, price, latitude, longitude }. The markers are drawn from this list.
+		 * { id, link, title, price, latitude, longitude, card_html }. The markers and the cards
+		 * of the list are drawn from this list.
 		 */
 		items: [],
 		// How many properties the visible area has, the ones without a marker included.
@@ -165,6 +178,13 @@ const { state, actions } = store( 'mbre/property-map', {
 		},
 		get isLoading() {
 			return state.status === 'loading';
+		},
+		// Before the first answer the list has nothing to show but that it is on its way.
+		get isWaiting() {
+			return ! state.hasAnswer && ! state.hasFailed;
+		},
+		get hasCards() {
+			return state.items.length > 0;
 		},
 		get hasFailed() {
 			return state.status === 'failed';
@@ -570,9 +590,12 @@ const { state, actions } = store( 'mbre/property-map', {
 				window.clearTimeout( view.timer );
 				view.request?.abort();
 				view.markers.clear();
+				view.cards.forEach( ( card ) => card.remove() );
+				view.cards.clear();
 				Object.assign( view, {
 					map: null,
 					controls: [],
+					list: null,
 					search: null,
 					request: null,
 					polygon: '',
@@ -647,6 +670,64 @@ const { state, actions } = store( 'mbre/property-map', {
 			} );
 
 			placeMarkers();
+		},
+		/*
+		 * Runs again whenever state.items or state.selectedId changes: makes the items of the
+		 * list match the answer, in its order. A card that stays keeps its element, and the
+		 * focus with it.
+		 */
+		drawList() {
+			const { items } = state;
+			const { ref } = getElement();
+			const { cards } = view;
+
+			if ( ! ref ) {
+				return;
+			}
+
+			view.list = ref;
+			const found = new Set( items.map( ( { id } ) => id ) );
+
+			cards.forEach( ( card, id ) => {
+				if ( found.has( id ) ) {
+					return;
+				}
+
+				// The focus would be lost with the card: the map takes it, as for a marker.
+				if ( card.contains( card.ownerDocument.activeElement ) ) {
+					view.map?.getContainer().focus( { preventScroll: true } );
+				}
+
+				if ( id === state.selectedId ) {
+					state.selectedId = 0;
+				}
+
+				card.remove();
+				cards.delete( id );
+			} );
+
+			let previous = null;
+
+			for ( const item of items ) {
+				const card = cards.get( item.id ) ?? addCard( ref, item );
+				const next = previous ? previous.nextSibling : ref.firstChild;
+
+				// An element that is moved loses the focus: only one out of place is.
+				if ( card !== next ) {
+					ref.insertBefore( card, next );
+				}
+
+				previous = card;
+			}
+
+			const { selectedId } = state;
+
+			cards.forEach( ( card, id ) => {
+				card.classList.toggle(
+					'mbre-property-map__item--selected',
+					id === selectedId
+				);
+			} );
 		},
 		// Remembers the "Try again" button for actions.load.
 		keepRetry() {
@@ -937,6 +1018,77 @@ function placeMarkers() {
 	}
 }
 
+/*
+ * The pointer or the focus left a marker or a card: the selection goes to the marker or the card
+ * that still has the other one.
+ */
+function release( id ) {
+	if ( state.selectedId !== id ) {
+		return;
+	}
+
+	const isHeld = ( element ) =>
+		element.contains( element.ownerDocument.activeElement ) ||
+		element.matches( ':hover' );
+	const kept =
+		[ ...view.markers ].find( ( [ , { link } ] ) => isHeld( link ) ) ??
+		[ ...view.cards ].find( ( [ , card ] ) => isHeld( card ) );
+	state.selectedId = kept ? kept[ 0 ] : 0;
+}
+
+/*
+ * Scrolls the list, and nothing but the list, until the card of a property is in view. Under the
+ * map, where the list does not scroll by itself, the page stays where it is: the visitor is
+ * looking at the map.
+ */
+function showCard( id ) {
+	const { list } = view;
+	const card = view.cards.get( id );
+
+	if ( ! list || ! card ) {
+		return;
+	}
+
+	const frame = list.getBoundingClientRect();
+	const box = card.getBoundingClientRect();
+	const above = box.top - frame.top - list.clientTop;
+	const below = box.bottom - frame.top - list.clientTop - list.clientHeight;
+
+	if ( above >= 0 && below <= 0 ) {
+		return;
+	}
+
+	list.scrollTo( {
+		top: list.scrollTop + ( above < 0 ? above : below ),
+		behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' )
+			.matches
+			? 'auto'
+			: 'smooth',
+	} );
+}
+
+// Puts the card of a property into the list beside the map. Returns the item of the list.
+function addCard( list, item ) {
+	const { id } = item;
+	const card = list.ownerDocument.createElement( 'li' );
+
+	card.className = 'mbre-property-map__item';
+	card.append( ...getCardNodes( item.card_html, list.ownerDocument ) );
+
+	const select = () => {
+		state.selectedId = id;
+	};
+	const unselect = () => release( id );
+	// The marker of the card shows its price above the others.
+	card.addEventListener( 'mouseenter', select );
+	card.addEventListener( 'focusin', select );
+	card.addEventListener( 'mouseleave', unselect );
+	card.addEventListener( 'focusout', unselect );
+	view.cards.set( id, card );
+
+	return card;
+}
+
 // Puts the price of a property on the map as a link to its page. Returns the record of view.markers.
 function addMarker( map, item, texts, locale ) {
 	const { id } = item;
@@ -958,21 +1110,13 @@ function addMarker( map, item, texts, locale ) {
 	const select = () => {
 		state.selectedId = id;
 	};
-	// The pointer or the focus left: the selection goes to the marker that still has the other one.
-	const unselect = () => {
-		if ( state.selectedId !== id ) {
-			return;
-		}
-
-		const kept = [ ...view.markers ].find(
-			( [ , other ] ) =>
-				other.link === link.ownerDocument.activeElement ||
-				other.link.matches( ':hover' )
-		);
-		state.selectedId = kept ? kept[ 0 ] : 0;
-	};
+	const unselect = () => release( id );
 	link.addEventListener( 'mouseenter', select );
-	link.addEventListener( 'focus', select );
+	// The keyboard has no pointer to look for the card with: the list brings it into view.
+	link.addEventListener( 'focus', () => {
+		select();
+		showCard( id );
+	} );
 	link.addEventListener( 'mouseleave', unselect );
 	link.addEventListener( 'blur', unselect );
 
@@ -1011,6 +1155,7 @@ function addMarker( map, item, texts, locale ) {
 			// Not every browser tells a link that a finger is over it.
 			if ( press[ 2 ] ) {
 				select();
+				showCard( id );
 			}
 		}
 

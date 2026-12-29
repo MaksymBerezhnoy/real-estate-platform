@@ -12,7 +12,8 @@
 		"postId",
 		"postType",
 		"mbre/headingLevel",
-		"mbre/imageSizes"
+		"mbre/imageSizes",
+		"mbre/cardLayout"
 	],
 	"supports": {
 		"html": false

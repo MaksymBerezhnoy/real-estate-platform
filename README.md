@@ -414,6 +414,15 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   ([measurement](docs/benchmarks/polygon-search.md)).
 - `X-WP-Total`, `X-WP-TotalPages` and `Link` work as in the core endpoints; so does a page after the
   last one (400).
+- **Cards.** `card_html` is the block `mbre/property-card` of the property as HTML, in its compact
+  form (the photo beside the text, the title as a second-level heading) and in the language of
+  `lang`: a request to the REST API runs in the locale of the site, so the endpoint switches to the
+  locale of that language while it renders the cards. The field is in the schema but is returned
+  only when `_fields` names it (`_fields=id,card_html`); an answer without `_fields`, or with other
+  fields, renders no card and is as it was. The block escapes everything it prints. On the test
+  database 50 cards with photos add about 11 ms and 4 queries to an answer (3 ms and 7 queries
+  with the fields of a marker, 15 ms and 11 queries with the cards; the number of queries does
+  not grow with the number of cards) and 165 KB before compression, about 4 KB after it.
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
 - **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
@@ -659,7 +668,12 @@ that the visitor draws. It is one page with one block. The details of the block 
   (over its point, above, below, left or right of it) and as a dot where none does: labels do not
   cover each other, the buttons or the dots of other properties. A dot becomes a label under the
   pointer, in focus and on the first tap of a finger. When the area has more than 50 properties,
-  the text under the map gives the real number and asks to zoom in. There is no clustering.
+  the text above the list gives the real number and asks to zoom in. There is no clustering.
+- **List.** The same properties are listed as cards beside the map, or under it on a narrow screen,
+  from the same answer as the markers. A card under the pointer or in focus selects its marker; a
+  marker in focus selects its card and scrolls the list to it. The text above the list says how
+  many properties the area has, that there are none, or that the request failed, with a button to
+  repeat it.
 - **Drawing an area.** "Draw area" turns the map into a drawing surface. With a mouse every click
   marks a corner, and a drag does not move the map. With a finger every tap marks a corner, and one
   finger does not move the map or scroll the page. A pinch with two fingers is kept on purpose: one
@@ -681,7 +695,8 @@ Known limits:
 - On a phone a dot may lie under a button of the map: only the labels keep clear of the buttons.
 - The label of a property inside a drawn area may hang over the outline: the search decides by the
   point of the property, and the label stands where it has room.
-- The list of the properties beside the map is planned; its column is a placeholder.
+- Under the map, on a narrow screen, a marker does not scroll the page to its card: the visitor is
+  looking at the map.
 
 ## Object cache
 
@@ -895,10 +910,19 @@ several. After a location is moved to another parent or deleted, the index gets 
 the same request (see "Moved locations").
 
 The map block, `mbre/property-map`, shows a map of Kyiv with the properties of the visible area as price labels, and
-a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the
+the list of the same properties as cards beside it. After the map has rested for 300 ms the
 script asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest
-first and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels
-the older one. A marker is a link to the property, named by its price and title, drawn as a price label or as a
+first and only the fields of a marker and the card (`_fields=id,link,title,price,latitude,longitude,card_html`); a
+newer request cancels the older one. The list is filled from that very answer, so it always shows the properties of
+the markers, in the same order. A card comes as HTML from the server; the script parses it in a document of its own
+and drops every script, frame, handler attribute and `javascript:` address before it reaches the page
+(`cards.mjs`), and a card that stays in the next answer keeps its element. The pointer or the focus on a card
+selects its marker, and on a marker its card; the focus on a marker (or the first tap of a finger) also scrolls the
+list to the card, and never the page. Beside the map (a block at least 1004 px wide) the list is as tall as the map
+and scrolls by itself; under the map it is a plain list. The text at the top of the list is the only live region:
+it changes once per answer, so a screen reader hears the new count after the map has come to rest, not on every
+move. Before the first answer the list says that it is loading, while a later request runs it keeps the cards of
+the previous area, dimmed, and without JavaScript it offers the catalog. A marker is a link to the property, named by its price and title, drawn as a price label or as a
 point. In the order of the answer a label takes the first place where it fits: over its point, above it, below it,
 left or right of it (then a short tail of the label ends at the point, so a point always means a property without a
 label). A place fits when the label touches no label placed before it, no control and no edge of the map and neither
@@ -907,7 +931,7 @@ label under the pointer, in focus and on the first tap of a finger, and that lab
 that meet on the screen, within 5 px at the current zoom, are drawn beside each other: the first one stays, a
 neighbour moves 16 px at most, and only properties in the very same place go further, as many as there are. The
 script computes this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move.
-When the area has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total`
+When the area has more properties than the 50 shown, the text above the list gives the real number from `X-WP-Total`
 and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
 area has, so points that are close still lie on each other when the map is zoomed out. A visitor can also search
 inside an area of their own: "Draw area" turns clicks and taps on the map into the corners of an outline (from the
@@ -915,7 +939,7 @@ keyboard, the arrow keys move the map and Enter marks its centre; a press on a m
 a click on the first corner searches inside it, and "Clear area" goes back to what is visible. While an area is set,
 moving the map does not change the result, and Escape drops a drawing in progress. The script sends at most 99
 corners and the first one again, rounded to six decimal places and kept inside the box of the endpoint; an outline
-that crosses itself is not sent, and the text under the map says so. While an area is drawn that text is also shown
+that crosses itself is not sent, and the text above the list says so. While an area is drawn that text is also shown
 over the map, under the buttons (a shorter one where the pointer is a finger), and so is the reason of a refusal
 until the next action; the outline in progress is drawn above the markers; the map is not searched
 while it is moved under a drawing, only once when the drawing ends. A drag marks no corner, and the second click of
@@ -1389,10 +1413,14 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   visible part are price labels or dots, and a crowd of them stays readable on a desktop and on a phone; the map stays inside
   the box of the search; the newest answer wins and a failed one can be repeated; the focus of a marker that leaves
   the map is kept; a finger first shows the price of a dot and then opens the property; the page of the map is in
-  its language, and the search of the site itself accepts the request of the map.
+  its language, and the search of the site itself accepts the request of the map. The list beside the map has a
+  card for each marker from the same request and follows a new answer; a card and its marker select each other
+  without moving the focus; the count is announced once after the map has come to rest; the list says that it is
+  loading, empty or failed; nothing in a card can run a script; beside the map the list scrolls to the card of a
+  focused marker, under it the page stays in place; the cards of the real search are in the language of the page.
 - `map-area.spec.js`: a drawn area limits the search until it is cleared, by mouse, from the keyboard and with a
   finger on a phone; an outline of many corners is sent with at most 100 vertices; a wrong or dropped drawing and a
-  failed search leave the search as it was and say why; the text under the map names the area its count is about,
+  failed search leave the search as it was and say why; the text above the list names the area its count is about,
   an empty one and one with more properties than are shown too; no price label lies under a button; a double
   click that closes an outline does nothing more. In Chromium only: with a finger a swipe does not move the map
   under a drawing and a pinch zooms it, not the page (touches sent through the DevTools protocol), and the cross

@@ -150,7 +150,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The map element starts the script and follows the state, the text under it is announced, and the list says it is empty.
+	 * The map element starts the script and follows the state, and the text at the top of the list is announced.
 	 *
 	 * @return void
 	 */
@@ -165,8 +165,11 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 'callbacks.drawArea', $tags->get_attribute( 'data-wp-watch---area' ), 'A second callback needs an ID, not a suffix.' );
 		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
 
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );
+		$this->assertSame( 'Properties on the map', $tags->get_attribute( 'aria-label' ) );
+
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__notice' ) ) );
-		$this->assertSame( 'status', $tags->get_attribute( 'role' ) );
+		$this->assertSame( 'status', $tags->get_attribute( 'role' ), 'The one text that is announced, at the top of the list.' );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__spoken' ) ) );
 		$this->assertSame( 'state.hint', $tags->get_attribute( 'data-wp-text' ), 'What is shown over the map is announced here.' );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'span' ) ) );
@@ -177,9 +180,35 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( array( '!state.canRetry', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
 		$this->assertSame( 'callbacks.keepRetry', $tags->get_attribute( 'data-wp-init' ), 'The script knows the button, to move the focus before it hides.' );
 		$this->assertStringContainsString( '>Try again</button>', $html );
+	}
 
-		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );
-		$this->assertSame( 'Properties on the map', $tags->get_attribute( 'aria-label' ) );
-		$this->assertStringContainsString( 'mbre-property-map__empty">The properties on the map will be listed here.</p>', $html );
+	/**
+	 * The list column: a text while the first answer is on its way, a named list that the script fills, and a link to the catalog without the script.
+	 *
+	 * @return void
+	 */
+	public function test_list(): void {
+		$html = do_blocks( '<!-- wp:mbre/property-map /-->' );
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__waiting' ) ) );
+		$this->assertSame( array( true, '!state.isWaiting' ), array( $tags->get_attribute( 'hidden' ), $tags->get_attribute( 'data-wp-bind--hidden' ) ), 'Hidden until the script starts: without it nothing is loading.' );
+		$this->assertStringContainsString( '>Loading the properties…</p>', $html );
+
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'ul' ) ) );
+		$this->assertSame( array( 'list', 'Properties in this area' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'aria-label' ) ) );
+		$this->assertSame( 'callbacks.drawList', $tags->get_attribute( 'data-wp-watch' ) );
+		$this->assertSame( array( true, '!state.hasCards' ), array( $tags->get_attribute( 'hidden' ), $tags->get_attribute( 'data-wp-bind--hidden' ) ), 'An empty list is not on the page.' );
+		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
+		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-class--mbre-property-map__cards--stale' ) );
+		$this->assertStringContainsString( '></ul>', $html, 'The cards come from the answer that draws the markers.' );
+
+		$styles = WP_Block_Type_Registry::get_instance()->get_registered( 'mbre/property-card' )->style_handles;
+		$this->assertNotSame( array(), $styles );
+		$this->assertSame( array(), array_filter( $styles, static fn ( string $handle ): bool => ! wp_style_is( $handle ) ), 'The stylesheet of the cards is on the page before the script asks for them.' );
+
+		$catalog = esc_url( (string) get_post_type_archive_link( 'mbre_property' ) );
+		$this->assertNotSame( '', $catalog );
+		$this->assertMatchesRegularExpression( '#<noscript>\s*<p class="mbre-property-map__empty">The map and the list of its properties need JavaScript\. <a href="' . preg_quote( $catalog, '#' ) . '">Open the catalog</a></p>\s*</noscript>#', $html );
 	}
 }
