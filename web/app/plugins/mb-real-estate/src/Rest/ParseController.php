@@ -1,0 +1,109 @@
+<?php
+/**
+ * Search phrase parser endpoint.
+ *
+ * @package MB\RealEstate
+ */
+
+declare( strict_types=1 );
+
+namespace MB\RealEstate\Rest;
+
+use MB\RealEstate\Ai\QueryParser;
+use MB\RealEstate\Ai\RequestLimits;
+use MB\RealEstate\Contracts\Service;
+use MB\RealEstate\Search\SearchCriteria;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Answers POST /mbre/v1/search/parse.
+ */
+final class ParseController implements Service {
+
+	public const ROUTE = '/search/parse';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param QueryParser          $parser     Phrase parser.
+	 * @param RequestLimits        $limits     Request limits.
+	 * @param PropertiesController $properties Search endpoint, for the schema of the language.
+	 */
+	public function __construct(
+		private readonly QueryParser $parser,
+		private readonly RequestLimits $limits,
+		private readonly PropertiesController $properties,
+	) {
+	}
+
+	/**
+	 * Registers the service's hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+	}
+
+	/**
+	 * Registers the route.
+	 *
+	 * @return void
+	 */
+	public function register_routes(): void {
+		register_rest_route(
+			'mbre/v1',
+			self::ROUTE,
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'parse' ),
+				// Public: any visitor searches, nothing is changed. The cost is held by RequestLimits, not by a nonce,
+				// which is the same for every logged-out visitor and printed on every page.
+				'permission_callback' => '__return_true',
+				// The search has the argument "lang" only on a site with languages.
+				'args'                => array(
+					'text' => array(
+						'description' => __( 'Search phrase in the words of the visitor.', 'mb-real-estate' ),
+						'type'        => 'string',
+						'required'    => true,
+						'minLength'   => 1,
+						'maxLength'   => SearchCriteria::MAX_TEXT_LENGTH,
+					),
+				) + array_intersect_key( $this->properties->get_collection_params(), array( 'lang' => true ) ),
+			)
+		);
+	}
+
+	/**
+	 * Returns the filters read from a phrase, or the phrase for the plain search.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function parse( WP_REST_Request $request ): WP_REST_Response {
+		// Only the address of the connection: a forwarding header is whatever the client wrote.
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$wait    = $this->limits->admit( $address );
+
+		if ( $wait > 0 ) {
+			$error = new WP_Error( 'mbre_too_many_requests', __( 'Too many search phrases. Try again later or use the filters.', 'mb-real-estate' ), array( 'status' => 429 ) );
+
+			// A WP_Error cannot carry headers.
+			$response = rest_convert_error_to_response( $error );
+			$response->header( 'Retry-After', (string) $wait );
+		} else {
+			$response = new WP_REST_Response( $this->parser->parse( (string) $request['text'], $request['lang'] )->to_array() );
+		}
+
+		$response->header( 'Cache-Control', 'no-store' );
+
+		return $response;
+	}
+}

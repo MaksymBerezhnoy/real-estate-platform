@@ -503,7 +503,8 @@ is the limit of the connection and of each read.
   Claude Console, and its usage is billed to that Console organization: a claude.ai subscription
   is not such a key. It must be scoped to one workspace: a key scoped to the organization needs an
   `anthropic-workspace-id` header, which the client does not send, and gets a 400 error on every
-  call. The key is given to the constructor on the server and goes only into the request header.
+  call. The key comes from `.env` (see the endpoint below), is given to the constructor on the server
+  and goes only into the request header.
   It is never in a log, an exception message, a cache key, a REST response or the browser, and the
   object hides it from `var_dump()` and `print_r()` and refuses to be serialized. The phrase is
   not logged either. Without a key `is_configured()` is false and the plain search is used.
@@ -512,6 +513,60 @@ is the limit of the connection and of each read.
   message names only the status and the provider's error type.
 
 No test calls the provider: the HTTP layer is replaced with the `pre_http_request` filter.
+
+### Phrase parser endpoint
+
+`POST /wp-json/mbre/v1/search/parse` (`Rest\ParseController`) turns a phrase into the arguments of
+the search endpoint. It is public like the search: it changes nothing and returns nothing private.
+A nonce would add nothing: for logged-out visitors WordPress makes the same one for everybody and
+prints it on every page. What the route protects is the bill of the provider, with the limits
+below.
+
+```bash
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"text":"two rooms in Podil up to 90000","lang":"en"}' \
+  https://real-estate-platform.ddev.site/wp-json/mbre/v1/search/parse
+```
+
+- **Request.** `text`: required string of 1 to 200 characters. `lang`: a language of the site, as
+  in the search; the default one when it is missing. Anything else is a 400.
+- **Answer.** Always a 200 with `Cache-Control: no-store`:
+  `{ "status": "parsed", "reason": null, "lang": "en", "filters": { "district": 34, "rooms": 2, "price_max": 90000 } }`.
+  `filters` holds arguments of `GET /mbre/v1/properties` and can be sent there with `lang` as it
+  is. When the phrase could not be read, `status` is `fallback`, `filters` is `{ "text": "..." }`
+  (the phrase for the plain text search; plain text, not HTML) and `reason` says why:
+  `not_configured` (no key), `provider_error`, `timeout`, `invalid_answer`, `nothing_recognised`
+  (also a phrase without words, with empty `filters`) or `unavailable` (the districts could not be
+  read).
+- **Limits.** 10 requests a minute per client address, 60 a minute and 1,000 a day (UTC) for the
+  whole site (`Ai\RequestLimits`), counted in fixed windows of the clock. Over a limit the answer
+  is a 429 with `Retry-After` (seconds to the end of the window) and the model is not called.
+  Every admitted request counts, also one answered from the cache. The address is `REMOTE_ADDR`
+  only: `X-Forwarded-For` and similar headers are written by the client. Behind a reverse proxy
+  or a CDN that address is the proxy, so all visitors share one limit until the web server is set
+  up to restore the real address. An IPv6 client is counted by its /64 network.
+- **Where the counters live.** With a persistent object cache: in it, incremented atomically, and
+  nothing is written to the database. Without one: in transients, read and then written, so
+  requests that arrive at the same moment can be counted as one and a limit can be exceeded by a
+  few requests. Each counter is one transient that the next window reuses: two for the site and
+  one per address, named by a keyed hash of the address, never the address. A refused request
+  writes nothing, and when the site is over a limit no counter of a new address is created, so a
+  day adds at most 1,000 address counters, which WordPress deletes with the expired transients.
+- **Cache.** `Ai\CachedModel` keeps an answer of the model for 24 hours in a transient. Its key is
+  a hash of the model ID, the instructions (they name the language, the types and the districts),
+  the schema (their term IDs) and the phrase in lower case, so another language, a renamed or new
+  district or another model asks again. The API key is not part of it. A failure of the provider
+  is not kept; the kept answer is checked again on every request.
+- **The key** goes into `.env` as `ANTHROPIC_API_KEY`; `config/application.php` turns it into the
+  constant `MBRE_AI_API_KEY`, which only the bootstrap of the plugin reads. Without it the route
+  answers `not_configured` and costs nothing.
+- **What an administrator sees.** A visitor never sees a failure of the provider, only the plain
+  search. So the last failure is kept in the option `mbre_ai_last_failure` (time, number of
+  failures in a row and the message of `Ai\ModelFailure`: the HTTP status and the error type, no
+  key and no phrase) and shown in Tools → Site Health as "The AI search falls back to the plain
+  text search". The next answer of the model removes it. A mistyped model ID, a key of the wrong
+  kind or an account problem shows up there after the first phrase.
+- Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers.
 
 ## Object cache
 

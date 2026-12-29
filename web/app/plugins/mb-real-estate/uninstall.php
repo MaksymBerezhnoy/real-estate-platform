@@ -11,6 +11,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate;
 
+use MB\RealEstate\Ai\FailureLog;
 use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Search\BackgroundFill;
 use MB\RealEstate\Search\IndexRebuilder;
@@ -52,6 +53,7 @@ $mbre_options = array(
 	IndexRebuilder::REBUILT_OPTION,
 	IndexRebuilder::RUN_OPTION,
 	PhotoLibrary::OPTION,
+	FailureLog::OPTION,
 );
 
 foreach ( $mbre_options as $mbre_option ) {
@@ -59,6 +61,12 @@ foreach ( $mbre_options as $mbre_option ) {
 }
 
 delete_transient( IndexSchema::ERROR_TRANSIENT );
+
+global $wpdb;
+
+// Request counters and kept answers of the AI search, with their timeouts. A persistent object cache drops its own.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- No function of WordPress deletes transients by a part of the name.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, '\\_transient\\_mbre\\_ai\\_%', '\\_transient\\_timeout\\_mbre\\_ai\\_%' ) );
 
 if ( $mbre_is_locked ) {
 	$mbre_table->unlock();

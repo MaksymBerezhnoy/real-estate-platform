@@ -29,6 +29,8 @@ final class UninstallTest extends TestCase {
 		$wpdb    = new class() {
 			public string $prefix = 'wp_';
 
+			public string $options = 'wp_options';
+
 			public function prepare( string $query, mixed ...$values ): string {
 				return vsprintf( str_replace( '%i', '%s', $query ), $values );
 			}
@@ -80,6 +82,8 @@ final class UninstallTest extends TestCase {
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_mbre_property_index', $result['removed'] );
 		$this->assertContains( 'mbre_index_schema_version', $result['removed'] );
 		$this->assertContains( 'mbre_photo_metadata', $result['removed'] );
+		$this->assertContains( 'mbre_ai_last_failure', $result['removed'] );
+		$this->assertContains( 'DELETE FROM wp_options WHERE option_name LIKE \\_transient\\_mbre\\_ai\\_% OR option_name LIKE \\_transient\\_timeout\\_mbre\\_ai\\_%', $result['removed'] );
 		$this->assertContains( 'mbre_fill_index', $result['removed'] );
 		$this->assertSame( array(), preg_grep( '~/vendor/~', $result['files'] ) );
 	}

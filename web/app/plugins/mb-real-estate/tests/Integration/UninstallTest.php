@@ -9,6 +9,9 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration;
 
+use MB\RealEstate\Ai\CachedModel;
+use MB\RealEstate\Ai\FailureLog;
+use MB\RealEstate\Ai\RequestLimits;
 use MB\RealEstate\Generator\PhotoLibrary;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
@@ -37,8 +40,13 @@ final class UninstallTest extends WP_UnitTestCase {
 	 * Options that must be there before the removal: otherwise the test would not notice a forgotten one.
 	 */
 	private const OPTIONS = array(
+		'_transient_mbre_ai_answer_test',
+		'_transient_mbre_ai_limit_minute',
 		'_transient_mbre_index_error',
+		'_transient_timeout_mbre_ai_answer_test',
+		'_transient_timeout_mbre_ai_limit_minute',
 		'_transient_timeout_mbre_index_error',
+		'mbre_ai_last_failure',
 		'mbre_index_checked_at',
 		'mbre_index_filled',
 		'mbre_index_incomplete',
@@ -120,6 +128,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		// After a failure all of this is still there and would break other tests.
 		$this->table->drop( $this->table->name() . '_old' );
 		delete_option( PhotoLibrary::OPTION );
+		delete_option( FailureLog::OPTION );
 		delete_option( IndexRebuilder::REBUILT_OPTION );
 		delete_option( IndexState::SKIPPED_OPTION );
 
@@ -227,6 +236,9 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->state->mark_incomplete( 'Test.' );
 
 		update_option( PhotoLibrary::OPTION, array( 'photo.jpg' => array( 'width' => 1 ) ), false );
+		( new FailureLog() )->record( 'Test.' );
+		set_transient( CachedModel::PREFIX . 'test', array( 'rooms' => 2 ), MINUTE_IN_SECONDS );
+		( new RequestLimits() )->admit( '192.0.2.1' );
 		wp_schedule_single_event( time() + HOUR_IN_SECONDS, BackgroundFill::HOOK, array( 1 ) );
 	}
 
