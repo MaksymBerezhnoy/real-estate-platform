@@ -197,7 +197,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$this->assertCount( 12, $ids );
 		$this->assertSame( $ids, array_unique( $ids ) );
 		$this->assertEqualsCanonicalizing( $ids, $used );
-		$this->assertSame( 2, preg_match_all( '/<form [^>]*aria-labelledby="([^"]+)"[^>]*>\s*<div [^>]*>\s*<p [^>]*id="\1"[^>]*>Search by parameters</', $html ) );
+		$this->assertSame( 2, preg_match_all( '/<form [^>]*aria-labelledby="([^"]+)"[^>]*>\s*<p [^>]*id="\1"[^>]*>Search by parameters</', $html ) );
 	}
 
 	/**
@@ -261,6 +261,9 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		}
 
 		$this->assertStringNotContainsString( 'data-wp-', $plain );
+		// The elements of the form as it was before the mode: a title, the fields and one button.
+		$this->assertSame( array( 1, 1, 1, 0 ), array_map( static fn ( string $tag ): int => substr_count( $plain, $tag ), array( '<p ', '<div ', '<button ', '<span' ) ) );
+		$this->assertMatchesRegularExpression( '/^<form class="[^"]+" aria-labelledby="[^"]+" role="search" method="get" action="[^"]+">\s*<p class="mbre-property-search__title" id="[^"]+">Search by parameters<\/p>/', $plain );
 		$this->assertStringNotContainsString( 'AI search', $plain );
 		$this->assertNotContains( 'mbre-property-search-view-script-module', wp_script_modules()->get_queue() );
 	}
@@ -278,7 +281,8 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'form' ) ) );
 		$this->assertSame( 'mbre/property-search', $tags->get_attribute( 'data-wp-interactive' ) );
-		$this->assertSame( 'false', $tags->get_attribute( 'aria-busy' ) );
+		// Busy is the line of the phrase, not the form: the status is outside it.
+		$this->assertNull( $tags->get_attribute( 'aria-busy' ) );
 		$this->assertSame(
 			array(
 				'isLive'    => false,
@@ -296,7 +300,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		foreach ( array( 'true', 'false' ) as $pressed ) {
 			$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__mode' ) ) );
-			$this->assertSame( array( 'button', $pressed ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-pressed' ) ) );
+			$this->assertSame( array( 'button', $pressed, 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-pressed', 'aria-disabled' ) ) );
 		}
 
 		// The classic fields are shown, the AI part is not.
@@ -304,6 +308,9 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$this->assertNull( $tags->get_attribute( 'hidden' ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__ai' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__request' ) ) );
+		$this->assertSame( array( 'group', 'Your request', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'role', 'aria-label', 'aria-busy' ) ) );
 
 		// The phrase is not a field of the form: with the script off nothing sends it.
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre_search_phrase__js' ) ) );
@@ -322,7 +329,8 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		$state = wp_interactivity_state( 'mbre/property-search' );
 
-		$this->assertSame( array( 'route', 'language', 'limits', 'texts' ), array_keys( $state ) );
+		$this->assertSame( array( 'route', 'request', 'language', 'limits', 'texts' ), array_keys( $state ) );
+		$this->assertStringEndsWith( '/property-search/request.js', $state['request'] );
 		$this->assertSame( rest_url( 'mbre/v1/search/parse' ), $state['route'] );
 		$this->assertSame( 'en', $state['language'] );
 		$this->assertSame( array( 4, 1_000_000_000, 100_000.0, 200, 200 ), array_values( $state['limits'] ) );
@@ -372,7 +380,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$html  = $this->render();
 		$state = wp_interactivity_state( 'mbre/property-search' );
 
-		foreach ( array( 'Режим пошуку', 'Класичний', 'AI-пошук', 'Опишіть, що для вас важливо', 'Запит своїми словами', 'Спробуйте:', 'Шукати за текстом', 'Експериментально.' ) as $text ) {
+		foreach ( array( 'Режим пошуку', 'Класичний', 'AI-пошук', 'Опишіть, що для вас важливо', 'Запит своїми словами', 'Ваш запит', 'Спробуйте:', 'Шукати за текстом', 'Експериментально.' ) as $text ) {
 			$this->assertStringContainsString( $text, $html );
 		}
 

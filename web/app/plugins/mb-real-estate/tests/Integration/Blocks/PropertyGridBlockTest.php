@@ -898,7 +898,7 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertSame( '', json_decode( (string) $html->get_attribute( 'data-wp-context' ), true )['notice'] );
 		$this->assertTrue( $html->next_tag( array( 'class_name' => 'mbre-property-grid__notice' ) ) );
 		$this->assertTrue( $html->get_attribute( 'hidden' ) );
-		$this->assertSame( array( 'parsed', 'unrecognised', 'unavailable' ), array_keys( wp_interactivity_state( 'mbre/property-grid' )['notices'] ) );
+		$this->assertSame( array( 'parsed', 'unrecognised', 'unavailable', 'plain', 'empty' ), array_keys( wp_interactivity_state( 'mbre/property-grid' )['notices'] ) );
 		$this->assertStringNotContainsString( 'mbre-property-grid__notice', $this->render() );
 	}
 

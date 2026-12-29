@@ -18,6 +18,7 @@ const STRINGS = {
 		classic: 'Classic',
 		ai: 'AI search',
 		phrase: 'Your request in your own words',
+		request: 'Your request',
 		find: 'Find',
 		examples: 'Try:',
 		plainSearch: 'Search by text',
@@ -40,6 +41,7 @@ const STRINGS = {
 		classic: 'Класичний',
 		ai: 'AI-пошук',
 		phrase: 'Запит своїми словами',
+		request: 'Ваш запит',
 		find: 'Знайти',
 		examples: 'Спробуйте:',
 		plainSearch: 'Шукати за текстом',
@@ -54,8 +56,8 @@ const STRINGS = {
  * The home page: its elements as a visitor knows them, by role, label and text.
  */
 export class HomePage {
-	static async open( page ) {
-		const response = await page.goto( '/' );
+	static async open( page, path = '/' ) {
+		const response = await page.goto( path );
 		expect( response.status() ).toBe( 200 );
 
 		return new HomePage( page, await pickStrings( page, STRINGS ) );
@@ -81,6 +83,11 @@ export class HomePage {
 		} );
 		this.findButton = aiForm.getByRole( 'button', {
 			name: strings.find,
+			exact: true,
+		} );
+		// The line of the phrase and its button, which is busy while the parser reads.
+		this.request = aiForm.getByRole( 'group', {
+			name: strings.request,
 			exact: true,
 		} );
 		this.status = aiForm.getByRole( 'status' );

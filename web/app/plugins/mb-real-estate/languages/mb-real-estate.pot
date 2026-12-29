@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T17:46:57+02:00\n"
+"POT-Creation-Date: 2026-12-29T18:16:38+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -144,12 +144,12 @@ msgid "Property filters"
 msgstr ""
 
 #: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:130
+#: blocks/property-search/render.php:135
 msgid "Search by district, street or title"
 msgstr ""
 
 #: blocks/property-grid/filters.php:47
-#: blocks/property-search/render.php:131
+#: blocks/property-search/render.php:136
 msgid "District, street or title"
 msgstr ""
 
@@ -326,7 +326,15 @@ msgstr ""
 msgid "The AI search is not available right now, so your request was searched as text."
 msgstr ""
 
-#: blocks/property-grid/render.php:112
+#: blocks/property-grid/render.php:65
+msgid "Your request was searched as text."
+msgstr ""
+
+#: blocks/property-grid/render.php:66
+msgid "Nothing to search by was found in your request, so the whole catalog is shown."
+msgstr ""
+
+#: blocks/property-grid/render.php:114
 msgid "Found properties"
 msgstr ""
 
@@ -372,60 +380,64 @@ msgstr ""
 msgid "Three rooms in Obolon from 80 m²"
 msgstr ""
 
-#: blocks/property-search/render.php:82
+#: blocks/property-search/render.php:88
 msgid "Reading your request…"
 msgstr ""
 
 #. translators: %s: time of day, such as 14:35.
-#: blocks/property-search/render.php:84
+#: blocks/property-search/render.php:90
 #, php-format
 msgid "The AI search has had too many requests. Try again after %s, or search by text now."
 msgstr ""
 
-#: blocks/property-search/render.php:113
 #: blocks/property-search/render.php:117
+#: blocks/property-search/render.php:122
 msgid "Search by parameters"
 msgstr ""
 
-#: blocks/property-search/render.php:118
+#: blocks/property-search/render.php:123
 msgid "Describe what matters to you"
 msgstr ""
 
-#: blocks/property-search/render.php:120
+#: blocks/property-search/render.php:125
 msgid "Search mode"
 msgstr ""
 
-#: blocks/property-search/render.php:121
+#: blocks/property-search/render.php:126
 msgctxt "search mode"
 msgid "Classic"
 msgstr ""
 
-#: blocks/property-search/render.php:122
+#: blocks/property-search/render.php:127
 msgid "AI search"
 msgstr ""
 
-#: blocks/property-search/render.php:140
+#: blocks/property-search/render.php:145
 msgid "Search"
 msgstr ""
 
-#: blocks/property-search/render.php:145
+#: blocks/property-search/render.php:150
+msgid "Your request"
+msgstr ""
+
+#: blocks/property-search/render.php:151
 msgid "Your request in your own words"
 msgstr ""
 
-#: blocks/property-search/render.php:149
+#: blocks/property-search/render.php:155
 msgctxt "AI search button"
 msgid "Find"
 msgstr ""
 
-#: blocks/property-search/render.php:152
+#: blocks/property-search/render.php:158
 msgid "Search by text"
 msgstr ""
 
-#: blocks/property-search/render.php:154
+#: blocks/property-search/render.php:160
 msgid "Try:"
 msgstr ""
 
-#: blocks/property-search/render.php:159
+#: blocks/property-search/render.php:165
 msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
 msgstr ""
 
@@ -468,7 +480,7 @@ msgstr ""
 msgid "Call the agency"
 msgstr ""
 
-#: mb-real-estate.php:101
+#: mb-real-estate.php:103
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 

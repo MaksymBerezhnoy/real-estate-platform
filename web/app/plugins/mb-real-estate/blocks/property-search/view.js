@@ -5,56 +5,26 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
-import { getCatalogUrl, readFilters } from './catalog-url.mjs';
-
-// A little more than the eight seconds the server gives the model.
-const TIMEOUT = 10000;
-
-// Wait when a refusal does not say how long, in seconds.
-const DEFAULT_WAIT = 60;
-
-// The catalog reads this entry of the session storage once, see the view script of the property grid.
-const NOTICE = 'mbre_search_notice';
-
-// Opens the catalog, which then says how the phrase was understood.
-const openCatalog = ( form, values, notice = '' ) => {
-	const url = getCatalogUrl( form.action, values );
-
-	try {
-		if ( notice ) {
-			window.sessionStorage.setItem(
-				NOTICE,
-				JSON.stringify( { url, notice } )
-			);
-		}
-	} catch {
-		// Without the storage the catalog opens without the notice.
-	}
-
-	window.location.assign( url );
-};
-
-// Says when the parser takes requests again. A time of day needs no plural forms.
-const getRetryTime = ( response ) => {
-	const seconds = Number( response.headers.get( 'Retry-After' ) );
-	const wait = seconds > 0 ? seconds : DEFAULT_WAIT;
-	// To the end of the minute: the text has no seconds.
-	const time = Math.ceil( ( Date.now() + wait * 1000 ) / 60000 ) * 60000;
-
-	return new Date( time ).toLocaleTimeString(
-		document.documentElement.lang || undefined,
-		{ hour: '2-digit', minute: '2-digit' }
-	);
-};
+/*
+ * The part of the script that asks the parser, by its address: loaded with the first phrase, so the page of a
+ * visitor who never uses the AI mode does not pay for it. Not for webpack: it would add its own loader, which is
+ * larger than the part itself.
+ */
+const loadRequest = () => import( /* webpackIgnore: true */ state.request );
 
 const { state } = store( 'mbre/property-search', {
 	actions: {
 		setMode() {
-			Object.assign( getContext(), {
-				isAi: getElement().ref.value === 'ai',
-				isLimited: false,
-				status: '',
-			} );
+			const context = getContext();
+
+			// The answer under way would open the catalog from the other mode.
+			if ( ! context.isBusy ) {
+				Object.assign( context, {
+					isAi: getElement().ref.value === 'ai',
+					isLimited: false,
+					status: '',
+				} );
+			}
 		},
 		type( event ) {
 			getContext().phrase = event.target.value;
@@ -66,8 +36,8 @@ const { state } = store( 'mbre/property-search', {
 			ref.form.querySelector( '.mbre_search_phrase__js' ).focus();
 		},
 		/*
-		 * In the AI mode asks the parser once and opens the catalog with the filters it has read. Anything but
-		 * a parsed phrase and a refusal for too many requests opens the plain search by the phrase.
+		 * In the AI mode asks the parser once and opens the catalog with what it has read. Only a refusal for
+		 * too many requests leaves the visitor on the form.
 		 */
 		submit: withSyncEvent( function* ( event ) {
 			const context = getContext();
@@ -84,10 +54,6 @@ const { state } = store( 'mbre/property-search', {
 				return;
 			}
 
-			// At most as long as the catalog takes: the field has the same limit.
-			let values = { text: phrase };
-			let notice = 'unavailable';
-
 			Object.assign( context, {
 				isBusy: true,
 				isLimited: false,
@@ -95,67 +61,40 @@ const { state } = store( 'mbre/property-search', {
 			} );
 
 			try {
-				const response = yield window.fetch( state.route, {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify( {
-						text: phrase,
-						lang: state.language,
-					} ),
-					signal: AbortSignal.timeout( TIMEOUT ),
-				} );
+				const { ask, openCatalog } = yield loadRequest();
+				const { retryTime, values, notice } = yield ask(
+					state,
+					phrase
+				);
 
-				if ( response.status === 429 ) {
-					Object.assign( context, {
-						isBusy: false,
-						isLimited: true,
-						status: state.texts.limited.replace(
-							'%s',
-							getRetryTime( response )
-						),
-					} );
-
+				if ( ! retryTime ) {
+					// The form stays busy until the catalog is there.
+					openCatalog( getElement().ref, values, notice );
 					return;
 				}
 
-				if ( response.ok ) {
-					const answer = yield response.json();
-					const filters = readFilters(
-						answer?.filters,
-						state.limits
-					);
-
-					if ( answer?.status === 'fallback' ) {
-						// The parser has cleaned the phrase; without words there is nothing to search by.
-						values = filters.text ? { text: filters.text } : {};
-						notice =
-							answer.reason === 'nothing_recognised'
-								? 'unrecognised'
-								: notice;
-					} else if (
-						answer?.status === 'parsed' &&
-						Object.keys( filters ).length
-					) {
-						values = filters;
-						notice = 'parsed';
-					}
-				}
+				context.isLimited = true;
+				context.status = state.texts.limited.replace( '%s', retryTime );
 			} catch {
-				// No network, no answer in time or not JSON: the plain search.
+				// The rest of the script did not load: the form is a plain one again.
+				context.isAi = false;
+				context.status = '';
 			}
 
-			// The form stays busy until the catalog is there.
-			openCatalog( getElement().ref, values, notice );
+			context.isBusy = false;
 		} ),
 		// After a refusal the visitor does not have to wait: the phrase is searched as it is.
-		searchAsText() {
-			openCatalog(
-				getElement().ref.form,
-				readFilters( { text: getContext().phrase }, state.limits )
-			);
+		*searchAsText() {
+			const { form } = getElement().ref;
+			const { searchAsText } = yield loadRequest();
+			searchAsText( form, getContext().phrase, state.limits );
 		},
-		restore() {
-			Object.assign( getContext(), { isBusy: false, status: '' } );
+		// A page restored from the back-forward cache was left while waiting. The event of a usual load must
+		// change nothing: a phrase may be under way already.
+		restore( event ) {
+			if ( event.persisted ) {
+				Object.assign( getContext(), { isBusy: false, status: '' } );
+			}
 		},
 	},
 	callbacks: {

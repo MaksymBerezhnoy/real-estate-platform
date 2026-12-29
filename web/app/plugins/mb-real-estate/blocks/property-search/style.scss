@@ -85,6 +85,11 @@
 		cursor: pointer;
 	}
 
+	// While a phrase is with the parser the mode stays.
+	&__mode[aria-disabled="true"] {
+		cursor: progress;
+	}
+
 	&__mode[aria-pressed="true"] {
 		background: var(--wp--preset--color--contrast);
 		color: var(--wp--preset--color--base);
@@ -132,14 +137,12 @@
 		font-size: var(--wp--preset--font-size--x-small);
 	}
 
+	// Always there, with room for its line: a screen reader announces a text
+	// only in a region it already knows, and nothing moves when the text comes.
 	&__status {
+		min-height: 1.6em;
 		color: var(--wp--preset--color--contrast);
 		font-size: var(--wp--preset--font-size--small);
-	}
-
-	// An empty status takes no line.
-	&__status:empty {
-		display: none;
 	}
 
 	&__plain {

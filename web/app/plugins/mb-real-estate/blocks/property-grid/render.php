@@ -62,6 +62,8 @@ if ( null !== $mbre_panel ) {
 				'parsed'       => __( 'Your request was turned into the filters below. Change any of them if they are not what you meant.', 'mb-real-estate' ),
 				'unrecognised' => __( 'No filters were found in your request, so it was searched as text.', 'mb-real-estate' ),
 				'unavailable'  => __( 'The AI search is not available right now, so your request was searched as text.', 'mb-real-estate' ),
+				'plain'        => __( 'Your request was searched as text.', 'mb-real-estate' ),
+				'empty'        => __( 'Nothing to search by was found in your request, so the whole catalog is shown.', 'mb-real-estate' ),
 			),
 		)
 	);

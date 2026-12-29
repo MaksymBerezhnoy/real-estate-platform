@@ -65,3 +65,41 @@ export const getCatalogUrl = ( catalog, values ) => {
 
 	return url.href;
 };
+
+/**
+ * Decides what the catalog shows for an answer of the phrase parser, and what it says about it.
+ *
+ * @param {number}  status HTTP status of the answer, 0 when there was none.
+ * @param {unknown} answer Body of the answer, null when it could not be read.
+ * @param {string}  phrase The phrase as typed.
+ * @param {Object}  limits See readFilters().
+ * @return {{values: Object<string, string>, notice: string}} Catalog values and the name of the notice.
+ */
+export const readAnswer = ( status, answer, phrase, limits ) => {
+	const filters = readFilters( answer?.filters, limits );
+	const typed = readFilters( { text: phrase }, limits );
+	const isAnswered = status >= 200 && status < 300;
+
+	if ( isAnswered && answer?.status === 'parsed' ) {
+		return Object.keys( filters ).length
+			? { values: filters, notice: 'parsed' }
+			: { values: typed, notice: 'plain' };
+	}
+
+	if ( isAnswered && answer?.status === 'fallback' ) {
+		// The parser sends the phrase back cleaned.
+		const values = filters.text ? { text: filters.text } : typed;
+
+		if ( answer.reason !== 'nothing_recognised' ) {
+			return { values, notice: 'unavailable' };
+		}
+
+		// A phrase without words has nothing to search by.
+		return filters.text
+			? { values, notice: 'unrecognised' }
+			: { values: {}, notice: 'empty' };
+	}
+
+	// The parser has refused the phrase itself: the search may still find something by it.
+	return { values: typed, notice: status === 400 ? 'plain' : 'unavailable' };
+};

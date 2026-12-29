@@ -141,11 +141,11 @@ msgstr "Пошук зараз недоступний"
 msgid "Properties found: %s"
 msgstr "Знайдено об’єктів: %s"
 
-#: blocks/property-grid/render.php:112
+#: blocks/property-grid/render.php:114
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:101
+#: mb-real-estate.php:103
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -741,12 +741,12 @@ msgstr "Оцінює щомісячний платіж за іпотекою д�
 msgid "Rooms: all"
 msgstr "Кімнат: усі"
 
-#: blocks/property-search/render.php:113
 #: blocks/property-search/render.php:117
+#: blocks/property-search/render.php:122
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:140
+#: blocks/property-search/render.php:145
 msgid "Search"
 msgstr "Знайти"
 
@@ -1456,12 +1456,12 @@ msgid "Try fewer filters."
 msgstr "Спробуйте менше фільтрів."
 
 #: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:130
+#: blocks/property-search/render.php:135
 msgid "Search by district, street or title"
 msgstr "Пошук за районом, вулицею або назвою"
 
 #: blocks/property-grid/filters.php:47
-#: blocks/property-search/render.php:131
+#: blocks/property-search/render.php:136
 msgid "District, street or title"
 msgstr "Район, вулиця або назва"
 
@@ -1696,50 +1696,62 @@ msgstr "Будинок у Голосієві до 300 000"
 msgid "Three rooms in Obolon from 80 m²"
 msgstr "Три кімнати на Оболоні від 80 м²"
 
-#: blocks/property-search/render.php:82
+#: blocks/property-search/render.php:88
 msgid "Reading your request…"
 msgstr "Читаємо ваш запит…"
 
 #. translators: %s: time of day, such as 14:35.
-#: blocks/property-search/render.php:84
+#: blocks/property-search/render.php:90
 #, php-format
 msgid "The AI search has had too many requests. Try again after %s, or search by text now."
 msgstr "До AI-пошуку надійшло забагато запитів. Спробуйте після %s або шукайте за текстом зараз."
 
-#: blocks/property-search/render.php:118
+#: blocks/property-search/render.php:123
 msgid "Describe what matters to you"
 msgstr "Опишіть, що для вас важливо"
 
-#: blocks/property-search/render.php:120
+#: blocks/property-search/render.php:125
 msgid "Search mode"
 msgstr "Режим пошуку"
 
-#: blocks/property-search/render.php:121
+#: blocks/property-search/render.php:126
 msgctxt "search mode"
 msgid "Classic"
 msgstr "Класичний"
 
-#: blocks/property-search/render.php:122
+#: blocks/property-search/render.php:127
 msgid "AI search"
 msgstr "AI-пошук"
 
-#: blocks/property-search/render.php:145
+#: blocks/property-search/render.php:151
 msgid "Your request in your own words"
 msgstr "Запит своїми словами"
 
-#: blocks/property-search/render.php:149
+#: blocks/property-search/render.php:155
 msgctxt "AI search button"
 msgid "Find"
 msgstr "Знайти"
 
-#: blocks/property-search/render.php:152
+#: blocks/property-search/render.php:158
 msgid "Search by text"
 msgstr "Шукати за текстом"
 
-#: blocks/property-search/render.php:154
+#: blocks/property-search/render.php:160
 msgid "Try:"
 msgstr "Спробуйте:"
 
-#: blocks/property-search/render.php:159
+#: blocks/property-search/render.php:165
 msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
 msgstr "Експериментально. Ваш запит надсилається мовній моделі, яка перетворює його на фільтри каталогу. Їх можна змінити на сторінці результатів."
+
+#: blocks/property-grid/render.php:65
+msgid "Your request was searched as text."
+msgstr "Пошук виконано за текстом вашого запиту."
+
+#: blocks/property-grid/render.php:66
+msgid "Nothing to search by was found in your request, so the whole catalog is shown."
+msgstr "У вашому запиті не знайшлося, за чим шукати, тому показано весь каталог."
+
+#: blocks/property-search/render.php:150
+msgid "Your request"
+msgstr "Ваш запит"

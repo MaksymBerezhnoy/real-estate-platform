@@ -15,11 +15,15 @@ const NOTICES = {
 		parsed: /^Your request was turned into the filters below/,
 		unrecognised: /^No filters were found in your request/,
 		unavailable: /^The AI search is not available right now/,
+		plain: /^Your request was searched as text\.$/,
+		empty: /^Nothing to search by was found in your request/,
 	},
 	uk: {
 		parsed: /^Ваш запит перетворено на фільтри нижче/,
 		unrecognised: /^У вашому запиті не знайшлося фільтрів/,
 		unavailable: /^AI-пошук зараз недоступний/,
+		plain: /^Пошук виконано за текстом вашого запиту\.$/,
+		empty: /^У вашому запиті не знайшлося, за чим шукати/,
 	},
 };
 
@@ -58,8 +62,8 @@ const stubParser = async ( page, answer ) => {
 };
 
 // Opens the home page in the AI mode. A site without a key has no such mode: only CI must have it.
-const openAiMode = async ( page ) => {
-	const home = await HomePage.open( page );
+const openAiMode = async ( page, path = '/' ) => {
+	const home = await HomePage.open( page, path );
 
 	if ( ! process.env.CI && ! ( await home.aiMode.count() ) ) {
 		test.skip( true, 'The site has no API key, so no AI mode.' );
@@ -228,7 +232,87 @@ test( 'a phrase without words opens the whole catalog', async ( { page } ) => {
 	const catalog = await CatalogPage.on( page );
 
 	expect( readFilters( page ) ).toEqual( {} );
-	await expectNotice( catalog, 'unrecognised' );
+	await expectNotice( catalog, 'empty' );
+} );
+
+for ( const [ name, answer, notice ] of [
+	[
+		'a parsed answer without a filter the catalog takes',
+		parsed( { rooms: 9, sort: 'price-asc' } ),
+		'plain',
+	],
+	[
+		'a phrase the parser refuses',
+		answerWith( { code: 'rest_invalid_param' }, 400 ),
+		'plain',
+	],
+	[
+		'a fallback that has lost the phrase',
+		fallback( 'timeout' ),
+		'unavailable',
+	],
+] ) {
+	test( `${ name } searches the phrase as typed and says only what is true`, async ( {
+		page,
+	} ) => {
+		const home = await openAiMode( page );
+		await stubParser( page, answer );
+
+		await home.phrase.fill( PHRASE );
+		await home.findButton.click();
+		const catalog = await CatalogPage.on( page );
+
+		expect( readFilters( page ) ).toEqual( { mbre_text: PHRASE } );
+		await expectNotice( catalog, notice );
+	} );
+}
+
+test( 'the English home page asks in English and opens the English catalog', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page, '/en/' );
+	const requests = await stubParser(
+		page,
+		parsed( { district: home.firstDistrict.id, price_min: 45000 } )
+	);
+
+	await home.phrase.fill( 'in the first district from 45,000' );
+	await home.findButton.click();
+	const catalog = await CatalogPage.on( page, '/en/properties/' );
+
+	expect( requests[ 0 ].postDataJSON().lang ).toBe( 'en' );
+	expect( readFilters( page ) ).toEqual( {
+		mbre_district: String( home.firstDistrict.id ),
+		mbre_price_min: '45000',
+	} );
+	await expectNotice( catalog, 'parsed' );
+	await expect( catalog.district.locator( 'option:checked' ) ).toHaveText(
+		home.firstDistrict.name
+	);
+	await expect( catalog.priceFrom ).toHaveValue( '45000' );
+} );
+
+test( 'a parser that does not answer in ten seconds is not waited for', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	const requests = await stubParser( page, () => new Promise( () => {} ) );
+
+	await page.clock.install();
+	await home.phrase.fill( PHRASE );
+	await home.findButton.click();
+	await expect.poll( () => requests.length ).toBe( 1 );
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
+
+	await page.clock.fastForward( 9000 );
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
+	expect( new URL( page.url() ).pathname ).toBe( '/' );
+
+	await page.clock.fastForward( 1500 );
+	const catalog = await CatalogPage.on( page );
+
+	expect( readFilters( page ) ).toEqual( { mbre_text: PHRASE } );
+	await expectNotice( catalog, 'unavailable' );
 } );
 
 test( 'a refusal for too many requests says when to try again and offers the plain search', async ( {
@@ -248,7 +332,9 @@ test( 'a refusal for too many requests says when to try again and offers the pla
 	await home.findButton.click();
 
 	await expect( home.status ).toHaveText( home.strings.limited );
-	await expect( home.aiForm ).toHaveAttribute( 'aria-busy', 'false' );
+	// A screen reader holds back what changes inside a busy element.
+	await expect( home.request.getByRole( 'status' ) ).toHaveCount( 0 );
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
 	await expect( home.findButton ).toHaveAttribute( 'aria-disabled', 'false' );
 	await expect( home.phrase ).toHaveValue( PHRASE );
 	expect( new URL( page.url() ).pathname ).toBe( '/' );
@@ -305,7 +391,7 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await home.phrase.fill( PHRASE );
 	await home.findButton.click();
 
-	await expect( home.aiForm ).toHaveAttribute( 'aria-busy', 'true' );
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
 	await expect( home.status ).toHaveText( home.strings.pending );
 	await expect( home.findButton ).toHaveAttribute( 'aria-disabled', 'true' );
 	// The phrase stays readable, and the page is not blocked.
@@ -316,6 +402,39 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await home.phrase.press( 'Enter' );
 	expect( requests ).toHaveLength( 1 );
 
+	await test.step( 'the mode cannot be left while the parser reads', async () => {
+		await expect( home.classicMode ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		await home.classicMode.click();
+		await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'true' );
+		await expect( home.phrase ).toBeVisible();
+	} );
+
+	await test.step( 'only a page restored from the cache stops waiting', async () => {
+		const show = ( persisted ) =>
+			page.evaluate(
+				( isPersisted ) =>
+					window.dispatchEvent(
+						new window.PageTransitionEvent( 'pageshow', {
+							persisted: isPersisted,
+						} )
+					),
+				persisted
+			);
+
+		// The event of a usual load, which may come after a quick visitor has sent a phrase.
+		await show( false );
+		await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
+		await home.findButton.click();
+		expect( requests ).toHaveLength( 1 );
+
+		await show( true );
+		await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
+		await expect( home.status ).toBeEmpty();
+	} );
+
 	release();
 	const catalog = await CatalogPage.on( page );
 	await expect( catalog.twoRooms ).toBeChecked();
@@ -324,9 +443,8 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	await page.goBack();
 	await expect( home.modes ).toBeVisible();
 	await home.aiMode.click();
-	await expect( home.aiForm ).toHaveAttribute( 'aria-busy', 'false' );
-	// An empty status takes no place.
-	await expect( home.status ).toBeHidden();
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
+	await expect( home.status ).toBeEmpty();
 } );
 
 test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
@@ -355,7 +473,7 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 	await test.step( 'an empty phrase is not sent', async () => {
 		await page.keyboard.press( 'Enter' );
 		expect( new URL( page.url() ).pathname ).toBe( '/' );
-		await expect( home.status ).toBeHidden();
+		await expect( home.status ).toBeEmpty();
 	} );
 
 	await test.step( 'an example fills the field and can be changed', async () => {
