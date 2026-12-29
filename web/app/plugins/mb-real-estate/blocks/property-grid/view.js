@@ -17,6 +17,9 @@ const STEP_DELAY = 1000;
 // Milliseconds a mouse button may be held for a click.
 const LONGEST_CLICK = 1000;
 
+// The search form leaves a note here when its AI mode opens the catalog: the address and what to say about it.
+const NOTICE = 'mbre_search_notice';
+
 // Set when the router cannot be loaded. The form then works as a plain one.
 let isRouterMissing = false;
 
@@ -157,7 +160,7 @@ const followLink = ( focusOn ) =>
 		}
 	} );
 
-const { actions } = store( 'mbre/property-grid', {
+const { actions, state } = store( 'mbre/property-grid', {
 	actions: {
 		/*
 		 * Shows another address without a page load. Returns whether no newer call has replaced this one.
@@ -168,6 +171,8 @@ const { actions } = store( 'mbre/property-grid', {
 			const context = getContext();
 			const navigation = ++lastNavigation;
 			markSent();
+			// It was about the filters that the visitor is changing now.
+			context.notice = '';
 			// followServer() turns it off when the new content is there.
 			context.isBusy = true;
 
@@ -405,6 +410,37 @@ const { actions } = store( 'mbre/property-grid', {
 			grid.isFollowing = true;
 			// The controls work by themselves now: hides the submit button and turns the messages of the browser off.
 			context.isLive = true;
+		},
+		// Says once how the AI mode of the search form has understood the phrase that led to this address.
+		showNotice() {
+			let note = null;
+
+			try {
+				note = JSON.parse( window.sessionStorage.getItem( NOTICE ) );
+				window.sessionStorage.removeItem( NOTICE );
+			} catch {
+				// No storage or not a note: nothing to say.
+			}
+
+			if (
+				note?.url !== window.location.href ||
+				! Object.hasOwn( state.notices, note.notice )
+			) {
+				return;
+			}
+
+			const context = getContext();
+			const text = state.notices[ note.notice ];
+			context.notice = text;
+			announce( text );
+
+			// The notice is the first thing in the panel.
+			context.focusOn = 'panel';
+
+			// A phone hides the filters behind a button, and they are what was understood.
+			if ( note.notice === 'parsed' ) {
+				context.isOpen = true;
+			}
 		},
 		focusResults() {
 			const context = getContext();

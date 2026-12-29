@@ -358,7 +358,8 @@ test( 'the keyboard goes from the search to the districts of the last picture', 
 	const story = await openScene( page, '/', DESKTOP );
 	// Safari goes through links with Option and Tab unless its settings say otherwise.
 	const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-	await story.getByRole( 'search' ).getByRole( 'button' ).focus();
+	// The last button of the form sends it; before it there may be the switch of the search modes.
+	await story.getByRole( 'search' ).getByRole( 'button' ).last().focus();
 	await scrollToLastPicture( story );
 
 	for ( const district of SITES[ 0 ].districts ) {

@@ -9,7 +9,9 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Blocks;
 
+use MB\RealEstate\Ai\SearchMode;
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Tests\Integration\Ai\FakeModel;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
@@ -241,6 +243,162 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 	 */
 	public function test_anchor(): void {
 		$this->assertMatchesRegularExpression( '/^<form [^>]*id="search"/', $this->render( '{"anchor":"search"}' ) );
+	}
+
+	/**
+	 * Without a model to call the AI mode is not offered: the form is the plain one and no script state is printed.
+	 *
+	 * @return void
+	 */
+	public function test_ai_mode_needs_a_model(): void {
+		// The plugin of the test site has no key.
+		$plain = $this->render();
+
+		foreach ( array( false, null ) as $is_configured ) {
+			( new SearchMode( new FakeModel( array(), $is_configured ) ) )->register();
+
+			$this->assertSame( $this->without_ids( $plain ), $this->without_ids( $this->render() ) );
+		}
+
+		$this->assertStringNotContainsString( 'data-wp-', $plain );
+		// The elements of the form as it was before the mode: a title, the fields and one button.
+		$this->assertSame( array( 1, 1, 1, 0 ), array_map( static fn ( string $tag ): int => substr_count( $plain, $tag ), array( '<p ', '<div ', '<button ', '<span' ) ) );
+		$this->assertMatchesRegularExpression( '/^<form class="[^"]+" aria-labelledby="[^"]+" role="search" method="get" action="[^"]+">\s*<p class="mbre-property-search__title" id="[^"]+">Search by parameters<\/p>/', $plain );
+		$this->assertStringNotContainsString( 'AI search', $plain );
+		$this->assertNotContains( 'mbre-property-search-view-script-module', wp_script_modules()->get_queue() );
+	}
+
+	/**
+	 * With a model the form has the switch of the modes and the AI part, both hidden until the script starts.
+	 *
+	 * @return void
+	 */
+	public function test_ai_mode_is_offered_with_a_model(): void {
+		( new SearchMode( new FakeModel( array() ) ) )->register();
+
+		$html = $this->render();
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'form' ) ) );
+		$this->assertSame( 'mbre/property-search', $tags->get_attribute( 'data-wp-interactive' ) );
+		// Busy is the line of the phrase, not the form: the status is outside it.
+		$this->assertNull( $tags->get_attribute( 'aria-busy' ) );
+		$this->assertSame(
+			array(
+				'isLive'    => false,
+				'isAi'      => false,
+				'isBusy'    => false,
+				'isLimited' => false,
+				'phrase'    => '',
+				'status'    => '',
+			),
+			json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )
+		);
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__modes' ) ) );
+		$this->assertSame( array( 'group', 'Search mode', true ), array_map( array( $tags, 'get_attribute' ), array( 'role', 'aria-label', 'hidden' ) ) );
+
+		foreach ( array( 'true', 'false' ) as $pressed ) {
+			$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__mode' ) ) );
+			$this->assertSame( array( 'button', $pressed, 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-pressed', 'aria-disabled' ) ) );
+		}
+
+		// The classic fields are shown, the AI part is not.
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__fields' ) ) );
+		$this->assertNull( $tags->get_attribute( 'hidden' ) );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__ai' ) ) );
+		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__request' ) ) );
+		$this->assertSame( array( 'group', 'Your request', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'role', 'aria-label', 'aria-busy' ) ) );
+
+		// The phrase is not a field of the form: with the script off nothing sends it.
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre_search_phrase__js' ) ) );
+		$this->assertSame( array( null, null, '200', null ), array_map( array( $tags, 'get_attribute' ), array( 'name', 'required', 'maxlength', 'readonly' ) ) );
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
+		$this->assertSame( array( 'submit', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-disabled' ) ) );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__status' ) ) );
+		$this->assertSame( 'status', $tags->get_attribute( 'role' ) );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__plain' ) ) );
+		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
+
+		$this->assertSame( 3, substr_count( $html, 'mbre-property-search__example"' ) );
+		$this->assertMatchesRegularExpression( '/<p [^>]*>\s*<span[^>]*>Search by parameters<\/span>\s*<span hidden[^>]*>Describe what matters to you<\/span>/', $html );
+		$this->assertStringContainsString( 'Experimental. Your request is sent to a language model', $html );
+		$this->assertContains( 'mbre-property-search-view-script-module', wp_script_modules()->get_queue() );
+
+		$state = wp_interactivity_state( 'mbre/property-search' );
+
+		$this->assertSame( array( 'route', 'request', 'language', 'limits', 'texts' ), array_keys( $state ) );
+		$this->assertStringEndsWith( '/property-search/request.js', $state['request'] );
+		$this->assertSame( rest_url( 'mbre/v1/search/parse' ), $state['route'] );
+		$this->assertSame( 'en', $state['language'] );
+		$this->assertSame( array( 4, 1_000_000_000, 100_000.0, 200, 200 ), array_values( $state['limits'] ) );
+		$this->assertStringContainsString( '%s', $state['texts']['limited'] );
+	}
+
+	/**
+	 * With the script off the form of a site with the AI mode still opens the catalog by its classic fields.
+	 *
+	 * @return void
+	 */
+	public function test_form_with_the_ai_mode_works_without_the_script(): void {
+		( new SearchMode( new FakeModel( array() ) ) )->register();
+		$this->set_permalink_structure( '/%postname%/' );
+		( new Property() )->register_post_type();
+		flush_rewrite_rules( false );
+
+		$filters = $this->submit(
+			array(
+				'mbre_text'  => 'Podil',
+				'mbre_rooms' => '2',
+			),
+			'/properties/'
+		);
+
+		$this->assertSame(
+			array(
+				'text'  => 'Podil',
+				'rooms' => '2',
+			),
+			array_filter( $filters->values )
+		);
+	}
+
+	/**
+	 * The texts of the AI mode are translated.
+	 *
+	 * @return void
+	 */
+	public function test_ai_mode_in_ukrainian(): void {
+		( new SearchMode( new FakeModel( array() ) ) )->register();
+		// The translations of the plugin, without loading them for the tests that follow.
+		$messages = ( require dirname( __DIR__, 3 ) . '/languages/mb-real-estate-uk.l10n.php' )['messages'];
+		add_filter( 'gettext_mb-real-estate', static fn ( string $translation, string $text ): string => $messages[ $text ] ?? $text, 10, 2 );
+		add_filter( 'gettext_with_context_mb-real-estate', static fn ( string $translation, string $text, string $context ): string => $messages[ "$context\4$text" ] ?? $text, 10, 3 );
+
+		$html  = $this->render();
+		$state = wp_interactivity_state( 'mbre/property-search' );
+
+		foreach ( array( 'Режим пошуку', 'Класичний', 'AI-пошук', 'Опишіть, що для вас важливо', 'Запит своїми словами', 'Ваш запит', 'Спробуйте:', 'Шукати за текстом', 'Експериментально.' ) as $text ) {
+			$this->assertStringContainsString( $text, $html );
+		}
+
+		$this->assertStringContainsString( 'Читаємо ваш запит', $state['texts']['pending'] );
+		$this->assertSame( 'Введіть, що ви шукаєте.', $state['texts']['empty'] );
+		$this->assertStringContainsString( 'placeholder="2 кімнати на Подолі до 120 000"', $html );
+		$this->assertStringContainsString( '%s', $state['texts']['limited'] );
+		$this->assertDoesNotMatchRegularExpression( '/[A-Za-z]{4}/', str_replace( 'AI', '', $state['texts']['limited'] ) );
+	}
+
+	/**
+	 * Removes the numbers of the unique IDs, which grow with every rendered form.
+	 *
+	 * @param string $html Rendered block.
+	 * @return string
+	 */
+	private function without_ids( string $html ): string {
+		return (string) preg_replace( '/mbre-property-search-\d+/', 'mbre-property-search-N', $html );
 	}
 
 	/**

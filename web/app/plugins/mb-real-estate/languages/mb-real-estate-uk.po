@@ -45,14 +45,14 @@ msgstr[2] "%d фото"
 msgid "Property filters"
 msgstr "Фільтри об’єктів"
 
-#: blocks/property-grid/filters.php:61
-#: blocks/property-search/render.php:31
+#: blocks/property-grid/filters.php:62
+#: blocks/property-search/render.php:35
 #: blocks/property-summary/render.php:109
 msgid "Property type"
 msgstr "Тип нерухомості"
 
-#: blocks/property-grid/filters.php:62
-#: blocks/property-search/render.php:27
+#: blocks/property-grid/filters.php:63
+#: blocks/property-search/render.php:31
 msgid "District"
 msgstr "Район"
 
@@ -60,7 +60,7 @@ msgstr "Район"
 msgid "Price"
 msgstr "Ціна"
 
-#: blocks/property-grid/filters.php:77
+#: blocks/property-grid/filters.php:78
 #: blocks/property-summary/render.php:104
 #: src/Meta/MetaKey.php:60
 msgid "Floor"
@@ -76,16 +76,16 @@ msgctxt "floor range"
 msgid "to"
 msgstr "до"
 
-#: blocks/property-grid/filters.php:87
-#: blocks/property-search/render.php:35
+#: blocks/property-grid/filters.php:88
+#: blocks/property-search/render.php:39
 msgid "Number of rooms"
 msgstr "Кількість кімнат"
 
-#: blocks/property-grid/filters.php:95
+#: blocks/property-grid/filters.php:96
 msgid "Show"
 msgstr "Показати"
 
-#: blocks/property-grid/filters.php:114
+#: blocks/property-grid/filters.php:115
 #: build/property-grid/index.js:1
 msgid "Sort order"
 msgstr "Сортування"
@@ -114,7 +114,7 @@ msgstr "За цими фільтрами об’єктів немає"
 msgid "Try a higher price or another district."
 msgstr "Спробуйте збільшити ціну або обрати інший район."
 
-#: blocks/property-grid/filters.php:97
+#: blocks/property-grid/filters.php:98
 #: blocks/property-grid/message.php:38
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
@@ -141,11 +141,11 @@ msgstr "Пошук зараз недоступний"
 msgid "Properties found: %s"
 msgstr "Знайдено об’єктів: %s"
 
-#: blocks/property-grid/render.php:98
+#: blocks/property-grid/render.php:114
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:102
+#: mb-real-estate.php:103
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -180,7 +180,7 @@ msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
 #: src/Card/PropertyCardFactory.php:143
-#: src/Grid/GridFilters.php:413
+#: src/Grid/GridFilters.php:449
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
@@ -256,21 +256,21 @@ msgstr[0] "%d рік тому"
 msgstr[1] "%d роки тому"
 msgstr[2] "%d років тому"
 
-#: src/Grid/GridFilters.php:139
+#: src/Grid/GridFilters.php:143
 msgid "All types"
 msgstr "Усі типи"
 
-#: src/Grid/GridFilters.php:148
+#: src/Grid/GridFilters.php:152
 msgid "All districts"
 msgstr "Усі райони"
 
-#: src/Grid/GridFilters.php:173
+#: src/Grid/GridFilters.php:178
 msgid "All"
 msgstr "Усі"
 
 #. translators: %s: highest price or area.
-#: src/Grid/GridFilters.php:160
-#: src/Grid/GridFilters.php:399
+#: src/Grid/GridFilters.php:165
+#: src/Grid/GridFilters.php:435
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -737,15 +737,16 @@ msgctxt "block description"
 msgid "Estimates the monthly mortgage payment for the current property or for a price the visitor enters."
 msgstr "Оцінює щомісячний платіж за іпотекою для поточного об’єкта або для ціни, яку вводить відвідувач."
 
-#: blocks/property-search/render.php:36
+#: blocks/property-search/render.php:40
 msgid "Rooms: all"
 msgstr "Кімнат: усі"
 
-#: blocks/property-search/render.php:51
+#: blocks/property-search/render.php:119
+#: blocks/property-search/render.php:124
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:66
+#: blocks/property-search/render.php:147
 msgid "Search"
 msgstr "Знайти"
 
@@ -759,7 +760,7 @@ msgctxt "block description"
 msgid "Search form that opens the property catalog with the chosen filters."
 msgstr "Форма пошуку, яка відкриває каталог нерухомості з вибраними фільтрами."
 
-#: blocks/property-grid/filters.php:102
+#: blocks/property-grid/filters.php:103
 msgid "Houses are not shown: they have no floor."
 msgstr "Будинки не показано: у них немає поверху."
 
@@ -814,12 +815,12 @@ msgid "The photos of the property appear here."
 msgstr "Тут з’являться фото об’єкта."
 
 #. translators: %s: agency name.
-#: blocks/property-grid/filters.php:108
+#: blocks/property-grid/filters.php:109
 #, php-format
 msgid "Agency: %s"
 msgstr "Агентство: %s"
 
-#: blocks/property-grid/filters.php:109
+#: blocks/property-grid/filters.php:110
 msgid "Remove the agency filter"
 msgstr "Прибрати фільтр за агентством"
 
@@ -1454,13 +1455,13 @@ msgstr "Спробуйте інші слова або менше фільтрі�
 msgid "Try fewer filters."
 msgstr "Спробуйте менше фільтрів."
 
-#: blocks/property-grid/filters.php:45
-#: blocks/property-search/render.php:56
+#: blocks/property-grid/filters.php:46
+#: blocks/property-search/render.php:137
 msgid "Search by district, street or title"
 msgstr "Пошук за районом, вулицею або назвою"
 
-#: blocks/property-grid/filters.php:46
-#: blocks/property-search/render.php:57
+#: blocks/property-grid/filters.php:47
+#: blocks/property-search/render.php:138
 msgid "District, street or title"
 msgstr "Район, вулиця або назва"
 
@@ -1472,30 +1473,30 @@ msgstr "Інші назви"
 msgid "What else people call the district, separated by commas. The text search finds its properties by these names."
 msgstr "Як ще називають район, через кому. Текстовий пошук знаходить об’єкти району за цими назвами."
 
-#: blocks/property-grid/filters.php:66
-#: src/Grid/GridFilters.php:367
+#: blocks/property-grid/filters.php:67
+#: src/Grid/GridFilters.php:401
 msgid "Price from"
 msgstr "Ціна від"
 
-#: blocks/property-grid/filters.php:67
-#: blocks/property-search/render.php:39
-#: src/Grid/GridFilters.php:158
+#: blocks/property-grid/filters.php:68
+#: blocks/property-search/render.php:43
+#: src/Grid/GridFilters.php:163
 msgid "Price to"
 msgstr "Ціна до"
 
-#: blocks/property-grid/filters.php:72
-#: src/Grid/GridFilters.php:382
+#: blocks/property-grid/filters.php:73
+#: src/Grid/GridFilters.php:417
 msgid "Area from"
 msgstr "Площа від"
 
-#: blocks/property-grid/filters.php:73
-#: src/Grid/GridFilters.php:397
+#: blocks/property-grid/filters.php:74
+#: src/Grid/GridFilters.php:433
 msgid "Area to"
 msgstr "Площа до"
 
 #. translators: %s: lowest price or area.
-#: src/Grid/GridFilters.php:369
-#: src/Grid/GridFilters.php:384
+#: src/Grid/GridFilters.php:403
+#: src/Grid/GridFilters.php:419
 #, php-format
 msgid "From %s"
 msgstr "Від %s"
@@ -1710,3 +1711,91 @@ msgstr "Не вдалося завантажити об’єкти."
 #: blocks/property-map/render.php:69
 msgid "Try again"
 msgstr "Спробувати ще раз"
+
+#: blocks/property-grid/render.php:62
+msgid "Your request was turned into the filters below. Change any of them if they are not what you meant."
+msgstr "Ваш запит перетворено на фільтри нижче. Змініть будь-який із них, якщо він не відповідає тому, що ви мали на увазі."
+
+#: blocks/property-grid/render.php:63
+msgid "No filters were found in your request, so it was searched as text."
+msgstr "У вашому запиті не знайшлося фільтрів, тому пошук виконано за текстом."
+
+#: blocks/property-grid/render.php:64
+msgid "The AI search is not available right now, so your request was searched as text."
+msgstr "AI-пошук зараз недоступний, тому пошук виконано за текстом запиту."
+
+#: blocks/property-grid/render.php:65
+msgid "Your request was searched as text."
+msgstr "Пошук виконано за текстом вашого запиту."
+
+#: blocks/property-grid/render.php:66
+msgid "Nothing to search by was found in your request, so the whole catalog is shown."
+msgstr "У вашому запиті не знайшлося, за чим шукати, тому показано весь каталог."
+
+#: blocks/property-search/render.php:65
+msgid "House in Holosiiv up to 300,000"
+msgstr "Будинок у Голосієві до 300 000"
+
+#: blocks/property-search/render.php:66
+msgid "Three rooms in Obolon from 80 m²"
+msgstr "Три кімнати на Оболоні від 80 м²"
+
+#: blocks/property-search/render.php:89
+msgid "Reading your request…"
+msgstr "Читаємо ваш запит…"
+
+#. translators: %s: time of day, such as 14:35.
+#: blocks/property-search/render.php:92
+#, php-format
+msgid "The AI search has had too many requests. Try again after %s, or search by text now."
+msgstr "До AI-пошуку надійшло забагато запитів. Спробуйте після %s або шукайте за текстом зараз."
+
+#: blocks/property-search/render.php:125
+msgid "Describe what matters to you"
+msgstr "Опишіть, що для вас важливо"
+
+#: blocks/property-search/render.php:127
+msgid "Search mode"
+msgstr "Режим пошуку"
+
+#: blocks/property-search/render.php:128
+msgctxt "search mode"
+msgid "Classic"
+msgstr "Класичний"
+
+#: blocks/property-search/render.php:129
+msgid "AI search"
+msgstr "AI-пошук"
+
+#: blocks/property-search/render.php:152
+msgid "Your request"
+msgstr "Ваш запит"
+
+#: blocks/property-search/render.php:153
+msgid "Your request in your own words"
+msgstr "Запит своїми словами"
+
+#: blocks/property-search/render.php:157
+msgctxt "AI search button"
+msgid "Find"
+msgstr "Знайти"
+
+#: blocks/property-search/render.php:160
+msgid "Search by text"
+msgstr "Шукати за текстом"
+
+#: blocks/property-search/render.php:162
+msgid "Try:"
+msgstr "Спробуйте:"
+
+#: blocks/property-search/render.php:167
+msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
+msgstr "Експериментально. Ваш запит надсилається мовній моделі, яка перетворює його на фільтри каталогу. Їх можна змінити на сторінці результатів."
+
+#: blocks/property-search/render.php:64
+msgid "Two rooms in Podil up to 120,000"
+msgstr "2 кімнати на Подолі до 120 000"
+
+#: blocks/property-search/render.php:90
+msgid "Type what you are looking for."
+msgstr "Введіть, що ви шукаєте."

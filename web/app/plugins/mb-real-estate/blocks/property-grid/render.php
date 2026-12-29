@@ -54,6 +54,20 @@ if ( null !== $mbre_panel ) {
 		$mbre_floor_context['invalid'][ $mbre_floor['key'] ] = $mbre_is_wrong ? true : null;
 	}
 
+	// What the AI mode of the search form can say about the catalog it has opened. Never a text from its answer.
+	wp_interactivity_state(
+		'mbre/property-grid',
+		array(
+			'notices' => array(
+				'parsed'       => __( 'Your request was turned into the filters below. Change any of them if they are not what you meant.', 'mb-real-estate' ),
+				'unrecognised' => __( 'No filters were found in your request, so it was searched as text.', 'mb-real-estate' ),
+				'unavailable'  => __( 'The AI search is not available right now, so your request was searched as text.', 'mb-real-estate' ),
+				'plain'        => __( 'Your request was searched as text.', 'mb-real-estate' ),
+				'empty'        => __( 'Nothing to search by was found in your request, so the whole catalog is shown.', 'mb-real-estate' ),
+			),
+		)
+	);
+
 	$mbre_lists = array();
 
 	foreach ( array( 'type', 'district', 'price_min', 'price_max', 'area_min', 'area_max', 'sort' ) as $mbre_field ) {
@@ -75,6 +89,8 @@ if ( null !== $mbre_panel ) {
 				// The visitor has to see the error of a floor.
 				'isOpen'  => array() !== $mbre_wrong_floors,
 				'focusOn' => '',
+				// How the search form of another page has understood a phrase, see callbacks.showNotice.
+				'notice'  => '',
 			) + $mbre_floor_context,
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 		),

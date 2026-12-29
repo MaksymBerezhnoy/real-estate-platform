@@ -24,6 +24,7 @@ use MB\RealEstate\Ai\FailureLog;
 use MB\RealEstate\Ai\NoModel;
 use MB\RealEstate\Ai\QueryParser;
 use MB\RealEstate\Ai\RequestLimits;
+use MB\RealEstate\Ai\SearchMode;
 use MB\RealEstate\Blocks\BlockFinder;
 use MB\RealEstate\Blocks\BlockRegistrar;
 use MB\RealEstate\Blocks\PropertyBreadcrumbs;
@@ -186,6 +187,7 @@ function boot(): void {
 		new BlockSettings(),
 		$properties,
 		new ParseController( new QueryParser( $ai_model, $properties ), new RequestLimits(), $properties, $ai_model ),
+		new SearchMode( $ai_model ),
 		$ai_failures,
 		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
 	);
