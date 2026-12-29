@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Polylang;
 
+use MB\RealEstate\Ai\CachedModel;
+use MB\RealEstate\Ai\FailureLog;
 use MB\RealEstate\Ai\ParsedQuery;
 use MB\RealEstate\Ai\QueryParser;
 use MB\RealEstate\I18n\LanguageSetup;
@@ -22,6 +24,7 @@ use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use PLL_Admin;
 use PLL_Model;
 use Polylang;
+use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
 use WP_UnitTestCase;
 
@@ -87,6 +90,45 @@ final class QueryParserTest extends WP_UnitTestCase {
 		$model  = new FakeModel( array( 'district' => $districts['uk'] ) );
 		$parser = new QueryParser( $model, new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) );
 		$this->assertSame( array( 'text' => 'podil' ), $parser->parse( 'Podil', 'en' )->filters );
+	}
+
+	/**
+	 * A kept answer belongs to its language: the same phrase in the other one is asked again.
+	 *
+	 * @return void
+	 */
+	public function test_cache_by_language(): void {
+		$this->create_district( 'Подільський', 'uk' );
+		$this->create_district( 'Podilskyi', 'en' );
+
+		$model  = new FakeModel( array( 'rooms' => 2 ) );
+		$parser = new QueryParser( new CachedModel( $model, new FailureLog( true ) ), new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) );
+
+		foreach ( array( 'uk', 'en', 'uk', 'en' ) as $language ) {
+			$this->assertSame( $language, $parser->parse( 'Podil', $language )->language );
+		}
+
+		$this->assertCount( 2, $model->calls );
+
+		// The route takes the languages of the site, like the search.
+		$statuses = array(
+			'en' => 200,
+			'xx' => 400,
+		);
+
+		foreach ( $statuses as $language => $status ) {
+			$request = new WP_REST_Request( 'POST', '/mbre/v1/search/parse' );
+			$request->set_body_params(
+				array(
+					'text' => 'Podil',
+					'lang' => $language,
+				)
+			);
+			$response = rest_do_request( $request );
+
+			$this->assertSame( $status, $response->get_status() );
+			$this->assertSame( 200 === $status ? 'en' : 'rest_invalid_param', $response->get_data()[ 200 === $status ? 'lang' : 'code' ] );
+		}
 	}
 
 	/**

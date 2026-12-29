@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T17:22:05+02:00\n"
+"POT-Creation-Date: 2026-12-29T17:40:29+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -435,7 +435,7 @@ msgstr ""
 msgid "Call the agency"
 msgstr ""
 
-#: mb-real-estate.php:93
+#: mb-real-estate.php:100
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -451,6 +451,57 @@ msgstr ""
 
 #: src/Admin/IndexPage.php:74
 msgid "This page needs JavaScript. You can also rebuild the index with \"wp mbre index rebuild\" in WP-CLI."
+msgstr ""
+
+#: src/Ai/FailureLog.php:98
+msgid "Language model of the AI search"
+msgstr ""
+
+#: src/Ai/FailureLog.php:113
+msgid "The language model of the AI search has no recorded failure"
+msgstr ""
+
+#: src/Ai/FailureLog.php:114
+msgid "The last call of the language model succeeded, or none was made yet."
+msgstr ""
+
+#: src/Ai/FailureLog.php:117
+msgid "The AI search is off: no API key is set"
+msgstr ""
+
+#: src/Ai/FailureLog.php:118
+msgid "Visitors get the plain text search. Set ANTHROPIC_API_KEY in .env to turn the AI search on."
+msgstr ""
+
+#: src/Ai/FailureLog.php:125
+msgid "The AI search cannot use its language model"
+msgstr ""
+
+#: src/Ai/FailureLog.php:125
+msgid "The language model of the AI search failed lately"
+msgstr ""
+
+#. translators: 1: number of failures, 2: date and time, 3: technical message in English.
+#: src/Ai/FailureLog.php:129
+#, php-format
+msgid "Calls of the language model failed in a row: %1$d. The last one, on %2$s: %3$s"
+msgstr ""
+
+#: src/Ai/FailureLog.php:135
+msgid "The provider refuses the request, and that does not pass by itself. Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider."
+msgstr ""
+
+#: src/Ai/FailureLog.php:136
+msgid "A timeout, a rate limit or an overload of the provider usually passes by itself. If the number keeps growing, check the status of the provider and the limits of the account."
+msgstr ""
+
+#: src/Ai/FailureLog.php:137
+msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
+msgstr ""
+
+#: src/Ai/FailureLog.php:145
+#: src/Search/IndexHealth.php:205
+msgid "Property search"
 msgstr ""
 
 #. translators: %s: property title.
@@ -819,6 +870,14 @@ msgstr ""
 msgid "The index could not be rebuilt."
 msgstr ""
 
+#: src/Rest/ParseController.php:96
+msgid "Search phrase in the words of the visitor."
+msgstr ""
+
+#: src/Rest/ParseController.php:132
+msgid "Too many search phrases. Try again later or use the filters."
+msgstr ""
+
 #: src/Rest/PropertiesController.php:134
 msgid "The search takes its arguments from the URL only."
 msgstr ""
@@ -1023,10 +1082,6 @@ msgstr ""
 #: src/Search/IndexHealth.php:186
 #, php-format
 msgid "To rebuild the index at once, run %s in WP-CLI."
-msgstr ""
-
-#: src/Search/IndexHealth.php:205
-msgid "Property search"
 msgstr ""
 
 #: src/Search/SearchSort.php:41
