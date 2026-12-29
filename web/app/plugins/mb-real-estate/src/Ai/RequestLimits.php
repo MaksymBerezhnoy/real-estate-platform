@@ -13,8 +13,12 @@ use Closure;
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- The options API cannot increment a value in one statement, and its cache must not be read.
+
 /**
  * Counts the requests of one address and of the whole site in fixed windows of the clock.
+ *
+ * A counter is a row of the options table that one statement increments: parallel requests cannot share a count.
  */
 final class RequestLimits {
 
@@ -34,9 +38,14 @@ final class RequestLimits {
 	public const PER_DAY = 1000;
 
 	/**
-	 * Cache group of the counters, also the prefix of their transients.
+	 * Prefix of the options that hold the counters.
 	 */
-	private const GROUP = 'mbre_ai_limit';
+	public const PREFIX = 'mbre_ai_limit_';
+
+	/**
+	 * A stored value is the number of the window times this, plus the count.
+	 */
+	private const WINDOW = 1000000000;
 
 	/**
 	 * Constructor.
@@ -53,15 +62,22 @@ final class RequestLimits {
 	 * @return int Seconds to wait before the next request, 0 for a counted request.
 	 */
 	public function admit( string $address ): int {
+		global $wpdb;
+
 		$now  = null === $this->clock ? time() : (int) ( $this->clock )();
 		$site = array(
 			'day'    => array( DAY_IN_SECONDS, self::PER_DAY ),
 			'minute' => array( MINUTE_IN_SECONDS, self::PER_MINUTE ),
 		);
 
-		// Read first: a full site writes nothing, so a flood cannot add a counter per address.
+		// Not from the options cache: another request may have counted since it was filled.
+		$stored = $wpdb->get_results( $wpdb->prepare( 'SELECT option_name, option_value FROM %i WHERE option_name IN ( %s, %s )', $wpdb->options, self::PREFIX . 'day', self::PREFIX . 'minute' ), OBJECT_K );
+
+		// A full site writes nothing, so a flood cannot add a counter per address. The limit itself is kept below.
 		foreach ( $site as $name => list( $seconds, $most ) ) {
-			if ( self::used( $name, $seconds, $now ) >= $most ) {
+			$value = (int) ( $stored[ self::PREFIX . $name ]->option_value ?? 0 );
+
+			if ( intdiv( $value, self::WINDOW ) === intdiv( $now, $seconds ) && $value % self::WINDOW >= $most ) {
 				return $seconds - $now % $seconds;
 			}
 		}
@@ -70,7 +86,15 @@ final class RequestLimits {
 		$windows = array( self::bucket( $address ) => array( MINUTE_IN_SECONDS, self::PER_ADDRESS ) ) + $site;
 
 		foreach ( $windows as $name => list( $seconds, $most ) ) {
-			if ( ! self::take( $name, $seconds, $now, $most ) ) {
+			$count = self::count( $name, intdiv( $now, $seconds ) );
+
+			// The first request of a minute removes the counters of the addresses of earlier minutes.
+			if ( 'minute' === $name && 1 === $count ) {
+				$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s AND CAST( option_value AS UNSIGNED ) < %d', $wpdb->options, $wpdb->esc_like( self::PREFIX . 'address_' ) . '%', intdiv( $now, $seconds ) * self::WINDOW ) );
+			}
+
+			// A failed statement refuses the request: the limits must not open when the database is in trouble.
+			if ( 0 === $count || $count > $most ) {
 				return $seconds - $now % $seconds;
 			}
 		}
@@ -96,60 +120,35 @@ final class RequestLimits {
 	}
 
 	/**
-	 * Returns the number of requests counted in the current window.
+	 * Adds one request to a counter with a single statement and returns the new count of the window.
 	 *
-	 * @param string $name    Counter.
-	 * @param int    $seconds Length of the window.
-	 * @param int    $now     Unix time.
-	 * @return int
+	 * @param string $name   Counter.
+	 * @param int    $window Number of the current window.
+	 * @return int 0 when the statement failed.
 	 */
-	private static function used( string $name, int $seconds, int $now ): int {
-		$window = intdiv( $now, $seconds );
+	private static function count( string $name, int $window ): int {
+		global $wpdb;
 
-		if ( wp_using_ext_object_cache() ) {
-			return (int) wp_cache_get( "$name:$window", self::GROUP );
-		}
-
-		$stored = get_transient( self::GROUP . '_' . $name );
-
-		return is_array( $stored ) && ( $stored['window'] ?? null ) === $window ? (int) ( $stored['count'] ?? 0 ) : 0;
-	}
-
-	/**
-	 * Counts one request in the current window.
-	 *
-	 * @param string $name    Counter.
-	 * @param int    $seconds Length of the window.
-	 * @param int    $now     Unix time.
-	 * @param int    $most    Limit of the window.
-	 * @return bool False when the window is full.
-	 */
-	private static function take( string $name, int $seconds, int $now, int $most ): bool {
-		$window = intdiv( $now, $seconds );
-
-		// Atomic in a persistent cache; the key of a past window expires there on its own.
-		if ( wp_using_ext_object_cache() ) {
-			wp_cache_add( "$name:$window", 0, self::GROUP, $seconds );
-
-			return (int) wp_cache_incr( "$name:$window", 1, self::GROUP ) <= $most;
-		}
-
-		$used = self::used( $name, $seconds, $now );
-
-		// A refused request writes nothing. One name per counter: the next window reuses the row.
-		if ( $used >= $most ) {
-			return false;
-		}
-
-		set_transient(
-			self::GROUP . '_' . $name,
-			array(
-				'window' => $window,
-				'count'  => $used + 1,
-			),
-			$seconds
+		$first = $window * self::WINDOW + 1;
+		// LAST_INSERT_ID( value ) hands the value that this very statement stored back to its connection.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO %i ( option_name, option_value, autoload ) VALUES ( %s, %d, 'off' )
+				ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID( IF( CAST( option_value AS UNSIGNED ) DIV %d = %d, CAST( option_value AS UNSIGNED ) + 1, %d ) )",
+				$wpdb->options,
+				self::PREFIX . $name,
+				$first,
+				self::WINDOW,
+				$window,
+				$first
+			)
 		);
 
-		return true;
+		if ( false === $result ) {
+			return 0;
+		}
+
+		// One affected row is a new counter; an updated one reports two and its value as the insert ID.
+		return 1 === $result ? 1 : (int) $wpdb->insert_id % self::WINDOW;
 	}
 }

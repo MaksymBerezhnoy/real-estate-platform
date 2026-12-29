@@ -102,7 +102,7 @@ final class QueryParserTest extends WP_UnitTestCase {
 		$this->create_district( 'Podilskyi', 'en' );
 
 		$model  = new FakeModel( array( 'rooms' => 2 ) );
-		$parser = new QueryParser( new CachedModel( $model, new FailureLog() ), new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) );
+		$parser = new QueryParser( new CachedModel( $model, new FailureLog( true ) ), new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) ) );
 
 		foreach ( array( 'uk', 'en', 'uk', 'en' ) as $language ) {
 			$this->assertSame( $language, $parser->parse( 'Podil', $language )->language );

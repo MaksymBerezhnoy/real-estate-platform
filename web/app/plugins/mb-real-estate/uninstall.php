@@ -64,9 +64,9 @@ delete_transient( IndexSchema::ERROR_TRANSIENT );
 
 global $wpdb;
 
-// Request counters and kept answers of the AI search, with their timeouts. A persistent object cache drops its own.
-// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- No function of WordPress deletes transients by a part of the name.
-$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, '\\_transient\\_mbre\\_ai\\_%', '\\_transient\\_timeout\\_mbre\\_ai\\_%' ) );
+// Request counters and kept answers of the AI search, with their timeouts. Answers in a persistent object cache expire there.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- No function of WordPress deletes options by a part of the name.
+$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s', $wpdb->options, 'mbre\\_ai\\_limit\\_%', '\\_transient\\_mbre\\_ai\\_%', '\\_transient\\_timeout\\_mbre\\_ai\\_%' ) );
 
 if ( $mbre_is_locked ) {
 	$mbre_table->unlock();

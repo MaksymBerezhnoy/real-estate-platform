@@ -11,9 +11,12 @@ namespace MB\RealEstate\Rest;
 
 use MB\RealEstate\Ai\QueryParser;
 use MB\RealEstate\Ai\RequestLimits;
+use MB\RealEstate\Contracts\FilterModel;
 use MB\RealEstate\Contracts\Service;
 use MB\RealEstate\Search\SearchCriteria;
+use Throwable;
 use WP_Error;
+use WP_HTTP_Response;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -33,11 +36,13 @@ final class ParseController implements Service {
 	 * @param QueryParser          $parser     Phrase parser.
 	 * @param RequestLimits        $limits     Request limits.
 	 * @param PropertiesController $properties Search endpoint, for the schema of the language.
+	 * @param FilterModel          $model      Language model of the parser: without a key nothing is counted.
 	 */
 	public function __construct(
 		private readonly QueryParser $parser,
 		private readonly RequestLimits $limits,
 		private readonly PropertiesController $properties,
+		private readonly FilterModel $model,
 	) {
 	}
 
@@ -48,6 +53,25 @@ final class ParseController implements Service {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_filter( 'rest_post_dispatch', array( $this, 'forbid_caching' ), 10, 3 );
+	}
+
+	/**
+	 * Keeps every answer of the route, also a refused request, out of browsers and proxies.
+	 *
+	 * @param WP_HTTP_Response $response Response.
+	 * @param WP_REST_Server   $server   Server.
+	 * @param WP_REST_Request  $request  Request.
+	 * @return WP_HTTP_Response
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function forbid_caching( WP_HTTP_Response $response, WP_REST_Server $server, WP_REST_Request $request ): WP_HTTP_Response {
+		if ( '/mbre/v1' . self::ROUTE === $request->get_route() ) {
+			$response->header( 'Cache-Control', 'no-store' );
+		}
+
+		return $response;
 	}
 
 	/**
@@ -88,21 +112,27 @@ final class ParseController implements Service {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function parse( WP_REST_Request $request ): WP_REST_Response {
-		// Only the address of the connection: a forwarding header is whatever the client wrote.
-		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$wait    = $this->limits->admit( $address );
-
-		if ( $wait > 0 ) {
-			$error = new WP_Error( 'mbre_too_many_requests', __( 'Too many search phrases. Try again later or use the filters.', 'mb-real-estate' ), array( 'status' => 429 ) );
-
-			// A WP_Error cannot carry headers.
-			$response = rest_convert_error_to_response( $error );
-			$response->header( 'Retry-After', (string) $wait );
-		} else {
-			$response = new WP_REST_Response( $this->parser->parse( (string) $request['text'], $request['lang'] )->to_array() );
+		try {
+			$is_billed = $this->model->is_configured();
+		} catch ( Throwable ) {
+			// The parser answers with a fallback and does not call the model.
+			$is_billed = false;
 		}
 
-		$response->header( 'Cache-Control', 'no-store' );
+		// Only the address of the connection: a forwarding header is whatever the client wrote.
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		// Without a key there is no bill to limit, and the request writes nothing.
+		$wait = $is_billed ? $this->limits->admit( $address ) : 0;
+
+		if ( 0 === $wait ) {
+			return new WP_REST_Response( $this->parser->parse( (string) $request['text'], $request['lang'] )->to_array() );
+		}
+
+		$error = new WP_Error( 'mbre_too_many_requests', __( 'Too many search phrases. Try again later or use the filters.', 'mb-real-estate' ), array( 'status' => 429 ) );
+
+		// A WP_Error cannot carry headers.
+		$response = rest_convert_error_to_response( $error );
+		$response->header( 'Retry-After', (string) $wait );
 
 		return $response;
 	}

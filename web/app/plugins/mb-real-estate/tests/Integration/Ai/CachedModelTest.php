@@ -52,7 +52,7 @@ final class CachedModelTest extends WP_UnitTestCase {
 		global $wpdb;
 
 		$fake  = new FakeModel( array( 'rooms' => 2 ) );
-		$model = new CachedModel( $fake, new FailureLog() );
+		$model = new CachedModel( $fake, new FailureLog( true ) );
 
 		$this->assertTrue( $model->is_configured() );
 		$this->assertSame( array( 'rooms' => 2 ), $model->complete( 'Instructions.', 'Two rooms in Podil', self::SCHEMA ) );
@@ -74,7 +74,7 @@ final class CachedModelTest extends WP_UnitTestCase {
 	 */
 	public function test_answer_depends_on_the_whole_question(): void {
 		$fake  = new FakeModel( array( 'rooms' => 2 ) );
-		$model = new CachedModel( $fake, new FailureLog() );
+		$model = new CachedModel( $fake, new FailureLog( true ) );
 
 		$model->complete( 'Instructions.', 'Podil', self::SCHEMA );
 		$model->complete( 'Instructions.', 'Podil 2', self::SCHEMA );
@@ -97,7 +97,7 @@ final class CachedModelTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_failure_is_recorded_and_not_kept(): void {
-		$failures = new FailureLog();
+		$failures = new FailureLog( true );
 		$fake     = new FakeModel( new ModelFailure( 'The provider answered with the status 401 (authentication_error).' ) );
 		$model    = new CachedModel( $fake, $failures );
 
@@ -124,7 +124,7 @@ final class CachedModelTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_unexpected_failure(): void {
-		$failures = new FailureLog();
+		$failures = new FailureLog( true );
 		$model    = new CachedModel( new FakeModel( new LogicException( 'Podil and a key' ) ), $failures );
 
 		$this->assertInstanceOf( LogicException::class, self::failure_of( $model ) );
@@ -137,7 +137,7 @@ final class CachedModelTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_site_health(): void {
-		$failures = new FailureLog();
+		$failures = new FailureLog( true );
 		$tests    = apply_filters( 'site_status_tests', array() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A hook of WordPress.
 
 		$this->assertInstanceOf( FailureLog::class, $tests['direct'][ FailureLog::TEST ]['test'][0] ?? null );
@@ -154,5 +154,47 @@ final class CachedModelTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( ': 2.', $result['description'] );
 		$this->assertStringContainsString( wp_date( 'Y-m-d', time() ), $result['description'] );
 		$this->assertSame( 200, mb_strlen( $failures->last()['message'] ?? '' ) );
+	}
+
+	/**
+	 * Messages of the Claude client and how serious Site Health takes them.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function data_kinds(): array {
+		return array(
+			'wrong key'     => array( 'The language model answered with status 401 (authentication_error).', 'critical', 'API key' ),
+			'no permission' => array( 'The language model answered with status 403 (permission_error).', 'critical', 'API key' ),
+			'unknown model' => array( 'The language model answered with status 404 (not_found_error).', 'critical', 'API key' ),
+			'bad request'   => array( 'The language model answered with status 400 (invalid_request_error).', 'critical', 'API key' ),
+			'rate limit'    => array( 'The language model answered with status 429 (rate_limit_error).', 'recommended', 'passes by itself' ),
+			'overloaded'    => array( 'The language model answered with status 529 (overloaded_error).', 'recommended', 'passes by itself' ),
+			'server error'  => array( 'The language model answered with status 500 (api_error).', 'recommended', 'passes by itself' ),
+			'timeout'       => array( 'The language model did not answer in time.', 'recommended', 'passes by itself' ),
+		);
+	}
+
+	/**
+	 * A refusal of the provider is critical and asks for the key; a passing failure is not. Without a key neither shows.
+	 *
+	 * @dataProvider data_kinds
+	 *
+	 * @param string $message Message of the failure.
+	 * @param string $status  Expected status.
+	 * @param string $advice  Part of the expected advice.
+	 * @return void
+	 */
+	public function test_kinds_of_failure( string $message, string $status, string $advice ): void {
+		( new FailureLog( true ) )->record( $message );
+		$result = ( new FailureLog( true ) )->check();
+
+		$this->assertSame( $status, $result['status'] );
+		$this->assertStringContainsString( $advice, $result['description'] );
+
+		$without_key = ( new FailureLog( false ) )->check();
+
+		$this->assertSame( 'good', $without_key['status'] );
+		$this->assertStringContainsString( 'no API key', $without_key['label'] );
+		$this->assertStringNotContainsString( 'status', $without_key['description'] );
 	}
 }

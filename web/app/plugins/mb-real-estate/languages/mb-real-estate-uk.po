@@ -1188,7 +1188,7 @@ msgstr "Остання проблема: %s"
 msgid "To rebuild the index at once, run %s in WP-CLI."
 msgstr "Щоб перебудувати індекс негайно, виконайте %s у WP-CLI."
 
-#: src/Ai/FailureLog.php:125
+#: src/Ai/FailureLog.php:145
 #: src/Search/IndexHealth.php:205
 msgid "Property search"
 msgstr "Пошук нерухомості"
@@ -1617,36 +1617,56 @@ msgstr "Область карти для пошуку, порожньо для �
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr "%s має складатися з чисел через кому, без порожніх елементів."
 
-#: src/Ai/FailureLog.php:90
+#: src/Ai/FailureLog.php:98
 msgid "Language model of the AI search"
 msgstr "Мовна модель AI-пошуку"
 
-#: src/Ai/FailureLog.php:104
-msgid "The AI search has no recorded failure of its language model"
-msgstr "AI-пошук не має записаних збоїв мовної моделі"
-
-#: src/Ai/FailureLog.php:105
-msgid "The last call of the language model succeeded, or none was made yet. Without an API key visitors get the plain text search."
-msgstr "Останній виклик мовної моделі був успішним, або викликів ще не було. Без ключа API відвідувачі отримують звичайний текстовий пошук."
-
-#: src/Ai/FailureLog.php:108
-msgid "The AI search falls back to the plain text search"
-msgstr "AI-пошук переходить на звичайний текстовий пошук"
-
 #. translators: 1: number of failures, 2: date and time, 3: technical message in English.
-#: src/Ai/FailureLog.php:112
+#: src/Ai/FailureLog.php:129
 #, php-format
 msgid "Calls of the language model failed in a row: %1$d. The last one, on %2$s: %3$s"
 msgstr "Невдалих викликів мовної моделі поспіль: %1$d. Останній, %2$s: %3$s"
 
-#: src/Ai/FailureLog.php:117
-msgid "Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider. Visitors get the plain text search meanwhile."
-msgstr "Перевірте ключ API (ANTHROPIC_API_KEY у .env), ідентифікатор моделі та обліковий запис провайдера. Тим часом відвідувачі отримують звичайний текстовий пошук."
-
-#: src/Rest/ParseController.php:71
+#: src/Rest/ParseController.php:95
 msgid "Search phrase in the words of the visitor."
 msgstr "Пошукова фраза словами відвідувача."
 
-#: src/Rest/ParseController.php:96
+#: src/Rest/ParseController.php:131
 msgid "Too many search phrases. Try again later or use the filters."
 msgstr "Забагато пошукових фраз. Спробуйте пізніше або скористайтеся фільтрами."
+
+#: src/Ai/FailureLog.php:113
+msgid "The language model of the AI search has no recorded failure"
+msgstr "Мовна модель AI-пошуку не має записаних збоїв"
+
+#: src/Ai/FailureLog.php:114
+msgid "The last call of the language model succeeded, or none was made yet."
+msgstr "Останній виклик мовної моделі був успішним, або викликів ще не було."
+
+#: src/Ai/FailureLog.php:117
+msgid "The AI search is off: no API key is set"
+msgstr "AI-пошук вимкнено: ключ API не задано"
+
+#: src/Ai/FailureLog.php:118
+msgid "Visitors get the plain text search. Set ANTHROPIC_API_KEY in .env to turn the AI search on."
+msgstr "Відвідувачі отримують звичайний текстовий пошук. Щоб увімкнути AI-пошук, задайте ANTHROPIC_API_KEY у .env."
+
+#: src/Ai/FailureLog.php:125
+msgid "The AI search cannot use its language model"
+msgstr "AI-пошук не може користуватися мовною моделлю"
+
+#: src/Ai/FailureLog.php:125
+msgid "The language model of the AI search failed lately"
+msgstr "Мовна модель AI-пошуку нещодавно дала збій"
+
+#: src/Ai/FailureLog.php:135
+msgid "The provider refuses the request, and that does not pass by itself. Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider."
+msgstr "Провайдер відхиляє запит, і це не мине саме собою. Перевірте ключ API (ANTHROPIC_API_KEY у .env), ідентифікатор моделі та обліковий запис провайдера."
+
+#: src/Ai/FailureLog.php:136
+msgid "A timeout, a rate limit or an overload of the provider usually passes by itself. If the number keeps growing, check the status of the provider and the limits of the account."
+msgstr "Тайм-аут, обмеження частоти або перевантаження провайдера зазвичай минають самі собою. Якщо число зростає, перевірте стан провайдера та ліміти облікового запису."
+
+#: src/Ai/FailureLog.php:137
+msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
+msgstr "Тим часом відвідувачі отримують звичайний текстовий пошук. Запис зникне після наступної відповіді мовної моделі."

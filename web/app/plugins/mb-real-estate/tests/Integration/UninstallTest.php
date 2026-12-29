@@ -41,12 +41,12 @@ final class UninstallTest extends WP_UnitTestCase {
 	 */
 	private const OPTIONS = array(
 		'_transient_mbre_ai_answer_test',
-		'_transient_mbre_ai_limit_minute',
 		'_transient_mbre_index_error',
 		'_transient_timeout_mbre_ai_answer_test',
-		'_transient_timeout_mbre_ai_limit_minute',
 		'_transient_timeout_mbre_index_error',
 		'mbre_ai_last_failure',
+		'mbre_ai_limit_day',
+		'mbre_ai_limit_minute',
 		'mbre_index_checked_at',
 		'mbre_index_filled',
 		'mbre_index_incomplete',
@@ -236,7 +236,7 @@ final class UninstallTest extends WP_UnitTestCase {
 		$this->state->mark_incomplete( 'Test.' );
 
 		update_option( PhotoLibrary::OPTION, array( 'photo.jpg' => array( 'width' => 1 ) ), false );
-		( new FailureLog() )->record( 'Test.' );
+		( new FailureLog( true ) )->record( 'Test.' );
 		set_transient( CachedModel::PREFIX . 'test', array( 'rooms' => 2 ), MINUTE_IN_SECONDS );
 		( new RequestLimits() )->admit( '192.0.2.1' );
 		wp_schedule_single_event( time() + HOUR_IN_SECONDS, BackgroundFill::HOOK, array( 1 ) );

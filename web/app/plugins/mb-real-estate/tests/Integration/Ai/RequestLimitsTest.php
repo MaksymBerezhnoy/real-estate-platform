@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MB\RealEstate\Tests\Integration\Ai;
 
 use MB\RealEstate\Ai\RequestLimits;
+use MB\RealEstate\Tests\Integration\Search\BreaksQueries;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- The options table shows what is really stored.
@@ -18,6 +19,8 @@ use WP_UnitTestCase;
  * Request limit tests with a clock of their own.
  */
 final class RequestLimitsTest extends WP_UnitTestCase {
+
+	use BreaksQueries;
 
 	/**
 	 * Midnight (UTC) plus ten seconds.
@@ -55,17 +58,6 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Restores the kind of the object cache.
-	 *
-	 * @return void
-	 */
-	public function tear_down(): void {
-		wp_using_ext_object_cache( false );
-
-		parent::tear_down();
-	}
-
-	/**
 	 * The eleventh request of an address in a minute is refused until the minute ends; other addresses are not.
 	 *
 	 * @return void
@@ -88,29 +80,98 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The counter of an address is a keyed hash that expires within a minute; the next minute reuses its row.
+	 * The counter of an address is named by a keyed hash, and the first request of a minute removes those of earlier minutes.
 	 *
 	 * @return void
 	 */
-	public function test_counters_hide_the_address_and_expire(): void {
+	public function test_counters_hide_the_address_and_are_removed(): void {
 		global $wpdb;
 
 		$limits = $this->limits();
-		$limits->admit( '203.0.113.7' );
-		$this->now += MINUTE_IN_SECONDS;
-		$limits->admit( '203.0.113.7' );
+		$names  = static fn (): array => $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'mbre\\_ai\\_limit\\_%' ORDER BY option_name" );
 
-		$names = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_timeout\\_mbre\\_ai\\_limit\\_%' ORDER BY option_name" );
-
-		$this->assertCount( 3, $names );
-		$this->assertMatchesRegularExpression( '/_address_[0-9a-f]{32}$/', $names[0] );
+		$limits->admit( '203.0.113.7' );
+		$limits->admit( '203.0.113.8' );
+		$this->assertCount( 4, $names() );
+		$this->assertMatchesRegularExpression( '/^mbre_ai_limit_address_[0-9a-f]{32}$/', $names()[0] );
 		$this->assertSame( 0, self::options_with( '203.0.113' ) );
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE 'mbre\\_ai\\_limit\\_%' AND autoload NOT IN ( 'off', 'no' )" ) );
 
-		foreach ( $names as $name ) {
-			$lifetime = 'day' === substr( $name, -3 ) ? DAY_IN_SECONDS : MINUTE_IN_SECONDS;
+		$this->now += MINUTE_IN_SECONDS;
+		$limits->admit( '203.0.113.9' );
+		$this->assertCount( 3, $names() );
+	}
 
-			$this->assertLessThanOrEqual( time() + $lifetime, (int) get_option( $name ) );
+	/**
+	 * Two requests that take turns between the read of one and its write are still counted as two.
+	 *
+	 * @return void
+	 */
+	public function test_interleaved_requests(): void {
+		$limits   = $this->limits();
+		$admitted = 0;
+
+		for ( $request = 1; $request < RequestLimits::PER_ADDRESS; $request++ ) {
+			$admitted += (int) ( 0 === $limits->admit( '203.0.113.7' ) );
 		}
+
+		// The last free place of the address: a second request of it runs right before the first write of the first one.
+		$admitted += $this->admit_two_at_once( '203.0.113.7', '203.0.113.7' );
+		$this->assertSame( RequestLimits::PER_ADDRESS, $admitted );
+
+		for ( $client = 1; $client < RequestLimits::PER_MINUTE - RequestLimits::PER_ADDRESS; $client++ ) {
+			$admitted += (int) ( 0 === $limits->admit( "198.51.100.$client" ) );
+		}
+
+		// The last free place of the minute, and two new addresses.
+		$admitted += $this->admit_two_at_once( '192.0.2.1', '192.0.2.2' );
+		$this->assertSame( RequestLimits::PER_MINUTE, $admitted );
+	}
+
+	/**
+	 * Admits a request and, between its read of the counters and its first write, another one.
+	 *
+	 * @param string $first  Address of the request that reads first.
+	 * @param string $second Address of the request that writes first.
+	 * @return int Number of admitted requests.
+	 */
+	private function admit_two_at_once( string $first, string $second ): int {
+		$admitted = 0;
+		$other    = function ( string $query ) use ( &$other, &$admitted, $second ): string {
+			if ( 1 === preg_match( '/^\s*(INSERT|UPDATE)\b.*mbre_ai_limit_/is', $query ) ) {
+				remove_filter( 'query', $other );
+				$admitted += (int) ( 0 === $this->limits()->admit( $second ) );
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $other );
+		$admitted += (int) ( 0 === $this->limits()->admit( $first ) );
+		remove_filter( 'query', $other );
+
+		return $admitted;
+	}
+
+	/**
+	 * A counter that cannot be written refuses the request.
+	 *
+	 * @return void
+	 */
+	public function test_failed_statement_refuses(): void {
+		$limits = $this->limits();
+		$wait   = 0;
+
+		$broken = $this->with_broken_queries(
+			'INSERT INTO',
+			static function () use ( $limits, &$wait ): void {
+				$wait = $limits->admit( '203.0.113.7' );
+			}
+		);
+
+		$this->assertSame( 1, $broken );
+		$this->assertSame( 50, $wait );
+		$this->assertSame( 0, $limits->admit( '203.0.113.7' ) );
 	}
 
 	/**
@@ -152,7 +213,7 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 
 		$this->assertSame( 50, $limits->admit( '192.0.2.1' ) );
 		// A full site writes nothing for a new address.
-		$this->assertSame( $others + 1, self::options_with( '_transient_mbre_ai_limit_address_' ) );
+		$this->assertSame( $others + 1, self::options_with( 'mbre_ai_limit_address_' ) );
 
 		$this->now += 50;
 		$this->assertSame( 0, $limits->admit( '192.0.2.1' ) );
@@ -175,26 +236,5 @@ final class RequestLimitsTest extends WP_UnitTestCase {
 
 		$this->now += DAY_IN_SECONDS;
 		$this->assertSame( 0, $limits->admit( '192.0.2.1' ) );
-	}
-
-	/**
-	 * A persistent object cache counts by itself and nothing is written to the options.
-	 *
-	 * @return void
-	 */
-	public function test_persistent_object_cache(): void {
-		wp_using_ext_object_cache( true );
-		$limits = $this->limits();
-
-		for ( $request = 1; $request <= RequestLimits::PER_ADDRESS; $request++ ) {
-			$this->assertSame( 0, $limits->admit( '203.0.113.7' ), "Request $request." );
-		}
-
-		$this->assertSame( 50, $limits->admit( '203.0.113.7' ) );
-		$this->assertSame( 0, $limits->admit( '203.0.113.8' ) );
-		$this->assertSame( 0, self::options_with( 'mbre_ai_limit' ) );
-
-		$this->now += MINUTE_IN_SECONDS;
-		$this->assertSame( 0, $limits->admit( '203.0.113.7' ) );
 	}
 }

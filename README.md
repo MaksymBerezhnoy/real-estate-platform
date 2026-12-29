@@ -541,32 +541,51 @@ curl -X POST -H 'Content-Type: application/json' \
 - **Limits.** 10 requests a minute per client address, 60 a minute and 1,000 a day (UTC) for the
   whole site (`Ai\RequestLimits`), counted in fixed windows of the clock. Over a limit the answer
   is a 429 with `Retry-After` (seconds to the end of the window) and the model is not called.
-  Every admitted request counts, also one answered from the cache. The address is `REMOTE_ADDR`
-  only: `X-Forwarded-For` and similar headers are written by the client. Behind a reverse proxy
-  or a CDN that address is the proxy, so all visitors share one limit until the web server is set
-  up to restore the real address. An IPv6 client is counted by its /64 network.
-- **Where the counters live.** With a persistent object cache: in it, incremented atomically, and
-  nothing is written to the database. Without one: in transients, read and then written, so
-  requests that arrive at the same moment can be counted as one and a limit can be exceeded by a
-  few requests. Each counter is one transient that the next window reuses: two for the site and
-  one per address, named by a keyed hash of the address, never the address. A refused request
-  writes nothing, and when the site is over a limit no counter of a new address is created, so a
-  day adds at most 1,000 address counters, which WordPress deletes with the expired transients.
+  Every admitted request counts, also one answered from the cache. Without a key nothing is
+  counted. A window is fixed, so a client can send its limit at the end of one minute and again
+  at the start of the next: twice the limit within a few seconds, never more than the limit in
+  one window. The address is `REMOTE_ADDR` only: `X-Forwarded-For` and similar headers are
+  written by the client. Behind a reverse proxy or a CDN that address is the proxy, so all
+  visitors share one limit until the web server is set up to restore the real address. An IPv6
+  client is counted by its /64 network.
+- **Where the counters live.** In the options table, with or without an object cache, so that a
+  flush of the cache cannot reset a limit. A counter is one row that is not autoloaded and never
+  read through the options cache; one statement (`INSERT ... ON DUPLICATE KEY UPDATE` with
+  `LAST_INSERT_ID( value )`) increments it and returns the new count, so requests that arrive
+  together are each counted, on MariaDB and on MySQL. If the statement fails the request is
+  refused. There are two rows for the site and one per address, named by a keyed hash of the
+  address, never the address. A site that is over a limit is noticed with one read and writes
+  nothing; a request refused for its address still increments the row of that address. The
+  first request of a minute deletes the address rows of earlier minutes, so the table holds
+  those of the last minute with requests: about 60.
+- **The limits bound the number of calls, not their cost or duration.** A call holds a PHP worker
+  for up to 8 seconds: one address can hold 10 at once and the site 60, a minute. There is no
+  cap on calls in flight; on a host with few workers lower `PER_MINUTE`. Set a spend limit for
+  the workspace at the provider as the backstop: it holds even when this code is wrong.
 - **Cache.** `Ai\CachedModel` keeps an answer of the model for 24 hours in a transient. Its key is
   a hash of the model ID, the instructions (they name the language, the types and the districts),
   the schema (their term IDs) and the phrase in lower case, so another language, a renamed or new
   district or another model asks again. The API key is not part of it. A failure of the provider
-  is not kept; the kept answer is checked again on every request.
+  is not kept; the kept answer is checked again on every request. At most one transient per
+  admitted request, so up to 1,000 (2,000 rows) a day without an object cache. WordPress deletes
+  an expired one when it is read and all of them with its daily event `delete_expired_transients`,
+  which it schedules on the first load of an admin page; a site whose cron never runs keeps them.
 - **The key** goes into `.env` as `ANTHROPIC_API_KEY`; `config/application.php` turns it into the
   constant `MBRE_AI_API_KEY`, which only the bootstrap of the plugin reads. Without it the route
-  answers `not_configured` and costs nothing.
+  answers `not_configured`, calls nobody and writes nothing to the database.
 - **What an administrator sees.** A visitor never sees a failure of the provider, only the plain
   search. So the last failure is kept in the option `mbre_ai_last_failure` (time, number of
   failures in a row and the message of `Ai\ModelFailure`: the HTTP status and the error type, no
-  key and no phrase) and shown in Tools → Site Health as "The AI search falls back to the plain
-  text search". The next answer of the model removes it. A mistyped model ID, a key of the wrong
-  kind or an account problem shows up there after the first phrase.
-- Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers.
+  key and no phrase) and shown in Tools → Site Health. A status of 400, 401, 403 or 404 is
+  critical, "The AI search cannot use its language model": a mistyped model ID, a key of the
+  wrong kind or an account problem, which does not pass by itself. A timeout, 429 or 5xx is a
+  recommendation, "The language model of the AI search failed lately". The next answer of the
+  model removes the record; an answer from the cache does not, so after a repair it stays until
+  a phrase that is not kept yet. Without a key the record is ignored and Site Health says that
+  the AI search is off.
+- Every answer of the route, also a 400 and a 429, has `Cache-Control: no-store`.
+- Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers
+  from the database; answers kept in a persistent object cache stay there until they expire.
 
 ## Object cache
 

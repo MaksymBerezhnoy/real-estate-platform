@@ -23,6 +23,14 @@ final class FailureLog implements Service {
 	public const TEST = 'mbre_ai_model';
 
 	/**
+	 * Constructor.
+	 *
+	 * @param bool $is_configured Whether the site has an API key: without one an old failure means nothing.
+	 */
+	public function __construct( private readonly bool $is_configured ) {
+	}
+
+	/**
 	 * Registers the service's hooks.
 	 *
 	 * @return void
@@ -95,18 +103,27 @@ final class FailureLog implements Service {
 	}
 
 	/**
-	 * Tells Site Health whether the last call of the language model failed.
+	 * Tells Site Health whether the language model can be used.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public function check(): array {
-		$failure    = $this->last();
-		$label      = __( 'The AI search has no recorded failure of its language model', 'mb-real-estate' );
-		$paragraphs = array( __( 'The last call of the language model succeeded, or none was made yet. Without an API key visitors get the plain text search.', 'mb-real-estate' ) );
+		$failure    = $this->is_configured ? $this->last() : null;
+		$status     = 'good';
+		$label      = __( 'The language model of the AI search has no recorded failure', 'mb-real-estate' );
+		$paragraphs = array( __( 'The last call of the language model succeeded, or none was made yet.', 'mb-real-estate' ) );
+
+		if ( ! $this->is_configured ) {
+			$label      = __( 'The AI search is off: no API key is set', 'mb-real-estate' );
+			$paragraphs = array( __( 'Visitors get the plain text search. Set ANTHROPIC_API_KEY in .env to turn the AI search on.', 'mb-real-estate' ) );
+		}
 
 		if ( null !== $failure ) {
-			$label      = __( 'The AI search falls back to the plain text search', 'mb-real-estate' );
-			$paragraphs = array(
+			// The provider refuses the request itself: waiting does not help.
+			$is_permanent = 1 === preg_match( '/status (400|401|403|404)\b/', $failure['message'] );
+			$status       = $is_permanent ? 'critical' : 'recommended';
+			$label        = $is_permanent ? __( 'The AI search cannot use its language model', 'mb-real-estate' ) : __( 'The language model of the AI search failed lately', 'mb-real-estate' );
+			$paragraphs   = array(
 				sprintf(
 					/* translators: 1: number of failures, 2: date and time, 3: technical message in English. */
 					__( 'Calls of the language model failed in a row: %1$d. The last one, on %2$s: %3$s', 'mb-real-estate' ),
@@ -114,13 +131,16 @@ final class FailureLog implements Service {
 					wp_date( 'Y-m-d H:i:s T', $failure['time'] ),
 					$failure['message']
 				),
-				__( 'Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider. Visitors get the plain text search meanwhile.', 'mb-real-estate' ),
+				$is_permanent
+					? __( 'The provider refuses the request, and that does not pass by itself. Check the API key (ANTHROPIC_API_KEY in .env), the model ID and the account of the provider.', 'mb-real-estate' )
+					: __( 'A timeout, a rate limit or an overload of the provider usually passes by itself. If the number keeps growing, check the status of the provider and the limits of the account.', 'mb-real-estate' ),
+				__( 'Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model.', 'mb-real-estate' ),
 			);
 		}
 
 		return array(
 			'label'       => $label,
-			'status'      => null === $failure ? 'good' : 'recommended',
+			'status'      => $status,
 			'badge'       => array(
 				'label' => __( 'Property search', 'mb-real-estate' ),
 				'color' => 'blue',

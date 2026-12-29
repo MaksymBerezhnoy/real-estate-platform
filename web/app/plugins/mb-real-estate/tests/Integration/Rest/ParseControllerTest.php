@@ -75,9 +75,10 @@ final class ParseControllerTest extends WP_UnitTestCase {
 	 */
 	private static function controller( FilterModel $model ): ParseController {
 		$properties = new PropertiesController( new PropertySearch( new IndexTable(), new IndexState() ) );
-		$parser     = new QueryParser( new CachedModel( $model, new FailureLog() ), $properties );
+		$cached     = new CachedModel( $model, new FailureLog( true ) );
 
-		return new ParseController( $parser, new RequestLimits(), $properties );
+		// Ten seconds into a minute, whatever the clock of the machine says.
+		return new ParseController( new QueryParser( $cached, $properties ), new RequestLimits( static fn (): int => 20000 * DAY_IN_SECONDS + 10 ), $properties, $cached );
 	}
 
 	/**
@@ -101,6 +102,19 @@ final class ParseControllerTest extends WP_UnitTestCase {
 	 */
 	private static function body( WP_REST_Response $response ): array {
 		return (array) json_decode( (string) wp_json_encode( $response->get_data() ), true );
+	}
+
+	/**
+	 * Answers a request as the server of the REST API does before it sends the response.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	private static function serve( WP_REST_Request $request ): WP_REST_Response {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A hook of WordPress.
+		return apply_filters( 'rest_post_dispatch', rest_do_request( $request ), rest_get_server(), $request );
 	}
 
 	/**
@@ -141,7 +155,7 @@ final class ParseControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A parsed phrase is a 200 with the filters, and nobody may keep the response.
+	 * A parsed phrase is a 200 with the filters.
 	 *
 	 * @return void
 	 */
@@ -167,7 +181,6 @@ final class ParseControllerTest extends WP_UnitTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( $expected, self::body( $response ) );
-		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 		$this->assertSame( self::PHRASE, $model->calls[0]['text'] );
 	}
 
@@ -204,9 +217,10 @@ final class ParseControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 'fallback', $body['status'] );
 		$this->assertSame( $reason, $body['reason'] );
 		$this->assertSame( array( 'text' => 'two rooms in podil' ), $body['filters'] );
-		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+		// Without a key there is no bill: nothing is counted and nothing is written.
+		$this->assertSame( 'not_configured' === $reason ? 0 : 3, self::options_with( RequestLimits::PREFIX ) );
 		$this->assertCount( $calls, $model->calls );
-		$this->assertSame( in_array( $reason, array( 'provider_error', 'timeout' ), true ), null !== ( new FailureLog() )->last() );
+		$this->assertSame( in_array( $reason, array( 'provider_error', 'timeout' ), true ), null !== ( new FailureLog( true ) )->last() );
 	}
 
 	/**
@@ -255,7 +269,7 @@ final class ParseControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The route of the plugin refuses a wrong request with 400 before any limit is counted.
+	 * The route of the plugin refuses a wrong request with 400 that nobody may keep, before any limit is counted.
 	 *
 	 * @dataProvider data_invalid
 	 *
@@ -268,23 +282,37 @@ final class ParseControllerTest extends WP_UnitTestCase {
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( (string) wp_json_encode( $params ) );
 
-		$response = rest_do_request( $request );
+		$response = self::serve( $request );
 
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( $code, $response->get_data()['code'] );
-		$this->assertSame( 0, self::options_with( 'mbre_ai_limit' ) );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+		$this->assertSame( 0, self::options_with( RequestLimits::PREFIX ) );
 	}
 
 	/**
-	 * The plugin registers the route for visitors and POST only; without a key it answers with a fallback.
+	 * The plugin registers the route for visitors and POST only. Without a key it answers with a fallback, any number of
+	 * times and without a write; no answer of the route may be kept, and other routes are left alone.
 	 *
 	 * @return void
 	 */
 	public function test_route_of_the_plugin(): void {
-		$request = self::request( str_repeat( 'ї', 200 ) );
-		$body    = self::body( rest_do_request( $request ) );
-
 		wp_set_current_user( 0 );
+
+		$request = self::request( str_repeat( 'ї', 200 ) );
+
+		$response = self::serve( $request );
+
+		for ( $call = 0; $call < RequestLimits::PER_ADDRESS; $call++ ) {
+			$response = self::serve( $request );
+		}
+
+		$body = self::body( $response );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
+		$this->assertSame( 0, self::options_with( 'mbre_ai_' ) );
+		$this->assertArrayNotHasKey( 'Cache-Control', self::serve( new WP_REST_Request( 'GET', '/mbre/v1' ) )->get_headers() );
 		$this->assertSame( 'not_configured', $body['reason'] );
 		$this->assertSame( array( 'text' => str_repeat( 'ї', 200 ) ), $body['filters'] );
 		$this->assertSame( 404, rest_do_request( new WP_REST_Request( 'GET', '/mbre/v1' . ParseController::ROUTE ) )->get_status() );
@@ -314,9 +342,8 @@ final class ParseControllerTest extends WP_UnitTestCase {
 
 		$this->assertSame( 429, $response->get_status() );
 		$this->assertSame( 'mbre_too_many_requests', self::body( $response )['code'] );
-		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
-		$this->assertGreaterThanOrEqual( 1, $wait );
-		$this->assertLessThanOrEqual( MINUTE_IN_SECONDS, $wait );
+		$this->assertSame( 50, $wait );
+		$this->assertSame( 'no-store', $controller->forbid_caching( $response, rest_get_server(), self::request() )->get_headers()['Cache-Control'] );
 		$this->assertCount( RequestLimits::PER_ADDRESS, $model->calls );
 
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.8';
@@ -364,7 +391,7 @@ final class ParseControllerTest extends WP_UnitTestCase {
 	 */
 	public function test_key_stays_private(): void {
 		$controller = self::controller( new ClaudeModel( self::KEY ) );
-		$failures   = new FailureLog();
+		$failures   = new FailureLog( true );
 		$error      = array(
 			'type'  => 'error',
 			'error' => array(

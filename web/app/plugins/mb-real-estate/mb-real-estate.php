@@ -134,10 +134,10 @@ function boot(): void {
 	$index_status = new IndexStatus( $index_table, $index_state, $schema, $rebuilder );
 	$index_health = new IndexHealth( $index_table, $index_state, $schema );
 	$properties   = new PropertiesController( $search );
-	$ai_failures  = new FailureLog();
 	// Set from ANTHROPIC_API_KEY of .env in config/application.php. The key goes nowhere else.
-	$ai_key   = defined( 'MBRE_AI_API_KEY' ) && is_string( constant( 'MBRE_AI_API_KEY' ) ) ? trim( constant( 'MBRE_AI_API_KEY' ) ) : '';
-	$ai_model = new CachedModel( '' === $ai_key ? new NoModel() : new ClaudeModel( $ai_key ), $ai_failures );
+	$ai_key      = defined( 'MBRE_AI_API_KEY' ) && is_string( constant( 'MBRE_AI_API_KEY' ) ) ? trim( constant( 'MBRE_AI_API_KEY' ) ) : '';
+	$ai_failures = new FailureLog( '' !== $ai_key );
+	$ai_model    = new CachedModel( '' === $ai_key ? new NoModel() : new ClaudeModel( $ai_key ), $ai_failures );
 
 	$plugin = new Plugin(
 		new TextDomain( dirname( plugin_basename( MBRE_PLUGIN_FILE ) ) . '/languages' ),
@@ -181,7 +181,7 @@ function boot(): void {
 		new IndexPage( __DIR__ . '/build/admin' ),
 		new BlockSettings(),
 		$properties,
-		new ParseController( new QueryParser( $ai_model, $properties ), new RequestLimits(), $properties ),
+		new ParseController( new QueryParser( $ai_model, $properties ), new RequestLimits(), $properties, $ai_model ),
 		$ai_failures,
 		new IndexController( $rebuilder, $schema, $index_status, $index_health ),
 	);

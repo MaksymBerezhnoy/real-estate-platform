@@ -83,7 +83,7 @@ final class UninstallTest extends TestCase {
 		$this->assertContains( 'mbre_index_schema_version', $result['removed'] );
 		$this->assertContains( 'mbre_photo_metadata', $result['removed'] );
 		$this->assertContains( 'mbre_ai_last_failure', $result['removed'] );
-		$this->assertContains( 'DELETE FROM wp_options WHERE option_name LIKE \\_transient\\_mbre\\_ai\\_% OR option_name LIKE \\_transient\\_timeout\\_mbre\\_ai\\_%', $result['removed'] );
+		$this->assertContains( 'DELETE FROM wp_options WHERE option_name LIKE mbre\\_ai\\_limit\\_% OR option_name LIKE \\_transient\\_mbre\\_ai\\_% OR option_name LIKE \\_transient\\_timeout\\_mbre\\_ai\\_%', $result['removed'] );
 		$this->assertContains( 'mbre_fill_index', $result['removed'] );
 		$this->assertSame( array(), preg_grep( '~/vendor/~', $result['files'] ) );
 	}
