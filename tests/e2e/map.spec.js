@@ -125,9 +125,14 @@ for ( const site of SITES ) {
 		} );
 
 		for ( const width of [ 1440, 768, 375 ] ) {
-			await test.step( `nothing is wider than ${ width } px`, async () => {
+			await test.step( `the map starts at ${ width } px, and nothing is wider`, async () => {
 				await page.setViewportSize( { width, height: 900 } );
+				// A new load: the map is built at this width, not resized to it.
+				await page.reload();
 				await expect( region ).toBeVisible();
+				await expect(
+					region.locator( '.leaflet-map-pane' )
+				).toBeAttached();
 
 				const sideScroll = await page.evaluate(
 					() =>
@@ -139,6 +144,7 @@ for ( const site of SITES ) {
 				const box = await region.boundingBox();
 				expect( box.x ).toBeGreaterThanOrEqual( 0 );
 				expect( box.x + box.width ).toBeLessThanOrEqual( width );
+				expect( box.height ).toBeGreaterThan( 0 );
 			} );
 		}
 

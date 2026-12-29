@@ -40,6 +40,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 
 		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
 
+		// The build of the blocks may be missing, and the page of the map search shows a block.
+		$this->register_source_blocks();
 		$this->set_permalink_structure( '/%postname%/' );
 		ProjectTheme::activate( 'uk' );
 		$this->command = new PagesCommand( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' );
@@ -52,6 +54,7 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
+		$this->restore_built_blocks();
 		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
@@ -97,8 +100,6 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_map_page(): void {
-		// The build of the blocks may be missing.
-		$this->register_source_blocks();
 		$this->command->setup();
 
 		$page = get_page_by_path( 'map' );
@@ -112,8 +113,6 @@ final class PagesCommandTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-wp-init="callbacks.showMap"', $html );
 		$this->assertStringNotContainsString( '<h1', $html, 'The only h1 is the title of the page in the template.' );
 		$this->assertLessThan( strpos( $html, 'mbre-property-map' ), strpos( $html, 'Показати списком' ) );
-
-		$this->restore_built_blocks();
 	}
 
 	/**
