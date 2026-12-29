@@ -110,6 +110,31 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The map block sends the corners of what it shows, at most the whole box, and asks only for the fields of a marker.
+	 *
+	 * @return void
+	 */
+	public function test_whole_box_with_marker_fields(): void {
+		list( $west, $south, $east, $north ) = PropertiesController::POLYGON_BOUNDS;
+
+		$response = $this->request(
+			array(
+				'polygon'  => sprintf( '%1$.6F,%2$.6F,%1$.6F,%3$.6F,%4$.6F,%3$.6F,%4$.6F,%2$.6F', $south, $west, $east, $north ),
+				'per_page' => '50',
+				'_fields'  => 'id,link,title,price,latitude,longitude',
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 5, 4, 3, 2, 1 ), $this->numbers( $response ), 'Every property with coordinates, newest first.' );
+		$this->assertSame( '5', $response->get_headers()['X-WP-Total'] );
+
+		$marker = $response->get_data()[0];
+		$this->assertSame( array( 'id', 'link', 'title', 'price', 'latitude', 'longitude' ), array_keys( $marker ) );
+		$this->assertSame( array( 400, 50.45, 30.5 ), array( $marker['price'], $marker['latitude'], $marker['longitude'] ) );
+	}
+
+	/**
 	 * The link to the next page carries the area in one form and finds the same properties.
 	 *
 	 * @dataProvider provide_other_forms

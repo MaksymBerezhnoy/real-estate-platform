@@ -1544,15 +1544,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:39
+#: blocks/property-map/render.php:65
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:40
+#: blocks/property-map/render.php:72
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:41
+#: blocks/property-map/render.php:73
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1570,16 +1570,16 @@ msgctxt "block description"
 msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
 
-#: blocks/property-map/render.php:23
+#: blocks/property-map/render.php:37
 msgid "Zoom in"
 msgstr "Наблизити"
 
-#: blocks/property-map/render.php:24
+#: blocks/property-map/render.php:38
 msgid "Zoom out"
 msgstr "Віддалити"
 
 #. translators: %s: OpenStreetMap, a link.
-#: blocks/property-map/render.php:28
+#: blocks/property-map/render.php:42
 #, php-format
 msgid "© %s contributors"
 msgstr "© учасники %s"
@@ -1672,6 +1672,46 @@ msgstr "Тайм-аут, обмеження частоти або переван
 msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
 msgstr "Тим часом відвідувачі отримують звичайний текстовий пошук. Запис зникне після наступної відповіді мовної моделі."
 
+#: blocks/property-map/render.php:45
+msgid "A JavaScript library for interactive maps"
+msgstr "JavaScript-бібліотека для інтерактивних карт"
+
+#. translators: %s: price in thousands of dollars, a whole number.
+#: blocks/property-map/render.php:47
+#, php-format
+msgid "$%sK"
+msgstr "$%s тис."
+
+#. translators: %s: price in millions of dollars, such as 1.2.
+#: blocks/property-map/render.php:49
+#, php-format
+msgid "$%sM"
+msgstr "$%s млн"
+
+#. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
+#: blocks/property-map/render.php:51
+#, php-format
+msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
+msgstr "Об’єктів у цій області: %1$s, показано %2$s. Наблизьте карту, щоб побачити інші."
+
+#. translators: %s: number of properties.
+#: blocks/property-map/render.php:53
+#, php-format
+msgid "Properties in this area: %s."
+msgstr "Об’єктів у цій області: %s."
+
+#: blocks/property-map/render.php:54
+msgid "No properties in this area. Move the map or zoom out."
+msgstr "У цій області немає об’єктів. Пересуньте карту або віддаліть її."
+
+#: blocks/property-map/render.php:55
+msgid "The properties could not be loaded."
+msgstr "Не вдалося завантажити об’єкти."
+
+#: blocks/property-map/render.php:69
+msgid "Try again"
+msgstr "Спробувати ще раз"
+
 #: blocks/property-grid/render.php:62
 msgid "Your request was turned into the filters below. Change any of them if they are not what you meant."
 msgstr "Ваш запит перетворено на фільтри нижче. Змініть будь-який із них, якщо він не відповідає тому, що ви мали на увазі."
@@ -1683,6 +1723,14 @@ msgstr "У вашому запиті не знайшлося фільтрів, �
 #: blocks/property-grid/render.php:64
 msgid "The AI search is not available right now, so your request was searched as text."
 msgstr "AI-пошук зараз недоступний, тому пошук виконано за текстом запиту."
+
+#: blocks/property-grid/render.php:65
+msgid "Your request was searched as text."
+msgstr "Пошук виконано за текстом вашого запиту."
+
+#: blocks/property-grid/render.php:66
+msgid "Nothing to search by was found in your request, so the whole catalog is shown."
+msgstr "У вашому запиті не знайшлося, за чим шукати, тому показано весь каталог."
 
 #: blocks/property-search/render.php:63
 msgid "Two-room apartment in Podil up to 120,000"
@@ -1723,6 +1771,10 @@ msgstr "Класичний"
 msgid "AI search"
 msgstr "AI-пошук"
 
+#: blocks/property-search/render.php:150
+msgid "Your request"
+msgstr "Ваш запит"
+
 #: blocks/property-search/render.php:151
 msgid "Your request in your own words"
 msgstr "Запит своїми словами"
@@ -1743,15 +1795,3 @@ msgstr "Спробуйте:"
 #: blocks/property-search/render.php:165
 msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
 msgstr "Експериментально. Ваш запит надсилається мовній моделі, яка перетворює його на фільтри каталогу. Їх можна змінити на сторінці результатів."
-
-#: blocks/property-grid/render.php:65
-msgid "Your request was searched as text."
-msgstr "Пошук виконано за текстом вашого запиту."
-
-#: blocks/property-grid/render.php:66
-msgid "Nothing to search by was found in your request, so the whole catalog is shown."
-msgstr "У вашому запиті не знайшлося, за чим шукати, тому показано весь каталог."
-
-#: blocks/property-search/render.php:150
-msgid "Your request"
-msgstr "Ваш запит"
