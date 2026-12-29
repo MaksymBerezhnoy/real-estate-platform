@@ -76,8 +76,9 @@
 		// A mark in the centre, where Enter puts a corner. Only for the keyboard:
 		// the pointer and a finger mark where they press.
 		&--drawing:has(.mbre-property-map__canvas:focus-visible)::after {
-			// Not the ink of the price labels and of the names on the map.
-			$ink: var(--wp--preset--color--accent);
+			// The colour of the outline, not the ink of the price labels and of
+			// the names on the map.
+			$ink: var(--wp--preset--color--primary);
 			$edge: var(--wp--preset--color--base);
 
 			content: "";

@@ -80,7 +80,7 @@ const view = {
 	request: null,
 	// The area of the answer that the state holds, as it was sent.
 	polygon: '',
-	// The area of the running request.
+	// The area that actions.load() dealt with last, whether or not it sent a request for it.
 	requested: '',
 	timer: 0,
 	// The "Draw area" button: it takes the focus of a button that hides.
@@ -252,6 +252,8 @@ const { state, actions } = store( 'mbre/property-map', {
 			// An older answer never replaces a newer one: its request is cancelled, and it checks below.
 			view.request?.abort();
 			view.request = null;
+			// Also when nothing is sent below: the map is back at the answer it has.
+			view.requested = polygon;
 
 			// Without the argument the search would answer for the whole city.
 			if ( polygon === '' ) {
@@ -281,7 +283,6 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			const request = new AbortController();
 			view.request = request;
-			view.requested = polygon;
 
 			const url = new URL( search.restUrl );
 			url.searchParams.set( 'polygon', polygon );

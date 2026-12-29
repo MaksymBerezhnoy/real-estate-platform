@@ -857,6 +857,46 @@ for ( const site of SITES ) {
 		await expect( hint ).toBeHidden();
 	} );
 
+	for ( const [ name, answer ] of [
+		[ 'failed', { status: 500 } ],
+		[ 'was still running', { delay: 3000 } ],
+	] ) {
+		test( `the map of ${ path } is searched after a dropped drawing where a search ${ name } before`, async ( {
+			page,
+		} ) => {
+			const polygons = await open( page, ( number ) =>
+				number === 1 ? answer : {}
+			);
+			const region = getRegion( page );
+
+			// Closer, where the search does not answer, and back to the answer the map has.
+			await region.focus();
+			await page.keyboard.press( 'Equal' );
+			await expect.poll( () => polygons.length ).toBe( 2 );
+
+			if ( answer.status ) {
+				await expect( getNotice( page ) ).toHaveText( site.failedKept );
+			}
+
+			await page.keyboard.press( 'Minus' );
+			await expect( region ).toHaveAttribute( 'aria-busy', 'false' );
+			await expect( getNotice( page ) ).toHaveText( site.found );
+			await expectNoRequest( page, polygons, 2 );
+
+			// Closer again under a drawing that is dropped: that view has no answer yet.
+			await getButton( page, site.draw ).click();
+			await region.focus();
+			await page.keyboard.press( 'Equal' );
+			await expectNoRequest( page, polygons, 2 );
+			await page.keyboard.press( 'Escape' );
+			await expect.poll( () => polygons.length ).toBe( 3 );
+			expect( polygons[ 2 ] ).toBe( polygons[ 1 ] );
+			await expect( region ).toHaveAttribute( 'aria-busy', 'false' );
+			await expect( getNotice( page ) ).toHaveText( site.found );
+			await expectNoRequest( page, polygons, 3 );
+		} );
+	}
+
 	test.describe( 'on a screen lower than the map', () => {
 		test.use( { viewport: { width: 1440, height: 900 } } );
 
