@@ -90,7 +90,7 @@
 		text-decoration: none;
 		white-space: nowrap;
 		// The script moves the point of a property that shares its address, and
-		// a label that would leave the map or go under a control.
+		// a label that has its place beside its point.
 		transform: translate(calc(-50% + var(--mbre-point-x, 0px) + var(--mbre-label-x, 0px)), calc(-50% + var(--mbre-point-y, 0px) + var(--mbre-label-y, 0px)));
 
 		// A neighbour has the place of this label: a point until the pointer
@@ -113,8 +113,8 @@
 			}
 		}
 
-		// A label that was moved away from its point still reaches it, 12 px
-		// around: the pointer that opened the label stays on the link.
+		// The selected label reaches its point, 12 px around, also when it is
+		// beside it: the pointer that opened the label stays on the link.
 		&--selected::before {
 			content: "";
 			position: absolute;
@@ -122,6 +122,23 @@
 			right: min(0px, calc(50% + var(--mbre-label-x, 0px) - 12px));
 			bottom: min(0px, calc(50% + var(--mbre-label-y, 0px) - 12px));
 			left: min(0px, calc(50% - var(--mbre-label-x, 0px) - 12px));
+		}
+
+		// A label beside its point has the point drawn there, as a property
+		// without a label has.
+		&--beside::after {
+			content: "";
+			position: absolute;
+			top: calc(50% - var(--mbre-label-y, 0px));
+			left: calc(50% - var(--mbre-label-x, 0px));
+			box-sizing: border-box;
+			width: 14px;
+			height: 14px;
+			border: 2px solid var(--wp--preset--color--base);
+			border-radius: var(--wp--preset--border-radius--full);
+			background: var(--wp--preset--color--primary);
+			box-shadow: var(--wp--preset--shadow--small);
+			transform: translate(-50%, -50%);
 		}
 
 		&:hover,

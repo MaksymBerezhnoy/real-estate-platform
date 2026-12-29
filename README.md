@@ -820,15 +820,16 @@ The map block, `mbre/property-map`, shows a map of Kyiv with the properties of t
 a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the script
 asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest first
 and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
-older one. A label is a link to the property, named by its price and title. Labels that would cover each other
-are not all drawn in full: in the order of the answer a label gets its place when it touches no label placed before
-it, no control and no edge of the map, and hides no other property; the others are drawn as points, which stay
-links with the same name and become labels under the pointer, in focus and on the first tap of a finger. A label
-that was moved inside the map keeps its point under the pointer, and the points of properties at one address are
-drawn beside each other. The script computes
-this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move. When the area
-has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to
-zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the area has.
+older one. A marker is a link to the property, named by its price and title, drawn as a price label or as a point.
+In the order of the answer a label takes the first place where it fits: over its point, above it, below it, left or
+right of it (then the point is drawn beside the label). A place fits when the label touches no label placed before
+it, no control and no edge of the map and covers the point of no other property. A property with no free place is
+a point only; it becomes a label under the pointer, in focus and on the first tap of a finger, and that label
+always reaches its point. Properties with the same coordinates have their points drawn beside each other. The
+script computes this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and
+move. When the area has more properties than the 50 shown, the text under the map gives the real number from
+`X-WP-Total` and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would
+understate what the area has, so points that are close still lie on each other when the map is zoomed out.
 The map cannot leave the box that the endpoint accepts: `render.php` passes
 `PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
 zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by

@@ -11,7 +11,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
-import { getShift, placeLabels, spreadPoints } from './placement.mjs';
+import { placeLabels, placeSelected, spreadPoints } from './placement.mjs';
 
 // The tile server of OpenStreetMap. Its usage policy requires the credit that render.php passes.
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -379,9 +379,9 @@ const { state, actions } = store( 'mbre/property-map', {
 } );
 
 /*
- * Draws each marker as a price label or, where a label would cover a newer one, leave the map or go
- * under a control, as a point. The selected marker is always a label, above the others. Runs after
- * every answer, selection, zoom and move.
+ * Draws each marker as a price label, over its point or beside it, or, where no place is free, as
+ * a point only. The selected marker always has its label, above the others. Runs after every answer,
+ * selection, zoom and move.
  */
 function placeMarkers() {
 	const { map, markers } = view;
@@ -426,10 +426,13 @@ function placeMarkers() {
 			.filter( ( { id } ) => markers.has( id ) )
 			.map( ( { id } ) => {
 				const { marker, size: labelSize } = markers.get( id );
-				const point = map.latLngToContainerPoint( marker.getLatLng() );
+				const place = marker.getLatLng();
+				const point = map.latLngToContainerPoint( place );
 
 				return {
 					id,
+					// Properties of one building have one place.
+					spot: `${ place.lat },${ place.lng }`,
 					x: point.x,
 					y: point.y,
 					width: labelSize[ 0 ],
@@ -444,13 +447,20 @@ function placeMarkers() {
 		const record = markers.get( label.id );
 		const { marker, link } = record;
 		const isSelected = label.id === state.selectedId;
-		// The selected label is moved as far as it takes; it may cover its neighbours.
+		// The selected label keeps its place or takes one whatever it covers.
 		const shift = isSelected
-			? getShift( label, frame )
+			? ( full.get( label.id ) ?? placeSelected( label, frame ) )
 			: full.get( label.id );
 
 		record.isFull = !! shift;
 		link.classList.toggle( 'mbre-property-map__marker--dot', ! shift );
+		// A label that does not lie over its point has the point drawn beside it.
+		link.classList.toggle(
+			'mbre-property-map__marker--beside',
+			!! shift &&
+				( Math.abs( shift[ 0 ] ) > label.width / 2 ||
+					Math.abs( shift[ 1 ] ) > label.height / 2 )
+		);
 		link.classList.toggle(
 			'mbre-property-map__marker--selected',
 			isSelected

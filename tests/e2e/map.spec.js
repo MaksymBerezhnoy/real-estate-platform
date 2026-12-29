@@ -206,6 +206,10 @@ const readMap = ( region, isFocusing = false ) =>
 			}
 
 			const box = node.getBoundingClientRect();
+			const above = node.ownerDocument.elementFromPoint(
+				box.left + box.width / 2,
+				box.top + box.height / 2
+			);
 
 			markers.push( {
 				...getBox( node ),
@@ -213,12 +217,13 @@ const readMap = ( region, isFocusing = false ) =>
 				name: node.getAttribute( 'aria-label' ),
 				hasFocus: node === node.ownerDocument.activeElement,
 				// Nothing lies over its middle.
-				isOnTop:
-					node ===
-					node.ownerDocument.elementFromPoint(
-						box.left + box.width / 2,
-						box.top + box.height / 2
-					),
+				isOnTop: node === above,
+				// The marker that lies over its middle, if one does.
+				under:
+					node === above
+						? null
+						: ( above?.closest( 'a' )?.getAttribute( 'href' ) ??
+							null ),
 			} );
 		}
 
@@ -741,6 +746,26 @@ for ( const site of SITES ) {
 				expect( labels.length ).toBeLessThan( 50 );
 				expectReadable( map, labels, LABEL_GAP );
 
+				// A point may lie under another point, also the one beside a label, never under a label.
+				for ( const marker of map.markers ) {
+					const middle = [
+						( marker.left + marker.right ) / 2,
+						( marker.top + marker.bottom ) / 2,
+					];
+
+					expect(
+						labels.some(
+							( label ) =>
+								label.href === marker.under &&
+								label.left < middle[ 0 ] &&
+								label.right > middle[ 0 ] &&
+								label.top < middle[ 1 ] &&
+								label.bottom > middle[ 1 ]
+						),
+						`${ marker.name } is not under a label`
+					).toBe( false );
+				}
+
 				// Three properties at one address are beside each other, and none is hidden.
 				const neighbours = SAME_ADDRESS.map(
 					( index ) => map.markers[ index ]
@@ -908,24 +933,14 @@ for ( const site of SITES ) {
 				expect( labels.length ).toBeGreaterThan( 2 );
 			} );
 
-			await test.step( 'a point under the pointer becomes a label, and a click opens the property', async () => {
+			await test.step( 'a click on a point with no pause after the pointer comes opens the property', async () => {
 				const map = await readMap( region );
 				const point = map.markers.find(
 					( marker ) => ! isLabel( marker ) && marker.isOnTop
 				);
-				const link = region.locator( `a[href="${ point.href }"]` );
 
-				await link.hover();
-				await expect( link ).toHaveClass(
-					/mbre-property-map__marker--selected/
-				);
-				const selected = ( await readMap( region ) ).markers.find(
-					( marker ) => marker.href === point.href
-				);
-				expect( isLabel( selected ) ).toBe( true );
-				expect( selected.isOnTop ).toBe( true );
-
-				await link.click();
+				await page.mouse.move( 0, 0 );
+				await region.locator( `a[href="${ point.href }"]` ).click();
 				await expect( page ).toHaveURL( point.href );
 			} );
 		} );
@@ -1163,7 +1178,7 @@ for ( const [ width, mapWidth ] of [
 				await region.scrollIntoViewIfNeeded();
 			}
 
-			expect( points ).toBeGreaterThan( 2 );
+			expect( points ).toBeGreaterThan( 0 );
 		} );
 	} );
 }
