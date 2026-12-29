@@ -1544,15 +1544,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:65
+#: blocks/property-map/render.php:66
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:72
+#: blocks/property-map/render.php:73
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:73
+#: blocks/property-map/render.php:74
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1708,7 +1708,7 @@ msgstr "У цій області немає об’єктів. Пересунь�
 msgid "The properties could not be loaded."
 msgstr "Не вдалося завантажити об’єкти."
 
-#: blocks/property-map/render.php:69
+#: blocks/property-map/render.php:70
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1799,3 +1799,7 @@ msgstr "2 кімнати на Подолі до 120 000"
 #: blocks/property-search/render.php:90
 msgid "Type what you are looking for."
 msgstr "Введіть, що ви шукаєте."
+
+#: blocks/property-map/render.php:56
+msgid "The properties of this area could not be loaded. The map still shows the previous ones."
+msgstr "Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні."

@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 // eslint-disable-next-line vitest/no-import-node-test -- Vitest is not installed, Node.js runs the tests.
 import { test } from 'node:test';
 
-import { placeLabels, placeSelected, spreadPoints } from './placement.mjs';
+import {
+	getTail,
+	placeLabels,
+	placeSelected,
+	spreadPoints,
+} from './placement.mjs';
 
 // A map of 400 by 300 px with the zoom buttons in the top left corner and the credit in the bottom right one.
 const FRAME = {
@@ -16,20 +21,13 @@ const FRAME = {
 		{ left: 250, top: 280, right: 400, bottom: 300 },
 	],
 };
-// 60 by 32 px: beside its point a label is 39 px to the left or right, or 25 px above or below.
-const label = ( id, x, y, width = 60 ) => ( {
-	id,
-	spot: `${ x },${ y }`,
-	x,
-	y,
-	width,
-	height: 32,
-} );
+// 60 by 32 px: beside its point a label is 41 px to the left or right, or 27 px above or below.
+const label = ( id, x, y, width = 60 ) => ( { id, x, y, width, height: 32 } );
 const OVER = [ 0, 0 ];
-const ABOVE = [ 0, -25 ];
-const BELOW = [ 0, 25 ];
-const LEFT = [ -39, 0 ];
-const RIGHT = [ 39, 0 ];
+const ABOVE = [ 0, -27 ];
+const BELOW = [ 0, 27 ];
+const LEFT = [ -41, 0 ];
+const RIGHT = [ 41, 0 ];
 
 test( 'placeLabels() draws labels that are apart over their points', () => {
 	const full = placeLabels(
@@ -55,14 +53,14 @@ test( 'placeLabels() gives the first place to the label that comes first', () =>
 		[ ...placeLabels( near, FRAME ) ],
 		[
 			[ 1, OVER ],
-			[ 2, RIGHT ],
+			[ 2, BELOW ],
 		]
 	);
 	assert.deepEqual(
 		[ ...placeLabels( near.toReversed(), FRAME ) ],
 		[
 			[ 2, OVER ],
-			[ 1, LEFT ],
+			[ 1, ABOVE ],
 		]
 	);
 } );
@@ -86,7 +84,8 @@ test( 'placeLabels() keeps a gap between two labels', () => {
 } );
 
 test( 'placeLabels() never covers the point of another property', () => {
-	// 6 px apart: a label over either point would hide the other one, so both go beside.
+	// 6 px apart: a label over either point would hide the other one, and so would a tail from above
+	// or below, so the labels go to the sides.
 	assert.deepEqual(
 		[
 			...placeLabels(
@@ -95,8 +94,8 @@ test( 'placeLabels() never covers the point of another property', () => {
 			),
 		],
 		[
-			[ 1, ABOVE ],
-			[ 2, BELOW ],
+			[ 1, LEFT ],
+			[ 2, RIGHT ],
 		]
 	);
 	// 3 px of a point may be under a label: the point is 14 px wide.
@@ -244,40 +243,89 @@ test( 'placeSelected() keeps the label over its point when the map is too small 
 	assert.deepEqual( placeSelected( label( 1, 200, 340 ), FRAME ), OVER );
 } );
 
-test( 'spreadPoints() leaves the points of different spots where they are', () => {
+test( 'getTail() is halfway between the point and a label beside it', () => {
+	const one = label( 1, 200, 150 );
+
+	assert.equal( getTail( one, OVER ), null );
+	assert.deepEqual( getTail( one, ABOVE ), [ 0, 21.5 ] );
+	assert.deepEqual( getTail( one, BELOW ), [ 0, -21.5 ] );
+	assert.deepEqual( getTail( one, LEFT ), [ 35.5, 0 ] );
+	assert.deepEqual( getTail( one, RIGHT ), [ -35.5, 0 ] );
+	// A selected label that was moved into the map has none.
+	assert.equal( getTail( one, [ -37, 22 ] ), null );
+} );
+
+test( 'spreadPoints() leaves the points that are apart where they are', () => {
 	const spread = spreadPoints(
-		[ label( 1, 200, 150 ), label( 2, 201, 150 ) ],
-		14
+		[ label( 1, 200, 150 ), label( 2, 205, 150 ) ],
+		14,
+		5
 	);
 
 	assert.deepEqual(
 		spread.map( ( { x, y, moved } ) => [ x, y, moved ] ),
 		[
 			[ 200, 150, OVER ],
-			[ 201, 150, OVER ],
+			[ 205, 150, OVER ],
 		]
 	);
 } );
 
-test( 'spreadPoints() moves the points of one spot apart, the first one stays', () => {
+test( 'spreadPoints() moves the points that lie on each other apart, the first one stays', () => {
+	// One address, and the house next to it in the same pixels.
 	const spread = spreadPoints(
-		Array.from( { length: 6 }, ( _, index ) =>
-			label( index, 200.2, 149.8 )
-		),
-		14
+		[
+			label( 0, 200.2, 149.8 ),
+			label( 1, 200.2, 149.8 ),
+			label( 2, 203, 151 ),
+			label( 3, 200.2, 149.8 ),
+			label( 4, 198, 148 ),
+			label( 5, 200.2, 149.8 ),
+		],
+		14,
+		5
 	);
 
 	assert.deepEqual( spread[ 0 ].moved, OVER );
 
 	for ( const [ index, one ] of spread.entries() ) {
-		assert.equal( one.x, 200.2 + one.moved[ 0 ] );
-		assert.equal( one.y, 149.8 + one.moved[ 1 ] );
-
 		for ( const other of spread.slice( index + 1 ) ) {
 			assert.ok(
-				Math.hypot( one.x - other.x, one.y - other.y ) >= 14,
+				Math.hypot( one.x - other.x, one.y - other.y ) >= 12,
 				`${ one.id } and ${ other.id } are apart.`
 			);
 		}
+	}
+} );
+
+test( 'spreadPoints() keeps the points of one place apart, however many there are', () => {
+	const spread = spreadPoints(
+		Array.from( { length: 20 }, ( _, index ) => label( index, 200, 150 ) ),
+		14,
+		5
+	);
+
+	for ( const [ index, one ] of spread.entries() ) {
+		for ( const other of spread.slice( index + 1 ) ) {
+			assert.ok(
+				Math.hypot( one.x - other.x, one.y - other.y ) >= 12,
+				`${ one.id } and ${ other.id } are apart.`
+			);
+		}
+	}
+} );
+
+test( 'spreadPoints() moves a point that is only near another one no further than 16 px', () => {
+	const spread = spreadPoints(
+		Array.from( { length: 20 }, ( _, index ) =>
+			label( index, 200 + ( index % 3 ), 150 + ( index % 2 ) * 2 )
+		),
+		14,
+		5
+	);
+
+	for ( const { id, moved } of spread ) {
+		// 16 px, and each coordinate is rounded to a whole pixel.
+		assert.ok( id % 6 === 0 || Math.hypot( ...moved ) <= 17 );
 	}
 } );

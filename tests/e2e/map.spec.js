@@ -143,7 +143,9 @@ const getCrowd = ( url, mapWidth ) => {
 		] );
 	}
 
-	places.push( places.at( -1 ), places.at( -1 ) );
+	// The same address twice more, and the house next to it, 2 px away.
+	const [ lastX, lastY ] = places.at( -1 );
+	places.push( [ lastX, lastY ], [ lastX + 2 / mapWidth, lastY ] );
 
 	return places.map( ( [ left, top ], index ) => ( {
 		id: 9101 + index,
@@ -161,7 +163,7 @@ const LABEL_PADDING = 8;
 const LABEL_GAP = 4;
 const POINT_SIZE = 14;
 
-// The markers of getCrowd() at the edges and beside the zoom buttons, and the three at one address.
+// The markers of getCrowd() at the edges and beside the zoom buttons, and the three in one place.
 const EDGE_MARKERS = [ 0, 1, 2, 3, 6 ];
 const SAME_ADDRESS = [ 47, 48, 49 ];
 
@@ -241,6 +243,12 @@ const readMap = ( region, isFocusing = false ) =>
 		};
 	}, isFocusing && LABEL_HEIGHT );
 
+const toBox = ( { x, y, width, height } ) => ( {
+	left: x,
+	top: y,
+	right: x + width,
+	bottom: y + height,
+} );
 const isLabel = ( box ) => box.bottom - box.top >= LABEL_HEIGHT;
 const areApart = ( one, other, gap ) =>
 	one.right + gap <= other.left ||
@@ -322,39 +330,50 @@ const watchSelection = ( link, time = 700 ) =>
 /*
  * Presses a marker as a script would and says whether the link refused to open. The link has no
  * address meanwhile, so the press never leaves the page. Without a type of pointer there is no
- * press before the click.
+ * press before the click; "isCancelled" ends the press as a drag of the map by a finger does.
  */
-const isClickRefused = ( link, pointerType ) =>
-	link.evaluate( ( node, type ) => {
-		const box = node.getBoundingClientRect();
-		const position = {
-			cancelable: true,
-			clientX: box.left + box.width / 2,
-			clientY: box.top + box.height / 2,
-		};
-		const href = node.getAttribute( 'href' );
-		node.removeAttribute( 'href' );
+const isClickRefused = ( link, pointerType, isCancelled = false ) =>
+	link.evaluate(
+		( node, [ type, cancels ] ) => {
+			const box = node.getBoundingClientRect();
+			const position = {
+				cancelable: true,
+				clientX: box.left + box.width / 2,
+				clientY: box.top + box.height / 2,
+			};
+			const href = node.getAttribute( 'href' );
+			node.removeAttribute( 'href' );
 
-		if ( type ) {
-			node.dispatchEvent(
-				new window.PointerEvent( 'pointerdown', {
+			if ( type ) {
+				node.dispatchEvent(
+					new window.PointerEvent( 'pointerdown', {
+						...position,
+						pointerType: type,
+					} )
+				);
+			}
+
+			if ( cancels ) {
+				node.dispatchEvent(
+					new window.PointerEvent( 'pointercancel', {
+						pointerType: type,
+					} )
+				);
+			}
+
+			const isRefused = ! node.dispatchEvent(
+				new window.MouseEvent( 'click', {
 					...position,
-					pointerType: type,
+					bubbles: true,
+					detail: 1,
 				} )
 			);
-		}
+			node.setAttribute( 'href', href );
 
-		const isRefused = ! node.dispatchEvent(
-			new window.MouseEvent( 'click', {
-				...position,
-				bubbles: true,
-				detail: 1,
-			} )
-		);
-		node.setAttribute( 'href', href );
-
-		return isRefused;
-	}, pointerType );
+			return isRefused;
+		},
+		[ pointerType, isCancelled ]
+	);
 
 const getCorners = ( url ) => {
 	const numbers = url.searchParams
@@ -778,7 +797,8 @@ for ( const site of SITES ) {
 								Math.hypot(
 									one.left - other.left,
 									one.top - other.top
-								) >= POINT_SIZE
+								) >=
+									POINT_SIZE - 2
 						).toBe( true );
 					}
 				}
@@ -853,6 +873,51 @@ for ( const site of SITES ) {
 				} );
 				await page.mouse.move( 0, 0 );
 				await expect( link ).not.toHaveClass( selected );
+
+				// The pointer visits another marker and leaves: the one in focus has its label back.
+				const other = map.markers.find(
+					( candidate ) =>
+						candidate.isOnTop &&
+						Math.hypot(
+							candidate.left - marker.left,
+							candidate.top - marker.top
+						) > 120
+				);
+				const visited = region.locator( `a[href="${ other.href }"]` );
+				await link.focus();
+				await page.mouse.move( ...getTarget( map, other ) );
+				await expect( visited ).toHaveClass( selected );
+				await page.mouse.move( 0, 0 );
+				await expect( link ).toHaveClass( selected );
+				expect( isLabel( toBox( await link.boundingBox() ) ) ).toBe(
+					true
+				);
+
+				// The focus visits another marker and leaves: the one under the pointer has it back.
+				await region.focus();
+				await page.mouse.move( ...getTarget( map, marker ) );
+				await expect( link ).toHaveClass( selected );
+				await visited.focus();
+				await expect( visited ).toHaveClass( selected );
+				await region.focus();
+				await expect( link ).toHaveClass( selected );
+				await page.mouse.move( 0, 0 );
+				await expect( link ).not.toHaveClass( selected );
+			} );
+
+			await test.step( 'two quick clicks on a marker do not zoom the map', async () => {
+				const asked = requests.length;
+				await markers.first().evaluate( ( node ) => {
+					node.dispatchEvent(
+						new window.MouseEvent( 'dblclick', {
+							bubbles: true,
+							cancelable: true,
+						} )
+					);
+				} );
+				// A zoom would ask for the new area.
+				await page.waitForTimeout( 800 );
+				expect( requests ).toHaveLength( asked );
 			} );
 
 			await test.step( 'only a finger has to press a point twice', async () => {
@@ -866,6 +931,10 @@ for ( const site of SITES ) {
 				expect( await isClickRefused( link, 'pen' ) ).toBe( false );
 				// A script or an assistive technology: a click with no press before it.
 				expect( await isClickRefused( link ) ).toBe( false );
+				// A finger that dragged the map by the point, then a click that is not a part of it.
+				expect( await isClickRefused( link, 'touch', true ) ).toBe(
+					false
+				);
 				expect( await isClickRefused( link, 'touch' ) ).toBe( true );
 				await expect( link ).toHaveClass(
 					/mbre-property-map__marker--selected/

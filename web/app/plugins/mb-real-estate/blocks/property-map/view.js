@@ -11,7 +11,12 @@ import {
 import 'leaflet/dist/leaflet.css';
 
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
-import { placeLabels, placeSelected, spreadPoints } from './placement.mjs';
+import {
+	getTail,
+	placeLabels,
+	placeSelected,
+	spreadPoints,
+} from './placement.mjs';
 
 // The tile server of OpenStreetMap. Its usage policy requires the credit that render.php passes.
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -31,6 +36,9 @@ const LABEL_GAP = 4;
 
 // Pixels across a marker that is drawn as a point, as in style.scss.
 const POINT_SIZE = 14;
+
+// Pixels between two points that count as lying on each other.
+const POINT_NEAR = 5;
 
 /*
  * What no directive draws from: the objects of the library, the running request and the timer.
@@ -426,20 +434,18 @@ function placeMarkers() {
 			.filter( ( { id } ) => markers.has( id ) )
 			.map( ( { id } ) => {
 				const { marker, size: labelSize } = markers.get( id );
-				const place = marker.getLatLng();
-				const point = map.latLngToContainerPoint( place );
+				const point = map.latLngToContainerPoint( marker.getLatLng() );
 
 				return {
 					id,
-					// Properties of one building have one place.
-					spot: `${ place.lat },${ place.lng }`,
 					x: point.x,
 					y: point.y,
 					width: labelSize[ 0 ],
 					height: labelSize[ 1 ],
 				};
 			} ),
-		POINT_SIZE
+		POINT_SIZE,
+		POINT_NEAR
 	);
 	const full = placeLabels( labels, frame );
 
@@ -454,13 +460,11 @@ function placeMarkers() {
 
 		record.isFull = !! shift;
 		link.classList.toggle( 'mbre-property-map__marker--dot', ! shift );
-		// A label that does not lie over its point has the point drawn beside it.
-		link.classList.toggle(
-			'mbre-property-map__marker--beside',
-			!! shift &&
-				( Math.abs( shift[ 0 ] ) > label.width / 2 ||
-					Math.abs( shift[ 1 ] ) > label.height / 2 )
-		);
+		// A label beside its point has a tail that ends at the point.
+		const tail = shift ? getTail( label, shift ) : null;
+		link.classList.toggle( 'mbre-property-map__marker--beside', !! tail );
+		link.style.setProperty( '--mbre-tail-x', `${ tail?.[ 0 ] ?? 0 }px` );
+		link.style.setProperty( '--mbre-tail-y', `${ tail?.[ 1 ] ?? 0 }px` );
 		link.classList.toggle(
 			'mbre-property-map__marker--selected',
 			isSelected
@@ -498,24 +502,23 @@ function addMarker( map, item, texts, locale ) {
 	const select = () => {
 		state.selectedId = id;
 	};
+	// The pointer or the focus left: the selection goes to the marker that still has the other one.
 	const unselect = () => {
-		if ( state.selectedId === id ) {
-			state.selectedId = 0;
+		if ( state.selectedId !== id ) {
+			return;
 		}
+
+		const kept = [ ...view.markers ].find(
+			( [ , other ] ) =>
+				other.link === link.ownerDocument.activeElement ||
+				other.link.matches( ':hover' )
+		);
+		state.selectedId = kept ? kept[ 0 ] : 0;
 	};
 	link.addEventListener( 'mouseenter', select );
 	link.addEventListener( 'focus', select );
-	// The label stays open while either the pointer or the focus is on it.
-	link.addEventListener( 'mouseleave', () => {
-		if ( link !== link.ownerDocument.activeElement ) {
-			unselect();
-		}
-	} );
-	link.addEventListener( 'blur', () => {
-		if ( ! link.matches( ':hover' ) ) {
-			unselect();
-		}
-	} );
+	link.addEventListener( 'mouseleave', unselect );
+	link.addEventListener( 'blur', unselect );
 
 	// The map can be dragged by a marker, and the release would then open the property.
 	let press = null;
@@ -527,8 +530,14 @@ function addMarker( map, item, texts, locale ) {
 			event.pointerType === 'touch' && ! record.isFull,
 		];
 	} );
+	// A drag by a finger ends without a click, and the next click is not a part of it.
+	link.addEventListener( 'pointercancel', () => {
+		press = null;
+	} );
+	// The map would zoom in on two quick clicks or taps, which open a property.
+	link.addEventListener( 'dblclick', ( event ) => event.stopPropagation() );
 	link.addEventListener( 'click', ( event ) => {
-		// The map would take two quick taps on a marker for a double tap and zoom in.
+		// The map also counts taps by their clicks.
 		event.stopPropagation();
 
 		// A click from the keyboard or a script has no press before it, and follows the link.

@@ -1,15 +1,15 @@
 /*
  * Where the price labels of the map fit. Everything is in pixels of the map element:
- * a label is { id, spot, x, y, width, height } with the point of the property at x and y, and a frame
- * is { width, height, padding, gap, point, blocked }, where "point" is the width of the point of
- * a property and "blocked" lists the { left, top, right, bottom } of the controls over the map.
+ * a label is { id, x, y, width, height } with the point of the property at x and y, and a frame is
+ * { width, height, padding, gap, point, blocked }, where "point" is the width of a property drawn
+ * as a point and "blocked" lists the { left, top, right, bottom } of the controls over the map.
  */
 
 // Pixels a label may lie over the point of another property: the rest of it can still be pressed.
 const POINT_COVER = 3;
 
-// Pixels between a label and its own point when the label is beside it.
-const POINT_GAP = 2;
+// Pixels from a point to its label beside it: the length of the tail that joins them, and its width.
+const TAIL = 11;
 
 const getBox = ( { x, y, width, height }, [ shiftX, shiftY ] = [ 0, 0 ] ) => ( {
 	left: x - width / 2 + shiftX,
@@ -33,37 +33,78 @@ const fits = ( box, { width, height, padding, gap, blocked } ) =>
 	! blocked.some( ( area ) => overlaps( box, area, gap ) );
 
 // The places of a label, the best first: over its point, above it, below it, left and right of it.
-const getPlaces = ( { width, height }, point ) => {
-	const sideways = ( width + point ) / 2 + POINT_GAP;
-	const upright = ( height + point ) / 2 + POINT_GAP;
+const getPlaces = ( { width, height } ) => [
+	[ 0, 0 ],
+	[ 0, -height / 2 - TAIL ],
+	[ 0, height / 2 + TAIL ],
+	[ -width / 2 - TAIL, 0 ],
+	[ width / 2 + TAIL, 0 ],
+];
+
+/*
+ * The middle of the tail of a label that is beside its point, [ x, y ] from the middle of the label;
+ * null for a label in any other place. The tail ends at the point.
+ */
+export const getTail = ( label, [ shiftX, shiftY ] ) => {
+	const isBeside = getPlaces( label )
+		.slice( 1 )
+		.some( ( place ) => place[ 0 ] === shiftX && place[ 1 ] === shiftY );
+	const reach = 1 - TAIL / 2 / Math.hypot( shiftX, shiftY );
+
+	// From zero: no negative zero.
+	return isBeside ? [ ( 0 - shiftX ) * reach, ( 0 - shiftY ) * reach ] : null;
+};
+
+// What a label covers in a place: its box, and the box of its tail if it has one.
+const getBoxes = ( label, shift ) => {
+	const tail = getTail( label, shift );
 
 	return [
-		[ 0, 0 ],
-		[ 0, -upright ],
-		[ 0, upright ],
-		[ -sideways, 0 ],
-		[ sideways, 0 ],
+		getBox( label, shift ),
+		...( tail
+			? [
+					getBox( { ...label, width: TAIL, height: TAIL }, [
+						shift[ 0 ] + tail[ 0 ],
+						shift[ 1 ] + tail[ 1 ],
+					] ),
+				]
+			: [] ),
 	];
 };
 
+// How far a point that only stands near another one may be moved from its place, in pixels.
+const SPREAD_LIMIT = 16;
+
 /*
- * Moves apart the points of properties at one spot, which would lie exactly on each other: the
- * first one stays, the next ones go around it, each "distance" or more from the others. Returns the
- * labels with the new x and y and with "moved", the [ x, y ] added to them.
+ * Moves apart the points that lie on each other, nearer than "near": the first one stays, each next
+ * one goes "distance" or more from its place, in another direction than the ones before it. Only
+ * the points in the very same place go further than SPREAD_LIMIT, as many of them need the room.
+ * Returns the labels with the new x and y and with "moved", the [ x, y ] added to them.
  */
-export const spreadPoints = ( labels, distance ) => {
-	const counts = new Map();
+export const spreadPoints = ( labels, distance, near ) => {
+	const groups = [];
 
 	return labels.map( ( label ) => {
-		const count = counts.get( label.spot ) ?? 0;
+		const getDistance = ( first ) =>
+			Math.hypot( first.x - label.x, first.y - label.y );
+		let group = groups.find( ( first ) => getDistance( first ) < near );
+
+		if ( ! group ) {
+			group = { x: label.x, y: label.y, count: 0 };
+			groups.push( group );
+		}
+
+		const count = group.count++;
+		const wanted = count && distance * ( Math.sqrt( count ) + 0.2 );
+		const radius =
+			getDistance( group ) < 1
+				? wanted
+				: Math.min( wanted, SPREAD_LIMIT );
 		// The golden angle: no two of them end up in one direction.
-		const radius = count && distance * ( Math.sqrt( count ) + 0.2 );
 		const moved = [
 			Math.round( radius * Math.cos( count * 2.4 ) ),
 			Math.round( radius * Math.sin( count * 2.4 ) ),
 		];
-
-		counts.set( label.spot, count + 1 );
 
 		return {
 			...label,
@@ -88,17 +129,21 @@ export const placeLabels = ( labels, frame ) => {
 	const full = new Map();
 
 	labels.forEach( ( label, index ) => {
-		const place = getPlaces( label, frame.point ).find( ( shift ) => {
-			const box = getBox( label, shift );
+		const place = getPlaces( label ).find( ( shift ) => {
+			const [ box, ...tail ] = getBoxes( label, shift );
 
 			return (
 				fits( box, frame ) &&
 				! placed.some( ( other ) =>
 					overlaps( box, other, frame.gap )
 				) &&
+				// Neither the label nor its tail.
 				! points.some(
 					( point, at ) =>
-						at !== index && overlaps( box, point, -POINT_COVER )
+						at !== index &&
+						[ box, ...tail ].some( ( part ) =>
+							overlaps( part, point, -POINT_COVER )
+						)
 				)
 			);
 		} );
@@ -124,7 +169,7 @@ export const placeSelected = ( label, frame ) => {
 		return [ 0, 0 ];
 	}
 
-	const place = getPlaces( label, frame.point ).find( ( shift ) =>
+	const place = getPlaces( label ).find( ( shift ) =>
 		fits( getBox( label, shift ), frame )
 	);
 

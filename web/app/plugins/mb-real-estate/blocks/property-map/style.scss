@@ -124,21 +124,19 @@
 			left: min(0px, calc(50% - var(--mbre-label-x, 0px) - 12px));
 		}
 
-		// A label beside its point has the point drawn there, as a property
-		// without a label has.
+		// A label beside its point has a tail that ends at the point: a point
+		// alone is always a property without a label. The tail takes no
+		// presses from the points next to it.
 		&--beside::after {
 			content: "";
 			position: absolute;
-			top: calc(50% - var(--mbre-label-y, 0px));
-			left: calc(50% - var(--mbre-label-x, 0px));
-			box-sizing: border-box;
-			width: 14px;
-			height: 14px;
-			border: 2px solid var(--wp--preset--color--base);
-			border-radius: var(--wp--preset--border-radius--full);
+			top: calc(50% + var(--mbre-tail-y, 0px));
+			left: calc(50% + var(--mbre-tail-x, 0px));
+			width: 8px;
+			height: 8px;
 			background: var(--wp--preset--color--primary);
-			box-shadow: var(--wp--preset--shadow--small);
-			transform: translate(-50%, -50%);
+			transform: translate(-50%, -50%) rotate(45deg);
+			pointer-events: none;
 		}
 
 		&:hover,
