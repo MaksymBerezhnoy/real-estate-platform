@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T15:34:02+02:00\n"
+"POT-Creation-Date: 2026-12-29T18:10:05+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -318,29 +318,69 @@ msgstr ""
 msgid "Found properties"
 msgstr ""
 
-#: blocks/property-map/render.php:23
+#: blocks/property-map/render.php:37
 msgid "Zoom in"
 msgstr ""
 
-#: blocks/property-map/render.php:24
+#: blocks/property-map/render.php:38
 msgid "Zoom out"
 msgstr ""
 
 #. translators: %s: OpenStreetMap, a link.
-#: blocks/property-map/render.php:28
+#: blocks/property-map/render.php:42
 #, php-format
 msgid "© %s contributors"
 msgstr ""
 
-#: blocks/property-map/render.php:39
+#: blocks/property-map/render.php:45
+msgid "A JavaScript library for interactive maps"
+msgstr ""
+
+#. translators: %s: price in thousands of dollars, a whole number.
+#: blocks/property-map/render.php:47
+#, php-format
+msgid "$%sK"
+msgstr ""
+
+#. translators: %s: price in millions of dollars, such as 1.2.
+#: blocks/property-map/render.php:49
+#, php-format
+msgid "$%sM"
+msgstr ""
+
+#. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
+#: blocks/property-map/render.php:51
+#, php-format
+msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
+msgstr ""
+
+#. translators: %s: number of properties.
+#: blocks/property-map/render.php:53
+#, php-format
+msgid "Properties in this area: %s."
+msgstr ""
+
+#: blocks/property-map/render.php:54
+msgid "No properties in this area. Move the map or zoom out."
+msgstr ""
+
+#: blocks/property-map/render.php:55
+msgid "The properties could not be loaded."
+msgstr ""
+
+#: blocks/property-map/render.php:65
 msgid "Map"
 msgstr ""
 
-#: blocks/property-map/render.php:40
+#: blocks/property-map/render.php:69
+msgid "Try again"
+msgstr ""
+
+#: blocks/property-map/render.php:72
 msgid "Properties on the map"
 msgstr ""
 
-#: blocks/property-map/render.php:41
+#: blocks/property-map/render.php:73
 msgid "The properties on the map will be listed here."
 msgstr ""
 
@@ -395,7 +435,7 @@ msgstr ""
 msgid "Call the agency"
 msgstr ""
 
-#: mb-real-estate.php:100
+#: mb-real-estate.php:102
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -830,11 +870,11 @@ msgstr ""
 msgid "The index could not be rebuilt."
 msgstr ""
 
-#: src/Rest/ParseController.php:95
+#: src/Rest/ParseController.php:96
 msgid "Search phrase in the words of the visitor."
 msgstr ""
 
-#: src/Rest/ParseController.php:131
+#: src/Rest/ParseController.php:132
 msgid "Too many search phrases. Try again later or use the filters."
 msgstr ""
 

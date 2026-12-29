@@ -5,10 +5,13 @@
 	gap: var(--wp--preset--spacing--60);
 
 	// The list wraps under the map when it would get less than its 380 px.
-	&__canvas {
+	&__main {
 		flex: 999 1 600px;
-		box-sizing: border-box;
 		min-width: 0;
+	}
+
+	&__canvas {
+		box-sizing: border-box;
 		height: min(680px, 80vh);
 		border: 1px solid var(--wp--preset--color--silver);
 		border-radius: var(--wp--preset--border-radius--large);
@@ -35,16 +38,27 @@
 			outline-offset: 2px;
 		}
 
-		// The zoom buttons, large enough for a finger.
+		// The zoom buttons, large enough for a finger. The line between them
+		// is inside the 44 px.
 		.leaflet-bar a {
+			box-sizing: border-box;
 			width: 44px;
 			height: 44px;
+			border-bottom-color: var(--wp--preset--color--line);
+			background-color: var(--wp--preset--color--base);
+			color: var(--wp--preset--color--contrast);
 			font-family: inherit;
 			line-height: 44px;
 
-			// A button that cannot zoom further stays grey.
-			&:not(.leaflet-disabled) {
-				color: var(--wp--preset--color--contrast);
+			&:hover,
+			&:focus {
+				background-color: var(--wp--preset--color--surface);
+			}
+
+			// A button that cannot zoom further.
+			&.leaflet-disabled {
+				background-color: var(--wp--preset--color--surface);
+				color: var(--wp--preset--color--control-border);
 			}
 		}
 
@@ -53,6 +67,67 @@
 			color: var(--wp--preset--color--primary);
 			text-decoration: underline;
 		}
+	}
+
+	// The box of a marker has no size: the link centres itself on the point.
+	// Two classes: the library colors every link of the map.
+	& &__marker {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-width: 56px;
+		height: 32px;
+		padding: 0 var(--wp--preset--spacing--20);
+		border: 2px solid var(--wp--preset--color--primary);
+		border-radius: var(--wp--preset--border-radius--full);
+		background: var(--wp--preset--color--base);
+		box-shadow: var(--wp--preset--shadow--small);
+		color: var(--wp--preset--color--contrast);
+		font-size: var(--wp--preset--font-size--x-small);
+		font-weight: 700;
+		text-decoration: none;
+		white-space: nowrap;
+		transform: translate(-50%, -50%);
+
+		&:hover,
+		&--selected {
+			background: var(--wp--preset--color--primary);
+			color: var(--wp--preset--color--base);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--wp--preset--color--contrast);
+			outline-offset: 2px;
+		}
+	}
+
+	// As tall with one line of text as without any, so the page does not jump.
+	&__status {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
+		min-height: 1.5em;
+		margin-top: var(--wp--preset--spacing--30);
+		color: var(--wp--preset--color--muted);
+		font-size: var(--wp--preset--font-size--small);
+	}
+
+	&__notice {
+		margin: 0;
+	}
+
+	&__retry {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--wp--preset--color--primary);
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 
 	&__list {

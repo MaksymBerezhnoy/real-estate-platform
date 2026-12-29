@@ -145,7 +145,7 @@ msgstr "Знайдено об’єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:100
+#: mb-real-estate.php:102
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -1543,15 +1543,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:39
+#: blocks/property-map/render.php:65
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:40
+#: blocks/property-map/render.php:72
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:41
+#: blocks/property-map/render.php:73
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1569,16 +1569,16 @@ msgctxt "block description"
 msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
 
-#: blocks/property-map/render.php:23
+#: blocks/property-map/render.php:37
 msgid "Zoom in"
 msgstr "Наблизити"
 
-#: blocks/property-map/render.php:24
+#: blocks/property-map/render.php:38
 msgid "Zoom out"
 msgstr "Віддалити"
 
 #. translators: %s: OpenStreetMap, a link.
-#: blocks/property-map/render.php:28
+#: blocks/property-map/render.php:42
 #, php-format
 msgid "© %s contributors"
 msgstr "© учасники %s"
@@ -1627,11 +1627,11 @@ msgstr "Мовна модель AI-пошуку"
 msgid "Calls of the language model failed in a row: %1$d. The last one, on %2$s: %3$s"
 msgstr "Невдалих викликів мовної моделі поспіль: %1$d. Останній, %2$s: %3$s"
 
-#: src/Rest/ParseController.php:95
+#: src/Rest/ParseController.php:96
 msgid "Search phrase in the words of the visitor."
 msgstr "Пошукова фраза словами відвідувача."
 
-#: src/Rest/ParseController.php:131
+#: src/Rest/ParseController.php:132
 msgid "Too many search phrases. Try again later or use the filters."
 msgstr "Забагато пошукових фраз. Спробуйте пізніше або скористайтеся фільтрами."
 
@@ -1670,3 +1670,43 @@ msgstr "Тайм-аут, обмеження частоти або переван
 #: src/Ai/FailureLog.php:137
 msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
 msgstr "Тим часом відвідувачі отримують звичайний текстовий пошук. Запис зникне після наступної відповіді мовної моделі."
+
+#: blocks/property-map/render.php:45
+msgid "A JavaScript library for interactive maps"
+msgstr "JavaScript-бібліотека для інтерактивних карт"
+
+#. translators: %s: price in thousands of dollars, a whole number.
+#: blocks/property-map/render.php:47
+#, php-format
+msgid "$%sK"
+msgstr "$%s тис."
+
+#. translators: %s: price in millions of dollars, such as 1.2.
+#: blocks/property-map/render.php:49
+#, php-format
+msgid "$%sM"
+msgstr "$%s млн"
+
+#. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
+#: blocks/property-map/render.php:51
+#, php-format
+msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
+msgstr "Об’єктів у цій області: %1$s, показано %2$s. Наблизьте карту, щоб побачити інші."
+
+#. translators: %s: number of properties.
+#: blocks/property-map/render.php:53
+#, php-format
+msgid "Properties in this area: %s."
+msgstr "Об’єктів у цій області: %s."
+
+#: blocks/property-map/render.php:54
+msgid "No properties in this area. Move the map or zoom out."
+msgstr "У цій області немає об’єктів. Пересуньте карту або віддаліть її."
+
+#: blocks/property-map/render.php:55
+msgid "The properties could not be loaded."
+msgstr "Не вдалося завантажити об’єкти."
+
+#: blocks/property-map/render.php:69
+msgid "Try again"
+msgstr "Спробувати ще раз"
