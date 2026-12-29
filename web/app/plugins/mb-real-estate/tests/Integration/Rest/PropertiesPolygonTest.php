@@ -110,6 +110,22 @@ final class PropertiesPolygonTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An area drawn on the map block, as its script writes it: 99 vertices and the first one again. The script has a test for the same file.
+	 *
+	 * @return void
+	 */
+	public function test_drawn_area(): void {
+		$polygon = implode( '', (array) file( dirname( __DIR__, 2 ) . '/fixtures/drawn-area.txt', FILE_IGNORE_NEW_LINES ) );
+
+		$this->assertSame( 2 * PropertiesController::MAX_POLYGON_VERTICES, substr_count( $polygon, ',' ) + 1 );
+
+		$response = $this->request( array( 'polygon' => $polygon ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 3, 2, 1 ), $this->numbers( $response ), 'The three properties inside the outline, newest first.' );
+	}
+
+	/**
 	 * The map block sends the corners of what it shows, at most the whole box, and asks only for the fields of a marker.
 	 *
 	 * @return void

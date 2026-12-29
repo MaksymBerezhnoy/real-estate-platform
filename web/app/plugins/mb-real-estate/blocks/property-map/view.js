@@ -1,15 +1,24 @@
-import { getContext, getElement, store } from '@wordpress/interactivity';
 import {
+	getContext,
+	getElement,
+	store,
+	withSyncEvent,
+} from '@wordpress/interactivity';
+import {
+	circleMarker,
 	control,
 	divIcon,
 	latLngBounds,
+	layerGroup,
 	map as createMap,
 	marker as createMarker,
+	polygon as createPolygon,
 	tileLayer,
 } from 'leaflet';
 // Becomes view.css, the "viewStyle" of block.json: the images of the library keep their paths.
 import 'leaflet/dist/leaflet.css';
 
+import { getArea, getVertices } from './area.mjs';
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
 import {
 	getTail,
@@ -27,8 +36,21 @@ const MOVE_DELAY = 300;
 // What a marker needs. The answer has latitude and longitude from the same search as the area.
 const FIELDS = [ 'id', 'link', 'title', 'price', 'latitude', 'longitude' ];
 
+// What moves or zooms the map under a pointer that marks corners: a drag, a double click, Shift and a drag.
+const DRAWING_HANDLERS = [ 'dragging', 'doubleClickZoom', 'boxZoom' ];
+
+// Pixels around the first corner of a drawing in which a new point closes the outline.
+const CLOSE_DISTANCE = 8;
+
 // Pixels a pointer may travel on a marker and still click its link, not drag the map.
+// The same for a press that marks a corner.
 const CLICK_DISTANCE = 5;
+
+// The pane of the library for the area being drawn. The script adds it, above the pane of the markers.
+const DRAFT_PANE = 'mbreDraft';
+
+// Milliseconds after a click closed an outline in which the map takes no other click: the second one of a double click.
+const QUIET_TIME = 500;
 
 // Pixels between a price label and the edge of the map, and between two labels or a label and a control.
 const LABEL_PADDING = 8;
@@ -58,7 +80,29 @@ const view = {
 	request: null,
 	// The area of the answer that the state holds, as it was sent.
 	polygon: '',
+	// The area that actions.load() dealt with last, whether or not it sent a request for it.
+	requested: '',
 	timer: 0,
+	// The "Draw area" button: it takes the focus of a button that hides.
+	drawButton: null,
+	// The "Clear area" button, and whether it takes the focus when it shows.
+	clearButton: null,
+	isClearNext: false,
+	// Whether the move of the map in progress started after the refusal on the screen.
+	isLateMove: false,
+	// The buttons over the map. One that shows or hides changes where a price label fits.
+	tools: new Set(),
+	toolsObserver: null,
+	// The points of the area being drawn, [ latitude, longitude ] each, and what shows them.
+	draft: [],
+	draftShape: null,
+	draftCorners: null,
+	// The shape of state.area on the map.
+	areaShape: null,
+	// Where the pointer or a finger went down on the map, [ x, y ] of the screen.
+	press: null,
+	// The time of the page until which the map takes no click.
+	quietUntil: 0,
 };
 
 const { state, actions } = store( 'mbre/property-map', {
@@ -76,15 +120,66 @@ const { state, actions } = store( 'mbre/property-map', {
 		hasAnswer: false,
 		// ID of the property under the pointer or in focus, 0 for none.
 		selectedId: 0,
+		/*
+		 * The area the visitor drew, as the search takes it: "lat,lng,lat,lng,...", a closed ring.
+		 * Empty while the visible part of the map is searched.
+		 */
+		area: '',
+		// True between "Draw area" and "Done" or Escape: clicks on the map mark corners.
+		isDrawing: false,
+		// How many corners are marked.
+		points: 0,
+		// Why the last drawing was not applied: '', 'tooFew' or 'crossing', keys of the texts.
+		refusal: '',
+		// Whether "items" and "total" are the answer for a drawn area, not for the visible one.
+		isAreaAnswer: false,
+		// Whether the drawing in progress started on a device with a finger as its pointer.
+		isTouch: false,
+		/*
+		 * The text over the map, which is also the first part of what is announced: about the
+		 * drawing in progress, or why the last one was not applied.
+		 */
+		get hint() {
+			const { texts, locale } = getContext();
+
+			if ( ! state.isDrawing ) {
+				return state.refusal ? texts[ state.refusal ] : '';
+			}
+
+			if ( state.points ) {
+				return fill(
+					texts.drawPoints,
+					new Intl.NumberFormat( locale ).format( state.points )
+				);
+			}
+
+			// A finger has no arrow keys, and the long text would cover a fifth of a small map.
+			return state.isTouch ? texts.drawTouch : texts.drawHint;
+		},
+		get canClear() {
+			return state.area !== '' && ! state.isDrawing;
+		},
+		// The "Try again" button would stand beside the hint of a drawing.
+		get canRetry() {
+			return state.hasFailed && ! state.isDrawing;
+		},
 		get isLoading() {
 			return state.status === 'loading';
 		},
 		get hasFailed() {
 			return state.status === 'failed';
 		},
-		// The text under the map. While a request runs, it keeps describing the last answer.
+		/*
+		 * The text under the map, about the search. While a request runs, it keeps describing the
+		 * last answer. What state.hint says is not repeated here.
+		 */
 		get notice() {
 			const { texts, locale, perPage } = getContext();
+			const number = new Intl.NumberFormat( locale );
+
+			if ( state.isDrawing ) {
+				return '';
+			}
 
 			if ( state.hasFailed ) {
 				// The markers of the last answer stay on the map, and the text says so.
@@ -96,30 +191,41 @@ const { state, actions } = store( 'mbre/property-map', {
 			}
 
 			const shown = state.items.length;
-			const number = new Intl.NumberFormat( locale );
+			/*
+			 * The same three texts about the drawn area. The answer decides, not state.area,
+			 * which changes before its answer comes.
+			 */
+			const counts = state.isAreaAnswer ? texts.area : texts;
+			let count = counts.none;
 
-			if ( shown === 0 ) {
-				return texts.none;
+			if ( state.total > perPage ) {
+				count = fill(
+					counts.capped,
+					number.format( state.total ),
+					number.format( shown )
+				);
+			} else if ( shown > 0 ) {
+				count = fill( counts.found, number.format( shown ) );
 			}
 
-			return state.total > perPage
-				? fill(
-						texts.capped,
-						number.format( state.total ),
-						number.format( shown )
-					)
-				: fill( texts.found, number.format( shown ) );
+			return count;
 		},
 	},
 	actions: {
 		/*
-		 * Asks the search for the properties of the visible area. Not a generator: after the
-		 * first await it reads nothing from the context, and the map calls it outside any element.
+		 * Asks the search for the properties of the drawn area, or of the visible one when there
+		 * is none. Not a generator: after the first await it reads nothing from the context, and
+		 * the map calls it outside any element.
 		 */
 		async load( isRepeated ) {
 			const { map, search } = view;
 
 			if ( ! map ) {
+				return;
+			}
+
+			// The markers do not matter while an area is drawn: the search waits for its end.
+			if ( state.isDrawing ) {
 				return;
 			}
 
@@ -131,18 +237,23 @@ const { state, actions } = store( 'mbre/property-map', {
 				map.getContainer().focus( { preventScroll: true } );
 			}
 
+			const isArea = state.area !== '';
+			const polygon = getSearchArea();
+
+			// The request on its way is for this very area: a move of the map around a drawn area.
+			if (
+				isRepeated !== true &&
+				view.request &&
+				polygon === view.requested
+			) {
+				return;
+			}
+
 			// An older answer never replaces a newer one: its request is cancelled, and it checks below.
 			view.request?.abort();
 			view.request = null;
-
-			const bounds = map.getBounds();
-			const polygon = getPolygon(
-				[
-					[ bounds.getSouth(), bounds.getWest() ],
-					[ bounds.getNorth(), bounds.getEast() ],
-				],
-				search.bounds
-			);
+			// Also when nothing is sent below: the map is back at the answer it has.
+			view.requested = polygon;
 
 			// Without the argument the search would answer for the whole city.
 			if ( polygon === '' ) {
@@ -150,13 +261,17 @@ const { state, actions } = store( 'mbre/property-map', {
 					items: [],
 					total: 0,
 					hasAnswer: true,
+					isAreaAnswer: false,
 					status: 'ready',
 				} );
 				view.polygon = polygon;
 				return;
 			}
 
-			// The map came back to the area of the answer it has, or did not move at the edge of the box.
+			/*
+			 * The map came back to the area of the answer it has, or did not move at the edge of
+			 * the box, or moved around a drawn area: the area is the same, so is the answer.
+			 */
 			if (
 				isRepeated !== true &&
 				state.hasAnswer &&
@@ -198,18 +313,119 @@ const { state, actions } = store( 'mbre/property-map', {
 					Number( response.headers.get( 'X-WP-Total' ) ) ||
 					items.length;
 				state.hasAnswer = true;
+				state.isAreaAnswer = isArea;
 				state.status = 'ready';
 				view.polygon = polygon;
+				view.request = null;
 			} catch {
 				// A cancelled request is not a failure: a newer one is on its way, or the map is gone.
 				if ( view.request === request ) {
 					state.status = 'failed';
+					view.request = null;
 				}
 			}
 		},
 		// The button of a failed request: asks again even for the same area.
 		retry() {
+			state.refusal = '';
 			actions.load( true );
+		},
+		// The "Draw area" button: starts a drawing, or drops the one in progress.
+		draw( event ) {
+			if ( state.isDrawing ) {
+				stopDrawing();
+				loadStale();
+				return;
+			}
+
+			const { map } = view;
+
+			if ( ! map ) {
+				return;
+			}
+
+			// A map that still slides after a drag would move under the first corner.
+			map.stop();
+			// Stopping counts as a move. Whether the map did move is asked when the drawing ends.
+			window.clearTimeout( view.timer );
+			view.draft = [];
+			view.draftShape = createPolygon( [], {
+				className:
+					'mbre-property-map__area mbre-property-map__area--draft',
+				interactive: false,
+				pane: DRAFT_PANE,
+			} ).addTo( map );
+			view.draftCorners = layerGroup().addTo( map );
+			// A finger or the pointer marks corners now, it does not move the map.
+			DRAWING_HANDLERS.forEach( ( name ) => map[ name ].disable() );
+			map.on( 'click', addClickedPoint );
+			Object.assign( state, {
+				isDrawing: true,
+				points: 0,
+				refusal: '',
+				isTouch: window.matchMedia( '(pointer: coarse)' ).matches,
+			} );
+			/*
+			 * From the keyboard, where a click has no count of presses, the visitor goes on with
+			 * the map: the arrow keys and Enter. Otherwise the button keeps the focus, which
+			 * some browsers do not give to a clicked button: Escape is heard inside the block.
+			 */
+			const target =
+				event?.detail === 0 ? map.getContainer() : view.drawButton;
+			target?.focus( { preventScroll: true } );
+		},
+		// The "Done" button: the drawing becomes the area of the search, when the search can take it.
+		finish( event ) {
+			const area = getArea( view.draft, view.search.bounds );
+
+			stopDrawing();
+
+			if ( area.error ) {
+				// The previous search stays as it is.
+				state.refusal = area.error;
+				loadStale();
+				return;
+			}
+
+			/*
+			 * From the keyboard "Done" had the focus, and "Clear area" takes its place: it gets
+			 * the focus when it shows. All the prices are between "Draw area" and it.
+			 */
+			view.isClearNext = event?.detail === 0;
+			state.area = area.polygon;
+			actions.load();
+		},
+		// A press on the text over the map: the focus stays where it is, inside the block.
+		keepFocus: withSyncEvent( ( event ) => {
+			event.preventDefault();
+		} ),
+		// The "Clear area" button: back to the search of the visible area.
+		clear() {
+			view.drawButton?.focus( { preventScroll: true } );
+			Object.assign( state, { area: '', refusal: '' } );
+			actions.load();
+		},
+		// A key pressed anywhere in the block, while an area is drawn.
+		pressKey( event ) {
+			const { map } = view;
+
+			if ( ! state.isDrawing || ! map ) {
+				return;
+			}
+
+			if ( event.key === 'Escape' ) {
+				stopDrawing();
+				loadStale();
+				return;
+			}
+
+			// The keyboard path: the arrow keys move the map, Enter marks its centre.
+			if (
+				event.key === 'Enter' &&
+				event.target === map.getContainer()
+			) {
+				addPoint( map.getCenter() );
+			}
 		},
 	},
 	callbacks: {
@@ -275,6 +491,17 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// Every move, zoom and resize ends with "moveend": one request after the map has rested.
 			const loadLater = () => {
+				const { isLateMove } = view;
+				view.isLateMove = false;
+
+				if ( state.isDrawing ) {
+					return;
+				}
+
+				// A refused drawing is said until the visitor does something else: a move that began before it does not count.
+				if ( isLateMove ) {
+					state.refusal = '';
+				}
 				window.clearTimeout( view.timer );
 				view.timer = window.setTimeout( actions.load, MOVE_DELAY );
 			};
@@ -302,7 +529,29 @@ const { state, actions } = store( 'mbre/property-map', {
 			map.on( 'resize', limitZoom );
 			// The labels have other neighbours after a zoom, and other edges after a move.
 			map.on( 'moveend', placeMarkers );
+			map.on( 'movestart', () => {
+				view.isLateMove = state.refusal !== '';
+			} );
 			map.on( 'moveend', loadLater );
+			// A class, so that the stylesheet places the pane and lets presses through it.
+			map.createPane( DRAFT_PANE ).classList.add(
+				'mbre-property-map__draft'
+			);
+
+			// Before the listeners of the library and of the markers, which are further down.
+			const container = map.getContainer();
+			const keepPress = ( event ) => {
+				view.press = [ event.clientX, event.clientY ];
+			};
+			const skipClick = ( event ) => {
+				if ( event.timeStamp < view.quietUntil ) {
+					event.stopImmediatePropagation();
+					event.preventDefault();
+				}
+			};
+			container.addEventListener( 'pointerdown', keepPress, true );
+			container.addEventListener( 'click', skipClick, true );
+			container.addEventListener( 'dblclick', skipClick, true );
 			actions.load();
 			// A label is as wide as its text in the font of the site, which may come later.
 			document.fonts.ready.then( () => {
@@ -327,6 +576,22 @@ const { state, actions } = store( 'mbre/property-map', {
 					search: null,
 					request: null,
 					polygon: '',
+					requested: '',
+					draft: [],
+					draftShape: null,
+					draftCorners: null,
+					areaShape: null,
+					press: null,
+					quietUntil: 0,
+					isClearNext: false,
+					isLateMove: false,
+				} );
+				// A map that appears again starts without a drawing and without an area.
+				Object.assign( state, {
+					area: '',
+					isDrawing: false,
+					points: 0,
+					refusal: '',
 				} );
 				map.remove();
 			};
@@ -373,6 +638,14 @@ const { state, actions } = store( 'mbre/property-map', {
 				}
 			} );
 
+			// Read here, so that the callback runs again when a drawing starts and ends.
+			const { isDrawing } = state;
+
+			// While an area is drawn a marker is not a link to follow, for the keyboard too.
+			markers.forEach( ( { link } ) => {
+				link.tabIndex = isDrawing ? -1 : 0;
+			} );
+
 			placeMarkers();
 		},
 		// Remembers the "Try again" button for actions.load.
@@ -383,8 +656,186 @@ const { state, actions } = store( 'mbre/property-map', {
 				view.retry = null;
 			};
 		},
+		// Runs again whenever state.area changes: the shape on the map is the area of the search.
+		drawArea() {
+			const { area } = state;
+			const { map } = view;
+
+			view.areaShape?.remove();
+			view.areaShape =
+				map && area
+					? createPolygon( getVertices( area ), {
+							className: 'mbre-property-map__area',
+							interactive: false,
+						} ).addTo( map )
+					: null;
+		},
+		// Runs once for the "Draw area" button.
+		keepDrawButton() {
+			const { ref } = getElement();
+			const dropTool = keepTool( ref );
+
+			view.drawButton = ref;
+
+			return () => {
+				view.drawButton = null;
+				dropTool();
+			};
+		},
+		// Runs once for the "Clear area" button.
+		keepClearButton() {
+			const { ref } = getElement();
+			const dropTool = keepTool( ref );
+
+			view.clearButton = ref;
+
+			return () => {
+				view.clearButton = null;
+				dropTool();
+			};
+		},
+		// Runs once for each of the other elements over the map.
+		keepTool() {
+			return keepTool( getElement().ref );
+		},
 	},
 } );
+
+// Marks a corner of the area being drawn, a LatLng of the library.
+function addPoint( latlng ) {
+	const { map, draft } = view;
+	const point = [ latlng.lat, latlng.lng ];
+	const isNear = ( corner ) =>
+		map
+			.latLngToContainerPoint( corner )
+			.distanceTo( map.latLngToContainerPoint( latlng ) ) <=
+		CLOSE_DISTANCE;
+	const last = draft[ draft.length - 1 ];
+
+	// The second click of a double click.
+	if ( last && last[ 0 ] === point[ 0 ] && last[ 1 ] === point[ 1 ] ) {
+		return;
+	}
+
+	/*
+	 * A point on the first corner closes the outline, as "Done" does. Added as a corner, it
+	 * would lie a few pixels off, and the outline would often cross itself there.
+	 */
+	if ( draft.length && isNear( draft[ 0 ] ) ) {
+		if ( draft.length > 2 ) {
+			/*
+			 * Many close an outline with a double click. Its second click would zoom the map,
+			 * or open the property whose marker lies under the corner.
+			 */
+			view.quietUntil = window.performance.now() + QUIET_TIME;
+			actions.finish();
+		}
+
+		return;
+	}
+
+	draft.push( point );
+	view.draftShape.setLatLngs( draft );
+	view.draftCorners.addLayer(
+		circleMarker( point, {
+			className: 'mbre-property-map__corner',
+			interactive: false,
+			pane: DRAFT_PANE,
+			radius: 5,
+		} )
+	);
+	state.points = draft.length;
+}
+
+// A click of the map. A drag ends with a click too while the map does not move under the pointer.
+function addClickedPoint( { latlng, originalEvent } ) {
+	const { press } = view;
+
+	if (
+		press &&
+		Math.hypot(
+			originalEvent.clientX - press[ 0 ],
+			originalEvent.clientY - press[ 1 ]
+		) > CLICK_DISTANCE
+	) {
+		return;
+	}
+
+	addPoint( latlng );
+}
+
+// What the search is asked for: the drawn area, or the visible part of the map.
+function getSearchArea() {
+	const bounds = view.map.getBounds();
+
+	return (
+		state.area ||
+		getPolygon(
+			[
+				[ bounds.getSouth(), bounds.getWest() ],
+				[ bounds.getNorth(), bounds.getEast() ],
+			],
+			view.search.bounds
+		)
+	);
+}
+
+/*
+ * After a drawing that left the search as it was: searches if the map moved meanwhile. A request
+ * that failed before the drawing is not repeated behind the visitor's back.
+ */
+function loadStale() {
+	if ( view.map && getSearchArea() !== view.requested ) {
+		actions.load();
+	}
+}
+
+// Leaves the drawing mode without changing the area of the search.
+function stopDrawing() {
+	const { map, drawButton } = view;
+
+	/*
+	 * The "Done" button hides, and some browsers do not give the focus to a button that is
+	 * clicked: the button beside it takes the focus, unless the visitor is on the map.
+	 */
+	if (
+		! map
+			?.getContainer()
+			.contains( drawButton?.ownerDocument.activeElement )
+	) {
+		drawButton?.focus( { preventScroll: true } );
+	}
+
+	view.draftShape?.remove();
+	view.draftCorners?.remove();
+	Object.assign( view, { draft: [], draftShape: null, draftCorners: null } );
+	map?.off( 'click', addClickedPoint );
+	DRAWING_HANDLERS.forEach( ( name ) => map?.[ name ].enable() );
+	Object.assign( state, { isDrawing: false, points: 0 } );
+}
+
+/*
+ * No price label goes under a button over the map. The observer also tells when a button shows
+ * or hides, after the page has changed: a hidden element has no size. Returns what forgets the button.
+ */
+function keepTool( button ) {
+	view.toolsObserver ??= new window.ResizeObserver( () => {
+		placeMarkers();
+
+		// "Clear area" is on the page now.
+		if ( view.isClearNext && view.clearButton?.offsetWidth ) {
+			view.isClearNext = false;
+			view.clearButton.focus( { preventScroll: true } );
+		}
+	} );
+	view.tools.add( button );
+	view.toolsObserver.observe( button );
+
+	return () => {
+		view.tools.delete( button );
+		view.toolsObserver.unobserve( button );
+	};
+}
 
 /*
  * Draws each marker as a price label, over its point or beside it, or, where no place is free, as
@@ -416,16 +867,17 @@ function placeMarkers() {
 		padding: LABEL_PADDING,
 		gap: LABEL_GAP,
 		point: POINT_SIZE,
-		blocked: view.controls.map( ( element ) => {
-			const box = element.getBoundingClientRect();
-
-			return {
+		// The buttons each, not the strip they stand in, which is as wide as the map.
+		blocked: [ ...view.controls, ...view.tools ]
+			.map( ( element ) => element.getBoundingClientRect() )
+			// A hidden button covers nothing.
+			.filter( ( box ) => box.width > 0 )
+			.map( ( box ) => ( {
 				left: box.left - left,
 				top: box.top - top,
 				right: box.right - left,
 				bottom: box.bottom - top,
-			};
-		} ),
+			} ) ),
 	};
 
 	// In the order of the answer: the newest property gets its place first.

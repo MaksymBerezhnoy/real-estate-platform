@@ -1544,15 +1544,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:66
+#: blocks/property-map/render.php:91
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:73
+#: blocks/property-map/render.php:107
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:74
+#: blocks/property-map/render.php:108
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1570,16 +1570,16 @@ msgctxt "block description"
 msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
 
-#: blocks/property-map/render.php:37
+#: blocks/property-map/render.php:42
 msgid "Zoom in"
 msgstr "Наблизити"
 
-#: blocks/property-map/render.php:38
+#: blocks/property-map/render.php:43
 msgid "Zoom out"
 msgstr "Віддалити"
 
 #. translators: %s: OpenStreetMap, a link.
-#: blocks/property-map/render.php:42
+#: blocks/property-map/render.php:47
 #, php-format
 msgid "© %s contributors"
 msgstr "© учасники %s"
@@ -1672,43 +1672,43 @@ msgstr "Тайм-аут, обмеження частоти або переван
 msgid "Visitors get the plain text search meanwhile. The record is removed by the next answer of the language model."
 msgstr "Тим часом відвідувачі отримують звичайний текстовий пошук. Запис зникне після наступної відповіді мовної моделі."
 
-#: blocks/property-map/render.php:45
+#: blocks/property-map/render.php:50
 msgid "A JavaScript library for interactive maps"
 msgstr "JavaScript-бібліотека для інтерактивних карт"
 
 #. translators: %s: price in thousands of dollars, a whole number.
-#: blocks/property-map/render.php:47
+#: blocks/property-map/render.php:52
 #, php-format
 msgid "$%sK"
 msgstr "$%s тис."
 
 #. translators: %s: price in millions of dollars, such as 1.2.
-#: blocks/property-map/render.php:49
+#: blocks/property-map/render.php:54
 #, php-format
 msgid "$%sM"
 msgstr "$%s млн"
 
 #. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
-#: blocks/property-map/render.php:51
+#: blocks/property-map/render.php:56
 #, php-format
 msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
 msgstr "Об’єктів у цій області: %1$s, показано %2$s. Наблизьте карту, щоб побачити інші."
 
 #. translators: %s: number of properties.
-#: blocks/property-map/render.php:53
+#: blocks/property-map/render.php:58
 #, php-format
 msgid "Properties in this area: %s."
 msgstr "Об’єктів у цій області: %s."
 
-#: blocks/property-map/render.php:54
+#: blocks/property-map/render.php:59
 msgid "No properties in this area. Move the map or zoom out."
 msgstr "У цій області немає об’єктів. Пересуньте карту або віддаліть її."
 
-#: blocks/property-map/render.php:55
+#: blocks/property-map/render.php:60
 msgid "The properties could not be loaded."
 msgstr "Не вдалося завантажити об’єкти."
 
-#: blocks/property-map/render.php:70
+#: blocks/property-map/render.php:104
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1800,6 +1800,56 @@ msgstr "2 кімнати на Подолі до 120 000"
 msgid "Type what you are looking for."
 msgstr "Введіть, що ви шукаєте."
 
-#: blocks/property-map/render.php:56
+#: blocks/property-map/render.php:61
 msgid "The properties of this area could not be loaded. The map still shows the previous ones."
 msgstr "Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні."
+
+#. translators: 1: number of properties in the drawn area, 2: number of them shown on the map.
+#: blocks/property-map/render.php:65
+#, php-format
+msgid "Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others."
+msgstr "Об’єктів у намальованій області: %1$s, показано %2$s найновіших. Намалюйте меншу область, щоб побачити інші."
+
+#. translators: %s: number of properties.
+#: blocks/property-map/render.php:67
+#, php-format
+msgid "Properties in the drawn area: %s."
+msgstr "Об’єктів у намальованій області: %s."
+
+#: blocks/property-map/render.php:68
+msgid "No properties in the drawn area. Draw a larger area or clear it."
+msgstr "У намальованій області немає об’єктів. Намалюйте більшу область або очистіть її."
+
+#: blocks/property-map/render.php:71
+msgid "Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels."
+msgstr "Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує."
+
+#. translators: %s: number of corners of the area marked so far.
+#: blocks/property-map/render.php:73
+#, php-format
+msgid "Corners marked: %s. Choose “Done” after the last one."
+msgstr "Позначено кутів: %s. Після останнього натисніть «Готово»."
+
+#: blocks/property-map/render.php:74
+msgid "An area needs at least three corners, so the search has not changed."
+msgstr "Область повинна мати щонайменше три кути, тому пошук не змінився."
+
+#: blocks/property-map/render.php:75
+msgid "The outline crosses itself, so the search has not changed. Draw the area again."
+msgstr "Контур перетинає сам себе, тому пошук не змінився. Намалюйте область ще раз."
+
+#: blocks/property-map/render.php:88
+msgid "Draw area"
+msgstr "Намалювати область"
+
+#: blocks/property-map/render.php:94
+msgid "Done"
+msgstr "Готово"
+
+#: blocks/property-map/render.php:95
+msgid "Clear area"
+msgstr "Очистити область"
+
+#: blocks/property-map/render.php:70
+msgid "Tap the map to mark the corners of the area, then choose “Done”."
+msgstr "Торкайтеся карти, щоб позначити кути області, потім натисніть «Готово»."

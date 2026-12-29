@@ -135,6 +135,10 @@ export const placeLabels = ( labels, frame ) => {
 			// Neither the label nor its tail, and no tail of another label.
 			return (
 				fits( parts[ 0 ], frame ) &&
+				// A tail may come close to a control, not under it.
+				! frame.blocked.some(
+					( area ) => parts[ 1 ] && overlaps( parts[ 1 ], area, 0 )
+				) &&
 				! parts.some(
 					( part ) =>
 						placed.some( ( other ) =>
