@@ -103,7 +103,8 @@ On a site with both languages (see [Languages](#languages)) it creates an Englis
 The command can be repeated: it creates only what is missing. It checks every page first and stops with an error,
 before any change, when one of two linked pages is in the trash, a page is in another language, a file has taken the
 address, or a translation would have to be added to a page with a text of its own. It only warns about a page that
-is not published.
+is not published. When a pattern is not in the list of patterns that WordPress has kept for the theme, the
+command reads the folder of the patterns again before it says that the theme has no such text.
 
 The header and the footer link to the pages in the language of the visitor, and the header marks the open one. While a
 page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home

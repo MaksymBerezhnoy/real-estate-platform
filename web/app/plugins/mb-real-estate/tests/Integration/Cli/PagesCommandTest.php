@@ -116,6 +116,29 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A pattern that is newer than the list of patterns WordPress keeps for the theme is found.
+	 *
+	 * @return void
+	 */
+	public function test_pattern_added_after_the_cache(): void {
+		$without_the_map = static fn ( array $files ): array => array_filter( $files, static fn ( string $file ): bool => 'map-page.php' !== basename( $file ) );
+
+		// The list as a site has it that ran the theme before the pattern was added.
+		add_filter( 'theme_block_pattern_files', $without_the_map );
+		wp_get_theme()->delete_pattern_cache();
+		wp_get_theme()->get_block_patterns();
+		remove_filter( 'theme_block_pattern_files', $without_the_map );
+		unregister_block_pattern( 'mb-real-estate-theme/map-page' );
+		$this->assertArrayNotHasKey( 'map-page.php', wp_get_theme()->get_block_patterns(), 'WordPress reads the list it has kept.' );
+
+		$this->command->setup();
+
+		$this->assertContains( 'Success: Created http://example.org/map/', FakeCli::take() );
+		$this->assertCount( 4, get_pages() );
+		$this->assertArrayHasKey( 'map-page.php', wp_get_theme()->get_block_patterns() );
+	}
+
+	/**
 	 * A page of somebody else with the same address stays as it is, and the other pages are created.
 	 *
 	 * @testWith ["about"]
@@ -197,6 +220,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 */
 	public function test_missing_theme(): void {
 		ProjectTheme::deactivate();
+		// With the theme still active the command would read its patterns again.
+		switch_theme( WP_DEFAULT_THEME );
 
 		try {
 			$this->command->setup();
