@@ -25,6 +25,8 @@ const SITES = [
 		capped: 'Об’єктів у цій області: 8 343, показано 3. Наблизьте карту, щоб побачити інші.',
 		none: 'У цій області немає об’єктів. Пересуньте карту або віддаліть її.',
 		failed: 'Не вдалося завантажити об’єкти.',
+		failedKept:
+			'Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні.',
 		retry: 'Спробувати ще раз',
 	},
 	{
@@ -45,6 +47,8 @@ const SITES = [
 		capped: 'Properties in this area: 8,343, 3 shown. Zoom in to see the others.',
 		none: 'No properties in this area. Move the map or zoom out.',
 		failed: 'The properties could not be loaded.',
+		failedKept:
+			'The properties of this area could not be loaded. The map still shows the previous ones.',
 		retry: 'Try again',
 	},
 ];
@@ -102,6 +106,167 @@ const stubMap = async ( page, answer = () => ( {} ) ) => {
 	} );
 
 	return requests;
+};
+
+/*
+ * Fifty properties of the area of a request: a crowd in the middle, some all over the map, and one at
+ * each edge, under the zoom buttons and over the credit. Newest first, as the search answers.
+ */
+const getCrowd = ( url ) => {
+	const corners = getCorners( url );
+	const [ south, west ] = corners[ 0 ];
+	const [ north, east ] = corners[ 2 ];
+	// Parts of the width from the left and of the height from the top.
+	const places = [
+		[ 0.005, 0.5 ],
+		[ 0.995, 0.5 ],
+		[ 0.5, 0.005 ],
+		[ 0.5, 0.995 ],
+		[ 0.04, 0.08 ],
+		[ 0.9, 0.99 ],
+	];
+
+	for ( let index = 0; index < 30; index++ ) {
+		const radius = 0.12 * Math.sqrt( index / 30 );
+		places.push( [
+			0.5 + radius * Math.cos( index * 2.4 ),
+			0.5 + radius * Math.sin( index * 2.4 ),
+		] );
+	}
+
+	for ( let index = 1; index <= 14; index++ ) {
+		places.push( [
+			0.1 + 0.8 * ( ( index * 0.618 ) % 1 ),
+			0.1 + 0.8 * ( ( index * 0.381 ) % 1 ),
+		] );
+	}
+
+	return places.map( ( [ left, top ], index ) => ( {
+		id: 9101 + index,
+		link: `/property/stub-${ index + 1 }/`,
+		title: `Stub ${ index + 1 }`,
+		price: 60000 + index * 37000,
+		latitude: north - top * ( north - south ),
+		longitude: west + left * ( east - west ),
+	} ) );
+};
+
+// In px: a price label is 32 high and a point 14; the labels keep 8 from the edge of the map and 4 from each other.
+const LABEL_HEIGHT = 30;
+const LABEL_PADDING = 8;
+const LABEL_GAP = 4;
+
+/*
+ * Measures the map: its size, the boxes of its controls and of its markers, all from the corner of the map.
+ * With "isFocusing" every marker gets the focus before it is measured.
+ */
+const readMap = ( region, isFocusing = false ) =>
+	region.evaluate( async ( element, focuses ) => {
+		const frame = element.getBoundingClientRect();
+		const left = frame.left + element.clientLeft;
+		const top = frame.top + element.clientTop;
+		const getBox = ( node ) => {
+			const box = node.getBoundingClientRect();
+
+			return {
+				left: box.left - left,
+				top: box.top - top,
+				right: box.right - left,
+				bottom: box.bottom - top,
+			};
+		};
+
+		const markers = [];
+
+		for ( const node of element.querySelectorAll(
+			'a[href*="/property/"]'
+		) ) {
+			if ( focuses ) {
+				node.focus( { preventScroll: true } );
+
+				// The page draws the selection in the next frame, not inside the event.
+				for (
+					let tries = 0;
+					tries < 50 && node.offsetHeight < focuses;
+					tries++
+				) {
+					await new Promise( ( resolve ) =>
+						setTimeout( resolve, 10 )
+					);
+				}
+			}
+
+			const box = node.getBoundingClientRect();
+
+			markers.push( {
+				...getBox( node ),
+				href: node.getAttribute( 'href' ),
+				name: node.getAttribute( 'aria-label' ),
+				hasFocus: node === node.ownerDocument.activeElement,
+				// Nothing lies over its middle.
+				isOnTop:
+					node ===
+					node.ownerDocument.elementFromPoint(
+						box.left + box.width / 2,
+						box.top + box.height / 2
+					),
+			} );
+		}
+
+		return {
+			width: element.clientWidth,
+			height: element.clientHeight,
+			controls: Array.from(
+				element.querySelectorAll( '.leaflet-control' ),
+				getBox
+			),
+			markers,
+		};
+	}, isFocusing && LABEL_HEIGHT );
+
+const toBox = ( { x, y, width, height } ) => ( {
+	left: x,
+	top: y,
+	right: x + width,
+	bottom: y + height,
+} );
+const isLabel = ( box ) => box.bottom - box.top >= LABEL_HEIGHT;
+const areApart = ( one, other, gap ) =>
+	one.right + gap <= other.left ||
+	other.right + gap <= one.left ||
+	one.bottom + gap <= other.top ||
+	other.bottom + gap <= one.top;
+
+// Half a pixel of rounding is allowed.
+const expectReadable = ( { width, height, controls }, labels, gap ) => {
+	for ( const [ index, label ] of labels.entries() ) {
+		expect( label.left ).toBeGreaterThanOrEqual( LABEL_PADDING - 0.5 );
+		expect( label.top ).toBeGreaterThanOrEqual( LABEL_PADDING - 0.5 );
+		expect( label.right ).toBeLessThanOrEqual(
+			width - LABEL_PADDING + 0.5
+		);
+		expect( label.bottom ).toBeLessThanOrEqual(
+			height - LABEL_PADDING + 0.5
+		);
+
+		for ( const control of controls ) {
+			expect(
+				areApart( label, control, LABEL_GAP - 0.5 ),
+				`${ label.name } is clear of the controls`
+			).toBe( true );
+		}
+
+		if ( gap === null ) {
+			continue;
+		}
+
+		for ( const other of labels.slice( index + 1 ) ) {
+			expect(
+				areApart( label, other, gap - 0.5 ),
+				`${ label.name } and ${ other.name } do not touch`
+			).toBe( true );
+		}
+	}
 };
 
 const getCorners = ( url ) => {
@@ -224,6 +389,29 @@ for ( const site of SITES ) {
 				getCorners( requests[ 0 ] )
 			);
 			await expect( getMarker( page, 0 ) ).toBeVisible();
+		} );
+
+		await test.step( 'the zoom buttons come before the markers for the Tab key', async () => {
+			const stops = await region
+				.locator( 'a[href], button' )
+				.evaluateAll( ( nodes ) =>
+					nodes.map( ( node ) => {
+						if ( node.matches( '[href*="/property/"]' ) ) {
+							return 'marker';
+						}
+
+						return node.getAttribute( 'role' ) === 'button'
+							? 'button'
+							: 'credit';
+					} )
+				);
+
+			expect(
+				stops.filter( ( stop ) => stop === 'button' )
+			).toHaveLength( 2 );
+			expect( stops.indexOf( 'marker' ) ).toBeGreaterThan(
+				stops.lastIndexOf( 'button' )
+			);
 		} );
 
 		await test.step( 'the credit of the library is in the language of the page', async () => {
@@ -368,6 +556,7 @@ for ( const site of SITES ) {
 			{ items: ITEMS.slice( 1, 2 ) },
 			{ status: 500 },
 			{ items: [] },
+			{ status: 500 },
 		];
 		const requests = await stubMap(
 			page,
@@ -393,12 +582,15 @@ for ( const site of SITES ) {
 		await expect( retry ).toBeHidden();
 
 		await page.keyboard.press( 'ArrowLeft' );
+		// The markers of the last answer stay, and the text says so.
 		await expect(
-			page.getByText( site.failed, { exact: true } )
+			page.getByText( site.failedKept, { exact: true } )
 		).toBeVisible();
 		await expect( retry ).toBeVisible();
-		// The markers of the last answer stay.
 		await expect( getMarker( page, 1 ) ).toBeVisible();
+		expect( ( await retry.boundingBox() ).height ).toBeGreaterThanOrEqual(
+			44
+		);
 
 		// From the keyboard: the button hides, and the focus must not be lost with it.
 		await retry.focus();
@@ -412,7 +604,162 @@ for ( const site of SITES ) {
 			0
 		);
 		expect( requests ).toHaveLength( 4 );
+
+		// A failure with nothing on the map says only that.
+		await page.keyboard.press( 'ArrowRight' );
+		await expect(
+			page.getByText( site.failed, { exact: true } )
+		).toBeVisible();
+
+		// The button also hides when the map moves another way: the wheel leaves the focus where it is.
+		await retry.focus();
+		await region.scrollIntoViewIfNeeded();
+		const box = await region.boundingBox();
+		await page.mouse.move( box.x + box.width - 40, box.y + 40 );
+		await page.mouse.wheel( 0, -400 );
+		await expect( getMarker( page, 0 ) ).toBeVisible();
+		await expect( retry ).toBeHidden();
+		await expect( region ).toBeFocused();
+		expect( requests ).toHaveLength( 6 );
 	} );
+
+	for ( const [ width, height ] of [
+		[ 1280, 1100 ],
+		[ 375, 800 ],
+	] ) {
+		test( `the map of ${ path } keeps a crowd of markers readable at ${ width } px`, async ( {
+			page,
+		} ) => {
+			await page.emulateMedia( { reducedMotion: 'reduce' } );
+			await page.setViewportSize( { width, height } );
+			await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
+				route.fulfill( { contentType: 'text/html', body: 'Stub' } )
+			);
+			// The same properties for every area: a property does not move.
+			let crowd = null;
+			const requests = await stubMap( page, ( number ) => {
+				crowd ??= getCrowd( requests[ number ] );
+
+				return { items: crowd, total: 8343 };
+			} );
+
+			await page.goto( path );
+			const region = getRegion( page );
+			const markers = region.locator( 'a[href*="/property/"]' );
+			await expect( markers ).toHaveCount( 50 );
+			await region.scrollIntoViewIfNeeded();
+
+			await test.step( 'no two price labels touch, and none leaves the map or lies under a control', async () => {
+				const map = await readMap( region );
+				const labels = map.markers.filter( isLabel );
+
+				// The crowd does not fit.
+				expect( labels.length ).toBeGreaterThan( 2 );
+				expect( labels.length ).toBeLessThan( 50 );
+				expectReadable( map, labels, LABEL_GAP );
+				// A property without a label is still a link with its price and title.
+				expect( map.markers.map( ( marker ) => marker.name ) ).toEqual(
+					crowd.map( ( item ) =>
+						expect.stringMatching(
+							new RegExp( `^\\$.+, ${ item.title }$` )
+						)
+					)
+				);
+			} );
+
+			await test.step( 'the keyboard reaches every property, and the one in focus is a label on top', async () => {
+				const map = await readMap( region, true );
+
+				for ( const marker of map.markers ) {
+					expect( marker.hasFocus, marker.name ).toBe( true );
+					expect( isLabel( marker ), marker.name ).toBe( true );
+					expect( marker.isOnTop, marker.name ).toBe( true );
+				}
+
+				// Each was measured alone, so they may share a place.
+				expectReadable( map, map.markers, null );
+				await region.focus();
+			} );
+
+			await test.step( 'a zoom places the labels again without measuring a marker', async () => {
+				await page.evaluate( () => {
+					window.mbreMeasured = 0;
+					const count = ( prototype, name, kind ) => {
+						const original = Object.getOwnPropertyDescriptor(
+							prototype,
+							name
+						);
+						const replace = ( run ) =>
+							function ( ...values ) {
+								if (
+									this.matches?.( 'a[href*="/property/"]' )
+								) {
+									window.mbreMeasured++;
+								}
+
+								return run.apply( this, values );
+							};
+
+						Object.defineProperty( prototype, name, {
+							...original,
+							[ kind ]: replace( original[ kind ] ),
+						} );
+					};
+
+					count(
+						window.Element.prototype,
+						'getBoundingClientRect',
+						'value'
+					);
+					count(
+						window.Element.prototype,
+						'getClientRects',
+						'value'
+					);
+					count( window.Element.prototype, 'clientWidth', 'get' );
+					count( window.HTMLElement.prototype, 'offsetWidth', 'get' );
+					count(
+						window.HTMLElement.prototype,
+						'offsetHeight',
+						'get'
+					);
+				} );
+
+				await page.keyboard.press( '+' );
+				await expect.poll( () => requests.length ).toBe( 2 );
+				await expect( region ).toHaveAttribute( 'aria-busy', 'false' );
+				expect( await page.evaluate( () => window.mbreMeasured ) ).toBe(
+					0
+				);
+
+				const map = await readMap( region );
+				const labels = map.markers.filter( isLabel );
+				expectReadable( map, labels, LABEL_GAP );
+				expect( labels.length ).toBeGreaterThan( 2 );
+			} );
+
+			await test.step( 'a point under the pointer becomes a label, and a click opens the property', async () => {
+				const map = await readMap( region );
+				const point = map.markers.find(
+					( marker ) => ! isLabel( marker ) && marker.isOnTop
+				);
+				const link = region.locator( `a[href="${ point.href }"]` );
+
+				await link.hover();
+				await expect( link ).toHaveClass(
+					/mbre-property-map__marker--selected/
+				);
+				const selected = ( await readMap( region ) ).markers.find(
+					( marker ) => marker.href === point.href
+				);
+				expect( isLabel( selected ) ).toBe( true );
+				expect( selected.isOnTop ).toBe( true );
+
+				await link.click();
+				await expect( page ).toHaveURL( point.href );
+			} );
+		} );
+	}
 
 	test( `the map of ${ path } has its markers on a phone, on a wide screen and with the real search`, async ( {
 		page,
@@ -578,3 +925,55 @@ for ( const site of SITES ) {
 		expect( consoleErrors ).toEqual( [] );
 	} );
 }
+
+test.describe( 'with a finger', () => {
+	test.use( { hasTouch: true, viewport: { width: 375, height: 800 } } );
+
+	test( 'the first tap on a point of the map shows its price, the second one opens the property', async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
+			route.fulfill( { contentType: 'text/html', body: 'Stub' } )
+		);
+		let crowd = null;
+		const requests = await stubMap( page, ( number ) => {
+			crowd ??= getCrowd( requests[ number ] );
+
+			return { items: crowd };
+		} );
+
+		await page.goto( '/en/map-search/' );
+		const region = page.getByRole( 'region', { name: 'Map', exact: true } );
+		await expect( region.locator( 'a[href*="/property/"]' ) ).toHaveCount(
+			50
+		);
+		await region.scrollIntoViewIfNeeded();
+
+		const map = await readMap( region );
+		const point = map.markers.find(
+			( marker ) => ! isLabel( marker ) && marker.isOnTop
+		);
+		const label = map.markers.find(
+			( marker ) => isLabel( marker ) && marker.href !== point.href
+		);
+		const link = region.locator( `a[href="${ point.href }"]` );
+
+		await link.tap();
+		await expect( link ).toHaveClass(
+			/mbre-property-map__marker--selected/
+		);
+		await expect( page ).toHaveURL( '/en/map-search/' );
+		expect( isLabel( await link.boundingBox().then( toBox ) ) ).toBe(
+			true
+		);
+
+		await link.tap();
+		await expect( page ).toHaveURL( point.href );
+
+		// A label is opened by the first tap.
+		await page.goBack();
+		await region.locator( `a[href="${ label.href }"]` ).tap();
+		await expect( page ).toHaveURL( label.href );
+	} );
+} );

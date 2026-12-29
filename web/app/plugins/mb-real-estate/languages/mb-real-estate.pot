@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T18:10:05+02:00\n"
+"POT-Creation-Date: 2026-12-29T18:56:20+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -368,19 +368,23 @@ msgstr ""
 msgid "The properties could not be loaded."
 msgstr ""
 
-#: blocks/property-map/render.php:65
+#: blocks/property-map/render.php:56
+msgid "The properties of this area could not be loaded. The map still shows the previous ones."
+msgstr ""
+
+#: blocks/property-map/render.php:66
 msgid "Map"
 msgstr ""
 
-#: blocks/property-map/render.php:69
+#: blocks/property-map/render.php:70
 msgid "Try again"
 msgstr ""
 
-#: blocks/property-map/render.php:72
+#: blocks/property-map/render.php:73
 msgid "Properties on the map"
 msgstr ""
 
-#: blocks/property-map/render.php:73
+#: blocks/property-map/render.php:74
 msgid "The properties on the map will be listed here."
 msgstr ""
 

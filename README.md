@@ -820,9 +820,14 @@ The map block, `mbre/property-map`, shows a map of Kyiv with the properties of t
 a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the script
 asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest first
 and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
-older one. A label is a link to the property, named by its price and title. When the area has more properties than
-the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to zoom in: there is no
-clustering. The map cannot leave the box that the endpoint accepts: `render.php` passes
+older one. A label is a link to the property, named by its price and title. Labels that would cover each other
+are not all drawn in full: in the order of the answer a label gets its place when it touches no label placed before
+it, no control and no edge of the map, and hides no other property; the others are drawn as points, which stay
+links with the same name and become labels under the pointer, in focus and on the first tap. The script computes
+this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move. When the area
+has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to
+zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the area has.
+The map cannot leave the box that the endpoint accepts: `render.php` passes
 `PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
 zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
 `@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and

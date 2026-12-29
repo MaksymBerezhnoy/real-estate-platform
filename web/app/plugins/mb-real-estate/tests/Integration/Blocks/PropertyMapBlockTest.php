@@ -94,6 +94,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 				'found'       => 'Properties in this area: %s.',
 				'none'        => 'No properties in this area. Move the map or zoom out.',
 				'failed'      => 'The properties could not be loaded.',
+				'failedKept'  => 'The properties of this area could not be loaded. The map still shows the previous ones.',
 			),
 			$context['texts']
 		);
@@ -120,6 +121,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );
 		$this->assertSame( array( '!state.hasFailed', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
+		$this->assertSame( 'callbacks.keepRetry', $tags->get_attribute( 'data-wp-init' ), 'The script knows the button, to move the focus before it hides.' );
 		$this->assertStringContainsString( '>Try again</button>', $html );
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );

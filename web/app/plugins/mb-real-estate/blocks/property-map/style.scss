@@ -89,7 +89,28 @@
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
-		transform: translate(-50%, -50%);
+		// The script moves a label that would leave the map or go under a control.
+		transform: translate(calc(-50% + var(--mbre-marker-x, 0px)), calc(-50% + var(--mbre-marker-y, 0px)));
+
+		// A neighbour has the place of this label: a point until the pointer
+		// or the focus selects it. The name of the link still has the price.
+		&--dot {
+			width: 14px;
+			min-width: 0;
+			height: 14px;
+			padding: 0;
+			border-color: var(--wp--preset--color--base);
+			background: var(--wp--preset--color--primary);
+			font-size: 0;
+
+			// 24 px for the pointer and the finger.
+			&::after {
+				content: "";
+				position: absolute;
+				inset: -7px;
+				border-radius: inherit;
+			}
+		}
 
 		&:hover,
 		&--selected {
@@ -103,14 +124,14 @@
 		}
 	}
 
-	// As tall with one line of text as without any, so the page does not jump.
+	// As tall without the button as with it, so the page does not jump.
 	&__status {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
-		min-height: 1.5em;
-		margin-top: var(--wp--preset--spacing--30);
+		align-items: center;
+		gap: 0 var(--wp--preset--spacing--30);
+		min-height: 44px;
+		margin-top: var(--wp--preset--spacing--10);
 		color: var(--wp--preset--color--muted);
 		font-size: var(--wp--preset--font-size--small);
 	}
@@ -119,7 +140,9 @@
 		margin: 0;
 	}
 
+	// Tall enough for a finger.
 	&__retry {
+		min-height: 44px;
 		padding: 0;
 		border: 0;
 		background: none;
