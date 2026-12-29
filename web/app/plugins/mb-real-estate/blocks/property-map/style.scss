@@ -98,6 +98,17 @@
 				drop-shadow(1px 0 0 $edge) drop-shadow(-1px 0 0 $edge)
 				drop-shadow(0 1px 0 $edge) drop-shadow(0 -1px 0 $edge);
 			pointer-events: none;
+
+			// That mode takes a gradient away with every other background image.
+			@media (forced-colors: active) {
+				background:
+					linear-gradient(CanvasText, CanvasText) center / 100% 2px no-repeat,
+					linear-gradient(CanvasText, CanvasText) center / 2px 100% no-repeat;
+				filter:
+					drop-shadow(1px 0 0 Canvas) drop-shadow(-1px 0 0 Canvas)
+					drop-shadow(0 1px 0 Canvas) drop-shadow(0 -1px 0 Canvas);
+				forced-color-adjust: none;
+			}
 		}
 	}
 

@@ -377,6 +377,35 @@ test( 'a refusal for too many requests says when to try again and offers the pla
 	await expect( catalog.form.getByText( notices.unavailable ) ).toBeHidden();
 } );
 
+test( 'a page restored from the cache after a refusal offers the plain search no longer', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	await stubParser(
+		page,
+		answerWith( { code: 'mbre_too_many_requests' }, 429, {
+			'Retry-After': '40',
+		} )
+	);
+
+	await home.phrase.fill( PHRASE );
+	await home.findButton.click();
+	await expect( home.status ).toHaveText( home.strings.limited );
+	await expect( home.plainSearch ).toBeVisible();
+
+	// As the browser does for a visitor who comes back with its Back button.
+	await page.evaluate( () =>
+		window.dispatchEvent(
+			new window.PageTransitionEvent( 'pageshow', { persisted: true } )
+		)
+	);
+
+	// The text about the refusal is gone, and so is the button that belongs to it.
+	await expect( home.status ).toBeEmpty();
+	await expect( home.plainSearch ).toBeHidden();
+	await expect( home.phrase ).toHaveValue( PHRASE );
+} );
+
 for ( const [ name, answer ] of [
 	[ 'no connection', ( route ) => route.abort() ],
 	[ 'an error of the server', answerWith( { code: 'internal' }, 500 ) ],
