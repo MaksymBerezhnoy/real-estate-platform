@@ -340,9 +340,11 @@ for ( const site of SITES ) {
 		await marker.focus();
 		await expect( marker ).toHaveClass( selected );
 
-		// The wheel zooms the map and leaves the focus where it is. A corner without markers and buttons.
+		// The wheel zooms the map and leaves the focus where it is. A corner without markers and buttons,
+		// on the screen: the bottom of the map is below it.
+		await region.scrollIntoViewIfNeeded();
 		const box = await region.boundingBox();
-		await page.mouse.move( box.x + 30, box.y + box.height - 60 );
+		await page.mouse.move( box.x + box.width - 40, box.y + 40 );
 		await page.mouse.wheel( 0, -400 );
 
 		await expect( marker ).toHaveCount( 0 );
