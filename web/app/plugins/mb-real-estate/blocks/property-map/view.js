@@ -38,7 +38,11 @@ const DRAWING_HANDLERS = [ 'dragging', 'doubleClickZoom', 'boxZoom' ];
 const CLOSE_DISTANCE = 8;
 
 // Pixels a pointer may travel on a marker and still click its link, not drag the map.
+// The same for a press that marks a corner.
 const CLICK_DISTANCE = 5;
+
+// Milliseconds after a click closed an outline in which the map takes no other click: the second one of a double click.
+const QUIET_TIME = 500;
 
 // Pixels between a price label and the edge of the map, and between two labels or a label and a control.
 const LABEL_PADDING = 8;
@@ -82,6 +86,12 @@ const view = {
 	draftCorners: null,
 	// The shape of state.area on the map.
 	areaShape: null,
+	// Where the pointer or a finger went down on the map, [ x, y ] of the screen.
+	press: null,
+	// The time of the page until which the map takes no click.
+	quietUntil: 0,
+	// The map moved while an area was drawn, and nothing was searched then.
+	isStale: false,
 };
 
 const { state, actions } = store( 'mbre/property-map', {
@@ -112,6 +122,21 @@ const { state, actions } = store( 'mbre/property-map', {
 		refusal: '',
 		// Whether "items" and "total" are the answer for a drawn area, not for the visible one.
 		isAreaAnswer: false,
+		// The text over the map: about the drawing in progress, or why the last one was not applied.
+		get hint() {
+			const { texts, locale } = getContext();
+
+			if ( ! state.isDrawing ) {
+				return state.refusal ? texts[ state.refusal ] : '';
+			}
+
+			return state.points
+				? fill(
+						texts.drawPoints,
+						new Intl.NumberFormat( locale ).format( state.points )
+					)
+				: texts.drawHint;
+		},
 		get canClear() {
 			return state.area !== '' && ! state.isDrawing;
 		},
@@ -131,9 +156,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			const number = new Intl.NumberFormat( locale );
 
 			if ( state.isDrawing ) {
-				return state.points
-					? fill( texts.drawPoints, number.format( state.points ) )
-					: texts.drawHint;
+				return state.hint;
 			}
 
 			const refusal = state.refusal ? texts[ state.refusal ] : '';
@@ -185,6 +208,14 @@ const { state, actions } = store( 'mbre/property-map', {
 			if ( ! map ) {
 				return;
 			}
+
+			// The markers do not matter while an area is drawn: the search waits for its end.
+			if ( state.isDrawing ) {
+				view.isStale = true;
+				return;
+			}
+
+			view.isStale = false;
 
 			// "Try again" hides as soon as the status changes: the focus goes to the map first.
 			if (
@@ -279,8 +310,6 @@ const { state, actions } = store( 'mbre/property-map', {
 					items.length;
 				state.hasAnswer = true;
 				state.isAreaAnswer = isArea;
-				// A refused drawing is said once, not again with the answers that follow.
-				state.refusal = '';
 				state.status = 'ready';
 				view.polygon = polygon;
 				view.request = null;
@@ -294,12 +323,14 @@ const { state, actions } = store( 'mbre/property-map', {
 		},
 		// The button of a failed request: asks again even for the same area.
 		retry() {
+			state.refusal = '';
 			actions.load( true );
 		},
 		// The "Draw area" button: starts a drawing, or drops the one in progress.
-		draw() {
+		draw( event ) {
 			if ( state.isDrawing ) {
 				stopDrawing();
+				loadStale();
 				return;
 			}
 
@@ -309,6 +340,8 @@ const { state, actions } = store( 'mbre/property-map', {
 				return;
 			}
 
+			// A map that still slides after a drag would move under the first corner.
+			map.stop();
 			view.draft = [];
 			view.draftShape = createPolygon( [], {
 				className:
@@ -320,8 +353,14 @@ const { state, actions } = store( 'mbre/property-map', {
 			DRAWING_HANDLERS.forEach( ( name ) => map[ name ].disable() );
 			map.on( 'click', addClickedPoint );
 			Object.assign( state, { isDrawing: true, points: 0, refusal: '' } );
-			// Escape is heard inside the block, and some browsers do not focus a clicked button.
-			view.drawButton?.focus( { preventScroll: true } );
+			/*
+			 * From the keyboard, where a click has no count of presses, the visitor goes on with
+			 * the map: the arrow keys and Enter. Otherwise the button keeps the focus, which
+			 * some browsers do not give to a clicked button: Escape is heard inside the block.
+			 */
+			const target =
+				event?.detail === 0 ? map.getContainer() : view.drawButton;
+			target?.focus( { preventScroll: true } );
 		},
 		// The "Done" button: the drawing becomes the area of the search, when the search can take it.
 		finish() {
@@ -332,6 +371,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			if ( area.error ) {
 				// The previous search stays as it is.
 				state.refusal = area.error;
+				loadStale();
 				return;
 			}
 
@@ -354,6 +394,8 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			if ( event.key === 'Escape' ) {
 				stopDrawing();
+				loadStale();
+				return;
 			}
 
 			// The keyboard path: the arrow keys move the map, Enter marks its centre.
@@ -428,7 +470,12 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// Every move, zoom and resize ends with "moveend": one request after the map has rested.
 			const loadLater = () => {
-				// A refused drawing is said once, not again with every count that follows.
+				if ( state.isDrawing ) {
+					view.isStale = true;
+					return;
+				}
+
+				// A refused drawing is said until the visitor does something else.
 				state.refusal = '';
 				window.clearTimeout( view.timer );
 				view.timer = window.setTimeout( actions.load, MOVE_DELAY );
@@ -458,6 +505,21 @@ const { state, actions } = store( 'mbre/property-map', {
 			// The labels have other neighbours after a zoom, and other edges after a move.
 			map.on( 'moveend', placeMarkers );
 			map.on( 'moveend', loadLater );
+
+			// Before the listeners of the library and of the markers, which are further down.
+			const container = map.getContainer();
+			const keepPress = ( event ) => {
+				view.press = [ event.clientX, event.clientY ];
+			};
+			const skipClick = ( event ) => {
+				if ( event.timeStamp < view.quietUntil ) {
+					event.stopImmediatePropagation();
+					event.preventDefault();
+				}
+			};
+			container.addEventListener( 'pointerdown', keepPress, true );
+			container.addEventListener( 'click', skipClick, true );
+			container.addEventListener( 'dblclick', skipClick, true );
 			actions.load();
 			// A label is as wide as its text in the font of the site, which may come later.
 			document.fonts.ready.then( () => {
@@ -487,6 +549,9 @@ const { state, actions } = store( 'mbre/property-map', {
 					draftShape: null,
 					draftCorners: null,
 					areaShape: null,
+					press: null,
+					quietUntil: 0,
+					isStale: false,
 				} );
 				// A map that appears again starts without a drawing and without an area.
 				Object.assign( state, {
@@ -613,6 +678,11 @@ function addPoint( latlng ) {
 	 */
 	if ( draft.length && isNear( draft[ 0 ] ) ) {
 		if ( draft.length > 2 ) {
+			/*
+			 * Many close an outline with a double click. Its second click would zoom the map,
+			 * or open the property whose marker lies under the corner.
+			 */
+			view.quietUntil = window.performance.now() + QUIET_TIME;
 			actions.finish();
 		}
 
@@ -631,8 +701,28 @@ function addPoint( latlng ) {
 	state.points = draft.length;
 }
 
-function addClickedPoint( { latlng } ) {
+// A click of the map. A drag ends with a click too while the map does not move under the pointer.
+function addClickedPoint( { latlng, originalEvent } ) {
+	const { press } = view;
+
+	if (
+		press &&
+		Math.hypot(
+			originalEvent.clientX - press[ 0 ],
+			originalEvent.clientY - press[ 1 ]
+		) > CLICK_DISTANCE
+	) {
+		return;
+	}
+
 	addPoint( latlng );
+}
+
+// Searches the visible area after a drawing that left the search as it was, if the map moved meanwhile.
+function loadStale() {
+	if ( view.isStale ) {
+		actions.load();
+	}
 }
 
 // Leaves the drawing mode without changing the area of the search.

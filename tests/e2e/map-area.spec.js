@@ -196,6 +196,9 @@ for ( const site of SITES ) {
 	// The shapes of the area and of the drawing: nothing else on the map is a path.
 	const getShapes = ( page ) => getRegion( page ).locator( 'path' );
 	const getNotice = ( page ) => page.getByRole( 'status' );
+	// The copy of the text about a drawing that lies over the map.
+	const getHint = ( page ) =>
+		page.locator( 'p[aria-hidden="true"][data-wp-text]' );
 	const getMarkers = ( page ) =>
 		getRegion( page ).locator( 'a[href*="/property/"]' );
 
@@ -274,7 +277,18 @@ for ( const site of SITES ) {
 				steps: 5,
 			} );
 			await page.mouse.up();
+			// A drag neither moves the map nor marks a corner where it ends.
+			await page.waitForTimeout( 300 );
+			await expect( getNotice( page ) ).toHaveText( site.hint );
+			await expect( getHint( page ) ).toHaveText( site.hint );
+
+			// A press that slips a few pixels is still a click.
+			await page.mouse.move( centre[ 0 ], centre[ 1 ] - 100 );
+			await page.mouse.down();
+			await page.mouse.move( centre[ 0 ] + 3, centre[ 1 ] - 98 );
+			await page.mouse.up();
 			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+			await expect( getHint( page ) ).toHaveText( site.points( 1 ) );
 
 			await mark( page, [
 				[ 120, 80 ],
@@ -404,7 +418,7 @@ for ( const site of SITES ) {
 			] );
 			await expect( getShapes( page ) ).toHaveCount( 4 );
 
-			// Shift and a drag do not zoom into a box: the release is one more corner.
+			// Shift and a drag do not zoom into a box, and mark no corner.
 			const box = await getRegion( page ).boundingBox();
 			await page.keyboard.down( 'Shift' );
 			await page.mouse.move( box.x + 150, box.y + 250 );
@@ -412,7 +426,9 @@ for ( const site of SITES ) {
 			await page.mouse.move( box.x + 250, box.y + 350, { steps: 5 } );
 			await page.mouse.up();
 			await page.keyboard.up( 'Shift' );
-			await expect( getNotice( page ) ).toHaveText( site.points( 4 ) );
+			await page.waitForTimeout( 300 );
+			await expect( getNotice( page ) ).toHaveText( site.points( 3 ) );
+			await expect( getShapes( page ) ).toHaveCount( 4 );
 
 			await page.keyboard.press( 'Escape' );
 			await expect( draw ).toHaveAttribute( 'aria-pressed', 'false' );
@@ -465,18 +481,40 @@ for ( const site of SITES ) {
 
 	test( `an area can be drawn on the map of ${ path } from the keyboard`, async ( {
 		page,
+		browserName,
 	} ) => {
+		// Safari moves to buttons and links with the Option key.
+		const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
 		const polygons = await open( page );
 		const region = getRegion( page );
 		const draw = getButton( page, site.draw );
+		const done = getButton( page, site.done );
+		const clear = getButton( page, site.clear );
+		// Forward only: over the zoom buttons and the links of the credit, and over the prices when nothing is drawn.
+		const tabTo = async ( button ) => {
+			for ( let presses = 0; presses < 12; presses++ ) {
+				await page.keyboard.press( tab );
 
+				if (
+					await button.evaluate(
+						( element ) =>
+							element === element.ownerDocument.activeElement
+					)
+				) {
+					return;
+				}
+			}
+
+			await expect( button ).toBeFocused();
+		};
+
+		// The button is before the map, and from the keyboard it hands the focus on to the map.
 		await draw.focus();
 		await page.keyboard.press( 'Enter' );
 		await expect( draw ).toHaveAttribute( 'aria-pressed', 'true' );
-		await expect( draw ).toBeFocused();
+		await expect( region ).toBeFocused();
 
 		// Enter marks the centre of the map, the arrow keys move the map under it.
-		await region.focus();
 		await page.keyboard.press( 'Enter' );
 		// The same place twice is one corner.
 		await page.keyboard.press( 'Enter' );
@@ -488,11 +526,14 @@ for ( const site of SITES ) {
 		await page.keyboard.press( 'ArrowDown' );
 		await page.keyboard.press( 'Enter' );
 		await expect( getNotice( page ) ).toHaveText( site.points( 3 ) );
+		// The map moved four times: nothing is searched while an area is drawn.
+		await expectNoRequest( page, polygons, 1 );
 
-		await getButton( page, site.done ).focus();
+		await tabTo( done );
 		await page.keyboard.press( 'Enter' );
 		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
 		await expect( draw ).toBeFocused();
+		expect( polygons ).toHaveLength( 2 );
 
 		const ring = getRing( polygons.at( -1 ) );
 		expect( ring ).toHaveLength( 4 );
@@ -501,20 +542,29 @@ for ( const site of SITES ) {
 		expect( ring[ 1 ][ 0 ] ).toBeCloseTo( ring[ 0 ][ 0 ], 3 );
 		expect( ring[ 2 ][ 0 ] ).toBeLessThan( ring[ 1 ][ 0 ] );
 
-		// Escape on the map leaves the focus there.
-		await draw.press( 'Enter' );
-		await region.focus();
+		// Escape on the map leaves the focus there. The map did not move: no search.
+		await page.keyboard.press( 'Enter' );
+		await expect( region ).toBeFocused();
 		await page.keyboard.press( 'Escape' );
 		await expect( draw ).toHaveAttribute( 'aria-pressed', 'false' );
 		await expect( region ).toBeFocused();
+		await expectNoRequest( page, polygons, 2 );
 
-		const count = polygons.length;
-		await getButton( page, site.clear ).focus();
+		await tabTo( clear );
 		await page.keyboard.press( 'Enter' );
 		await expect( getNotice( page ) ).toHaveText( site.found );
 		await expect( draw ).toBeFocused();
-		// A move of the map just before does not repeat the request.
-		await expectNoRequest( page, polygons, count + 1 );
+		await expectNoRequest( page, polygons, 3 );
+
+		// A map moved during a drawing that is dropped is searched once, when the drawing ends.
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await expectNoRequest( page, polygons, 3 );
+		await page.keyboard.press( 'Escape' );
+		await expect.poll( () => polygons.length ).toBe( 4 );
+		expect( isRing( polygons[ 3 ] ) ).toBe( false );
+		await expectNoRequest( page, polygons, 4 );
 	} );
 
 	test( `an area of many corners on the map of ${ path } is sent with at most 100`, async ( {
@@ -685,8 +735,9 @@ for ( const site of SITES ) {
 				const y = button.y + button.height / 2 - box.y;
 				const places = [];
 
+				// And behind the row below them, where "Done" and the text about the drawing appear.
 				for ( let x = 30; x < box.width - 30; x += 45 ) {
-					places.push( [ x, y ] );
+					places.push( [ x, y ], [ x, y + 55 ], [ x, y + 95 ] );
 				}
 
 				items = getItemsAt( polygons[ number ], box, places );
@@ -701,10 +752,17 @@ for ( const site of SITES ) {
 		const readLabels = () =>
 			page.evaluate(
 				( [ names, mapName, labelHeight ] ) => {
-					const buttons = [ ...document.querySelectorAll( 'button' ) ]
+					const buttons = [
+						...document.querySelectorAll(
+							'button, p[aria-hidden="true"][data-wp-text]'
+						),
+					]
 						.filter(
 							( button ) =>
-								names.includes( button.textContent.trim() ) &&
+								( button.tagName === 'P' ||
+									names.includes(
+										button.textContent.trim()
+									) ) &&
 								! button.hidden
 						)
 						.map( ( button ) => button.getBoundingClientRect() );
@@ -743,21 +801,141 @@ for ( const site of SITES ) {
 
 		await expectClear( 1 );
 
-		// "Done" appears beside "Draw area".
+		// "Done" and the text about the drawing appear under "Draw area".
 		await getButton( page, site.draw ).click();
-		await expectClear( 2 );
+		await expectClear( 3 );
 
 		await mark( page, [
 			[ -100, 0 ],
 			[ 100, 0 ],
 			[ 0, 150 ],
 		] );
+		// The text is shorter now.
+		await expectClear( 3 );
 		await getButton( page, site.done ).click();
 		await expect( getButton( page, site.clear ) ).toBeVisible();
 		await expectClear( 2 );
 
 		await getButton( page, site.clear ).click();
 		await expectClear( 1 );
+	} );
+
+	test.describe( 'on a screen lower than the map', () => {
+		test.use( { viewport: { width: 1440, height: 900 } } );
+
+		test( `the text about a drawing on the map of ${ path } is over the map`, async ( {
+			page,
+		} ) => {
+			const polygons = await open( page );
+			const draw = getButton( page, site.draw );
+			const hint = getHint( page );
+			const isAtTop = () => page.evaluate( () => window.scrollY === 0 );
+
+			await expect( hint ).toBeHidden();
+			await draw.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( hint ).toHaveText( site.hint );
+			await expect( hint ).toBeInViewport( { ratio: 1 } );
+			// One text is announced, the one under the map.
+			await expect( page.getByRole( 'status' ) ).toHaveCount( 1 );
+			await expect( getNotice( page ) ).toHaveText( site.hint );
+
+			// Two corners after two moves of the map: refused, and the map is searched where it is now.
+			await page.keyboard.press( 'ArrowRight' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.press( 'ArrowDown' );
+			await page.keyboard.press( 'Enter' );
+			await expect( hint ).toHaveText( site.points( 2 ) );
+			await getButton( page, site.done ).click();
+			await expect( hint ).toHaveText( site.tooFew );
+			await expect( hint ).toBeInViewport( { ratio: 1 } );
+			await expect.poll( () => polygons.length ).toBe( 2 );
+			// The answer of that search does not take the refusal away.
+			await expectNoRequest( page, polygons, 2 );
+			await expect( hint ).toHaveText( site.tooFew );
+			await expect( getNotice( page ) ).toHaveText(
+				`${ site.tooFew } ${ site.found }`
+			);
+			expect( await isAtTop() ).toBe( true );
+
+			// The next thing the visitor does takes it away.
+			await draw.click();
+			await expect( hint ).toHaveText( site.hint );
+			await page.keyboard.press( 'Escape' );
+			await expect( hint ).toBeHidden();
+			await expect( getNotice( page ) ).toHaveText( site.found );
+		} );
+	} );
+
+	test( `the second click of a double click that closes an outline on the map of ${ path } does nothing`, async ( {
+		page,
+	} ) => {
+		await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
+			route.fulfill( { contentType: 'text/html', body: 'Stub' } )
+		);
+		// The zooms of the tiles the map asks for.
+		const zooms = new Set();
+		page.on( 'request', ( request ) => {
+			const zoom = request
+				.url()
+				.match( /tile\.openstreetmap\.org\/(\d+)\// );
+
+			if ( zoom ) {
+				zooms.add( zoom[ 1 ] );
+			}
+		} );
+		const polygons = await open( page );
+		const draw = getButton( page, site.draw );
+		const clear = getButton( page, site.clear );
+		await getRegion( page ).evaluate( ( element ) =>
+			element.scrollIntoView( { block: 'center' } )
+		);
+		const box = await getRegion( page ).boundingBox();
+		const corners = ( [ x, y ] ) => [
+			[ x, y ],
+			[ x + 150, y ],
+			[ x + 75, y + 130 ],
+		];
+
+		// On the map itself: the second click would zoom in.
+		const free = [ box.x + box.width / 2 - 200, box.y + box.height - 220 ];
+		await draw.click();
+
+		for ( const corner of corners( free ) ) {
+			await page.mouse.click( ...corner );
+		}
+
+		await expect( getNotice( page ) ).toHaveText( site.points( 3 ) );
+		await page.mouse.dblclick( ...free );
+		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
+		await expectNoRequest( page, polygons, 2 );
+		expect( [ ...zooms ] ).toHaveLength( 1 );
+		await clear.click();
+		await expect( getNotice( page ) ).toHaveText( site.found );
+
+		// On a price: the second click would open the property, also when the link takes presses again.
+		const price = await getMarkers( page ).first().boundingBox();
+		const taken = [ price.x + price.width / 2, price.y + price.height / 2 ];
+		await draw.click();
+
+		for ( const corner of corners( taken ) ) {
+			await page.mouse.click( ...corner );
+		}
+
+		await expect( getNotice( page ) ).toHaveText( site.points( 3 ) );
+		await page.mouse.click( ...taken );
+		await expect( clear ).toBeVisible();
+		await page.mouse.click( ...taken, { clickCount: 2 } );
+		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
+		await page.waitForTimeout( 300 );
+		await expect( page ).toHaveURL( path );
+		await expect( getShapes( page ) ).toHaveCount( 1 );
+		expect( [ ...zooms ] ).toHaveLength( 1 );
+
+		// Later the price is a link again.
+		await page.waitForTimeout( 500 );
+		await page.mouse.click( ...taken );
+		await expect( page ).toHaveURL( /\/property\/stub-\d\/$/ );
 	} );
 
 	test.describe( 'with a mouse and a finger', () => {
@@ -921,10 +1099,27 @@ for ( const site of SITES ) {
 			const box = await getRegion( page ).boundingBox();
 			const centre = [ box.x + box.width / 2, box.y + box.height / 2 ];
 
+			// The text about the drawing is inside the map, and a finger on the map does not scroll the page.
+			const hint = await getHint( page ).boundingBox();
+			expect( hint.x ).toBeGreaterThanOrEqual( box.x );
+			expect( hint.x + hint.width ).toBeLessThanOrEqual(
+				box.x + box.width
+			);
+			await expect( getHint( page ) ).toBeInViewport( { ratio: 1 } );
+			expect(
+				await getRegion( page ).evaluate(
+					( element ) =>
+						element.ownerDocument.defaultView.getComputedStyle(
+							element
+						).touchAction
+				)
+			).toBe( 'none' );
+
+			// Below that text.
 			for ( const [ x, y ] of [
-				[ -100, -60 ],
-				[ 100, -60 ],
-				[ 0, 120 ],
+				[ -100, 0 ],
+				[ 100, 0 ],
+				[ 0, 150 ],
 			] ) {
 				await page.touchscreen.tap( centre[ 0 ] + x, centre[ 1 ] + y );
 			}

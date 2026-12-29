@@ -82,18 +82,24 @@ $mbre_wrapper = array(
 	<div class="mbre-property-map__main">
 		<?php // The class is not on the map element: the directive would rewrite the classes the library puts there. ?>
 		<div class="mbre-property-map__stage" data-wp-class--mbre-property-map__stage--drawing="state.isDrawing">
-			<?php // Before the map in the page, so the keyboard reaches the buttons first. ?>
+			<?php // Before the map in the page, so the keyboard reaches the button first. ?>
 			<div class="mbre-property-map__tools">
 				<button class="mbre-property-map__tool" type="button" aria-pressed="false" data-wp-init="callbacks.keepDrawButton" data-wp-bind--aria-pressed="state.isDrawing" data-wp-on--click="actions.draw"><?php esc_html_e( 'Draw area', 'mb-real-estate' ); ?></button>
-				<button class="mbre-property-map__tool mbre-property-map__tool--primary" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.isDrawing" data-wp-on--click="actions.finish"><?php esc_html_e( 'Done', 'mb-real-estate' ); ?></button>
-				<button class="mbre-property-map__tool" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.canClear" data-wp-on--click="actions.clear"><?php esc_html_e( 'Clear area', 'mb-real-estate' ); ?></button>
 			</div>
 			<?php // The library makes this element a keyboard stop, so it has the role and the name. A second "watch" needs an ID after three hyphens. ?>
 			<div class="mbre-property-map__canvas" role="region" aria-label="<?php esc_attr_e( 'Map', 'mb-real-estate' ); ?>" data-wp-init="callbacks.showMap" data-wp-watch="callbacks.drawMarkers" data-wp-watch---area="callbacks.drawArea" data-wp-bind--aria-busy="state.isLoading"></div>
+			<?php // After the map in the page: the Tab key goes from the map on to "Done". ?>
+			<div class="mbre-property-map__tools mbre-property-map__tools--below">
+				<button class="mbre-property-map__tool mbre-property-map__tool--primary" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.isDrawing" data-wp-on--click="actions.finish"><?php esc_html_e( 'Done', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-map__tool" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.canClear" data-wp-on--click="actions.clear"><?php esc_html_e( 'Clear area', 'mb-real-estate' ); ?></button>
+				<?php // What the text under the map says about a drawing, where the visitor looks. A copy for the eyes: the text below is the one that is announced. ?>
+				<p class="mbre-property-map__hint" aria-hidden="true" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.hint" data-wp-text="state.hint"></p>
+			</div>
 		</div>
 		<?php // Says how many properties the area has. Empty until the first answer. ?>
 		<div class="mbre-property-map__status">
-			<p class="mbre-property-map__notice" role="status" data-wp-text="state.notice"></p>
+			<?php // While an area is drawn the text is over the map, and here it is only announced. ?>
+			<p class="mbre-property-map__notice" role="status" data-wp-class--mbre-property-map__notice--unseen="state.isDrawing" data-wp-text="state.notice"></p>
 			<button class="mbre-property-map__retry" type="button" hidden data-wp-init="callbacks.keepRetry" data-wp-bind--hidden="!state.canRetry" data-wp-on--click="actions.retry"><?php esc_html_e( 'Try again', 'mb-real-estate' ); ?></button>
 		</div>
 	</div>

@@ -866,8 +866,12 @@ keyboard, the arrow keys move the map and Enter marks its centre; a press on a m
 a click on the first corner searches inside it, and "Clear area" goes back to what is visible. While an area is set,
 moving the map does not change the result, and Escape drops a drawing in progress. The script sends at most 99
 corners and the first one again, rounded to six decimal places and kept inside the box of the endpoint; an outline
-that crosses itself is not sent, and the text under the map says so. No price label goes under these buttons. The
-map cannot leave the box
+that crosses itself is not sent, and the text under the map says so. While an area is drawn that text is also shown
+over the map, under the buttons, and so is the reason of a refusal until the next action; the map is not searched
+while it is moved under a drawing, only once when the drawing ends. A drag marks no corner, and the second click of
+a double click that closes an outline does nothing. "Draw area" is before the map in the Tab order and hands the
+focus to the map when it is pressed from the keyboard; "Done" and "Clear area" come after the map. No price label
+goes under these buttons or under the text. The map cannot leave the box
 that the endpoint accepts: `render.php` passes `PropertiesController::POLYGON_BOUNDS` to the script, which uses it
 as the bounds of the map and for its lowest zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
 `@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module

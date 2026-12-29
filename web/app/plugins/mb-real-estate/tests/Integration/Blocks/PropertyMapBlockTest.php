@@ -137,8 +137,14 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( '>' . $name . '</button>', $html );
 		}
 
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__hint' ) ) );
+		$this->assertSame( array( 'state.hint', '!state.hint', 'callbacks.keepTool' ), array( $tags->get_attribute( 'data-wp-text' ), $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-init' ) ) );
+		$this->assertSame( array( 'true', true ), array( $tags->get_attribute( 'aria-hidden' ), $tags->get_attribute( 'hidden' ) ), 'A copy for the eyes: the text under the map is the one announced.' );
+
 		$this->assertStringContainsString( 'aria-pressed="false" data-wp-init="callbacks.keepDrawButton" data-wp-bind--aria-pressed="state.isDrawing"', $html, 'The server knows that nothing is drawn yet.' );
-		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__canvas' ) ), 'The keyboard reaches the buttons before the map.' );
+		$this->assertSame( 1, substr_count( $html, 'role="status"' ) );
+		$this->assertLessThan( strpos( $html, 'mbre-property-map__canvas' ), strpos( $html, '>Draw area<' ), 'The keyboard reaches "Draw area" before the map.' );
+		$this->assertGreaterThan( strpos( $html, 'mbre-property-map__canvas' ), strpos( $html, '>Done<' ), 'The Tab key goes from the map on to "Done".' );
 	}
 
 	/**

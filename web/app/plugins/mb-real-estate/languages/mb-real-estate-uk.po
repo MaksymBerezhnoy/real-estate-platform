@@ -1544,15 +1544,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:92
+#: blocks/property-map/render.php:90
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:100
+#: blocks/property-map/render.php:106
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:101
+#: blocks/property-map/render.php:107
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1708,7 +1708,7 @@ msgstr "У цій області немає об’єктів. Пересунь�
 msgid "The properties could not be loaded."
 msgstr "Не вдалося завантажити об’єкти."
 
-#: blocks/property-map/render.php:97
+#: blocks/property-map/render.php:103
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1842,10 +1842,10 @@ msgstr "Контур перетинає сам себе, тому пошук н�
 msgid "Draw area"
 msgstr "Намалювати область"
 
-#: blocks/property-map/render.php:88
+#: blocks/property-map/render.php:93
 msgid "Done"
 msgstr "Готово"
 
-#: blocks/property-map/render.php:89
+#: blocks/property-map/render.php:94
 msgid "Clear area"
 msgstr "Очистити область"

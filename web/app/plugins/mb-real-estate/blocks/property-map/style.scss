@@ -82,7 +82,8 @@
 			position: absolute;
 			top: 50%;
 			left: 50%;
-			z-index: 1;
+			// Above the whole map, its price labels included.
+			z-index: 2;
 			width: 24px;
 			height: 24px;
 			background:
@@ -106,6 +107,35 @@
 		flex-wrap: wrap;
 		gap: var(--wp--preset--spacing--20);
 		pointer-events: none;
+
+		// The second row: "Done" or "Clear area", and the text about a drawing.
+		&--below {
+			top: calc(55px + var(--wp--preset--spacing--20));
+			align-items: flex-start;
+		}
+	}
+
+	// Over the map, where the visitor looks while drawing: the text under the
+	// map can be below the edge of the screen.
+	&__hint {
+		box-sizing: border-box;
+		flex: 0 1 auto;
+		max-width: 420px;
+		margin: 0;
+		padding: var(--wp--preset--spacing--20) var(--wp--preset--spacing--30);
+		border: 1px solid var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--medium);
+		background: var(--wp--preset--color--base);
+		box-shadow: var(--wp--preset--shadow--small);
+		color: var(--wp--preset--color--contrast);
+		font-size: var(--wp--preset--font-size--x-small);
+		line-height: 1.4;
+		// A press on the text marks no corner under it.
+		pointer-events: auto;
+
+		&[hidden] {
+			display: none;
+		}
 	}
 
 	&__tool {
@@ -150,9 +180,12 @@
 		}
 	}
 
-	// While an area is drawn a press on a price marks a corner under it.
-	&__stage--drawing &__canvas {
+	// While an area is drawn a press on a price marks a corner under it. A
+	// finger on the map does not scroll the page: the library allows that
+	// when it does not drag the map itself. Three classes, above its rule.
+	& &__stage--drawing &__canvas {
 		cursor: crosshair;
+		touch-action: none;
 	}
 
 	// A point and the tail of a label are parts of the link, and inherit this.
@@ -288,6 +321,16 @@
 
 	&__notice {
 		margin: 0;
+
+		// Still read by a screen reader.
+		&--unseen {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 
 	// Tall enough for a finger.
