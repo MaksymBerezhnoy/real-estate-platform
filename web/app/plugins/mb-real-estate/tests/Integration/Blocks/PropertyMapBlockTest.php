@@ -160,7 +160,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__retry' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );
-		$this->assertSame( array( '!state.hasFailed', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
+		$this->assertSame( array( '!state.canRetry', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
 		$this->assertStringContainsString( '>Try again</button>', $html );
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );

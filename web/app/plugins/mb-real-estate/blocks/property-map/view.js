@@ -25,6 +25,12 @@ const MOVE_DELAY = 300;
 // What a marker needs. The answer has latitude and longitude from the same search as the area.
 const FIELDS = [ 'id', 'link', 'title', 'price', 'latitude', 'longitude' ];
 
+// What moves or zooms the map under a pointer that marks corners: a drag, a double click, Shift and a drag.
+const DRAWING_HANDLERS = [ 'dragging', 'doubleClickZoom', 'boxZoom' ];
+
+// Pixels around the first corner of a drawing in which a new point closes the outline.
+const CLOSE_DISTANCE = 8;
+
 // Pixels a pointer may travel on a marker and still click its link, not drag the map.
 const CLICK_DISTANCE = 5;
 
@@ -81,8 +87,14 @@ const { state, actions } = store( 'mbre/property-map', {
 		points: 0,
 		// Why the last drawing was not applied: '', 'tooFew' or 'crossing', keys of the texts.
 		refusal: '',
+		// Whether "items" and "total" are the answer for a drawn area, not for the visible one.
+		isAreaAnswer: false,
 		get canClear() {
 			return state.area !== '' && ! state.isDrawing;
+		},
+		// The "Try again" button would stand beside the hint of a drawing.
+		get canRetry() {
+			return state.hasFailed && ! state.isDrawing;
 		},
 		get isLoading() {
 			return state.status === 'loading';
@@ -101,19 +113,24 @@ const { state, actions } = store( 'mbre/property-map', {
 					: texts.drawHint;
 			}
 
-			if ( state.hasFailed ) {
-				return texts.failed;
-			}
-
 			const refusal = state.refusal ? texts[ state.refusal ] : '';
+			const join = ( text ) =>
+				refusal && text ? `${ refusal } ${ text }` : refusal || text;
+
+			if ( state.hasFailed ) {
+				return join( texts.failed );
+			}
 
 			if ( ! state.hasAnswer ) {
 				return refusal;
 			}
 
 			const shown = state.items.length;
-			// The same three texts about the drawn area.
-			const counts = state.area ? texts.area : texts;
+			/*
+			 * The same three texts about the drawn area. The answer decides, not state.area,
+			 * which changes before its answer comes.
+			 */
+			const counts = state.isAreaAnswer ? texts.area : texts;
 			let count = counts.none;
 
 			if ( state.total > perPage ) {
@@ -126,8 +143,8 @@ const { state, actions } = store( 'mbre/property-map', {
 				count = fill( counts.found, number.format( shown ) );
 			}
 
-			// The answer on the map is still the one of the search before the drawing.
-			return refusal ? `${ refusal } ${ count }` : count;
+			// After a refusal the answer on the map is still the one of the search before the drawing.
+			return join( count );
 		},
 	},
 	actions: {
@@ -144,6 +161,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			}
 
 			const bounds = map.getBounds();
+			const isArea = state.area !== '';
 			const polygon =
 				state.area ||
 				getPolygon(
@@ -173,6 +191,7 @@ const { state, actions } = store( 'mbre/property-map', {
 					items: [],
 					total: 0,
 					hasAnswer: true,
+					isAreaAnswer: false,
 					status: 'ready',
 				} );
 				view.polygon = polygon;
@@ -225,6 +244,9 @@ const { state, actions } = store( 'mbre/property-map', {
 					Number( response.headers.get( 'X-WP-Total' ) ) ||
 					items.length;
 				state.hasAnswer = true;
+				state.isAreaAnswer = isArea;
+				// A refused drawing is said once, not again with the answers that follow.
+				state.refusal = '';
 				state.status = 'ready';
 				view.polygon = polygon;
 				view.request = null;
@@ -262,8 +284,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			} ).addTo( map );
 			view.draftCorners = layerGroup().addTo( map );
 			// A finger or the pointer marks corners now, it does not move the map.
-			map.dragging.disable();
-			map.doubleClickZoom.disable();
+			DRAWING_HANDLERS.forEach( ( name ) => map[ name ].disable() );
 			map.on( 'click', addClickedPoint );
 			Object.assign( state, { isDrawing: true, points: 0, refusal: '' } );
 			// Escape is heard inside the block, and some browsers do not focus a clicked button.
@@ -307,8 +328,7 @@ const { state, actions } = store( 'mbre/property-map', {
 				event.key === 'Enter' &&
 				event.target === map.getContainer()
 			) {
-				const { lat, lng } = map.getCenter();
-				addPoint( [ lat, lng ] );
+				addPoint( map.getCenter() );
 			}
 		},
 	},
@@ -373,6 +393,8 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// Every move, zoom and resize ends with "moveend": one request after the map has rested.
 			const loadLater = () => {
+				// A refused drawing is said once, not again with every count that follows.
+				state.refusal = '';
 				window.clearTimeout( view.timer );
 				view.timer = window.setTimeout( actions.load, MOVE_DELAY );
 			};
@@ -407,10 +429,18 @@ const { state, actions } = store( 'mbre/property-map', {
 					search: null,
 					request: null,
 					polygon: '',
+					requested: '',
 					draft: [],
 					draftShape: null,
 					draftCorners: null,
 					areaShape: null,
+				} );
+				// A map that appears again starts without a drawing and without an area.
+				Object.assign( state, {
+					area: '',
+					isDrawing: false,
+					points: 0,
+					refusal: '',
 				} );
 				map.remove();
 			};
@@ -457,8 +487,14 @@ const { state, actions } = store( 'mbre/property-map', {
 				}
 			} );
 
+			// Read here, so that the callback runs again when a drawing starts and ends.
+			const { isDrawing } = state;
+
 			markers.forEach( ( { marker, link }, id ) => {
 				const isSelected = id === state.selectedId;
+
+				// While an area is drawn a price is not a link to follow, for the keyboard too.
+				link.tabIndex = isDrawing ? -1 : 0;
 
 				link.classList.toggle(
 					'mbre-property-map__marker--selected',
@@ -493,17 +529,36 @@ const { state, actions } = store( 'mbre/property-map', {
 	},
 } );
 
-// Marks a corner of the area being drawn.
-function addPoint( point ) {
-	const last = view.draft[ view.draft.length - 1 ];
+// Marks a corner of the area being drawn, a LatLng of the library.
+function addPoint( latlng ) {
+	const { map, draft } = view;
+	const point = [ latlng.lat, latlng.lng ];
+	const isNear = ( corner ) =>
+		map
+			.latLngToContainerPoint( corner )
+			.distanceTo( map.latLngToContainerPoint( latlng ) ) <=
+		CLOSE_DISTANCE;
+	const last = draft[ draft.length - 1 ];
 
 	// The second click of a double click.
 	if ( last && last[ 0 ] === point[ 0 ] && last[ 1 ] === point[ 1 ] ) {
 		return;
 	}
 
-	view.draft.push( point );
-	view.draftShape.setLatLngs( view.draft );
+	/*
+	 * A point on the first corner closes the outline, as "Done" does. Added as a corner, it
+	 * would lie a few pixels off, and the outline would often cross itself there.
+	 */
+	if ( draft.length && isNear( draft[ 0 ] ) ) {
+		if ( draft.length > 2 ) {
+			actions.finish();
+		}
+
+		return;
+	}
+
+	draft.push( point );
+	view.draftShape.setLatLngs( draft );
 	view.draftCorners.addLayer(
 		circleMarker( point, {
 			className: 'mbre-property-map__corner',
@@ -511,11 +566,11 @@ function addPoint( point ) {
 			radius: 5,
 		} )
 	);
-	state.points = view.draft.length;
+	state.points = draft.length;
 }
 
 function addClickedPoint( { latlng } ) {
-	addPoint( [ latlng.lat, latlng.lng ] );
+	addPoint( latlng );
 }
 
 // Leaves the drawing mode without changing the area of the search.
@@ -538,8 +593,7 @@ function stopDrawing() {
 	view.draftCorners?.remove();
 	Object.assign( view, { draft: [], draftShape: null, draftCorners: null } );
 	map?.off( 'click', addClickedPoint );
-	map?.dragging.enable();
-	map?.doubleClickZoom.enable();
+	DRAWING_HANDLERS.forEach( ( name ) => map?.[ name ].enable() );
 	Object.assign( state, { isDrawing: false, points: 0 } );
 }
 

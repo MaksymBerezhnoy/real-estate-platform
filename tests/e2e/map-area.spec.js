@@ -14,7 +14,14 @@ const SITES = [
 		done: 'Готово',
 		clear: 'Очистити область',
 		found: 'Об’єктів у цій області: 3.',
-		foundInArea: 'Об’єктів у намальованій області: 3.',
+		foundInArea: 'Об’єктів у намальованій області: 2.',
+		// A count under the name of the other search.
+		mixedUp: [
+			'Об’єктів у намальованій області: 3.',
+			'Об’єктів у цій області: 2.',
+		],
+		failed: 'Не вдалося завантажити об’єкти.',
+		retry: 'Спробувати ще раз',
 		hint: 'Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує.',
 		points: ( count ) =>
 			`Позначено кутів: ${ count }. Після останнього натисніть «Готово».`,
@@ -29,7 +36,13 @@ const SITES = [
 		done: 'Done',
 		clear: 'Clear area',
 		found: 'Properties in this area: 3.',
-		foundInArea: 'Properties in the drawn area: 3.',
+		foundInArea: 'Properties in the drawn area: 2.',
+		mixedUp: [
+			'Properties in the drawn area: 3.',
+			'Properties in this area: 2.',
+		],
+		failed: 'The properties could not be loaded.',
+		retry: 'Try again',
 		hint: 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.',
 		points: ( count ) =>
 			`Corners marked: ${ count }. Choose “Done” after the last one.`,
@@ -56,27 +69,50 @@ const ITEMS = [
 	longitude,
 } ) );
 
+// A drawn area is a closed ring; the visible part of the map is four corners.
+const isRing = ( polygon ) => {
+	const numbers = polygon.split( ',' );
+
+	return (
+		numbers[ 0 ] === numbers.at( -2 ) && numbers[ 1 ] === numbers.at( -1 )
+	);
+};
+
 /**
- * Answers the tiles and the search of the map instead of the servers.
+ * Answers the tiles and the search of the map instead of the servers: three properties
+ * for the visible part of the map, two of them for a drawn area.
  *
- * @param {import('@playwright/test').Page} page Page.
+ * @param {import('@playwright/test').Page} page   Page.
+ * @param {(number: number) => Object}      answer Returns what differs for the number of a request, from 0: { status, delay }.
  * @return {Promise<string[]>} The "polygon" argument of each request of the search, filled as they come.
  */
-const stubMap = async ( page ) => {
+const stubMap = async ( page, answer = () => ( {} ) ) => {
 	const polygons = [];
 
 	await page.route( /tile\.openstreetmap\.org/, ( route ) =>
 		route.fulfill( { contentType: 'image/png', body: TILE } )
 	);
-	await page.route( /mbre\/v1\/properties/, ( route ) => {
-		polygons.push(
-			new URL( route.request().url() ).searchParams.get( 'polygon' )
+	await page.route( /mbre\/v1\/properties/, async ( route ) => {
+		const polygon = new URL( route.request().url() ).searchParams.get(
+			'polygon'
 		);
+		const { status = 200, delay = 0 } = answer(
+			polygons.push( polygon ) - 1
+		);
+		const items = isRing( polygon ) ? ITEMS.slice( 0, 2 ) : ITEMS;
 
-		return route.fulfill( {
-			json: ITEMS,
-			headers: { 'X-WP-Total': String( ITEMS.length ) },
-		} );
+		if ( delay ) {
+			await new Promise( ( resolve ) => setTimeout( resolve, delay ) );
+		}
+
+		// The page may have cancelled the request by now.
+		await route
+			.fulfill( {
+				status,
+				json: items,
+				headers: { 'X-WP-Total': String( items.length ) },
+			} )
+			.catch( () => {} );
 	} );
 
 	return polygons;
@@ -127,13 +163,14 @@ for ( const site of SITES ) {
 	/**
 	 * Opens the page and waits for the answer about the visible area.
 	 *
-	 * @param {import('@playwright/test').Page} page Page.
+	 * @param {import('@playwright/test').Page} page   Page.
+	 * @param {(number: number) => Object}      answer See stubMap().
 	 * @return {Promise<string[]>} The areas of the requests.
 	 */
-	const open = async ( page ) => {
+	const open = async ( page, answer ) => {
 		// The arrow keys move the map at once.
 		await page.emulateMedia( { reducedMotion: 'reduce' } );
-		const polygons = await stubMap( page );
+		const polygons = await stubMap( page, answer );
 		await page.goto( path );
 		await expect( getNotice( page ) ).toHaveText( site.found );
 		expect( polygons ).toHaveLength( 1 );
@@ -277,17 +314,40 @@ for ( const site of SITES ) {
 			await expect( draw ).toBeFocused();
 		} );
 
-		await test.step( 'so are two corners', async () => {
+		await test.step( 'so are two corners, and a click on the first one adds nothing', async () => {
 			await draw.click();
 			await expect( getNotice( page ) ).toHaveText( site.hint );
 			await mark( page, [
 				[ -100, 0 ],
 				[ 100, 0 ],
+				[ -96, 3 ],
 			] );
+			await expect( getNotice( page ) ).toHaveText( site.points( 2 ) );
 			await done.click();
 			await expect( getNotice( page ) ).toHaveText(
 				`${ site.tooFew } ${ site.found }`
 			);
+		} );
+
+		await test.step( 'the refusal is said once: the next move of the map leaves the count alone', async () => {
+			await getRegion( page ).focus();
+			await page.keyboard.press( 'ArrowRight' );
+			await expect( getNotice( page ) ).toHaveText( site.found );
+			await expectNoRequest( page, polygons, 2 );
+			// The steps below count from the request of the page again.
+			polygons.length = 1;
+		} );
+
+		await test.step( 'while an area is drawn a price cannot be followed from the keyboard', async () => {
+			const price = getRegion( page ).getByRole( 'link', {
+				name: /Stub 1$/,
+			} );
+
+			await expect( price ).toHaveAttribute( 'tabindex', '0' );
+			await draw.click();
+			await expect( price ).toHaveAttribute( 'tabindex', '-1' );
+			await page.keyboard.press( 'Escape' );
+			await expect( price ).toHaveAttribute( 'tabindex', '0' );
 		} );
 
 		await test.step( 'Escape drops the drawing', async () => {
@@ -304,6 +364,17 @@ for ( const site of SITES ) {
 				[ 0, 100 ],
 			] );
 			await expect( getShapes( page ) ).toHaveCount( 4 );
+
+			// Shift and a drag do not zoom into a box: the release is one more corner.
+			const box = await getRegion( page ).boundingBox();
+			await page.keyboard.down( 'Shift' );
+			await page.mouse.move( box.x + 150, box.y + 250 );
+			await page.mouse.down();
+			await page.mouse.move( box.x + 250, box.y + 350, { steps: 5 } );
+			await page.mouse.up();
+			await page.keyboard.up( 'Shift' );
+			await expect( getNotice( page ) ).toHaveText( site.points( 4 ) );
+
 			await page.keyboard.press( 'Escape' );
 			await expect( draw ).toHaveAttribute( 'aria-pressed', 'false' );
 			await expect( done ).toBeHidden();
@@ -411,7 +482,8 @@ for ( const site of SITES ) {
 		page,
 	} ) => {
 		const polygons = await open( page );
-		const corners = 130;
+		// Each more than 8 px from its neighbours: a click that close to the first corner closes the outline.
+		const corners = 110;
 
 		await getButton( page, site.draw ).click();
 		await mark(
@@ -420,8 +492,8 @@ for ( const site of SITES ) {
 				const angle = ( 2 * Math.PI * index ) / corners;
 
 				return [
-					Math.round( 120 * Math.cos( angle ) ),
-					Math.round( 120 * Math.sin( angle ) ),
+					Math.round( 150 * Math.cos( angle ) ),
+					Math.round( 150 * Math.sin( angle ) ),
 				];
 			} )
 		);
@@ -432,6 +504,111 @@ for ( const site of SITES ) {
 		expect( polygons ).toHaveLength( 2 );
 		expect( getRing( polygons[ 1 ] ) ).toHaveLength( 100 );
 		await expect( getShapes( page ) ).toHaveCount( 1 );
+	} );
+
+	test( `the text under the map of ${ path } names the area its count is about`, async ( {
+		page,
+	} ) => {
+		// Every answer after the first takes long enough to see what is said meanwhile.
+		const polygons = await open( page, ( number ) =>
+			number ? { delay: 700 } : {}
+		);
+		const notice = getNotice( page );
+
+		// Every text the region has had, as a screen reader would hear them.
+		await notice.evaluate( ( element ) => {
+			window.mbreNotices = [];
+			new window.MutationObserver( () =>
+				window.mbreNotices.push( element.textContent )
+			).observe( element, {
+				childList: true,
+				characterData: true,
+				subtree: true,
+			} );
+		} );
+
+		await getButton( page, site.draw ).click();
+		await mark( page, [
+			[ -100, -100 ],
+			[ 100, -100 ],
+			[ 0, 100 ],
+		] );
+		await getButton( page, site.done ).click();
+		// The answer for the visible part is still the one on the map.
+		await expect( notice ).toHaveText( site.found );
+		await expect( notice ).toHaveText( site.foundInArea );
+
+		await getButton( page, site.clear ).click();
+		await expect( notice ).toHaveText( site.foundInArea );
+		await expect( notice ).toHaveText( site.found );
+
+		expect( polygons ).toHaveLength( 3 );
+		const heard = await page.evaluate( () => window.mbreNotices );
+		expect( heard ).toContain( site.foundInArea );
+		site.mixedUp.forEach( ( text ) =>
+			expect( heard ).not.toContain( text )
+		);
+	} );
+
+	test( `a click on the first corner closes the outline on the map of ${ path }`, async ( {
+		page,
+	} ) => {
+		const polygons = await open( page );
+		const draw = getButton( page, site.draw );
+
+		await draw.click();
+		// A square, then a click a few pixels off its first corner.
+		await mark( page, [
+			[ -100, -100 ],
+			[ 100, -100 ],
+			[ 100, 100 ],
+			[ -100, 100 ],
+			[ -95, -104 ],
+		] );
+		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
+		await expect( draw ).toHaveAttribute( 'aria-pressed', 'false' );
+		await expect( getButton( page, site.done ) ).toBeHidden();
+		await expect( getButton( page, site.clear ) ).toBeVisible();
+		// The focus is on the map that was clicked, or on the button: not lost.
+		await expect( page.locator( ':focus' ) ).toHaveCount( 1 );
+
+		expect( polygons ).toHaveLength( 2 );
+		// Four corners and the first one again.
+		expect( getRing( polygons[ 1 ] ) ).toHaveLength( 5 );
+	} );
+
+	test( `a failed search and a drawing on the map of ${ path } do not hide each other`, async ( {
+		page,
+	} ) => {
+		const polygons = await open( page, ( number ) =>
+			number === 1 ? { status: 500 } : {}
+		);
+		const retry = getButton( page, site.retry );
+
+		await getRegion( page ).focus();
+		await page.keyboard.press( 'ArrowRight' );
+		await expect( getNotice( page ) ).toHaveText( site.failed );
+		await expect( retry ).toBeVisible();
+
+		// The hint of the drawing has no "Try again" beside it.
+		await getButton( page, site.draw ).click();
+		await expect( getNotice( page ) ).toHaveText( site.hint );
+		await expect( retry ).toBeHidden();
+
+		await mark( page, [
+			[ -100, 0 ],
+			[ 100, 0 ],
+		] );
+		await getButton( page, site.done ).click();
+		await expect( getNotice( page ) ).toHaveText(
+			`${ site.tooFew } ${ site.failed }`
+		);
+		await expect( retry ).toBeVisible();
+		expect( polygons ).toHaveLength( 2 );
+
+		await retry.click();
+		await expect( getNotice( page ) ).toHaveText( site.found );
+		await expect( retry ).toBeHidden();
 	} );
 
 	test.describe( 'on a phone', () => {
