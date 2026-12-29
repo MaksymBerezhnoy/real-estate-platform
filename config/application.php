@@ -190,6 +190,13 @@ Config::define('WP_POST_REVISIONS', env('WP_POST_REVISIONS') ?? true);
 Config::define('CONCATENATE_SCRIPTS', false);
 
 /**
+ * Language model of the AI search
+ *
+ * Without the key the plain text search is used.
+ */
+Config::define('MBRE_AI_API_KEY', env('ANTHROPIC_API_KEY') ?: '');
+
+/**
  * Persistent object cache (Redis)
  *
  * Without WP_REDIS_HOST the cache stays off, even when web/app/object-cache.php exists.
