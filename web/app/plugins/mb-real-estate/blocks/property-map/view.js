@@ -36,6 +36,8 @@ const view = {
 	// By property ID: { marker, link }.
 	markers: new Map(),
 	request: null,
+	// The area of the answer that the state holds, as it was sent.
+	polygon: '',
 	timer: 0,
 };
 
@@ -93,7 +95,7 @@ const { state, actions } = store( 'mbre/property-map', {
 		 * Asks the search for the properties of the visible area. Not a generator: after the
 		 * first await it reads nothing from the context, and the map calls it outside any element.
 		 */
-		async load() {
+		async load( isRepeated ) {
 			const { map, search } = view;
 
 			if ( ! map ) {
@@ -102,8 +104,7 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// An older answer never replaces a newer one: its request is cancelled, and it checks below.
 			view.request?.abort();
-			const request = new AbortController();
-			view.request = request;
+			view.request = null;
 
 			const bounds = map.getBounds();
 			const polygon = getPolygon(
@@ -122,8 +123,22 @@ const { state, actions } = store( 'mbre/property-map', {
 					hasAnswer: true,
 					status: 'ready',
 				} );
+				view.polygon = polygon;
 				return;
 			}
+
+			// The map came back to the area of the answer it has, or did not move at the edge of the box.
+			if (
+				isRepeated !== true &&
+				state.hasAnswer &&
+				polygon === view.polygon
+			) {
+				state.status = 'ready';
+				return;
+			}
+
+			const request = new AbortController();
+			view.request = request;
 
 			const url = new URL( search.restUrl );
 			url.searchParams.set( 'polygon', polygon );
@@ -155,12 +170,18 @@ const { state, actions } = store( 'mbre/property-map', {
 					items.length;
 				state.hasAnswer = true;
 				state.status = 'ready';
+				view.polygon = polygon;
 			} catch {
 				// A cancelled request is not a failure: a newer one is on its way, or the map is gone.
 				if ( view.request === request ) {
 					state.status = 'failed';
 				}
 			}
+		},
+		// The button of a failed request. It hides at once, so the focus goes to the map first.
+		retry() {
+			view.map?.getContainer().focus( { preventScroll: true } );
+			actions.load( true );
 		},
 	},
 	callbacks: {
@@ -237,9 +258,15 @@ const { state, actions } = store( 'mbre/property-map', {
 					perPage: context.perPage,
 				},
 			} );
+			// A wide map starts closer, at once: a zoom after the first request would repeat it.
+			map.setView(
+				map.getCenter(),
+				Math.max( zoom, map.getBoundsZoom( box, true ) ),
+				{ animate: false }
+			);
+			limitZoom();
 			map.on( 'resize', limitZoom );
 			map.on( 'moveend', loadLater );
-			limitZoom();
 			actions.load();
 
 			// Runs when the element leaves the page.
@@ -251,6 +278,7 @@ const { state, actions } = store( 'mbre/property-map', {
 					map: null,
 					search: null,
 					request: null,
+					polygon: '',
 				} );
 				map.remove();
 			};
@@ -260,8 +288,8 @@ const { state, actions } = store( 'mbre/property-map', {
 		 * state.items and marks the one of state.selectedId.
 		 */
 		drawMarkers() {
-			// Read before anything else, so that the callback depends on both.
-			const { items, selectedId } = state;
+			// Read before anything else, so that the callback depends on it; state.selectedId is read below.
+			const { items } = state;
 			const { texts, locale } = getContext();
 			const { map, markers } = view;
 
@@ -272,11 +300,23 @@ const { state, actions } = store( 'mbre/property-map', {
 			const found = new Map( items.map( ( item ) => [ item.id, item ] ) );
 
 			// A marker that stays on the map keeps its element, and the focus with it.
-			markers.forEach( ( { marker }, id ) => {
-				if ( ! found.has( id ) ) {
-					marker.remove();
-					markers.delete( id );
+			markers.forEach( ( { marker, link }, id ) => {
+				if ( found.has( id ) ) {
+					return;
 				}
+
+				// The focus would be lost with the link: the map takes it.
+				if ( link === link.ownerDocument.activeElement ) {
+					map.getContainer().focus( { preventScroll: true } );
+				}
+
+				// A removed link tells nobody that the pointer or the focus left it.
+				if ( id === state.selectedId ) {
+					state.selectedId = 0;
+				}
+
+				marker.remove();
+				markers.delete( id );
 			} );
 
 			found.forEach( ( item, id ) => {
@@ -286,7 +326,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			} );
 
 			markers.forEach( ( { marker, link }, id ) => {
-				const isSelected = id === selectedId;
+				const isSelected = id === state.selectedId;
 
 				link.classList.toggle(
 					'mbre-property-map__marker--selected',

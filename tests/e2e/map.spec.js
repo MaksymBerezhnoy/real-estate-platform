@@ -269,6 +269,18 @@ for ( const site of SITES ) {
 
 		await expect( zoomOut ).toHaveAttribute( 'aria-disabled', 'true' );
 
+		// The zoom is the lowest one now, and the map is in the middle of the box.
+		await page.waitForTimeout( 800 );
+		const getSpans = ( url ) => {
+			const corners = getCorners( url );
+
+			return [
+				corners[ 2 ][ 0 ] - corners[ 0 ][ 0 ],
+				corners[ 2 ][ 1 ] - corners[ 0 ][ 1 ],
+			];
+		};
+		const middle = getSpans( requests.at( -1 ) );
+
 		// As far as the keyboard takes the map in each direction.
 		await region.focus();
 		for ( const key of [
@@ -277,14 +289,30 @@ for ( const site of SITES ) {
 			'ArrowRight',
 			'ArrowDown',
 		] ) {
+			const before = requests.length;
+
 			for ( let step = 0; step < 12; step++ ) {
 				await page.keyboard.press( key );
 			}
 
-			await page.waitForTimeout( 500 );
+			await expect.poll( () => requests.length ).toBe( before + 1 );
+
+			// A map that could leave the box would send what is left of its view: a smaller area.
+			const [ latitudes, longitudes ] = getSpans( requests.at( -1 ) );
+			expect( longitudes ).toBeCloseTo( middle[ 1 ], 3 );
+			// The same height in pixels is fewer degrees further north.
+			expect( latitudes / middle[ 0 ] ).toBeGreaterThan( 0.95 );
+			expect( latitudes / middle[ 0 ] ).toBeLessThan( 1.05 );
+
+			// At the edge the map does not move, and what it shows is not asked for again.
+			for ( let step = 0; step < 3; step++ ) {
+				await page.keyboard.press( key );
+				await page.waitForTimeout( 450 );
+			}
+
+			expect( requests ).toHaveLength( before + 1 );
 		}
 
-		expect( requests.length ).toBeGreaterThan( 1 );
 		for ( const url of requests ) {
 			for ( const [ latitude, longitude ] of getCorners( url ) ) {
 				expect( latitude ).toBeGreaterThanOrEqual( BOX.south );
@@ -293,6 +321,39 @@ for ( const site of SITES ) {
 				expect( longitude ).toBeLessThanOrEqual( BOX.east );
 			}
 		}
+	} );
+
+	test( `the map of ${ path } takes the focus of a marker that leaves it`, async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		// The second answer has no first property, the third one has it again.
+		const requests = await stubMap( page, ( number ) =>
+			number === 1 ? { items: ITEMS.slice( 1 ) } : {}
+		);
+
+		await page.goto( path );
+		const region = getRegion( page );
+		const marker = getMarker( page, 0 );
+		const selected = /mbre-property-map__marker--selected/;
+
+		await marker.focus();
+		await expect( marker ).toHaveClass( selected );
+
+		// The wheel zooms the map and leaves the focus where it is. A corner without markers and buttons.
+		const box = await region.boundingBox();
+		await page.mouse.move( box.x + 30, box.y + box.height - 60 );
+		await page.mouse.wheel( 0, -400 );
+
+		await expect( marker ).toHaveCount( 0 );
+		await expect( region ).toBeFocused();
+		await expect( getMarker( page, 1 ) ).toBeVisible();
+
+		await page.mouse.wheel( 0, 400 );
+		await expect( marker ).toBeVisible();
+		await expect( marker ).not.toHaveClass( selected );
+		await expect( region ).toBeFocused();
+		expect( requests ).toHaveLength( 3 );
 	} );
 
 	test( `the map of ${ path } keeps the newest answer and offers to repeat a failed one`, async ( {
@@ -337,7 +398,10 @@ for ( const site of SITES ) {
 		// The markers of the last answer stay.
 		await expect( getMarker( page, 1 ) ).toBeVisible();
 
-		await retry.click();
+		// From the keyboard: the button hides, and the focus must not be lost with it.
+		await retry.focus();
+		await page.keyboard.press( 'Enter' );
+		await expect( region ).toBeFocused();
 		await expect(
 			page.getByText( site.none, { exact: true } )
 		).toBeVisible();
@@ -348,11 +412,11 @@ for ( const site of SITES ) {
 		expect( requests ).toHaveLength( 4 );
 	} );
 
-	test( `the map of ${ path } has its markers on a phone and with the real search`, async ( {
+	test( `the map of ${ path } has its markers on a phone, on a wide screen and with the real search`, async ( {
 		page,
 	} ) => {
 		await page.setViewportSize( { width: 375, height: 800 } );
-		await stubMap( page );
+		const requests = await stubMap( page );
 		await page.goto( path );
 		await expect( getMarker( page, 0 ) ).toBeVisible();
 		expect(
@@ -362,6 +426,14 @@ for ( const site of SITES ) {
 					document.documentElement.clientWidth
 			)
 		).toBeLessThanOrEqual( 0 );
+
+		// A wide map starts closer than the others, and still asks once.
+		await page.setViewportSize( { width: 2560, height: 1400 } );
+		requests.length = 0;
+		await page.reload();
+		await expect( getMarker( page, 0 ) ).toBeVisible();
+		await page.waitForTimeout( 1000 );
+		expect( requests ).toHaveLength( 1 );
 
 		// The search of the site itself accepts the request of the map.
 		await page.unroute( /mbre\/v1\/properties/ );

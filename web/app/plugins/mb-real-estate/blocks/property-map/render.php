@@ -66,7 +66,7 @@ $mbre_wrapper = array(
 		<?php // Says how many properties the area has. Empty until the first answer. ?>
 		<div class="mbre-property-map__status">
 			<p class="mbre-property-map__notice" role="status" data-wp-text="state.notice"></p>
-			<button class="mbre-property-map__retry" type="button" hidden data-wp-bind--hidden="!state.hasFailed" data-wp-on--click="actions.load"><?php esc_html_e( 'Try again', 'mb-real-estate' ); ?></button>
+			<button class="mbre-property-map__retry" type="button" hidden data-wp-bind--hidden="!state.hasFailed" data-wp-on--click="actions.retry"><?php esc_html_e( 'Try again', 'mb-real-estate' ); ?></button>
 		</div>
 	</div>
 	<aside class="mbre-property-map__list" aria-label="<?php esc_attr_e( 'Properties on the map', 'mb-real-estate' ); ?>">
