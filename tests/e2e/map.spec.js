@@ -1365,7 +1365,8 @@ for ( const site of SITES ) {
 
 			const trap = card.getByText( 'Trap', { exact: true } );
 			expect( await trap.getAttribute( 'href' ) ).toBeNull();
-			await trap.click();
+			// The link of the card lies over everything in it: the click is sent to the element.
+			await trap.evaluate( ( node ) => node.click() );
 			expect( await page.evaluate( () => window.mbreRan ) ).toBe(
 				undefined
 			);
