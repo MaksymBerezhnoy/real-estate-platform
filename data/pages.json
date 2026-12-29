@@ -26,6 +26,20 @@
 			"description": "Every agency of the demo real estate catalog of Kyiv, with its apartments and houses for sale."
 		}
 	},
+	"map": {
+		"pattern": "mb-real-estate-theme/map-page",
+		"template": "wide-page",
+		"uk": {
+			"slug": "map",
+			"title": "Пошук на карті",
+			"description": "Карта Києва з квартирами й будинками на продаж із демонстраційного каталогу нерухомості."
+		},
+		"en": {
+			"slug": "map-search",
+			"title": "Map search",
+			"description": "A map of Kyiv with the apartments and houses for sale from the demo real estate catalog."
+		}
+	},
 	"mortgage": {
 		"pattern": "mb-real-estate-theme/mortgage-page",
 		"uk": {
