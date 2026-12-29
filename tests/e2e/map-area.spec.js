@@ -15,6 +15,10 @@ const SITES = [
 		clear: 'Очистити область',
 		found: 'Об’єктів у цій області: 3.',
 		foundInArea: 'Об’єктів у намальованій області: 2.',
+		noneInArea:
+			'У намальованій області немає об’єктів. Намалюйте більшу область або очистіть її.',
+		cappedInArea:
+			'Об’єктів у намальованій області: 8 343, показано 2 найновіших. Намалюйте меншу область, щоб побачити інші.',
 		// A count under the name of the other search.
 		mixedUp: [
 			'Об’єктів у намальованій області: 3.',
@@ -39,6 +43,10 @@ const SITES = [
 		clear: 'Clear area',
 		found: 'Properties in this area: 3.',
 		foundInArea: 'Properties in the drawn area: 2.',
+		noneInArea:
+			'No properties in the drawn area. Draw a larger area or clear it.',
+		cappedInArea:
+			'Properties in the drawn area: 8,343, the 2 newest shown. Draw a smaller area to see the others.',
 		mixedUp: [
 			'Properties in the drawn area: 3.',
 			'Properties in this area: 2.',
@@ -121,7 +129,7 @@ const isRing = ( polygon ) => {
  * for the visible part of the map, two of them for a drawn area.
  *
  * @param {import('@playwright/test').Page} page   Page.
- * @param {(number: number) => Object}      answer Returns what differs for the number of a request, from 0: { status, delay, items }. May be asynchronous.
+ * @param {(number: number) => Object}      answer Returns what differs for the number of a request, from 0: { status, delay, items, total }. May be asynchronous.
  * @return {Promise<string[]>} The "polygon" argument of each request of the search, filled as they come.
  */
 const stubMap = async ( page, answer = () => ( {} ) ) => {
@@ -138,6 +146,7 @@ const stubMap = async ( page, answer = () => ( {} ) ) => {
 			status = 200,
 			delay = 0,
 			items = isRing( polygon ) ? ITEMS.slice( 0, 2 ) : ITEMS,
+			total = items.length,
 		} = await answer( polygons.push( polygon ) - 1 );
 
 		if ( delay ) {
@@ -149,7 +158,7 @@ const stubMap = async ( page, answer = () => ( {} ) ) => {
 			.fulfill( {
 				status,
 				json: items,
-				headers: { 'X-WP-Total': String( items.length ) },
+				headers: { 'X-WP-Total': String( total ) },
 			} )
 			.catch( () => {} );
 	} );
@@ -643,6 +652,39 @@ for ( const site of SITES ) {
 		);
 	} );
 
+	test( `the text under the map of ${ path } tells an empty drawn area from a crowded one`, async ( {
+		page,
+	} ) => {
+		// The first area has no property, the second more than the map shows.
+		const polygons = await open(
+			page,
+			( number ) => [ {}, { items: [] }, { total: 8343 } ][ number ]
+		);
+		const drawArea = async ( size ) => {
+			await getButton( page, site.draw ).click();
+			await mark( page, [
+				[ -size, -size ],
+				[ size, -size ],
+				[ 0, size ],
+			] );
+			await getButton( page, site.done ).click();
+		};
+
+		await drawArea( 60 );
+		await expect( getNotice( page ) ).toHaveText( site.noneInArea );
+		await expect( getMarkers( page ) ).toHaveCount( 0 );
+		// The way out that the text names.
+		await expect( getButton( page, site.clear ) ).toBeVisible();
+
+		// A new area replaces the one of the search.
+		await drawArea( 120 );
+		await expect( getNotice( page ) ).toHaveText( site.cappedInArea );
+		await expect( getMarkers( page ) ).toHaveCount( 2 );
+		await expect( getShapes( page ) ).toHaveCount( 1 );
+		expect( polygons ).toHaveLength( 3 );
+		expect( isRing( polygons[ 2 ] ) ).toBe( true );
+	} );
+
 	test( `a click on the first corner closes the outline on the map of ${ path }`, async ( {
 		page,
 	} ) => {
@@ -1024,6 +1066,50 @@ for ( const site of SITES ) {
 		await expect( page ).toHaveURL( /\/property\/stub-\d\/$/ );
 	} );
 
+	test.describe( 'with forced colours', () => {
+		test.use( { forcedColors: 'active' } );
+
+		test( `the mark of the centre of the map of ${ path } is still drawn`, async ( {
+			page,
+			browserName,
+		} ) => {
+			test.skip(
+				browserName !== 'chromium',
+				'Only Chromium shows a page in forced colours here.'
+			);
+			await open( page );
+			const region = getRegion( page );
+			const draw = getButton( page, site.draw );
+			// The middle of the map, a little wider than the mark of 24 px.
+			const readCentre = async () => {
+				const box = await region.boundingBox();
+
+				return page.screenshot( {
+					clip: {
+						x: box.x + box.width / 2 - 16,
+						y: box.y + box.height / 2 - 16,
+						width: 32,
+						height: 32,
+					},
+				} );
+			};
+
+			await region.evaluate( ( element ) =>
+				element.scrollIntoView( { block: 'center' } )
+			);
+			// From the keyboard: the mark is for the keyboard only.
+			await draw.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( region ).toBeFocused();
+			const marked = await readCentre();
+
+			// The same map without the mark: the focus has left it.
+			await draw.focus();
+			await expect( draw ).toBeFocused();
+			expect( marked.equals( await readCentre() ) ).toBe( false );
+		} );
+	} );
+
 	test.describe( 'with a mouse and a finger', () => {
 		test.use( { hasTouch: true } );
 
@@ -1282,6 +1368,109 @@ for ( const site of SITES ) {
 			expect( await hasNoOverflow() ).toBe( true );
 			await clear.tap();
 			await expect( getNotice( page ) ).toHaveText( site.found );
+		} );
+
+		test( `while an area is drawn on the map of ${ path } a swipe does not move it and a pinch zooms it`, async ( {
+			page,
+			browserName,
+		} ) => {
+			test.skip(
+				browserName !== 'chromium',
+				'Only Chromium can be sent the touches of a gesture.'
+			);
+			const polygons = await open( page );
+			const region = getRegion( page );
+			const session = await page.context().newCDPSession( page );
+			const touch = ( type, fingers ) =>
+				session.send( 'Input.dispatchTouchEvent', {
+					type,
+					touchPoints: fingers.map( ( [ x, y ], id ) => ( {
+						x: Math.round( x ),
+						y: Math.round( y ),
+						id,
+					} ) ),
+				} );
+			// Moves each finger from its first place to its last one in steps.
+			const drag = async ( from, to ) => {
+				await touch( 'touchStart', from );
+
+				for ( let step = 1; step <= 6; step++ ) {
+					await touch(
+						'touchMove',
+						from.map( ( [ x, y ], finger ) => [
+							x + ( ( to[ finger ][ 0 ] - x ) * step ) / 6,
+							y + ( ( to[ finger ][ 1 ] - y ) * step ) / 6,
+						] )
+					);
+				}
+
+				await touch( 'touchEnd', [] );
+			};
+			// Where the map is: a marked corner moves with it and with its scale. A price label may also step aside.
+			const readPlaces = () =>
+				getShapes( page ).evaluateAll( ( shapes ) =>
+					shapes.map( ( shape ) => {
+						const box = shape.getBoundingClientRect();
+
+						return [ Math.round( box.x ), Math.round( box.y ) ];
+					} )
+				);
+
+			await region.evaluate( ( element ) =>
+				element.scrollIntoView( { block: 'center' } )
+			);
+			const box = await region.boundingBox();
+			const [ x, y ] = [ box.x + box.width / 2, box.y + box.height / 2 ];
+			const swipe = () =>
+				drag( [ [ x + 60, y + 200 ] ], [ [ x - 60, y + 200 ] ] );
+			const pinch = () =>
+				drag(
+					[
+						[ x - 30, y + 200 ],
+						[ x + 30, y + 200 ],
+					],
+					[
+						[ x - 150, y + 200 ],
+						[ x + 150, y + 200 ],
+					]
+				);
+
+			// The gesture is a real one: without a drawing it moves the map, which then searches again.
+			await swipe();
+			await expect.poll( () => polygons.length ).toBe( 2 );
+			await expect( getNotice( page ) ).toHaveText( site.found );
+
+			await getButton( page, site.draw ).tap();
+			await page.touchscreen.tap( x - 100, y );
+			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+			const places = await readPlaces();
+			const scrolled = await page.evaluate( () => window.scrollY );
+			expect( places.length ).toBeGreaterThan( 0 );
+
+			// One finger marks corners: it neither moves the map nor scrolls the page, and a swipe is no tap.
+			await swipe();
+			expect( await readPlaces() ).toEqual( places );
+			expect( await page.evaluate( () => window.scrollY ) ).toBe(
+				scrolled
+			);
+			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+
+			// Two fingers still zoom the map, not the page, and the corner stays.
+			await pinch();
+			await expect.poll( readPlaces ).not.toEqual( places );
+			expect(
+				await page.evaluate( () => window.visualViewport.scale )
+			).toBe( 1 );
+			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+
+			await page.touchscreen.tap( x + 100, y );
+			await page.touchscreen.tap( x, y + 150 );
+			await expect( getNotice( page ) ).toHaveText( site.points( 3 ) );
+			expect( polygons ).toHaveLength( 2 );
+
+			await getButton( page, site.done ).tap();
+			await expect( getNotice( page ) ).toHaveText( site.foundInArea );
+			expect( getRing( polygons.at( -1 ) ) ).toHaveLength( 4 );
 		} );
 	} );
 }

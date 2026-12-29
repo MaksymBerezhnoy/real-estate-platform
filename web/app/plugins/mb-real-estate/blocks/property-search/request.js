@@ -32,9 +32,15 @@ const getRetryTime = ( response ) => {
  * @param {string}      catalog Address of the catalog.
  * @param {AbortSignal} signal  Aborted when the form no longer waits for the answer.
  * @return {Promise<Object>} The time to try again at after a refusal for too many requests, otherwise the
- *                           address to open and the name of the notice for it.
+ *                           address to open and the name of the notice for it. Nothing for a signal that
+ *                           was aborted before the request.
  */
 export const ask = async ( state, phrase, catalog, signal ) => {
+	// The form stopped waiting while this file was loading: the event below will not come again.
+	if ( signal.aborted ) {
+		return {};
+	}
+
 	const controller = new AbortController();
 	const timer = setTimeout( () => controller.abort(), TIMEOUT );
 	signal.addEventListener( 'abort', () => controller.abort() );

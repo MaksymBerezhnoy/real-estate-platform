@@ -165,7 +165,12 @@ const { state } = store( 'mbre/property-search', {
 			if ( event.persisted ) {
 				// Its answer would open the catalog over the page the visitor has come back to.
 				pending.abort();
-				Object.assign( getContext(), { isBusy: false, status: '' } );
+				// A refusal is over too: its text is gone, so the offer of the plain search goes with it.
+				Object.assign( getContext(), {
+					isBusy: false,
+					isLimited: false,
+					status: '',
+				} );
 			}
 		},
 	},

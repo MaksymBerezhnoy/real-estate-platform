@@ -5,8 +5,9 @@ a Composer plugin with PSR-4 autoloading, a block theme, Gutenberg blocks and a 
 endpoint backed by an index table.
 
 A visitor filters the catalog by district, price, rooms, floor and text without a page load, opens a property with a
-gallery and a mortgage calculator, and reads all of it in Ukrainian or English. An editor changes prices and photos in
-the block editor, and an administrator rebuilds the search index with a button.
+gallery and a mortgage calculator, and reads all of it in Ukrainian or English. They can also describe a home in their
+own words and get the catalog filtered for them, or draw an area on a map and see the properties inside it. An editor
+changes prices and photos in the block editor, and an administrator rebuilds the search index with a button.
 
 With 100,000 generated properties "two-room apartments, cheapest first" takes 2.7 ms from the index table and 2.0 s
 with the usual `WP_Query`. This was measured on a laptop, not on a server: [how, and what it does not
@@ -15,11 +16,13 @@ show](#measurement-methodology).
 - **Why it is built this way:** [Decisions](#decisions). **What comes next:** [Roadmap](#roadmap).
 - **To run it:** [Getting started](#getting-started), [Demo data](#demo-data),
   [Pages of the theme](#pages-of-the-theme), [Deployment](#deployment).
-- **How it works:** [Search index](#search-index), [Object cache](#object-cache), [Blocks](#blocks),
+- **How it works:** [Search index](#search-index), [AI search mode](#ai-search-mode), [Map search](#map-search),
+  [Object cache](#object-cache), [Blocks](#blocks),
   [Languages](#languages), [Search engines](#search-engines), [Security](#security).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
-The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The plan is in
+The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The second, the
+map and the AI search, is done except for the list of properties beside the map. The plan is in
 [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
@@ -623,8 +626,9 @@ one field for a request in the visitor's own words, such as "two-room apartment 
   seconds, no connection), the phrase is searched as plain text and the catalog says so in one
   line. After too many requests the form says when to try again and offers the plain search.
   While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
-- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.3 KB
-  (the switch and the handlers), and 1.7 KB more with the first phrase sent.
+- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.5 KB
+  (the switch and the handlers; the built `view.js` is 1,577 bytes), and 1.7 KB more with the first
+  phrase sent (`request.js`, 1,773 bytes). Both are sizes of the built files before compression.
 - **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
   `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
   a model to call); the page gets a yes or a no and nothing about the key.
@@ -633,6 +637,51 @@ one field for a request in the visitor's own words, such as "two-room apartment 
   its address again, as it does for any visitor.
 - A price or an area limit that is not in the lists of the panel ("up to 90,000") is accepted from
   the address and added to its list. Before, only the listed limits were.
+
+### Map search
+
+The second way to search of stage 2: the properties of a part of Kyiv on a map, and inside an area
+that the visitor draws. It is one page with one block. The details of the block are under
+[Blocks](#blocks); this part is the whole picture.
+
+- **The page.** `/map/` and `/en/map-search/`, created with the other pages by `wp mbre pages setup`
+  (see [Pages of the theme](#pages-of-the-theme)): the text is a pattern of the theme on the common
+  wide template, and the page holds the block `mbre/property-map`. The footer links to it under
+  "Buy"; there is no link without the page. A link from the catalog is planned.
+- **Tiles.** The map is [Leaflet](https://leafletjs.com/) 1.9.4, bundled into the script of the
+  block, with the tiles of OpenStreetMap, which the browser of the visitor requests while the map is
+  moved. The corner of the map shows "© OpenStreetMap contributors" with a link, as the license
+  asks. The licenses and the tile policy are in [data/README.md](data/README.md#map); a site with
+  real traffic needs a tile provider of its own.
+- **Markers.** After the map has rested for 300 ms the script asks the
+  [search endpoint](#search-endpoint) for the visible part as `polygon`, and gets the 50 newest
+  properties there. Each is a link to its property, drawn as a price label where a label fits
+  (over its point, above, below, left or right of it) and as a dot where none does: labels do not
+  cover each other, the buttons or the dots of other properties. A dot becomes a label under the
+  pointer, in focus and on the first tap of a finger. When the area has more than 50 properties,
+  the text under the map gives the real number and asks to zoom in. There is no clustering.
+- **Drawing an area.** "Draw area" turns the map into a drawing surface. With a mouse every click
+  marks a corner, and a drag does not move the map. With a finger every tap marks a corner, and one
+  finger does not move the map or scroll the page. A pinch with two fingers is kept on purpose: one
+  finger is taken by the corners, so besides the zoom buttons it is the only way to zoom on a
+  phone. It zooms the map, not the page, marks no corner and sends no request. From the
+  keyboard the arrow keys move the map and Enter marks its centre, which a cross shows (in forced
+  colours too). "Done" or a press on the first corner searches inside the outline, "Clear area"
+  goes back to the visible part, Escape drops a drawing. While an area is set, moving the map
+  does not search again.
+- **Limits.** An outline is sent with at most 99 corners and the first one again (a longer one is
+  simplified), and one that crosses itself is not sent. Every corner stays inside the box that the
+  endpoint accepts, 49.9 to 50.9 degrees of latitude and 29.8 to 31.3 of longitude, which the map
+  cannot leave either. An area shows its 50 newest properties and says how many it has.
+
+Known limits:
+
+- The touch gestures are tested with emulated touches in Chromium and WebKit on a desktop (a swipe
+  and a pinch in Chromium only), not on a phone.
+- On a phone a dot may lie under a button of the map: only the labels keep clear of the buttons.
+- The label of a property inside a drawn area may hang over the outline: the search decides by the
+  point of the property, and the label stands where it has room.
+- The list of the properties beside the map is planned; its column is a placeholder.
 
 ## Object cache
 
@@ -1328,13 +1377,30 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `ai-search.spec.js`: the AI mode of the search form with the answers of the parser given by the test, never by a
   model: a parsed phrase opens the catalog with its filters and a line about them; an answer with unknown or wrong
   fields is cut down to what the catalog takes; every kind of fallback, an error, no connection and a broken answer
-  search the phrase as text; a refusal for too many requests says when to try again; a second click sends nothing
+  search the phrase as text; a refusal for too many requests says when to try again, and a page restored from the
+  back-forward cache after it offers the plain search no longer; a second click sends nothing
   and the mode cannot be left while waiting; ten seconds without an answer end the wait (the test shortens that one
   timer); the English page asks in English; the modes and a phrase work from the keyboard and on a phone; without
   JavaScript the form is the classic one. One scenario adds up the scripts of the home page with the mode on and
   holds them to the budget of Lighthouse, whose own site has no key. `fixtures.js` stops, in every spec, a request
   to the parser that the test has not answered, so no test can reach the language model.
   The site needs any value in `ANTHROPIC_API_KEY` to offer the mode; outside CI the tests are skipped without it.
+- `map.spec.js`: the map with the answers of the search and the tiles given by the test: the properties of the
+  visible part are price labels or dots, and a crowd of them stays readable on a desktop and on a phone; the map stays inside
+  the box of the search; the newest answer wins and a failed one can be repeated; the focus of a marker that leaves
+  the map is kept; a finger first shows the price of a dot and then opens the property; the page of the map is in
+  its language, and the search of the site itself accepts the request of the map.
+- `map-area.spec.js`: a drawn area limits the search until it is cleared, by mouse, from the keyboard and with a
+  finger on a phone; an outline of many corners is sent with at most 100 vertices; a wrong or dropped drawing and a
+  failed search leave the search as it was and say why; the text under the map names the area its count is about,
+  an empty one and one with more properties than are shown too; no price label lies under a button; a double
+  click that closes an outline does nothing more. In Chromium only: with a finger a swipe does not move the map
+  under a drawing and a pinch zooms it, not the page (touches sent through the DevTools protocol), and the cross
+  in the centre of the map is drawn in forced colours.
+- `journey.spec.js`: one visit across stage 2 in each language, with the search of the site itself and only the
+  parser and the tiles given by the test: a phrase in the AI mode opens the catalog with the filter read from it,
+  Back returns the form without a second request, the footer leads to the map, an area is drawn and the text
+  under the map gives the number the search has answered, a marker opens its property and Back returns to the map.
 - `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
   them open while the results change and does not hide a wrong floor or take back a search under way; a wide
   screen has no button.
@@ -1385,7 +1451,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
-Every test also fails when a script of the page throws an error. Node.js 24 is required:
+That is 208 tests in each browser, 416 in all; 83 of them in each browser are the four specs of the map and the AI
+search (18, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
 cd tests/e2e
@@ -1556,11 +1623,11 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 
 **Stage 1, the catalog.** Still to come: the benchmark on a server.
 
-**Stage 2, the map and the AI search.** A search inside an area drawn on the map, with a spatial key in the index table.
-A sentence such as "a two-room flat in Podil, to $90,000" turned into the filters of the catalog: the language model
-does not search, its answer passes the same checks as any request, and the key stays on the server. That route gets a
-limit of requests per address. Done so far: [the automatic deployment](#automatic-deployment-of-the-demo), a merge
-into `main` with green checks updates the demo site without manual steps.
+**Stage 2, the map and the AI search.** Done: [the automatic deployment](#automatic-deployment-of-the-demo) of the demo
+after a merge with green checks; a spatial key in the index table and [the search inside an area](#search-endpoint);
+[the map search](#map-search) with a drawn area; [the phrase parser](#phrase-parser-endpoint) behind a limit of
+requests, with the key on the server; [the AI mode](#ai-search-mode) of the search form; browser tests of all of it
+with the model stubbed. Still to come: the list of properties beside the map and a link to the map from the catalog.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
