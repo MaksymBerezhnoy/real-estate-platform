@@ -9,6 +9,9 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Blocks;
 
+use MB\RealEstate\Rest\PropertiesController;
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\SearchCriteria;
 use WP_Block_Type_Registry;
 use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
@@ -55,7 +58,49 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The wrapper names the store, where Kyiv is and the texts of the map, the map element starts the script, and the list says it is empty.
+	 * The wrapper names the store and carries what the script needs: where Kyiv is, the box and the address of the search, and the texts.
+	 *
+	 * @return void
+	 */
+	public function test_context(): void {
+		$tags = new WP_HTML_Tag_Processor( do_blocks( '<!-- wp:mbre/property-map /-->' ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'wp-block-mbre-property-map' ) ) );
+		$this->assertTrue( $tags->has_class( 'alignwide' ) );
+		$this->assertSame( 'mbre/property-map', $tags->get_attribute( 'data-wp-interactive' ) );
+
+		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
+		$this->assertSame( array( 'center', 'zoom', 'maxZoom', 'bounds', 'restUrl', 'language', 'locale', 'perPage', 'texts' ), array_keys( $context ) );
+		$this->assertEqualsWithDelta( array( 50.45, 30.52 ), $context['center'], 0.01, 'Latitude, then longitude, of Kyiv.' );
+
+		list( $west, $south, $east, $north ) = PropertiesController::POLYGON_BOUNDS;
+		$this->assertSame( array( array( $south, $west ), array( $north, $east ) ), $context['bounds'], 'The box of the search, latitude first.' );
+		$this->assertTrue( $south < $context['center'][0] && $context['center'][0] < $north && $west < $context['center'][1] && $context['center'][1] < $east, 'The map starts inside the box.' );
+
+		$this->assertSame( rest_url( 'mbre/v1/properties' ), $context['restUrl'] );
+		$this->assertSame( ( new IndexLanguage() )->current(), $context['language'] );
+		$this->assertSame( 'en-US', $context['locale'] );
+		$this->assertGreaterThan( 0, $context['perPage'] );
+		$this->assertLessThanOrEqual( SearchCriteria::MAX_PER_PAGE, $context['perPage'], 'The search gives the markers in one page.' );
+		$this->assertSame(
+			array(
+				'zoomIn'      => 'Zoom in',
+				'zoomOut'     => 'Zoom out',
+				'attribution' => '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+				'library'     => 'A JavaScript library for interactive maps',
+				'thousands'   => '$%sK',
+				'millions'    => '$%sM',
+				'capped'      => 'Properties in this area: %1$s, %2$s shown. Zoom in to see the others.',
+				'found'       => 'Properties in this area: %s.',
+				'none'        => 'No properties in this area. Move the map or zoom out.',
+				'failed'      => 'The properties could not be loaded.',
+			),
+			$context['texts']
+		);
+	}
+
+	/**
+	 * The map element starts the script and follows the state, the text under it is announced, and the list says it is empty.
 	 *
 	 * @return void
 	 */
@@ -63,25 +108,19 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$html = do_blocks( '<!-- wp:mbre/property-map /-->' );
 		$tags = new WP_HTML_Tag_Processor( $html );
 
-		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'wp-block-mbre-property-map' ) ) );
-		$this->assertTrue( $tags->has_class( 'alignwide' ) );
-		$this->assertSame( 'mbre/property-map', $tags->get_attribute( 'data-wp-interactive' ) );
-
-		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
-		$this->assertSame( array( 'center', 'zoom', 'maxZoom', 'texts' ), array_keys( $context ) );
-		$this->assertEqualsWithDelta( array( 50.45, 30.52 ), $context['center'], 0.01, 'Latitude, then longitude, of Kyiv.' );
-		$this->assertSame(
-			array(
-				'zoomIn'      => 'Zoom in',
-				'zoomOut'     => 'Zoom out',
-				'attribution' => '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-			),
-			$context['texts']
-		);
-
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__canvas' ) ) );
 		$this->assertSame( array( 'region', 'Map' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'aria-label' ) ), 'The keyboard stop of the map has a role and a name.' );
 		$this->assertSame( 'callbacks.showMap', $tags->get_attribute( 'data-wp-init' ) );
+		$this->assertSame( 'callbacks.drawMarkers', $tags->get_attribute( 'data-wp-watch' ) );
+		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__notice' ) ) );
+		$this->assertSame( array( 'status', 'state.notice' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'data-wp-text' ) ) );
+
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
+		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );
+		$this->assertSame( array( '!state.hasFailed', 'actions.load' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
+		$this->assertStringContainsString( '>Try again</button>', $html );
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );
 		$this->assertSame( 'Properties on the map', $tags->get_attribute( 'aria-label' ) );

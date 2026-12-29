@@ -726,8 +726,15 @@ also for a property that has only a part of a district, and the one with the low
 several. After a location is moved to another parent or deleted, the index gets the new district at the end of
 the same request (see "Moved locations").
 
-The map block, `mbre/property-map`, shows a map of Kyiv and a column for the list of properties beside it; for
-now the map has no properties and the column says so. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
+The map block, `mbre/property-map`, shows a map of Kyiv with the properties of the visible area as price labels, and
+a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the script
+asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest first
+and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
+older one. A label is a link to the property, named by its price and title. When the area has more properties than
+the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to zoom in: there is no
+clustering. The map cannot leave the box that the endpoint accepts: `render.php` passes
+`PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
+zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
 `@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and
 the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
 licenses and the tile policy are in [data/README.md](data/README.md#map).

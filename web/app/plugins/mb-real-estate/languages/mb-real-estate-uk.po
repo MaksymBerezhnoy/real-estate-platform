@@ -180,7 +180,7 @@ msgstr "Ціну знижено"
 
 #. translators: %s: area in square meters.
 #: src/Card/PropertyCardFactory.php:143
-#: src/Grid/GridFilters.php:414
+#: src/Grid/GridFilters.php:413
 #, php-format
 msgid "%s m²"
 msgstr "%s м²"
@@ -270,7 +270,7 @@ msgstr "Усі"
 
 #. translators: %s: highest price or area.
 #: src/Grid/GridFilters.php:160
-#: src/Grid/GridFilters.php:400
+#: src/Grid/GridFilters.php:399
 #, php-format
 msgid "Up to %s"
 msgstr "До %s"
@@ -410,75 +410,75 @@ msgstr "Пошук об’єктів тимчасово недоступний."
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:373
+#: src/Rest/PropertiesController.php:370
 msgid "Property ID."
 msgstr "ID об’єкта."
 
-#: src/Rest/PropertiesController.php:377
+#: src/Rest/PropertiesController.php:374
 msgid "Property page URL."
 msgstr "URL сторінки об’єкта."
 
-#: src/Rest/PropertiesController.php:382
+#: src/Rest/PropertiesController.php:379
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:386
+#: src/Rest/PropertiesController.php:383
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:413
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:417
+#: src/Rest/PropertiesController.php:414
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:418
+#: src/Rest/PropertiesController.php:415
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:420
+#: src/Rest/PropertiesController.php:417
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:423
+#: src/Rest/PropertiesController.php:420
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:424
+#: src/Rest/PropertiesController.php:421
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:422
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:426
+#: src/Rest/PropertiesController.php:423
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:427
+#: src/Rest/PropertiesController.php:424
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:428
+#: src/Rest/PropertiesController.php:425
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:450
+#: src/Rest/PropertiesController.php:447
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:461
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:470
+#: src/Rest/PropertiesController.php:467
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:477
+#: src/Rest/PropertiesController.php:474
 msgid "Properties per page."
 msgstr "Об’єктів на сторінці."
 
@@ -538,35 +538,35 @@ msgstr "Додати особливість"
 msgid "No features found."
 msgstr "Особливостей не знайдено."
 
-#: src/Taxonomies/Location.php:44
+#: src/Taxonomies/Location.php:55
 msgid "Locations"
 msgstr "Локації"
 
-#: src/Taxonomies/Location.php:45
+#: src/Taxonomies/Location.php:56
 msgid "Location"
 msgstr "Локація"
 
-#: src/Taxonomies/Location.php:46
+#: src/Taxonomies/Location.php:57
 msgid "Search Locations"
 msgstr "Шукати локації"
 
-#: src/Taxonomies/Location.php:47
+#: src/Taxonomies/Location.php:58
 msgid "All Locations"
 msgstr "Усі локації"
 
-#: src/Taxonomies/Location.php:48
+#: src/Taxonomies/Location.php:59
 msgid "Parent Location"
 msgstr "Батьківська локація"
 
-#: src/Taxonomies/Location.php:49
+#: src/Taxonomies/Location.php:60
 msgid "Edit Location"
 msgstr "Редагувати локацію"
 
-#: src/Taxonomies/Location.php:50
+#: src/Taxonomies/Location.php:61
 msgid "Add New Location"
 msgstr "Додати локацію"
 
-#: src/Taxonomies/Location.php:51
+#: src/Taxonomies/Location.php:62
 msgid "No locations found."
 msgstr "Локацій не знайдено."
 
@@ -1224,7 +1224,7 @@ msgstr "Незавершена перебудова або null, якщо її �
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:435
+#: src/Rest/PropertiesController.php:432
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
@@ -1472,7 +1472,7 @@ msgid "What else people call the district, separated by commas. The text search 
 msgstr "Як ще називають район, через кому. Текстовий пошук знаходить об’єкти району за цими назвами."
 
 #: blocks/property-grid/filters.php:66
-#: src/Grid/GridFilters.php:368
+#: src/Grid/GridFilters.php:367
 msgid "Price from"
 msgstr "Ціна від"
 
@@ -1483,18 +1483,18 @@ msgid "Price to"
 msgstr "Ціна до"
 
 #: blocks/property-grid/filters.php:72
-#: src/Grid/GridFilters.php:383
+#: src/Grid/GridFilters.php:382
 msgid "Area from"
 msgstr "Площа від"
 
 #: blocks/property-grid/filters.php:73
-#: src/Grid/GridFilters.php:398
+#: src/Grid/GridFilters.php:397
 msgid "Area to"
 msgstr "Площа до"
 
 #. translators: %s: lowest price or area.
-#: src/Grid/GridFilters.php:370
-#: src/Grid/GridFilters.php:385
+#: src/Grid/GridFilters.php:369
+#: src/Grid/GridFilters.php:384
 #, php-format
 msgid "From %s"
 msgstr "Від %s"
@@ -1542,15 +1542,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:39
+#: blocks/property-map/render.php:65
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:40
+#: blocks/property-map/render.php:72
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:41
+#: blocks/property-map/render.php:73
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1568,16 +1568,16 @@ msgctxt "block description"
 msgid "Shows a map of Kyiv with a column for the list of properties beside it."
 msgstr "Показує карту Києва з колонкою для списку об’єктів поруч."
 
-#: blocks/property-map/render.php:23
+#: blocks/property-map/render.php:37
 msgid "Zoom in"
 msgstr "Наблизити"
 
-#: blocks/property-map/render.php:24
+#: blocks/property-map/render.php:38
 msgid "Zoom out"
 msgstr "Віддалити"
 
 #. translators: %s: OpenStreetMap, a link.
-#: blocks/property-map/render.php:28
+#: blocks/property-map/render.php:42
 #, php-format
 msgid "© %s contributors"
 msgstr "© учасники %s"
@@ -1606,7 +1606,7 @@ msgstr "Кожна вершина %1$s повинна мати широту ві
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr "%s повинен мати щонайменше 3 різні вершини та сторони, які не торкаються одна одної й не перетинаються."
 
-#: src/Rest/PropertiesController.php:456
+#: src/Rest/PropertiesController.php:453
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr "Область карти для пошуку, порожньо для будь-якого місця: широта й довгота кожної вершини по черзі, у градусах (lat1,lng1,lat2,lng2,...). Щонайменше 3 вершини в Києві або поблизу; сторони не можуть торкатися одна одної чи перетинатися. Об’єкт на межі знаходиться."
 
@@ -1615,3 +1615,43 @@ msgstr "Область карти для пошуку, порожньо для �
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr "%s має складатися з чисел через кому, без порожніх елементів."
+
+#: blocks/property-map/render.php:45
+msgid "A JavaScript library for interactive maps"
+msgstr "JavaScript-бібліотека для інтерактивних карт"
+
+#. translators: %s: price in thousands of dollars, a whole number.
+#: blocks/property-map/render.php:47
+#, php-format
+msgid "$%sK"
+msgstr "$%s тис."
+
+#. translators: %s: price in millions of dollars, such as 1.2.
+#: blocks/property-map/render.php:49
+#, php-format
+msgid "$%sM"
+msgstr "$%s млн"
+
+#. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
+#: blocks/property-map/render.php:51
+#, php-format
+msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
+msgstr "Об’єктів у цій області: %1$s, показано %2$s. Наблизьте карту, щоб побачити інші."
+
+#. translators: %s: number of properties.
+#: blocks/property-map/render.php:53
+#, php-format
+msgid "Properties in this area: %s."
+msgstr "Об’єктів у цій області: %s."
+
+#: blocks/property-map/render.php:54
+msgid "No properties in this area. Move the map or zoom out."
+msgstr "У цій області немає об’єктів. Пересуньте карту або віддаліть її."
+
+#: blocks/property-map/render.php:55
+msgid "The properties could not be loaded."
+msgstr "Не вдалося завантажити об’єкти."
+
+#: blocks/property-map/render.php:69
+msgid "Try again"
+msgstr "Спробувати ще раз"
