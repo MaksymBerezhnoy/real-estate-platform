@@ -11,7 +11,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
-import { getShift, placeLabels } from './placement.mjs';
+import { getShift, placeLabels, spreadPoints } from './placement.mjs';
 
 // The tile server of OpenStreetMap. Its usage policy requires the credit that render.php passes.
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -421,20 +421,23 @@ function placeMarkers() {
 	};
 
 	// In the order of the answer: the newest property gets its place first.
-	const labels = state.items
-		.filter( ( { id } ) => markers.has( id ) )
-		.map( ( { id } ) => {
-			const { marker, size: labelSize } = markers.get( id );
-			const point = map.latLngToContainerPoint( marker.getLatLng() );
+	const labels = spreadPoints(
+		state.items
+			.filter( ( { id } ) => markers.has( id ) )
+			.map( ( { id } ) => {
+				const { marker, size: labelSize } = markers.get( id );
+				const point = map.latLngToContainerPoint( marker.getLatLng() );
 
-			return {
-				id,
-				x: point.x,
-				y: point.y,
-				width: labelSize[ 0 ],
-				height: labelSize[ 1 ],
-			};
-		} );
+				return {
+					id,
+					x: point.x,
+					y: point.y,
+					width: labelSize[ 0 ],
+					height: labelSize[ 1 ],
+				};
+			} ),
+		POINT_SIZE
+	);
 	const full = placeLabels( labels, frame );
 
 	for ( const label of labels ) {
@@ -452,8 +455,11 @@ function placeMarkers() {
 			'mbre-property-map__marker--selected',
 			isSelected
 		);
-		link.style.setProperty( '--mbre-marker-x', `${ shift?.[ 0 ] ?? 0 }px` );
-		link.style.setProperty( '--mbre-marker-y', `${ shift?.[ 1 ] ?? 0 }px` );
+		// Where the point is drawn, from its place on the map, and where the label is, from the point.
+		link.style.setProperty( '--mbre-point-x', `${ label.moved[ 0 ] }px` );
+		link.style.setProperty( '--mbre-point-y', `${ label.moved[ 1 ] }px` );
+		link.style.setProperty( '--mbre-label-x', `${ shift?.[ 0 ] ?? 0 }px` );
+		link.style.setProperty( '--mbre-label-y', `${ shift?.[ 1 ] ?? 0 }px` );
 		// Labels above points, the selected one above the labels.
 		marker.setZIndexOffset(
 			( isSelected ? 2000 : 0 ) + ( shift ? 1000 : 0 )
@@ -489,21 +495,37 @@ function addMarker( map, item, texts, locale ) {
 	};
 	link.addEventListener( 'mouseenter', select );
 	link.addEventListener( 'focus', select );
-	link.addEventListener( 'mouseleave', unselect );
-	link.addEventListener( 'blur', unselect );
+	// The label stays open while either the pointer or the focus is on it.
+	link.addEventListener( 'mouseleave', () => {
+		if ( link !== link.ownerDocument.activeElement ) {
+			unselect();
+		}
+	} );
+	link.addEventListener( 'blur', () => {
+		if ( ! link.matches( ':hover' ) ) {
+			unselect();
+		}
+	} );
 
 	// The map can be dragged by a marker, and the release would then open the property.
 	let press = null;
 	link.addEventListener( 'pointerdown', ( event ) => {
-		// A finger meets a point without a pointer over it first: that tap only opens the label.
-		press = [ event.clientX, event.clientY, record.isFull ];
+		// A finger meets a point with no pointer over it first: that tap only opens the label.
+		press = [
+			event.clientX,
+			event.clientY,
+			event.pointerType === 'touch' && ! record.isFull,
+		];
 	} );
 	link.addEventListener( 'click', ( event ) => {
-		// A click from the keyboard has no position and no count of presses.
+		// The map would take two quick taps on a marker for a double tap and zoom in.
+		event.stopPropagation();
+
+		// A click from the keyboard or a script has no press before it, and follows the link.
 		if (
 			event.detail > 0 &&
 			press &&
-			( ! press[ 2 ] ||
+			( press[ 2 ] ||
 				Math.hypot(
 					event.clientX - press[ 0 ],
 					event.clientY - press[ 1 ]
@@ -512,7 +534,7 @@ function addMarker( map, item, texts, locale ) {
 			event.preventDefault();
 
 			// Not every browser tells a link that a finger is over it.
-			if ( ! press[ 2 ] ) {
+			if ( press[ 2 ] ) {
 				select();
 			}
 		}

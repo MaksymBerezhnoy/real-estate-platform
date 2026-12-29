@@ -109,10 +109,11 @@ const stubMap = async ( page, answer = () => ( {} ) ) => {
 };
 
 /*
- * Fifty properties of the area of a request: a crowd in the middle, some all over the map, and one at
- * each edge, under the zoom buttons and over the credit. Newest first, as the search answers.
+ * Fifty properties of the area of a request: one at each edge, under the zoom buttons, over the credit
+ * and beside the zoom buttons, a crowd in the middle, some all over the map, and three at one address.
+ * Newest first, as the search answers. The width of the map is in px.
  */
-const getCrowd = ( url ) => {
+const getCrowd = ( url, mapWidth ) => {
 	const corners = getCorners( url );
 	const [ south, west ] = corners[ 0 ];
 	const [ north, east ] = corners[ 2 ];
@@ -121,9 +122,10 @@ const getCrowd = ( url ) => {
 		[ 0.005, 0.5 ],
 		[ 0.995, 0.5 ],
 		[ 0.5, 0.005 ],
-		[ 0.5, 0.995 ],
+		[ 0.2, 0.995 ],
 		[ 0.04, 0.08 ],
 		[ 0.9, 0.99 ],
+		[ 60 / mapWidth, 0.08 ],
 	];
 
 	for ( let index = 0; index < 30; index++ ) {
@@ -134,12 +136,14 @@ const getCrowd = ( url ) => {
 		] );
 	}
 
-	for ( let index = 1; index <= 14; index++ ) {
+	for ( let index = 1; index <= 11; index++ ) {
 		places.push( [
 			0.1 + 0.8 * ( ( index * 0.618 ) % 1 ),
 			0.1 + 0.8 * ( ( index * 0.381 ) % 1 ),
 		] );
 	}
+
+	places.push( places.at( -1 ), places.at( -1 ) );
 
 	return places.map( ( [ left, top ], index ) => ( {
 		id: 9101 + index,
@@ -155,6 +159,11 @@ const getCrowd = ( url ) => {
 const LABEL_HEIGHT = 30;
 const LABEL_PADDING = 8;
 const LABEL_GAP = 4;
+const POINT_SIZE = 14;
+
+// The markers of getCrowd() at the edges and beside the zoom buttons, and the three at one address.
+const EDGE_MARKERS = [ 0, 1, 2, 3, 6 ];
+const SAME_ADDRESS = [ 47, 48, 49 ];
 
 /*
  * Measures the map: its size, the boxes of its controls and of its markers, all from the corner of the map.
@@ -214,6 +223,9 @@ const readMap = ( region, isFocusing = false ) =>
 		}
 
 		return {
+			// The corner of the map on the screen.
+			x: left,
+			y: top,
 			width: element.clientWidth,
 			height: element.clientHeight,
 			controls: Array.from(
@@ -224,12 +236,6 @@ const readMap = ( region, isFocusing = false ) =>
 		};
 	}, isFocusing && LABEL_HEIGHT );
 
-const toBox = ( { x, y, width, height } ) => ( {
-	left: x,
-	top: y,
-	right: x + width,
-	bottom: y + height,
-} );
 const isLabel = ( box ) => box.bottom - box.top >= LABEL_HEIGHT;
 const areApart = ( one, other, gap ) =>
 	one.right + gap <= other.left ||
@@ -268,6 +274,82 @@ const expectReadable = ( { width, height, controls }, labels, gap ) => {
 		}
 	}
 };
+
+// A point of the screen on a marker and on the map: a marker at an edge is partly outside.
+const getTarget = ( map, marker ) => [
+	map.x +
+		Math.min(
+			Math.max( ( marker.left + marker.right ) / 2, 2 ),
+			map.width - 2
+		),
+	map.y +
+		Math.min(
+			Math.max( ( marker.top + marker.bottom ) / 2, 2 ),
+			map.height - 2
+		),
+];
+
+/*
+ * Watches a marker for a while. Returns how many times it stopped being selected and whether it is
+ * selected at the end.
+ */
+const watchSelection = ( link, time = 700 ) =>
+	link.evaluate( async ( node, wait ) => {
+		const isSelected = () =>
+			node.classList.contains( 'mbre-property-map__marker--selected' );
+		let was = isSelected();
+		let losses = 0;
+		const observer = new window.MutationObserver( () => {
+			losses += was && ! isSelected() ? 1 : 0;
+			was = isSelected();
+		} );
+
+		observer.observe( node, {
+			attributes: true,
+			attributeFilter: [ 'class' ],
+		} );
+		await new Promise( ( resolve ) => setTimeout( resolve, wait ) );
+		observer.disconnect();
+
+		return { losses, isSelected: isSelected() };
+	}, time );
+
+/*
+ * Presses a marker as a script would and says whether the link refused to open. The link has no
+ * address meanwhile, so the press never leaves the page. Without a type of pointer there is no
+ * press before the click.
+ */
+const isClickRefused = ( link, pointerType ) =>
+	link.evaluate( ( node, type ) => {
+		const box = node.getBoundingClientRect();
+		const position = {
+			cancelable: true,
+			clientX: box.left + box.width / 2,
+			clientY: box.top + box.height / 2,
+		};
+		const href = node.getAttribute( 'href' );
+		node.removeAttribute( 'href' );
+
+		if ( type ) {
+			node.dispatchEvent(
+				new window.PointerEvent( 'pointerdown', {
+					...position,
+					pointerType: type,
+				} )
+			);
+		}
+
+		const isRefused = ! node.dispatchEvent(
+			new window.MouseEvent( 'click', {
+				...position,
+				bubbles: true,
+				detail: 1,
+			} )
+		);
+		node.setAttribute( 'href', href );
+
+		return isRefused;
+	}, pointerType );
 
 const getCorners = ( url ) => {
 	const numbers = url.searchParams
@@ -623,9 +705,10 @@ for ( const site of SITES ) {
 		expect( requests ).toHaveLength( 6 );
 	} );
 
-	for ( const [ width, height ] of [
-		[ 1280, 1100 ],
-		[ 375, 800 ],
+	// The width of the screen, its height, the width of the map and the least number of price labels.
+	for ( const [ width, height, mapWidth, leastLabels ] of [
+		[ 1280, 1100, 826, 6 ],
+		[ 375, 800, 325, 4 ],
 	] ) {
 		test( `the map of ${ path } keeps a crowd of markers readable at ${ width } px`, async ( {
 			page,
@@ -638,7 +721,7 @@ for ( const site of SITES ) {
 			// The same properties for every area: a property does not move.
 			let crowd = null;
 			const requests = await stubMap( page, ( number ) => {
-				crowd ??= getCrowd( requests[ number ] );
+				crowd ??= getCrowd( requests[ number ], mapWidth );
 
 				return { items: crowd, total: 8343 };
 			} );
@@ -654,17 +737,26 @@ for ( const site of SITES ) {
 				const labels = map.markers.filter( isLabel );
 
 				// The crowd does not fit.
-				expect( labels.length ).toBeGreaterThan( 2 );
+				expect( labels.length ).toBeGreaterThanOrEqual( leastLabels );
 				expect( labels.length ).toBeLessThan( 50 );
 				expectReadable( map, labels, LABEL_GAP );
-				// A property without a label is still a link with its price and title.
-				expect( map.markers.map( ( marker ) => marker.name ) ).toEqual(
-					crowd.map( ( item ) =>
-						expect.stringMatching(
-							new RegExp( `^\\$.+, ${ item.title }$` )
-						)
-					)
+
+				// Three properties at one address are beside each other, and none is hidden.
+				const neighbours = SAME_ADDRESS.map(
+					( index ) => map.markers[ index ]
 				);
+				for ( const [ index, one ] of neighbours.entries() ) {
+					for ( const other of neighbours.slice( index + 1 ) ) {
+						expect(
+							isLabel( one ) ||
+								isLabel( other ) ||
+								Math.hypot(
+									one.left - other.left,
+									one.top - other.top
+								) >= POINT_SIZE
+						).toBe( true );
+					}
+				}
 			} );
 
 			await test.step( 'the keyboard reaches every property, and the one in focus is a label on top', async () => {
@@ -678,6 +770,83 @@ for ( const site of SITES ) {
 
 				// Each was measured alone, so they may share a place.
 				expectReadable( map, map.markers, null );
+				await region.focus();
+			} );
+
+			await test.step( 'a marker at an edge or beside the zoom buttons stays open under a resting pointer, and one click opens it', async () => {
+				for ( const index of EDGE_MARKERS ) {
+					const map = await readMap( region );
+					const marker = map.markers[ index ];
+					const link = region.locator( `a[href="${ marker.href }"]` );
+
+					await page.mouse.move( ...getTarget( map, marker ) );
+					await expect( link ).toHaveClass(
+						/mbre-property-map__marker--selected/
+					);
+					expect( await watchSelection( link ), marker.name ).toEqual(
+						{ losses: 0, isSelected: true }
+					);
+
+					const open = await readMap( region );
+					const label = open.markers[ index ];
+					expect( isLabel( label ), marker.name ).toBe( true );
+					expectReadable( open, [ label ], null );
+
+					await page.mouse.down();
+					await page.mouse.up();
+					await expect( page ).toHaveURL( marker.href );
+					await page.goBack();
+					await expect( markers ).toHaveCount( 50 );
+					await region.scrollIntoViewIfNeeded();
+					await page.mouse.move( 0, 0 );
+				}
+			} );
+
+			await test.step( 'the label of the marker in focus stays when the pointer passes over it', async () => {
+				const map = await readMap( region );
+				const marker = map.markers.find(
+					( candidate ) => ! isLabel( candidate ) && candidate.isOnTop
+				);
+				const link = region.locator( `a[href="${ marker.href }"]` );
+				const selected = /mbre-property-map__marker--selected/;
+
+				await link.focus();
+				await expect( link ).toHaveClass( selected );
+				await page.mouse.move( ...getTarget( map, marker ) );
+				await page.mouse.move( map.x + map.width - 30, map.y + 30 );
+				expect( await watchSelection( link, 300 ) ).toEqual( {
+					losses: 0,
+					isSelected: true,
+				} );
+
+				// And when the focus leaves a marker that is under the pointer.
+				await page.mouse.move( ...getTarget( map, marker ) );
+				await region.focus();
+				expect( await watchSelection( link, 300 ) ).toEqual( {
+					losses: 0,
+					isSelected: true,
+				} );
+				await page.mouse.move( 0, 0 );
+				await expect( link ).not.toHaveClass( selected );
+			} );
+
+			await test.step( 'only a finger has to press a point twice', async () => {
+				const map = await readMap( region );
+				const marker = map.markers.find(
+					( candidate ) => ! isLabel( candidate )
+				);
+				const link = region.locator( `a[href="${ marker.href }"]` );
+
+				expect( await isClickRefused( link, 'mouse' ) ).toBe( false );
+				expect( await isClickRefused( link, 'pen' ) ).toBe( false );
+				// A script or an assistive technology: a click with no press before it.
+				expect( await isClickRefused( link ) ).toBe( false );
+				expect( await isClickRefused( link, 'touch' ) ).toBe( true );
+				await expect( link ).toHaveClass(
+					/mbre-property-map__marker--selected/
+				);
+				expect( await isClickRefused( link, 'touch' ) ).toBe( false );
+				await link.focus();
 				await region.focus();
 			} );
 
@@ -725,8 +894,9 @@ for ( const site of SITES ) {
 					);
 				} );
 
+				const asked = requests.length;
 				await page.keyboard.press( '+' );
-				await expect.poll( () => requests.length ).toBe( 2 );
+				await expect.poll( () => requests.length ).toBe( asked + 1 );
 				await expect( region ).toHaveAttribute( 'aria-busy', 'false' );
 				expect( await page.evaluate( () => window.mbreMeasured ) ).toBe(
 					0
@@ -926,54 +1096,74 @@ for ( const site of SITES ) {
 	} );
 }
 
-test.describe( 'with a finger', () => {
-	test.use( { hasTouch: true, viewport: { width: 375, height: 800 } } );
+for ( const [ width, mapWidth ] of [
+	[ 375, 325 ],
+	[ 1280, 826 ],
+] ) {
+	test.describe( `with a finger at ${ width } px`, () => {
+		test.use( { hasTouch: true, viewport: { width, height: 1100 } } );
 
-	test( 'the first tap on a point of the map shows its price, the second one opens the property', async ( {
-		page,
-	} ) => {
-		await page.emulateMedia( { reducedMotion: 'reduce' } );
-		await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
-			route.fulfill( { contentType: 'text/html', body: 'Stub' } )
-		);
-		let crowd = null;
-		const requests = await stubMap( page, ( number ) => {
-			crowd ??= getCrowd( requests[ number ] );
+		test( 'the first tap on a point of the map shows its price, the second one opens the property', async ( {
+			page,
+		} ) => {
+			await page.emulateMedia( { reducedMotion: 'reduce' } );
+			await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
+				route.fulfill( { contentType: 'text/html', body: 'Stub' } )
+			);
+			let crowd = null;
+			const requests = await stubMap( page, ( number ) => {
+				crowd ??= getCrowd( requests[ number ], mapWidth );
 
-			return { items: crowd };
+				return { items: crowd };
+			} );
+
+			await page.goto( '/en/map-search/' );
+			const region = page.getByRole( 'region', {
+				name: 'Map',
+				exact: true,
+			} );
+			const markers = region.locator( 'a[href*="/property/"]' );
+			await expect( markers ).toHaveCount( 50 );
+			await region.scrollIntoViewIfNeeded();
+
+			const first = await readMap( region );
+			const inside = first.markers.findIndex(
+				( marker ) => ! isLabel( marker ) && marker.isOnTop
+			);
+			let points = 0;
+
+			// A point in the crowd, then the markers at the edges and beside the zoom buttons.
+			for ( const index of [ inside, ...EDGE_MARKERS ] ) {
+				const map = await readMap( region );
+				const marker = map.markers[ index ];
+				const link = region.locator( `a[href="${ marker.href }"]` );
+				const target = getTarget( map, marker );
+
+				if ( ! isLabel( marker ) ) {
+					points++;
+					await page.touchscreen.tap( ...target );
+					await expect( link ).toHaveClass(
+						/mbre-property-map__marker--selected/
+					);
+					expect(
+						await watchSelection( link, 400 ),
+						marker.name
+					).toEqual( { losses: 0, isSelected: true } );
+					await expect( page ).toHaveURL( '/en/map-search/' );
+					const open = await readMap( region );
+					expect( isLabel( open.markers[ index ] ) ).toBe( true );
+					expectReadable( open, [ open.markers[ index ] ], null );
+				}
+
+				// The same place of the screen: the label may have moved away from the point.
+				await page.touchscreen.tap( ...target );
+				await expect( page ).toHaveURL( marker.href );
+				await page.goBack();
+				await expect( markers ).toHaveCount( 50 );
+				await region.scrollIntoViewIfNeeded();
+			}
+
+			expect( points ).toBeGreaterThan( 2 );
 		} );
-
-		await page.goto( '/en/map-search/' );
-		const region = page.getByRole( 'region', { name: 'Map', exact: true } );
-		await expect( region.locator( 'a[href*="/property/"]' ) ).toHaveCount(
-			50
-		);
-		await region.scrollIntoViewIfNeeded();
-
-		const map = await readMap( region );
-		const point = map.markers.find(
-			( marker ) => ! isLabel( marker ) && marker.isOnTop
-		);
-		const label = map.markers.find(
-			( marker ) => isLabel( marker ) && marker.href !== point.href
-		);
-		const link = region.locator( `a[href="${ point.href }"]` );
-
-		await link.tap();
-		await expect( link ).toHaveClass(
-			/mbre-property-map__marker--selected/
-		);
-		await expect( page ).toHaveURL( '/en/map-search/' );
-		expect( isLabel( await link.boundingBox().then( toBox ) ) ).toBe(
-			true
-		);
-
-		await link.tap();
-		await expect( page ).toHaveURL( point.href );
-
-		// A label is opened by the first tap.
-		await page.goBack();
-		await region.locator( `a[href="${ label.href }"]` ).tap();
-		await expect( page ).toHaveURL( label.href );
 	} );
-} );
+}

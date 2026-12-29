@@ -823,7 +823,9 @@ and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude
 older one. A label is a link to the property, named by its price and title. Labels that would cover each other
 are not all drawn in full: in the order of the answer a label gets its place when it touches no label placed before
 it, no control and no edge of the map, and hides no other property; the others are drawn as points, which stay
-links with the same name and become labels under the pointer, in focus and on the first tap. The script computes
+links with the same name and become labels under the pointer, in focus and on the first tap of a finger. A label
+that was moved inside the map keeps its point under the pointer, and the points of properties at one address are
+drawn beside each other. The script computes
 this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move. When the area
 has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to
 zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the area has.

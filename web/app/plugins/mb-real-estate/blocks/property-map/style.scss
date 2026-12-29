@@ -89,8 +89,9 @@
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
-		// The script moves a label that would leave the map or go under a control.
-		transform: translate(calc(-50% + var(--mbre-marker-x, 0px)), calc(-50% + var(--mbre-marker-y, 0px)));
+		// The script moves the point of a property that shares its address, and
+		// a label that would leave the map or go under a control.
+		transform: translate(calc(-50% + var(--mbre-point-x, 0px) + var(--mbre-label-x, 0px)), calc(-50% + var(--mbre-point-y, 0px) + var(--mbre-label-y, 0px)));
 
 		// A neighbour has the place of this label: a point until the pointer
 		// or the focus selects it. The name of the link still has the price.
@@ -110,6 +111,17 @@
 				inset: -7px;
 				border-radius: inherit;
 			}
+		}
+
+		// A label that was moved away from its point still reaches it, 12 px
+		// around: the pointer that opened the label stays on the link.
+		&--selected::before {
+			content: "";
+			position: absolute;
+			top: min(0px, calc(50% - var(--mbre-label-y, 0px) - 12px));
+			right: min(0px, calc(50% + var(--mbre-label-x, 0px) - 12px));
+			bottom: min(0px, calc(50% + var(--mbre-label-y, 0px) - 12px));
+			left: min(0px, calc(50% - var(--mbre-label-x, 0px) - 12px));
 		}
 
 		&:hover,

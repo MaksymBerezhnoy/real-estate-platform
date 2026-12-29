@@ -34,6 +34,35 @@ const hides = ( label, box, other, point ) =>
 	Math.hypot( other.x - label.x, other.y - label.y ) >= point;
 
 /*
+ * Moves apart the points of properties at one address, which would lie exactly on each other: the
+ * first one stays, the next ones go around it, each "distance" or more from the others. Returns the
+ * labels with the new x and y and with "moved", the [ x, y ] added to them.
+ */
+export const spreadPoints = ( labels, distance ) => {
+	const counts = new Map();
+
+	return labels.map( ( label ) => {
+		const spot = `${ Math.round( label.x ) },${ Math.round( label.y ) }`;
+		const count = counts.get( spot ) ?? 0;
+		// The golden angle: no two of them end up in one direction.
+		const radius = count && distance * ( Math.sqrt( count ) + 0.2 );
+		const moved = [
+			Math.round( radius * Math.cos( count * 2.4 ) ),
+			Math.round( radius * Math.sin( count * 2.4 ) ),
+		];
+
+		counts.set( spot, count + 1 );
+
+		return {
+			...label,
+			x: label.x + moved[ 0 ],
+			y: label.y + moved[ 1 ],
+			moved,
+		};
+	} );
+};
+
+/*
  * How far a label has to move to lie inside the padding of the map and beside its controls: [ x, y ].
  * A label whose point is not on the map stays where it is.
  */

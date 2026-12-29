@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 // eslint-disable-next-line vitest/no-import-node-test -- Vitest is not installed, Node.js runs the tests.
 import { test } from 'node:test';
 
-import { getShift, placeLabels } from './placement.mjs';
+import { getShift, placeLabels, spreadPoints } from './placement.mjs';
 
 // A map of 400 by 300 px with the zoom buttons in the top left corner and the credit in the bottom right one.
 const FRAME = {
@@ -163,4 +163,58 @@ test( 'getShift() brings a label of any point on the map into the frame and off 
 test( 'getShift() leaves a label whose point is off the map', () => {
 	assert.deepEqual( getShift( label( 1, -40, 150 ), FRAME ), [ 0, 0 ] );
 	assert.deepEqual( getShift( label( 1, 200, 340 ), FRAME ), [ 0, 0 ] );
+} );
+
+test( 'spreadPoints() leaves different points where they are', () => {
+	const spread = spreadPoints(
+		[ label( 1, 200, 150 ), label( 2, 201, 150 ) ],
+		14
+	);
+
+	assert.deepEqual(
+		spread.map( ( { x, y, moved } ) => [ x, y, moved ] ),
+		[
+			[ 200, 150, [ 0, 0 ] ],
+			[ 201, 150, [ 0, 0 ] ],
+		]
+	);
+} );
+
+test( 'spreadPoints() moves the points of one address apart, the first one stays', () => {
+	const spread = spreadPoints(
+		Array.from( { length: 6 }, ( _, index ) =>
+			label( index, 200.2, 149.8 )
+		),
+		14
+	);
+
+	assert.deepEqual( spread[ 0 ].moved, [ 0, 0 ] );
+
+	for ( const [ index, one ] of spread.entries() ) {
+		assert.equal( one.x, 200.2 + one.moved[ 0 ] );
+		assert.equal( one.y, 149.8 + one.moved[ 1 ] );
+
+		for ( const other of spread.slice( index + 1 ) ) {
+			assert.ok(
+				Math.hypot( one.x - other.x, one.y - other.y ) >= 14,
+				`${ one.id } and ${ other.id } are apart.`
+			);
+		}
+	}
+
+	// A label goes only where it hides none of the others.
+	const full = placeLabels( spread, FRAME );
+
+	for ( const one of spread.filter( ( { id } ) => full.has( id ) ) ) {
+		for ( const other of spread ) {
+			assert.ok(
+				other === one ||
+					Math.abs( other.x - one.x ) >= one.width / 2 ||
+					Math.abs( other.y - one.y ) >= one.height / 2,
+				`The label of ${ one.id } is not over ${ other.id }.`
+			);
+		}
+	}
+
+	assert.equal( full.has( 0 ), false );
 } );
