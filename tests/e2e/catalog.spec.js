@@ -110,6 +110,20 @@ for ( const [ path, map, title ] of [
 			expect( link.y + link.height ).toBeGreaterThan( sort.y );
 		} );
 
+		await test.step( 'on a tablet the link has a row above the count and the order, which share one', async () => {
+			await page.setViewportSize( { width: 768, height: 1024 } );
+			const link = await catalog.map.boundingBox();
+			const count = await catalog.total.boundingBox();
+			const sort = await catalog.sort.boundingBox();
+
+			expect( link.x ).toBeCloseTo( count.x, 0 );
+			expect( link.y + link.height ).toBeLessThanOrEqual( count.y );
+			expect( count.x + count.width ).toBeLessThanOrEqual( sort.x );
+			expect( count.y ).toBeLessThan( sort.y + sort.height );
+			expect( count.y + count.height ).toBeGreaterThan( sort.y );
+			expect( sort.x + sort.width ).toBeGreaterThan( 768 - 100 );
+		} );
+
 		await test.step( 'the keyboard reaches the link, shows where it is and opens the map', async () => {
 			await catalog.sort.focus();
 			// Safari stops at a link only with the Option key.

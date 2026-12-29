@@ -72,6 +72,18 @@ final class GridPanel {
 		 */
 		$url = apply_filters( 'mbre_map_url', '' );
 
-		return is_string( $url ) ? sanitize_url( $url, array( 'http', 'https' ) ) : '';
+		if ( ! is_string( $url ) ) {
+			return '';
+		}
+
+		// Only a whole address: a path would depend on the page it is printed on.
+		$parts = wp_parse_url( $url );
+		$parts = is_array( $parts ) ? $parts : array();
+
+		if ( ! in_array( $parts['scheme'] ?? '', array( 'http', 'https' ), true ) || '' === ( $parts['host'] ?? '' ) ) {
+			return '';
+		}
+
+		return sanitize_url( $url, array( 'http', 'https' ) );
 	}
 }

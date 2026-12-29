@@ -965,6 +965,11 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			'number'  => array( 5 ),
 			'script'  => array( 'javascript:alert(1)' ),
 			'another' => array( 'ftp://example.org/map/' ),
+			'path'    => array( '/map/' ),
+			'query'   => array( '?p=5' ),
+			'word'    => array( 'map' ),
+			'no host' => array( 'http:///map/' ),
+			'scheme'  => array( '//example.org/map/' ),
 		);
 	}
 

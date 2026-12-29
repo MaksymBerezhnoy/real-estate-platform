@@ -647,7 +647,8 @@ that the visitor draws. It is one page with one block. The details of the block 
 - **The page.** `/map/` and `/en/map-search/`, created with the other pages by `wp mbre pages setup`
   (see [Pages of the theme](#pages-of-the-theme)): the text is a pattern of the theme on the common
   wide template, and the page holds the block `mbre/property-map`. The footer links to it under
-  "Buy", and the filter panel of the catalog has the link "Show on the map" beside the sort order.
+  "Buy", and the filter panel of the catalog has the link "Show on the map": beside the sort order from 900
+  pixels, in a row of its own above the count and the order on narrower screens.
   The block of the catalog lives in the plugin and asks for the address through the filter
   `mbre_map_url`, which the theme answers with the page of the current language; there is no link
   without the page. The filters of the catalog are not carried over to the map.
@@ -1412,7 +1413,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped; a reversed range of floors is put in order
   when the visitor leaves its fields, not while they type; the link to the map stays single after the filters
   change the panel, leads to the page of the language without the filters and opens from the keyboard; on a
-  phone it has a row of its own.
+  tablet and a phone it has a row of its own, and the count and the order share the next one.
 - `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
   three facts of a card, and on wider screens the facts have their icons. No text in a card is smaller than 13 pixels.
 - `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. The links

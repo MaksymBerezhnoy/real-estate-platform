@@ -176,10 +176,10 @@ function mbre_page_links( array $links ): array {
 /**
  * Gives the plugin the address of the map search page in the language of the visitor.
  *
- * @param string $url Address known so far.
- * @return string
+ * @param mixed $url Address known so far: another callback may have returned anything.
+ * @return mixed The address of the page, or what was given while there is no page.
  */
-function mbre_map_url( string $url ): string {
+function mbre_map_url( mixed $url ): mixed {
 	$pages = mbre_find_pages();
 
 	return isset( $pages['map'] ) ? (string) get_permalink( $pages['map'] ) : $url;

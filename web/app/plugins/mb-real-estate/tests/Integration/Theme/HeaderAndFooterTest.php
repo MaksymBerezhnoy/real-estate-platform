@@ -9,7 +9,10 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Tests\Integration\Theme;
 
+use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\GridPanel;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Search\SearchSort;
 use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Taxonomies\PropertyType;
 use WP_Block_Patterns_Registry;
@@ -301,6 +304,33 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( '', $this->map_url() );
+	}
+
+	/**
+	 * A callback that runs before the theme and returns no address does not break the catalog.
+	 *
+	 * @testWith [null]
+	 *           [["http://example.org/other/"]]
+	 *
+	 * @param mixed $earlier What the earlier callback returns.
+	 * @return void
+	 */
+	public function test_map_address_after_a_wrong_callback( mixed $earlier ): void {
+		ProjectTheme::activate();
+		add_filter( 'mbre_map_url', static fn (): mixed => $earlier, 5 );
+		$filters = new GridFilters( array(), SearchSort::Newest, 'en' );
+		$panel   = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), null );
+
+		$this->assertSame( $earlier, $this->map_url() );
+		$this->assertSame( '', $panel->map_url() );
+
+		self::factory()->post->create(
+			array(
+				'post_type' => 'page',
+				'post_name' => 'map',
+			)
+		);
+		$this->assertSame( 'http://example.org/map/', $panel->map_url() );
 	}
 
 	/**

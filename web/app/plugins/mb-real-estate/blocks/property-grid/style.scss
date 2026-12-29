@@ -337,6 +337,24 @@
 		font-weight: 700;
 	}
 
+	// Up to 900 pixels the count, the link to the map and the order do not fit
+	// one row in Ukrainian. The link takes a row of its own above the other two.
+	@media (max-width: 899px) {
+
+		&__toolbar {
+			display: grid;
+			grid-template-columns: minmax(110px, 1fr) minmax(0, auto);
+		}
+
+		// Placed first, or the count and the order would get a row each.
+		&__map {
+			grid-column: 1 / -1;
+			order: -1;
+			justify-self: start;
+			margin-inline-start: 0;
+		}
+	}
+
 	// A phone. The first properties are more important than the filters.
 	@media (max-width: 599px) {
 
@@ -348,18 +366,10 @@
 			margin-inline-start: 0;
 		}
 
-		// The link to the map takes a row of its own, above the count and the order.
-		&__toolbar {
-			display: grid;
-			grid-template-columns: minmax(110px, 1fr) minmax(0, auto);
-		}
-
-		// Placed first, or the count and the order would get a row each.
+		// The link to the map is as wide as the screen.
 		&__map {
-			grid-column: 1 / -1;
-			order: -1;
+			justify-self: stretch;
 			justify-content: center;
-			margin-inline-start: 0;
 		}
 
 		&__found {
