@@ -33,6 +33,7 @@ const STRINGS = {
 		reset: 'Reset the filters',
 		results: 'Found properties',
 		total: /^Properties found: /,
+		map: 'Show on the map',
 		pages: 'Pages',
 		previous: 'Previous, page 1',
 		photos: /^\s*\d+ photos\s*$/,
@@ -62,6 +63,7 @@ const STRINGS = {
 		reset: 'Скинути фільтри',
 		results: 'Знайдені об’єкти',
 		total: /^Знайдено об’єктів: /,
+		map: 'Показати на карті',
 		pages: 'Сторінки',
 		previous: 'Назад, сторінка 1',
 		photos: /^\s*(?!1 )\d+ фото\s*$/,
@@ -129,6 +131,7 @@ export class CatalogPage {
 			exact: true,
 		} );
 		this.total = form.getByText( strings.total );
+		this.map = form.getByRole( 'link', { name: strings.map, exact: true } );
 		this.cards = results.getByRole( 'article' );
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
 		this.toFirstPage = this.pages.getByRole( 'link', {

@@ -174,6 +174,19 @@ function mbre_page_links( array $links ): array {
 }
 
 /**
+ * Gives the plugin the address of the map search page in the language of the visitor.
+ *
+ * @param string $url Address known so far.
+ * @return string
+ */
+function mbre_map_url( string $url ): string {
+	$pages = mbre_find_pages();
+
+	return isset( $pages['map'] ) ? (string) get_permalink( $pages['map'] ) : $url;
+}
+add_filter( 'mbre_map_url', 'mbre_map_url' );
+
+/**
  * Returns the markup of a menu for a pattern.
  *
  * @param string                                      $label      Name of the menu for screen readers.

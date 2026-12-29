@@ -56,6 +56,22 @@ for ( const path of [ '/properties/', '/en/properties/' ] ) {
 				expect( total.x + total.width ).toBeLessThanOrEqual( sort.x );
 				expect( total.y ).toBeLessThan( sort.y + sort.height );
 				expect( sort.x + sort.width ).toBeLessThanOrEqual( width - 24 );
+
+				// The link to the map has a row of its own above them, wide enough for a finger.
+				const map = await catalog.map.boundingBox();
+				expect( map.height ).toBeGreaterThanOrEqual( 44 );
+				expect( map.x ).toBeGreaterThanOrEqual( 24 );
+				expect( map.x + map.width ).toBeLessThanOrEqual( width - 24 );
+				expect( map.width ).toBeGreaterThanOrEqual( width - 48 - 1 );
+				expect( map.y + map.height ).toBeLessThanOrEqual( total.y );
+				await expect( catalog.map ).toBeInViewport( { ratio: 1 } );
+				expect(
+					await page.evaluate(
+						() =>
+							document.documentElement.scrollWidth -
+							document.documentElement.clientWidth
+					)
+				).toBeLessThanOrEqual( 0 );
 			}
 		}
 	} );

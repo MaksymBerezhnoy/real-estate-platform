@@ -58,4 +58,20 @@ final class GridPanel {
 		/* translators: %s: number of properties. */
 		return sprintf( __( 'Properties found: %s', 'mb-real-estate' ), LocalNumber::format( $this->result->total ) );
 	}
+
+	/**
+	 * Returns the address of the map search page, an empty string when the site has none.
+	 *
+	 * @return string
+	 */
+	public function map_url(): string {
+		/**
+		 * Filters the address of the map search page in the language of the visitor.
+		 *
+		 * @param mixed $url Address of the page, an empty string while nobody knows one.
+		 */
+		$url = apply_filters( 'mbre_map_url', '' );
+
+		return is_string( $url ) ? sanitize_url( $url, array( 'http', 'https' ) ) : '';
+	}
 }

@@ -165,8 +165,30 @@
 		margin-inline-start: var(--wp--preset--spacing--30);
 	}
 
+	// The other view of the catalog: a link drawn as the outline button
+	// of the map page, which leads back.
+	&__map {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--wp--preset--spacing--20);
+		box-sizing: border-box;
+		min-height: 48px;
+		margin-inline-start: auto;
+		padding: 0 var(--wp--preset--spacing--40);
+		border: 1px solid var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--medium);
+		color: var(--wp--preset--color--contrast);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	&__map-icon {
+		flex: none;
+	}
+
 	&__control:focus-visible,
 	&__button:focus-visible,
+	&__map:focus-visible,
 	&__page:focus-visible,
 	&__radio:focus-visible + span {
 		outline: 2px solid var(--wp--preset--color--primary);
@@ -326,8 +348,16 @@
 			margin-inline-start: 0;
 		}
 
+		// The link to the map takes a row of its own, above the count and the order.
 		&__toolbar {
-			flex-wrap: nowrap;
+			display: grid;
+			grid-template-columns: minmax(110px, 1fr) minmax(0, auto);
+		}
+
+		&__map {
+			grid-column: 1 / -1;
+			justify-content: center;
+			margin-inline-start: 0;
 		}
 
 		&__found {

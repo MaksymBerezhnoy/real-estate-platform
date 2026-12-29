@@ -270,6 +270,40 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The catalog gets the address of the map search page from the theme, and nothing while visitors cannot open it.
+	 *
+	 * @return void
+	 */
+	public function test_map_address_for_the_catalog(): void {
+		$this->assertSame( '', $this->map_url() );
+
+		ProjectTheme::activate();
+		$this->assertSame( '', $this->map_url() );
+
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_name'   => 'map',
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( '', $this->map_url() );
+		// What another callback has found stays.
+		$this->assertSame( 'http://example.org/other/', $this->map_url( 'http://example.org/other/' ) );
+
+		wp_publish_post( $page_id );
+		$this->assertSame( 'http://example.org/map/', $this->map_url() );
+
+		wp_update_post(
+			array(
+				'ID'            => $page_id,
+				'post_password' => 'secret',
+			)
+		);
+		$this->assertSame( '', $this->map_url() );
+	}
+
+	/**
 	 * A page with the same slug under another page is not the page of the menu.
 	 *
 	 * @return void
@@ -374,6 +408,18 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 
 		// WordPress reads the IDs and then the terms, for each of the two taxonomies, and the city once.
 		$this->assertCount( 5, $queries, implode( "\n", $queries ) );
+	}
+
+	/**
+	 * Asks for the address of the map search page, the way the catalog does.
+	 *
+	 * @param string $url Address known so far.
+	 * @return mixed
+	 *
+	 * @phpstan-impure
+	 */
+	private function map_url( string $url = '' ): mixed {
+		return apply_filters( 'mbre_map_url', $url );
 	}
 
 	/**
