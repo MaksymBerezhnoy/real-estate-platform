@@ -822,7 +822,12 @@ asks the search endpoint for the four corners of what is visible as `polygon`, w
 and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
 older one. A label is a link to the property, named by its price and title. When the area has more properties than
 the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to zoom in: there is no
-clustering. The map cannot leave the box that the endpoint accepts: `render.php` passes
+clustering. A visitor can also search inside an area of their own: "Draw area" turns clicks and taps on the map
+into the corners of an outline (from the keyboard, the arrow keys move the map and Enter marks its centre), "Done"
+searches inside it, and "Clear area" goes back to what is visible. While an area is set, moving the map does not
+change the result, and Escape drops a drawing in progress. The script sends at most 99 corners and the first one
+again, rounded to six decimal places and kept inside the box of the endpoint; an outline that crosses itself is not
+sent, and the text under the map says so. The map cannot leave the box that the endpoint accepts: `render.php` passes
 `PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
 zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
 `@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and

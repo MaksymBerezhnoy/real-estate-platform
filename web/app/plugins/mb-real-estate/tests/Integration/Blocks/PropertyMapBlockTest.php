@@ -68,6 +68,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'wp-block-mbre-property-map' ) ) );
 		$this->assertTrue( $tags->has_class( 'alignwide' ) );
 		$this->assertSame( 'mbre/property-map', $tags->get_attribute( 'data-wp-interactive' ) );
+		$this->assertSame( 'actions.pressKey', $tags->get_attribute( 'data-wp-on--keydown' ), 'Escape and Enter are heard in the whole block.' );
 
 		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
 		$this->assertSame( array( 'center', 'zoom', 'maxZoom', 'bounds', 'restUrl', 'language', 'locale', 'perPage', 'texts' ), array_keys( $context ) );
@@ -94,9 +95,48 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 				'found'       => 'Properties in this area: %s.',
 				'none'        => 'No properties in this area. Move the map or zoom out.',
 				'failed'      => 'The properties could not be loaded.',
+				'area'        => array(
+					'capped' => 'Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others.',
+					'found'  => 'Properties in the drawn area: %s.',
+					'none'   => 'No properties in the drawn area. Draw a larger area or clear it.',
+				),
+				'drawHint'    => 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.',
+				'drawPoints'  => 'Corners marked: %s. Choose “Done” after the last one.',
+				'tooFew'      => 'An area needs at least three corners, so the search has not changed.',
+				'crossing'    => 'The outline crosses itself, so the search has not changed. Draw the area again.',
 			),
 			$context['texts']
 		);
+	}
+
+	/**
+	 * The buttons of the area come before the map: one starts a drawing and says whether it is on, two are hidden until they apply.
+	 *
+	 * @return void
+	 */
+	public function test_area_buttons(): void {
+		$html = do_blocks( '<!-- wp:mbre/property-map /-->' );
+		$tags = new WP_HTML_Tag_Processor( $html );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__stage' ) ) );
+		$this->assertSame( 'state.isDrawing', $tags->get_attribute( 'data-wp-class--mbre-property-map__stage--drawing' ) );
+
+		$buttons = array(
+			'Draw area'  => array( 'actions.draw', null ),
+			'Done'       => array( 'actions.finish', '!state.isDrawing' ),
+			'Clear area' => array( 'actions.clear', '!state.canClear' ),
+		);
+
+		foreach ( $buttons as $name => list( $action, $hidden ) ) {
+			$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
+			$this->assertSame( array( 'button', $action ), array( $tags->get_attribute( 'type' ), $tags->get_attribute( 'data-wp-on--click' ) ), $name );
+			$this->assertSame( $hidden, $tags->get_attribute( 'data-wp-bind--hidden' ), $name );
+			$this->assertSame( null !== $hidden, null !== $tags->get_attribute( 'hidden' ), $name );
+			$this->assertStringContainsString( '>' . $name . '</button>', $html );
+		}
+
+		$this->assertStringContainsString( 'aria-pressed="false" data-wp-init="callbacks.keepDrawButton" data-wp-bind--aria-pressed="state.isDrawing"', $html, 'The server knows that nothing is drawn yet.' );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__canvas' ) ), 'The keyboard reaches the buttons before the map.' );
 	}
 
 	/**
@@ -112,12 +152,13 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'region', 'Map' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'aria-label' ) ), 'The keyboard stop of the map has a role and a name.' );
 		$this->assertSame( 'callbacks.showMap', $tags->get_attribute( 'data-wp-init' ) );
 		$this->assertSame( 'callbacks.drawMarkers', $tags->get_attribute( 'data-wp-watch' ) );
+		$this->assertSame( 'callbacks.drawArea', $tags->get_attribute( 'data-wp-watch---area' ), 'A second callback needs an ID, not a suffix.' );
 		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
 
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__notice' ) ) );
 		$this->assertSame( array( 'status', 'state.notice' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'data-wp-text' ) ) );
 
-		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__retry' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );
 		$this->assertSame( array( '!state.hasFailed', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
 		$this->assertStringContainsString( '>Try again</button>', $html );

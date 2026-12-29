@@ -15,9 +15,14 @@ defined( 'ABSPATH' ) || exit;
 // The search refuses an area outside this box, so the map never leaves it.
 list( $mbre_west, $mbre_south, $mbre_east, $mbre_north ) = PropertiesController::POLYGON_BOUNDS;
 
+// What the server knows of the state: without it the "Draw area" button would lose aria-pressed until the script starts.
+wp_interactivity_state( 'mbre/property-map', array( 'isDrawing' => false ) );
+
 $mbre_wrapper = array(
 	'class'               => 'mbre-property-map',
 	'data-wp-interactive' => 'mbre/property-map',
+	// Escape drops a drawing, Enter on the map marks a corner.
+	'data-wp-on--keydown' => 'actions.pressKey',
 	'data-wp-context'     => (string) wp_json_encode(
 		array(
 			// The centre of Kyiv, latitude and longitude.
@@ -53,6 +58,19 @@ $mbre_wrapper = array(
 				'found'       => __( 'Properties in this area: %s.', 'mb-real-estate' ),
 				'none'        => __( 'No properties in this area. Move the map or zoom out.', 'mb-real-estate' ),
 				'failed'      => __( 'The properties could not be loaded.', 'mb-real-estate' ),
+				// The same three texts while the search is limited to a drawn area.
+				'area'        => array(
+					/* translators: 1: number of properties in the drawn area, 2: number of them shown on the map. */
+					'capped' => __( 'Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others.', 'mb-real-estate' ),
+					/* translators: %s: number of properties. */
+					'found'  => __( 'Properties in the drawn area: %s.', 'mb-real-estate' ),
+					'none'   => __( 'No properties in the drawn area. Draw a larger area or clear it.', 'mb-real-estate' ),
+				),
+				'drawHint'    => __( 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.', 'mb-real-estate' ),
+				/* translators: %s: number of corners of the area marked so far. */
+				'drawPoints'  => __( 'Corners marked: %s. Choose “Done” after the last one.', 'mb-real-estate' ),
+				'tooFew'      => __( 'An area needs at least three corners, so the search has not changed.', 'mb-real-estate' ),
+				'crossing'    => __( 'The outline crosses itself, so the search has not changed. Draw the area again.', 'mb-real-estate' ),
 			),
 		),
 		JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
@@ -61,8 +79,17 @@ $mbre_wrapper = array(
 ?>
 <div <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?>>
 	<div class="mbre-property-map__main">
-		<?php // The library makes this element a keyboard stop, so it has the role and the name. ?>
-		<div class="mbre-property-map__canvas" role="region" aria-label="<?php esc_attr_e( 'Map', 'mb-real-estate' ); ?>" data-wp-init="callbacks.showMap" data-wp-watch="callbacks.drawMarkers" data-wp-bind--aria-busy="state.isLoading"></div>
+		<?php // The class is not on the map element: the directive would rewrite the classes the library puts there. ?>
+		<div class="mbre-property-map__stage" data-wp-class--mbre-property-map__stage--drawing="state.isDrawing">
+			<?php // Before the map in the page, so the keyboard reaches the buttons first. ?>
+			<div class="mbre-property-map__tools">
+				<button class="mbre-property-map__tool" type="button" aria-pressed="false" data-wp-init="callbacks.keepDrawButton" data-wp-bind--aria-pressed="state.isDrawing" data-wp-on--click="actions.draw"><?php esc_html_e( 'Draw area', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-map__tool mbre-property-map__tool--primary" type="button" hidden data-wp-bind--hidden="!state.isDrawing" data-wp-on--click="actions.finish"><?php esc_html_e( 'Done', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-map__tool" type="button" hidden data-wp-bind--hidden="!state.canClear" data-wp-on--click="actions.clear"><?php esc_html_e( 'Clear area', 'mb-real-estate' ); ?></button>
+			</div>
+			<?php // The library makes this element a keyboard stop, so it has the role and the name. A second "watch" needs an ID after three hyphens. ?>
+			<div class="mbre-property-map__canvas" role="region" aria-label="<?php esc_attr_e( 'Map', 'mb-real-estate' ); ?>" data-wp-init="callbacks.showMap" data-wp-watch="callbacks.drawMarkers" data-wp-watch---area="callbacks.drawArea" data-wp-bind--aria-busy="state.isLoading"></div>
+		</div>
 		<?php // Says how many properties the area has. Empty until the first answer. ?>
 		<div class="mbre-property-map__status">
 			<p class="mbre-property-map__notice" role="status" data-wp-text="state.notice"></p>

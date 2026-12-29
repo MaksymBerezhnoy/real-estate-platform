@@ -69,6 +69,118 @@
 		}
 	}
 
+	// The buttons of the area lie over the map, beside the zoom buttons.
+	&__stage {
+		position: relative;
+
+		// A mark in the centre, where Enter puts a corner. Only for the keyboard:
+		// the pointer and a finger mark where they press.
+		&--drawing:has(.mbre-property-map__canvas:focus-visible)::after {
+			$ink: var(--wp--preset--color--contrast);
+
+			content: "";
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			z-index: 1;
+			width: 24px;
+			height: 24px;
+			background:
+				linear-gradient($ink, $ink) center / 100% 2px no-repeat,
+				linear-gradient($ink, $ink) center / 2px 100% no-repeat;
+			transform: translate(-50%, -50%);
+			pointer-events: none;
+		}
+	}
+
+	// A press between the buttons goes to the map.
+	&__tools {
+		position: absolute;
+		// Level with the zoom buttons and to the right of them: the border of
+		// the map, 10 px, the 44 px button and its border.
+		top: 11px;
+		right: 11px;
+		left: 68px;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--wp--preset--spacing--20);
+		pointer-events: none;
+	}
+
+	&__tool {
+		box-sizing: border-box;
+		min-height: 44px;
+		padding: 0 var(--wp--preset--spacing--30);
+		border: 1px solid var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--medium);
+		background: var(--wp--preset--color--base);
+		box-shadow: var(--wp--preset--shadow--small);
+		color: var(--wp--preset--color--contrast);
+		font: inherit;
+		font-size: var(--wp--preset--font-size--small);
+		font-weight: 600;
+		cursor: pointer;
+		pointer-events: auto;
+
+		&:hover {
+			background: var(--wp--preset--color--surface);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--wp--preset--color--primary);
+			outline-offset: 2px;
+		}
+
+		&--primary,
+		&[aria-pressed="true"] {
+			border-color: var(--wp--preset--color--contrast);
+			background: var(--wp--preset--color--contrast);
+			color: var(--wp--preset--color--base);
+
+			&:hover {
+				border-color: var(--wp--preset--color--primary);
+				background: var(--wp--preset--color--primary);
+			}
+		}
+
+		// The class sets "display", which the attribute alone would not override.
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// While an area is drawn a press on a price marks a corner under it.
+	&__stage--drawing &__canvas {
+		cursor: crosshair;
+	}
+
+	&__stage--drawing &__marker {
+		pointer-events: none;
+	}
+
+	// The drawn area. The library writes its own colors as attributes,
+	// which a rule overrides.
+	& &__area {
+		fill: var(--wp--preset--color--primary);
+		fill-opacity: 0.12;
+		stroke: var(--wp--preset--color--primary);
+		stroke-width: 3;
+
+		// The area in progress: nothing is searched in it yet.
+		&--draft {
+			fill-opacity: 0.06;
+			stroke-dasharray: 6 6;
+		}
+	}
+
+	& &__corner {
+		fill: var(--wp--preset--color--base);
+		fill-opacity: 1;
+		stroke: var(--wp--preset--color--primary);
+		stroke-width: 3;
+	}
+
 	// The box of a marker has no size: the link centres itself on the point.
 	// Two classes: the library colors every link of the map.
 	& &__marker {
