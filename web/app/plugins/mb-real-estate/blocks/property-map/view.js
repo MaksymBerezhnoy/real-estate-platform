@@ -15,6 +15,12 @@ import 'leaflet/dist/leaflet.css';
 
 import { getArea, getVertices } from './area.mjs';
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
+import {
+	getTail,
+	placeLabels,
+	placeSelected,
+	spreadPoints,
+} from './placement.mjs';
 
 // The tile server of OpenStreetMap. Its usage policy requires the credit that render.php passes.
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -34,6 +40,16 @@ const CLOSE_DISTANCE = 8;
 // Pixels a pointer may travel on a marker and still click its link, not drag the map.
 const CLICK_DISTANCE = 5;
 
+// Pixels between a price label and the edge of the map, and between two labels or a label and a control.
+const LABEL_PADDING = 8;
+const LABEL_GAP = 4;
+
+// Pixels across a marker that is drawn as a point, as in style.scss.
+const POINT_SIZE = 14;
+
+// Pixels between two points that count as lying on each other.
+const POINT_NEAR = 5;
+
 /*
  * What no directive draws from: the objects of the library, the running request and the timer.
  * In the state they would be wrapped in proxies, which the library does not expect.
@@ -43,8 +59,12 @@ const view = {
 	map: null,
 	// A plain copy of what the request needs from the context.
 	search: null,
-	// By property ID: { marker, link }.
+	// By property ID: { marker, link, size, isFull }.
 	markers: new Map(),
+	// The elements that lie over the map: no price label goes under them.
+	controls: [],
+	// The "Try again" button, while it is on the page.
+	retry: null,
 	request: null,
 	// The area of the answer that the state holds, as it was sent.
 	polygon: '',
@@ -53,6 +73,9 @@ const view = {
 	timer: 0,
 	// The "Draw area" button: it takes the focus of a button that hides.
 	drawButton: null,
+	// The buttons over the map. One that shows or hides changes where a price label fits.
+	tools: new Set(),
+	toolsObserver: null,
 	// The points of the area being drawn, [ latitude, longitude ] each, and what shows them.
 	draft: [],
 	draftShape: null,
@@ -118,7 +141,10 @@ const { state, actions } = store( 'mbre/property-map', {
 				refusal && text ? `${ refusal } ${ text }` : refusal || text;
 
 			if ( state.hasFailed ) {
-				return join( texts.failed );
+				// The markers of the last answer stay on the map, and the text says so.
+				return join(
+					state.items.length > 0 ? texts.failedKept : texts.failed
+				);
 			}
 
 			if ( ! state.hasAnswer ) {
@@ -158,6 +184,14 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			if ( ! map ) {
 				return;
+			}
+
+			// "Try again" hides as soon as the status changes: the focus goes to the map first.
+			if (
+				view.retry &&
+				view.retry === view.retry.ownerDocument.activeElement
+			) {
+				map.getContainer().focus( { preventScroll: true } );
 			}
 
 			const bounds = map.getBounds();
@@ -258,9 +292,8 @@ const { state, actions } = store( 'mbre/property-map', {
 				}
 			}
 		},
-		// The button of a failed request. It hides at once, so the focus goes to the map first.
+		// The button of a failed request: asks again even for the same area.
 		retry() {
-			view.map?.getContainer().focus( { preventScroll: true } );
 			actions.load( true );
 		},
 		// The "Draw area" button: starts a drawing, or drops the one in progress.
@@ -366,12 +399,14 @@ const { state, actions } = store( 'mbre/property-map', {
 					panBy.call( map, offset, { ...options, animate: false } );
 			}
 
-			control
+			const zoomButtons = control
 				.zoom( {
 					zoomInTitle: texts.zoomIn,
 					zoomOutTitle: texts.zoomOut,
 				} )
 				.addTo( map );
+			// The Tab key reaches the controls before the markers: their pane goes after the controls.
+			map.getContainer().append( map.getPane( 'mapPane' ) );
 			tileLayer( TILES, {
 				attribution: texts.attribution,
 				maxZoom,
@@ -401,6 +436,10 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			Object.assign( view, {
 				map,
+				controls: [
+					zoomButtons.getContainer(),
+					map.attributionControl.getContainer(),
+				],
 				search: {
 					bounds,
 					restUrl: context.restUrl,
@@ -416,8 +455,21 @@ const { state, actions } = store( 'mbre/property-map', {
 			);
 			limitZoom();
 			map.on( 'resize', limitZoom );
+			// The labels have other neighbours after a zoom, and other edges after a move.
+			map.on( 'moveend', placeMarkers );
 			map.on( 'moveend', loadLater );
 			actions.load();
+			// A label is as wide as its text in the font of the site, which may come later.
+			document.fonts.ready.then( () => {
+				view.markers.forEach( ( record ) => {
+					record.size = null;
+					record.isFull = true;
+					record.link.classList.remove(
+						'mbre-property-map__marker--dot'
+					);
+				} );
+				placeMarkers();
+			} );
 
 			// Runs when the element leaves the page.
 			return () => {
@@ -426,6 +478,7 @@ const { state, actions } = store( 'mbre/property-map', {
 				view.markers.clear();
 				Object.assign( view, {
 					map: null,
+					controls: [],
 					search: null,
 					request: null,
 					polygon: '',
@@ -447,7 +500,7 @@ const { state, actions } = store( 'mbre/property-map', {
 		},
 		/*
 		 * Runs again whenever the state it reads changes: makes the markers on the map match
-		 * state.items and marks the one of state.selectedId.
+		 * state.items, then placeMarkers() marks the one of state.selectedId.
 		 */
 		drawMarkers() {
 			// Read before anything else, so that the callback depends on it; state.selectedId is read below.
@@ -490,19 +543,20 @@ const { state, actions } = store( 'mbre/property-map', {
 			// Read here, so that the callback runs again when a drawing starts and ends.
 			const { isDrawing } = state;
 
-			markers.forEach( ( { marker, link }, id ) => {
-				const isSelected = id === state.selectedId;
-
-				// While an area is drawn a price is not a link to follow, for the keyboard too.
+			// While an area is drawn a marker is not a link to follow, for the keyboard too.
+			markers.forEach( ( { link } ) => {
 				link.tabIndex = isDrawing ? -1 : 0;
-
-				link.classList.toggle(
-					'mbre-property-map__marker--selected',
-					isSelected
-				);
-				// Above its neighbours.
-				marker.setZIndexOffset( isSelected ? 1000 : 0 );
 			} );
+
+			placeMarkers();
+		},
+		// Remembers the "Try again" button for actions.load.
+		keepRetry() {
+			view.retry = getElement().ref;
+
+			return () => {
+				view.retry = null;
+			};
 		},
 		// Runs again whenever state.area changes: the shape on the map is the area of the search.
 		drawArea() {
@@ -520,11 +574,19 @@ const { state, actions } = store( 'mbre/property-map', {
 		},
 		// Runs once for the "Draw area" button.
 		keepDrawButton() {
-			view.drawButton = getElement().ref;
+			const { ref } = getElement();
+			const dropTool = keepTool( ref );
+
+			view.drawButton = ref;
 
 			return () => {
 				view.drawButton = null;
+				dropTool();
 			};
+		},
+		// Runs once for each of the other buttons over the map.
+		keepTool() {
+			return keepTool( getElement().ref );
 		},
 	},
 } );
@@ -597,9 +659,126 @@ function stopDrawing() {
 	Object.assign( state, { isDrawing: false, points: 0 } );
 }
 
-// Puts the price of a property on the map as a link to its page. Returns the marker and the link.
+/*
+ * No price label goes under a button over the map. The observer also tells when a button shows
+ * or hides, after the page has changed: a hidden element has no size. Returns what forgets the button.
+ */
+function keepTool( button ) {
+	view.toolsObserver ??= new window.ResizeObserver( placeMarkers );
+	view.tools.add( button );
+	view.toolsObserver.observe( button );
+
+	return () => {
+		view.tools.delete( button );
+		view.toolsObserver.unobserve( button );
+	};
+}
+
+/*
+ * Draws each marker as a price label, over its point or beside it, or, where no place is free, as
+ * a point only. The selected marker always has its label, above the others. Runs after every answer,
+ * selection, zoom and move.
+ */
+function placeMarkers() {
+	const { map, markers } = view;
+
+	if ( ! map ) {
+		return;
+	}
+
+	/*
+	 * Everything that asks the browser for sizes comes first, and the writes after it: one layout
+	 * for all the markers. A label is measured once, when it is new; a zoom measures only the controls.
+	 */
+	markers.forEach( ( record ) => {
+		record.size ??= [ record.link.offsetWidth, record.link.offsetHeight ];
+	} );
+	const container = map.getContainer();
+	const origin = container.getBoundingClientRect();
+	const left = origin.left + container.clientLeft;
+	const top = origin.top + container.clientTop;
+	const size = map.getSize();
+	const frame = {
+		width: size.x,
+		height: size.y,
+		padding: LABEL_PADDING,
+		gap: LABEL_GAP,
+		point: POINT_SIZE,
+		// The buttons each, not the strip they stand in, which is as wide as the map.
+		blocked: [ ...view.controls, ...view.tools ]
+			.map( ( element ) => element.getBoundingClientRect() )
+			// A hidden button covers nothing.
+			.filter( ( box ) => box.width > 0 )
+			.map( ( box ) => ( {
+				left: box.left - left,
+				top: box.top - top,
+				right: box.right - left,
+				bottom: box.bottom - top,
+			} ) ),
+	};
+
+	// In the order of the answer: the newest property gets its place first.
+	const labels = spreadPoints(
+		state.items
+			.filter( ( { id } ) => markers.has( id ) )
+			.map( ( { id } ) => {
+				const { marker, size: labelSize } = markers.get( id );
+				const point = map.latLngToContainerPoint( marker.getLatLng() );
+
+				return {
+					id,
+					x: point.x,
+					y: point.y,
+					width: labelSize[ 0 ],
+					height: labelSize[ 1 ],
+				};
+			} ),
+		POINT_SIZE,
+		POINT_NEAR
+	);
+	const full = placeLabels( labels, frame );
+
+	for ( const label of labels ) {
+		const record = markers.get( label.id );
+		const { marker, link } = record;
+		const isSelected = label.id === state.selectedId;
+		// The selected label keeps its place or takes one whatever it covers.
+		const shift = isSelected
+			? ( full.get( label.id ) ?? placeSelected( label, frame ) )
+			: full.get( label.id );
+
+		record.isFull = !! shift;
+		link.classList.toggle( 'mbre-property-map__marker--dot', ! shift );
+		// A label beside its point has a tail that ends at the point.
+		const tail = shift ? getTail( label, shift ) : null;
+		link.classList.toggle( 'mbre-property-map__marker--beside', !! tail );
+		link.style.setProperty( '--mbre-tail-x', `${ tail?.[ 0 ] ?? 0 }px` );
+		link.style.setProperty( '--mbre-tail-y', `${ tail?.[ 1 ] ?? 0 }px` );
+		link.style.setProperty(
+			'--mbre-tail-turn',
+			`${ tail ? Math.atan2( tail[ 1 ], tail[ 0 ] ) : 0 }rad`
+		);
+		link.classList.toggle(
+			'mbre-property-map__marker--selected',
+			isSelected
+		);
+		// Where the point is drawn, from its place on the map, and where the label is, from the point.
+		link.style.setProperty( '--mbre-point-x', `${ label.moved[ 0 ] }px` );
+		link.style.setProperty( '--mbre-point-y', `${ label.moved[ 1 ] }px` );
+		link.style.setProperty( '--mbre-label-x', `${ shift?.[ 0 ] ?? 0 }px` );
+		link.style.setProperty( '--mbre-label-y', `${ shift?.[ 1 ] ?? 0 }px` );
+		// Labels above points, the selected one above the labels.
+		marker.setZIndexOffset(
+			( isSelected ? 2000 : 0 ) + ( shift ? 1000 : 0 )
+		);
+	}
+}
+
+// Puts the price of a property on the map as a link to its page. Returns the record of view.markers.
 function addMarker( map, item, texts, locale ) {
 	const { id } = item;
+	// A new marker is a label until placeMarkers() has measured it.
+	const record = { marker: null, link: null, size: null, isFull: true };
 	const link = document.createElement( 'a' );
 	const price = getPriceLabel( item.price, texts, locale );
 
@@ -616,10 +795,18 @@ function addMarker( map, item, texts, locale ) {
 	const select = () => {
 		state.selectedId = id;
 	};
+	// The pointer or the focus left: the selection goes to the marker that still has the other one.
 	const unselect = () => {
-		if ( state.selectedId === id ) {
-			state.selectedId = 0;
+		if ( state.selectedId !== id ) {
+			return;
 		}
+
+		const kept = [ ...view.markers ].find(
+			( [ , other ] ) =>
+				other.link === link.ownerDocument.activeElement ||
+				other.link.matches( ':hover' )
+		);
+		state.selectedId = kept ? kept[ 0 ] : 0;
 	};
 	link.addEventListener( 'mouseenter', select );
 	link.addEventListener( 'focus', select );
@@ -629,25 +816,46 @@ function addMarker( map, item, texts, locale ) {
 	// The map can be dragged by a marker, and the release would then open the property.
 	let press = null;
 	link.addEventListener( 'pointerdown', ( event ) => {
-		press = [ event.clientX, event.clientY ];
+		// A finger meets a point with no pointer over it first: that tap only opens the label.
+		press = [
+			event.clientX,
+			event.clientY,
+			event.pointerType === 'touch' && ! record.isFull,
+		];
 	} );
+	// A drag by a finger ends without a click, and the next click is not a part of it.
+	link.addEventListener( 'pointercancel', () => {
+		press = null;
+	} );
+	// The map would zoom in on two quick clicks or taps, which open a property.
+	link.addEventListener( 'dblclick', ( event ) => event.stopPropagation() );
 	link.addEventListener( 'click', ( event ) => {
-		// A click from the keyboard has no position and no count of presses.
+		// The map also counts taps by their clicks.
+		event.stopPropagation();
+
+		// A click from the keyboard or a script has no press before it, and follows the link.
 		if (
 			event.detail > 0 &&
 			press &&
-			Math.hypot(
-				event.clientX - press[ 0 ],
-				event.clientY - press[ 1 ]
-			) > CLICK_DISTANCE
+			( press[ 2 ] ||
+				Math.hypot(
+					event.clientX - press[ 0 ],
+					event.clientY - press[ 1 ]
+				) > CLICK_DISTANCE )
 		) {
 			event.preventDefault();
+
+			// Not every browser tells a link that a finger is over it.
+			if ( press[ 2 ] ) {
+				select();
+			}
 		}
 
 		press = null;
 	} );
 
-	const marker = createMarker( [ item.latitude, item.longitude ], {
+	record.link = link;
+	record.marker = createMarker( [ item.latitude, item.longitude ], {
 		// An empty box at the point; the link centres itself on it.
 		icon: divIcon( {
 			html: link,
@@ -658,5 +866,5 @@ function addMarker( map, item, texts, locale ) {
 		keyboard: false,
 	} ).addTo( map );
 
-	return { marker, link };
+	return record;
 }

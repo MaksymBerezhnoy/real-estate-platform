@@ -10,12 +10,14 @@
 	"textdomain": "mb-real-estate",
 	"supports": {
 		"anchor": true,
-		"html": false
+		"html": false,
+		"interactivity": true
 	},
 	"example": {
 		"viewportWidth": 800
 	},
 	"editorScript": "file:./index.js",
 	"style": "file:./style-index.css",
+	"viewScriptModule": "file:./view.js",
 	"render": "file:./render.php"
 }

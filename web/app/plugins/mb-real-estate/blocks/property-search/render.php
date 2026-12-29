@@ -8,7 +8,11 @@
 declare( strict_types=1 );
 
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\ParseController;
+use MB\RealEstate\Search\IndexLanguage;
+use MB\RealEstate\Search\SearchCriteria;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -46,13 +50,90 @@ $mbre_wrapper = array(
 	'class'           => 'mbre-property-search',
 	'aria-labelledby' => "$mbre_id-title",
 );
+
+/**
+ * Filters whether the search form offers the AI mode. The plugin answers that the phrase parser has a model to call.
+ *
+ * @param bool $is_offered Whether to offer the mode.
+ */
+$mbre_is_ai = true === apply_filters( 'mbre_ai_search_offered', false );
+
+if ( $mbre_is_ai ) {
+	$mbre_examples = array(
+		// The first one is also the placeholder of the field: it has to fit a phone.
+		__( 'Two rooms in Podil up to 120,000', 'mb-real-estate' ),
+		__( 'House in Holosiiv up to 300,000', 'mb-real-estate' ),
+		__( 'Three rooms in Obolon from 80 m²', 'mb-real-estate' ),
+	);
+
+	// The build writes the version next to the file; the tests render the source, which has none.
+	$mbre_asset   = __DIR__ . '/request.asset.php';
+	$mbre_version = is_readable( $mbre_asset ) ? ( require $mbre_asset )['version'] : '';
+
+	// The same for every search form of the page: what the script needs to ask the parser and to check its answer.
+	wp_interactivity_state(
+		'mbre/property-search',
+		array(
+			'route'    => esc_url_raw( rest_url( 'mbre/v1' . ParseController::ROUTE ) ),
+			// The part of the script that is loaded with the first phrase, see view.js.
+			'request'  => esc_url_raw( add_query_arg( array_filter( array( 'ver' => $mbre_version ) ), plugins_url( 'request.js', __FILE__ ) ) ),
+			'language' => ( new IndexLanguage() )->current(),
+			'limits'   => array(
+				'rooms' => SearchCriteria::MAX_ROOMS,
+				'price' => MetaKey::Price->range()[1],
+				'area'  => MetaKey::Area->range()[1],
+				'floor' => MetaKey::Floor->range()[1],
+				'text'  => SearchCriteria::MAX_TEXT_LENGTH,
+			),
+			'texts'    => array(
+				'pending' => __( 'Reading your request…', 'mb-real-estate' ),
+				'empty'   => __( 'Type what you are looking for.', 'mb-real-estate' ),
+				/* translators: %s: time of day, such as 14:35. */
+				'limited' => __( 'The AI search has had too many requests. Try again after %s, or search by text now.', 'mb-real-estate' ),
+			),
+		)
+	);
+
+	// The state of this form. Everything is off until the script starts: without it the form is a plain one.
+	$mbre_wrapper = array(
+		'data-wp-interactive'         => 'mbre/property-search',
+		'data-wp-context'             => (string) wp_json_encode(
+			array(
+				'isLive'    => false,
+				'isAi'      => false,
+				'isBusy'    => false,
+				'isLimited' => false,
+				'phrase'    => '',
+				'status'    => '',
+			)
+		),
+		'data-wp-init'                => 'callbacks.start',
+		'data-wp-on--submit'          => 'actions.submit',
+		// A page restored from the back-forward cache was left while waiting for the answer.
+		'data-wp-on-window--pageshow' => 'actions.restore',
+	) + $mbre_wrapper;
+}
 ?>
 <form <?php echo get_block_wrapper_attributes( $mbre_wrapper ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escapes every attribute itself. ?> role="search" method="get" action="<?php echo esc_url( $mbre_url ); ?>">
-	<p class="mbre-property-search__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Search by parameters', 'mb-real-estate' ); ?></p>
+	<?php if ( ! $mbre_is_ai ) { ?>
+		<p class="mbre-property-search__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>"><?php esc_html_e( 'Search by parameters', 'mb-real-estate' ); ?></p>
+	<?php } else { ?>
+		<div class="mbre-property-search__header">
+			<?php // The name of the form is the title that is shown: a hidden part of a label is not read. ?>
+			<p class="mbre-property-search__title" id="<?php echo esc_attr( "$mbre_id-title" ); ?>">
+				<span data-wp-bind--hidden="context.isAi"><?php esc_html_e( 'Search by parameters', 'mb-real-estate' ); ?></span>
+				<span hidden data-wp-bind--hidden="!context.isAi"><?php esc_html_e( 'Describe what matters to you', 'mb-real-estate' ); ?></span>
+			</p>
+			<div class="mbre-property-search__modes" role="group" aria-label="<?php esc_attr_e( 'Search mode', 'mb-real-estate' ); ?>" hidden data-wp-bind--hidden="!context.isLive">
+				<button class="mbre-property-search__mode" type="button" value="" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" aria-pressed="true" data-wp-bind--aria-pressed="!context.isAi" data-wp-on--click="actions.setMode"><?php echo esc_html_x( 'Classic', 'search mode', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-search__mode" type="button" value="ai" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" aria-pressed="false" data-wp-bind--aria-pressed="context.isAi" data-wp-on--click="actions.setMode"><?php esc_html_e( 'AI search', 'mb-real-estate' ); ?></button>
+			</div>
+		</div>
+	<?php } ?>
 	<?php foreach ( $mbre_hidden as $mbre_name => $mbre_value ) { ?>
 		<input type="hidden" name="<?php echo esc_attr( (string) $mbre_name ); ?>" value="<?php echo esc_attr( $mbre_value ); ?>">
 	<?php } ?>
-	<div class="mbre-property-search__fields">
+	<div class="mbre-property-search__fields"<?php echo $mbre_is_ai ? ' data-wp-bind--hidden="context.isAi"' : ''; ?>>
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by district, street or title', 'mb-real-estate' ); ?></label>
 		<input class="mbre-property-search__control" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::PREFIX . 'text' ); ?>" placeholder="<?php esc_attr_e( 'District, street or title', 'mb-real-estate' ); ?>">
 		<?php foreach ( $mbre_selects as $mbre_field => $mbre_select ) { ?>
@@ -65,4 +146,25 @@ $mbre_wrapper = array(
 		<?php } ?>
 		<button class="mbre-property-search__button wp-element-button" type="submit"><?php esc_html_e( 'Search', 'mb-real-estate' ); ?></button>
 	</div>
+	<?php if ( $mbre_is_ai ) { ?>
+		<div class="mbre-property-search__ai" hidden data-wp-bind--hidden="!context.isAi">
+			<?php // Busy is this line only: the status below must stay outside, or a screen reader holds its text back. ?>
+			<div class="mbre-property-search__request" role="group" aria-label="<?php esc_attr_e( 'Your request', 'mb-real-estate' ); ?>" aria-busy="false" data-wp-bind--aria-busy="context.isBusy">
+				<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-phrase" ); ?>"><?php esc_html_e( 'Your request in your own words', 'mb-real-estate' ); ?></label>
+				<?php // Without a name: the phrase goes to the parser, and the address of the catalog gets the filters. ?>
+				<input class="mbre-property-search__control mbre-property-search__phrase mbre_search_phrase__js" id="<?php echo esc_attr( "$mbre_id-phrase" ); ?>" type="search" maxlength="<?php echo esc_attr( (string) SearchCriteria::MAX_TEXT_LENGTH ); ?>" placeholder="<?php echo esc_attr( $mbre_examples[0] ); ?>" aria-describedby="<?php echo esc_attr( "$mbre_id-note" ); ?>" autocomplete="off" data-wp-bind--value="context.phrase" data-wp-bind--required="context.isAi" data-wp-bind--readonly="context.isBusy" data-wp-on--input="actions.type">
+				<?php // Not disabled while waiting: a disabled button would lose the focus. ?>
+				<button class="mbre-property-search__button wp-element-button" type="submit" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy"><?php echo esc_html_x( 'Find', 'AI search button', 'mb-real-estate' ); ?></button>
+			</div>
+			<p class="mbre-property-search__status" role="status" data-wp-text="context.status"></p>
+			<button class="mbre-property-search__plain" type="button" hidden data-wp-bind--hidden="!context.isLimited" data-wp-on--click="actions.searchAsText"><?php esc_html_e( 'Search by text', 'mb-real-estate' ); ?></button>
+			<div class="mbre-property-search__examples" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>">
+				<span id="<?php echo esc_attr( "$mbre_id-examples" ); ?>"><?php esc_html_e( 'Try:', 'mb-real-estate' ); ?></span>
+				<?php foreach ( $mbre_examples as $mbre_example ) { ?>
+					<button class="mbre-property-search__example" type="button" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" data-wp-on--click="actions.useExample"><?php echo esc_html( $mbre_example ); ?></button>
+				<?php } ?>
+			</div>
+			<p class="mbre-property-search__note" id="<?php echo esc_attr( "$mbre_id-note" ); ?>"><?php esc_html_e( 'Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page.', 'mb-real-estate' ); ?></p>
+		</div>
+	<?php } ?>
 </form>

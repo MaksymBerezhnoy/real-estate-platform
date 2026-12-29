@@ -155,6 +155,7 @@
 		cursor: crosshair;
 	}
 
+	// A point and the tail of a label are parts of the link, and inherit this.
 	&__stage--drawing &__marker {
 		pointer-events: none;
 	}
@@ -201,7 +202,65 @@
 		font-weight: 700;
 		text-decoration: none;
 		white-space: nowrap;
-		transform: translate(-50%, -50%);
+		// The script moves the point of a property that shares its address, and
+		// a label that has its place beside its point.
+		transform: translate(calc(-50% + var(--mbre-point-x, 0px) + var(--mbre-label-x, 0px)), calc(-50% + var(--mbre-point-y, 0px) + var(--mbre-label-y, 0px)));
+
+		// A neighbour has the place of this label: a point until the pointer
+		// or the focus selects it. The name of the link still has the price.
+		&--dot {
+			width: 14px;
+			min-width: 0;
+			height: 14px;
+			padding: 0;
+			border-color: var(--wp--preset--color--base);
+			background: var(--wp--preset--color--primary);
+			font-size: 0;
+
+			// 24 px for the pointer and the finger.
+			&::after {
+				content: "";
+				position: absolute;
+				inset: -7px;
+				border-radius: inherit;
+			}
+		}
+
+		// The selected label reaches its point, 12 px around, also when it is
+		// beside it: the pointer that opened the label stays on the link.
+		&--selected::before {
+			content: "";
+			position: absolute;
+			top: min(0px, calc(50% - var(--mbre-label-y, 0px) - 12px));
+			right: min(0px, calc(50% + var(--mbre-label-x, 0px) - 12px));
+			bottom: min(0px, calc(50% + var(--mbre-label-y, 0px) - 12px));
+			left: min(0px, calc(50% - var(--mbre-label-x, 0px) - 12px));
+		}
+
+		// A label beside its point has a tail that ends at the point: a point
+		// alone is always a property without a label. A wedge, 12 px wide
+		// where it starts inside the border of the label and 13 px long: the
+		// 11 px to the point and the 2 px of the border. The script gives the
+		// middle of those 11 px and the direction. The tail takes no presses
+		// from the points next to it.
+		&--beside::after {
+			content: "";
+			position: absolute;
+			top: calc(50% + var(--mbre-tail-y, 0px));
+			left: calc(50% + var(--mbre-tail-x, 0px));
+			width: 13px;
+			height: 12px;
+			background: var(--wp--preset--color--primary);
+			clip-path: polygon(0 0, 100% 50%, 0 100%);
+			transform: translate(-50%, -50%) rotate(var(--mbre-tail-turn, 0rad)) translateX(-1px);
+			pointer-events: none;
+
+			// The colour of the border there, not the one of a background.
+			@media (forced-colors: active) {
+				background: LinkText;
+				forced-color-adjust: none;
+			}
+		}
 
 		&:hover,
 		&--selected {
@@ -215,14 +274,14 @@
 		}
 	}
 
-	// As tall with one line of text as without any, so the page does not jump.
+	// As tall without the button as with it, so the page does not jump.
 	&__status {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--wp--preset--spacing--10) var(--wp--preset--spacing--30);
-		min-height: 1.5em;
-		margin-top: var(--wp--preset--spacing--30);
+		align-items: center;
+		gap: 0 var(--wp--preset--spacing--30);
+		min-height: 44px;
+		margin-top: var(--wp--preset--spacing--10);
 		color: var(--wp--preset--color--muted);
 		font-size: var(--wp--preset--font-size--small);
 	}
@@ -231,7 +290,9 @@
 		margin: 0;
 	}
 
+	// Tall enough for a finger.
 	&__retry {
+		min-height: 44px;
 		padding: 0;
 		border: 0;
 		background: none;

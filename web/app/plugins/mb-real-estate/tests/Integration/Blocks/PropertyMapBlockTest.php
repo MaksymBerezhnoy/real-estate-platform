@@ -95,6 +95,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 				'found'       => 'Properties in this area: %s.',
 				'none'        => 'No properties in this area. Move the map or zoom out.',
 				'failed'      => 'The properties could not be loaded.',
+				'failedKept'  => 'The properties of this area could not be loaded. The map still shows the previous ones.',
 				'area'        => array(
 					'capped' => 'Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others.',
 					'found'  => 'Properties in the drawn area: %s.',
@@ -132,6 +133,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 			$this->assertSame( array( 'button', $action ), array( $tags->get_attribute( 'type' ), $tags->get_attribute( 'data-wp-on--click' ) ), $name );
 			$this->assertSame( $hidden, $tags->get_attribute( 'data-wp-bind--hidden' ), $name );
 			$this->assertSame( null !== $hidden, null !== $tags->get_attribute( 'hidden' ), $name );
+			$this->assertSame( null === $hidden ? 'callbacks.keepDrawButton' : 'callbacks.keepTool', $tags->get_attribute( 'data-wp-init' ), $name . ': no price label goes under the button.' );
 			$this->assertStringContainsString( '>' . $name . '</button>', $html );
 		}
 
@@ -161,6 +163,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__retry' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );
 		$this->assertSame( array( '!state.canRetry', 'actions.retry' ), array( $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-on--click' ) ) );
+		$this->assertSame( 'callbacks.keepRetry', $tags->get_attribute( 'data-wp-init' ), 'The script knows the button, to move the focus before it hides.' );
 		$this->assertStringContainsString( '>Try again</button>', $html );
 
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'aside' ) ) );

@@ -41,6 +41,7 @@ if ( $mbre_count > 0 ) {
 }
 ?>
 <form class="mbre-property-grid__panel" role="search" tabindex="-1" data-wp-bind--novalidate="context.isLive" data-wp-on--submit="actions.submit" data-wp-on--change="actions.change" data-wp-watch="callbacks.focusPanel" autocomplete="off" aria-label="<?php esc_attr_e( 'Property filters', 'mb-real-estate' ); ?>">
+	<p class="mbre-property-grid__notice" hidden data-wp-init="callbacks.showNotice" data-wp-bind--hidden="!context.notice" data-wp-text="context.notice"></p>
 	<div class="mbre-property-grid__filters">
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by district, street or title', 'mb-real-estate' ); ?></label>
 		<input class="mbre-property-grid__control mbre-property-grid__text" id="<?php echo esc_attr( "$mbre_id-text" ); ?>" type="search" name="<?php echo esc_attr( GridFilters::name( 'text' ) ); ?>" placeholder="<?php esc_attr_e( 'District, street or title', 'mb-real-estate' ); ?>" value="<?php echo esc_attr( $mbre_filters->values['text'] ); ?>" data-mbre-context="text" data-wp-bind--value="context.text" data-wp-on--input="actions.type">

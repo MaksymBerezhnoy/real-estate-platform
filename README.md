@@ -605,6 +605,35 @@ curl -X POST -H 'Content-Type: application/json' \
 - Nothing is logged. Deleting the plugin removes the option, the counters and the kept answers
   from the database; answers kept in a persistent object cache stay there until they expire.
 
+### AI search mode
+
+The search form (`mbre/property-search`, on the home page and on the page that was not found) has
+two modes when the site has an API key: "Classic", the fields it always had, and "AI search",
+one field for a request in the visitor's own words, such as "two-room apartment in Podil up to
+120,000". The mode is experimental, and the form says so.
+
+- **What is sent.** Only on "Find", once per request, the phrase and the language of the page go
+  to the phrase parser endpoint above, and from there to the language model. Nothing is sent while
+  typing, and nothing else about the visitor is sent.
+- **What comes back.** The parser answers with catalog filters. The form opens the catalog with
+  them in the address, the same address the filter panel would make, so it can be shared and Back
+  returns to the form. The panel shows what was understood as its ordinary chosen values, with one
+  line above it; on a phone the filters are opened. Any of them can be changed there.
+- **When the phrase is not understood** or the model does not answer (an error, no answer in ten
+  seconds, no connection), the phrase is searched as plain text and the catalog says so in one
+  line. After too many requests the form says when to try again and offers the plain search.
+  While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
+- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.3 KB
+  (the switch and the handlers), and 1.7 KB more with the first phrase sent.
+- **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
+  `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
+  a model to call); the page gets a yes or a no and nothing about the key.
+- **The answer is not trusted** by the form either: it reads only the known filters, drops a value
+  the catalog would refuse, and never prints a text from the answer as HTML. The catalog checks
+  its address again, as it does for any visitor.
+- A price or an area limit that is not in the lists of the panel ("up to 90,000") is accepted from
+  the address and added to its list. Before, only the listed limits were.
+
 ## Object cache
 
 The site works with and without a persistent object cache. With Redis, WordPress keeps posts, meta, terms
@@ -817,21 +846,32 @@ several. After a location is moved to another parent or deleted, the index gets 
 the same request (see "Moved locations").
 
 The map block, `mbre/property-map`, shows a map of Kyiv with the properties of the visible area as price labels, and
-a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the script
-asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest first
-and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels the
-older one. A label is a link to the property, named by its price and title. When the area has more properties than
-the 50 shown, the text under the map gives the real number from `X-WP-Total` and asks to zoom in: there is no
-clustering. A visitor can also search inside an area of their own: "Draw area" turns clicks and taps on the map
-into the corners of an outline (from the keyboard, the arrow keys move the map and Enter marks its centre), "Done"
-searches inside it, and "Clear area" goes back to what is visible. While an area is set, moving the map does not
-change the result, and Escape drops a drawing in progress. The script sends at most 99 corners and the first one
-again, rounded to six decimal places and kept inside the box of the endpoint; an outline that crosses itself is not
-sent, and the text under the map says so. The map cannot leave the box that the endpoint accepts: `render.php` passes
-`PropertiesController::POLYGON_BOUNDS` to the script, which uses it as the bounds of the map and for its lowest
-zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
-`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module and
-the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
+a column for their list beside it (the column is still a placeholder). After the map has rested for 300 ms the
+script asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest
+first and only the fields of a marker (`_fields=id,link,title,price,latitude,longitude`); a newer request cancels
+the older one. A marker is a link to the property, named by its price and title, drawn as a price label or as a
+point. In the order of the answer a label takes the first place where it fits: over its point, above it, below it,
+left or right of it (then a short tail of the label ends at the point, so a point always means a property without a
+label). A place fits when the label touches no label placed before it, no control and no edge of the map and neither
+it nor its tail covers the point of another property. A property with no free place is a point only; it becomes a
+label under the pointer, in focus and on the first tap of a finger, and that label always reaches its point. Points
+that meet on the screen, within 5 px at the current zoom, are drawn beside each other: the first one stays, a
+neighbour moves 16 px at most, and only properties in the very same place go further, as many as there are. The
+script computes this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move.
+When the area has more properties than the 50 shown, the text under the map gives the real number from `X-WP-Total`
+and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
+area has, so points that are close still lie on each other when the map is zoomed out. A visitor can also search
+inside an area of their own: "Draw area" turns clicks and taps on the map into the corners of an outline (from the
+keyboard, the arrow keys move the map and Enter marks its centre; a press on a marker marks a corner too), "Done" or
+a click on the first corner searches inside it, and "Clear area" goes back to what is visible. While an area is set,
+moving the map does not change the result, and Escape drops a drawing in progress. The script sends at most 99
+corners and the first one again, rounded to six decimal places and kept inside the box of the endpoint; an outline
+that crosses itself is not sent, and the text under the map says so. No price label goes under these buttons. The
+map cannot leave the box
+that the endpoint accepts: `render.php` passes `PropertiesController::POLYGON_BOUNDS` to the script, which uses it
+as the bounds of the map and for its lowest zoom. The map is [Leaflet](https://leafletjs.com/) from npm, bundled by
+`@wordpress/scripts` into the script module of the block, with tiles of OpenStreetMap: WordPress loads the module
+and the stylesheet of the library only on a page that has the block, and the site makes no request to a CDN. Their
 licenses and the tile policy are in [data/README.md](data/README.md#map).
 
 The agencies block shows the agencies with the most properties for sale, three by default and 24 at most, each with
@@ -1280,6 +1320,16 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `home.spec.js`: a search on the home page opens the filtered catalog, a price limit narrows it, and a card
   opens its property; a district and the lowest price work together; the link of an agency becomes a filter that can be removed; the mortgage calculator
   shows an amount for any input.
+- `ai-search.spec.js`: the AI mode of the search form with the answers of the parser given by the test, never by a
+  model: a parsed phrase opens the catalog with its filters and a line about them; an answer with unknown or wrong
+  fields is cut down to what the catalog takes; every kind of fallback, an error, no connection and a broken answer
+  search the phrase as text; a refusal for too many requests says when to try again; a second click sends nothing
+  and the mode cannot be left while waiting; ten seconds without an answer end the wait (the test shortens that one
+  timer); the English page asks in English; the modes and a phrase work from the keyboard and on a phone; without
+  JavaScript the form is the classic one. One scenario adds up the scripts of the home page with the mode on and
+  holds them to the budget of Lighthouse, whose own site has no key. `fixtures.js` stops, in every spec, a request
+  to the parser that the test has not answered, so no test can reach the language model.
+  The site needs any value in `ANTHROPIC_API_KEY` to offer the mode; outside CI the tests are skipped without it.
 - `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
   them open while the results change and does not hide a wrong floor or take back a search under way; a wide
   screen has no button.

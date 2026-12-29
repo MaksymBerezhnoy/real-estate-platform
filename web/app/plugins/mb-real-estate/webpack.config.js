@@ -13,4 +13,14 @@ const config = {
 	} ),
 };
 
-module.exports = moduleConfigs.length ? [ config, ...moduleConfigs ] : config;
+// A module that no block.json names: the view script of the search form imports it by its address, and only
+// when a visitor sends a phrase in the AI mode.
+const modules = moduleConfigs.map( ( moduleConfig ) => ( {
+	...moduleConfig,
+	entry: () => ( {
+		...moduleConfig.entry(),
+		'property-search/request': './blocks/property-search/request.js',
+	} ),
+} ) );
+
+module.exports = modules.length ? [ config, ...modules ] : config;

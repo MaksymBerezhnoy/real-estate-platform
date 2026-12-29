@@ -20,7 +20,8 @@ const SITES = [
 			'Об’єктів у намальованій області: 3.',
 			'Об’єктів у цій області: 2.',
 		],
-		failed: 'Не вдалося завантажити об’єкти.',
+		failedKept:
+			'Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні.',
 		retry: 'Спробувати ще раз',
 		hint: 'Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує.',
 		points: ( count ) =>
@@ -41,7 +42,8 @@ const SITES = [
 			'Properties in the drawn area: 3.',
 			'Properties in this area: 2.',
 		],
-		failed: 'The properties could not be loaded.',
+		failedKept:
+			'The properties of this area could not be loaded. The map still shows the previous ones.',
 		retry: 'Try again',
 		hint: 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.',
 		points: ( count ) =>
@@ -55,19 +57,53 @@ const SITES = [
 // The box of the search: no vertex may leave it.
 const BOX = { south: 49.9, west: 29.8, north: 50.9, east: 31.3 };
 
-// Three properties near the centre of Kyiv, as the search answers for the fields of a marker.
-const ITEMS = [
-	[ 85400, 50.4501, 30.5234 ],
-	[ 1240000, 50.47, 30.56 ],
-	[ 120000, 50.43, 30.49 ],
-].map( ( [ price, latitude, longitude ], index ) => ( {
+// The least height of a marker that is a price label; a point is lower.
+const LABEL_HEIGHT = 32;
+
+const getItem = ( [ price, latitude, longitude ], index ) => ( {
 	id: 9001 + index,
 	link: `/property/stub-${ index + 1 }/`,
 	title: `Stub ${ index + 1 }`,
 	price,
 	latitude,
 	longitude,
-} ) );
+} );
+
+// Three properties near the centre of Kyiv, as the search answers for the fields of a marker.
+const ITEMS = [
+	[ 85400, 50.4501, 30.5234 ],
+	[ 1240000, 50.47, 30.56 ],
+	[ 120000, 50.43, 30.49 ],
+].map( getItem );
+
+/**
+ * Makes properties for places of the screen.
+ *
+ * @param {string}     polygon The visible part of the map, as the page sent it.
+ * @param {Object}     box     Where the map is on the screen: { width, height }.
+ * @param {number[][]} places  Pixels from the left and from the top of the map.
+ * @return {Object[]} The properties, as the search answers.
+ */
+const getItemsAt = ( polygon, box, places ) => {
+	const numbers = polygon.split( ',' ).map( Number );
+	const latitudes = numbers.filter( ( value, index ) => index % 2 === 0 );
+	const longitudes = numbers.filter( ( value, index ) => index % 2 === 1 );
+	const north = Math.max( ...latitudes );
+	const west = Math.min( ...longitudes );
+	const tall = north - Math.min( ...latitudes );
+	const wide = Math.max( ...longitudes ) - west;
+
+	return places.map( ( [ x, y ], index ) =>
+		getItem(
+			[
+				90000 + index * 1000,
+				north - ( tall * y ) / box.height,
+				west + ( wide * x ) / box.width,
+			],
+			index
+		)
+	);
+};
 
 // A drawn area is a closed ring; the visible part of the map is four corners.
 const isRing = ( polygon ) => {
@@ -83,7 +119,7 @@ const isRing = ( polygon ) => {
  * for the visible part of the map, two of them for a drawn area.
  *
  * @param {import('@playwright/test').Page} page   Page.
- * @param {(number: number) => Object}      answer Returns what differs for the number of a request, from 0: { status, delay }.
+ * @param {(number: number) => Object}      answer Returns what differs for the number of a request, from 0: { status, delay, items }. May be asynchronous.
  * @return {Promise<string[]>} The "polygon" argument of each request of the search, filled as they come.
  */
 const stubMap = async ( page, answer = () => ( {} ) ) => {
@@ -96,10 +132,11 @@ const stubMap = async ( page, answer = () => ( {} ) ) => {
 		const polygon = new URL( route.request().url() ).searchParams.get(
 			'polygon'
 		);
-		const { status = 200, delay = 0 } = answer(
-			polygons.push( polygon ) - 1
-		);
-		const items = isRing( polygon ) ? ITEMS.slice( 0, 2 ) : ITEMS;
+		const {
+			status = 200,
+			delay = 0,
+			items = isRing( polygon ) ? ITEMS.slice( 0, 2 ) : ITEMS,
+		} = await answer( polygons.push( polygon ) - 1 );
 
 		if ( delay ) {
 			await new Promise( ( resolve ) => setTimeout( resolve, delay ) );
@@ -159,6 +196,8 @@ for ( const site of SITES ) {
 	// The shapes of the area and of the drawing: nothing else on the map is a path.
 	const getShapes = ( page ) => getRegion( page ).locator( 'path' );
 	const getNotice = ( page ) => page.getByRole( 'status' );
+	const getMarkers = ( page ) =>
+		getRegion( page ).locator( 'a[href*="/property/"]' );
 
 	/**
 	 * Opens the page and waits for the answer about the visible area.
@@ -581,13 +620,14 @@ for ( const site of SITES ) {
 		page,
 	} ) => {
 		const polygons = await open( page, ( number ) =>
-			number === 1 ? { status: 500 } : {}
+			number === 1 || number === 3 ? { status: 500 } : {}
 		);
 		const retry = getButton( page, site.retry );
 
+		// The three prices of the first answer stay on the map, and the text says so.
 		await getRegion( page ).focus();
 		await page.keyboard.press( 'ArrowRight' );
-		await expect( getNotice( page ) ).toHaveText( site.failed );
+		await expect( getNotice( page ) ).toHaveText( site.failedKept );
 		await expect( retry ).toBeVisible();
 
 		// The hint of the drawing has no "Try again" beside it.
@@ -601,7 +641,7 @@ for ( const site of SITES ) {
 		] );
 		await getButton( page, site.done ).click();
 		await expect( getNotice( page ) ).toHaveText(
-			`${ site.tooFew } ${ site.failed }`
+			`${ site.tooFew } ${ site.failedKept }`
 		);
 		await expect( retry ).toBeVisible();
 		expect( polygons ).toHaveLength( 2 );
@@ -609,6 +649,258 @@ for ( const site of SITES ) {
 		await retry.click();
 		await expect( getNotice( page ) ).toHaveText( site.found );
 		await expect( retry ).toBeHidden();
+
+		// The search of a drawn area fails: the outline is the new area, the prices are the old ones.
+		await getButton( page, site.draw ).click();
+		await mark( page, [
+			[ -100, -60 ],
+			[ 100, -60 ],
+			[ 0, 120 ],
+		] );
+		await getButton( page, site.done ).click();
+		await expect( getNotice( page ) ).toHaveText( site.failedKept );
+		await expect( getShapes( page ) ).toHaveCount( 1 );
+		await expect( getMarkers( page ) ).toHaveCount( 3 );
+		await expect( retry ).toBeVisible();
+		await expect( getButton( page, site.clear ) ).toBeVisible();
+		expect( isRing( polygons.at( -1 ) ) ).toBe( true );
+
+		// "Try again" asks for the drawn area, not for the visible one.
+		await retry.click();
+		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
+		await expect( retry ).toBeHidden();
+		expect( polygons.at( -1 ) ).toBe( polygons.at( -2 ) );
+	} );
+
+	test( `no price label of the map of ${ path } lies under a button of the area`, async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		let items = null;
+		const polygons = await stubMap( page, async ( number ) => {
+			if ( ! items ) {
+				// A row of properties behind the buttons, from the left edge of the map to the right one.
+				const box = await getRegion( page ).boundingBox();
+				const button = await getButton( page, site.draw ).boundingBox();
+				const y = button.y + button.height / 2 - box.y;
+				const places = [];
+
+				for ( let x = 30; x < box.width - 30; x += 45 ) {
+					places.push( [ x, y ] );
+				}
+
+				items = getItemsAt( polygons[ number ], box, places );
+			}
+
+			return { items };
+		} );
+		await page.goto( path );
+		await expect( getMarkers( page ) ).not.toHaveCount( 0 );
+
+		// How many price labels touch a button, and how many labels there are.
+		const readLabels = () =>
+			page.evaluate(
+				( [ names, mapName, labelHeight ] ) => {
+					const buttons = [ ...document.querySelectorAll( 'button' ) ]
+						.filter(
+							( button ) =>
+								names.includes( button.textContent.trim() ) &&
+								! button.hidden
+						)
+						.map( ( button ) => button.getBoundingClientRect() );
+					const labels = [
+						...document.querySelectorAll(
+							`[role="region"][aria-label="${ mapName }"] a[href*="/property/"]`
+						),
+					]
+						.map( ( link ) => link.getBoundingClientRect() )
+						.filter( ( box ) => box.height >= labelHeight );
+
+					return {
+						buttons: buttons.length,
+						labels: labels.length,
+						covered: labels.filter( ( label ) =>
+							buttons.some(
+								( button ) =>
+									label.left < button.right &&
+									button.left < label.right &&
+									label.top < button.bottom &&
+									button.top < label.bottom
+							)
+						).length,
+					};
+				},
+				[ [ site.draw, site.done, site.clear ], site.map, LABEL_HEIGHT ]
+			);
+		const expectClear = async ( buttons ) => {
+			// The labels take their places after the button has appeared or gone.
+			await expect.poll( readLabels ).toMatchObject( {
+				buttons,
+				covered: 0,
+			} );
+			expect( ( await readLabels() ).labels ).toBeGreaterThan( 0 );
+		};
+
+		await expectClear( 1 );
+
+		// "Done" appears beside "Draw area".
+		await getButton( page, site.draw ).click();
+		await expectClear( 2 );
+
+		await mark( page, [
+			[ -100, 0 ],
+			[ 100, 0 ],
+			[ 0, 150 ],
+		] );
+		await getButton( page, site.done ).click();
+		await expect( getButton( page, site.clear ) ).toBeVisible();
+		await expectClear( 2 );
+
+		await getButton( page, site.clear ).click();
+		await expectClear( 1 );
+	} );
+
+	test.describe( 'with a mouse and a finger', () => {
+		test.use( { hasTouch: true } );
+
+		test( `a press on a marker of the map of ${ path } marks a corner while an area is drawn`, async ( {
+			page,
+		} ) => {
+			await page.emulateMedia( { reducedMotion: 'reduce' } );
+			await page.route( /\/property\/stub-\d+\/$/, ( route ) =>
+				route.fulfill( { contentType: 'text/html', body: 'Stub' } )
+			);
+			let items = null;
+			const polygons = await stubMap( page, async ( number ) => {
+				if ( ! items ) {
+					// A crowd in the middle of the map: some of its markers are points without a label.
+					const box = await getRegion( page ).boundingBox();
+					const places = [];
+
+					for ( let index = 0; index < 12; index++ ) {
+						places.push( [
+							box.width / 2 + ( index % 4 ) * 24,
+							box.height / 2 + Math.floor( index / 4 ) * 24,
+						] );
+					}
+
+					items = getItemsAt( polygons[ number ], box, places );
+				}
+
+				return { items };
+			} );
+			await page.goto( path );
+			const markers = getMarkers( page );
+			await expect( markers ).toHaveCount( 12 );
+			await getRegion( page ).evaluate( ( element ) =>
+				element.scrollIntoView( { block: 'center' } )
+			);
+
+			/*
+			 * The middle of a point and of a price label on the screen, with the address of each.
+			 * Of the markers that nothing covers there when the links take presses.
+			 */
+			const readTargets = () =>
+				markers.evaluateAll( ( links, labelHeight ) => {
+					const targets = links
+						.map( ( link ) => {
+							const box = link.getBoundingClientRect();
+							const x = box.left + box.width / 2;
+							const y = box.top + box.height / 2;
+
+							return {
+								href: link.getAttribute( 'href' ),
+								isLabel: box.height >= labelHeight,
+								isOnTop:
+									link.ownerDocument.elementFromPoint(
+										x,
+										y
+									) === link,
+								x,
+								y,
+							};
+						} )
+						.filter( ( target ) => target.isOnTop );
+
+					return {
+						point: targets.find( ( target ) => ! target.isLabel ),
+						label: targets.find( ( target ) => target.isLabel ),
+					};
+				}, LABEL_HEIGHT );
+			const expectNothingOpen = async () => {
+				await expect(
+					getRegion( page ).locator( 'a:hover, a:focus' )
+				).toHaveCount( 0 );
+				expect(
+					await markers.evaluateAll(
+						( links, labelHeight ) =>
+							links.filter(
+								( link ) =>
+									link.getBoundingClientRect().height >=
+									labelHeight
+							).length,
+						LABEL_HEIGHT
+					)
+				).toBe( labels );
+				await expect( page ).toHaveURL( path );
+			};
+
+			const { point, label } = await readTargets();
+			expect( point ).toBeTruthy();
+			expect( label ).toBeTruthy();
+			const labels = await markers.evaluateAll(
+				( links, labelHeight ) =>
+					links.filter(
+						( link ) =>
+							link.getBoundingClientRect().height >= labelHeight
+					).length,
+				LABEL_HEIGHT
+			);
+			const draw = getButton( page, site.draw );
+
+			// A finger: no first tap that opens the label of a point, no property opened.
+			await draw.tap();
+			await expect(
+				getRegion( page ).locator( 'a[tabindex="-1"]' )
+			).toHaveCount( 12 );
+			await page.touchscreen.tap( point.x, point.y );
+			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+			await expectNothingOpen();
+			await page.touchscreen.tap( label.x, label.y );
+			await expect( getNotice( page ) ).toHaveText( site.points( 2 ) );
+			await expectNothingOpen();
+			await page.keyboard.press( 'Escape' );
+
+			// The pointer.
+			await draw.click();
+			await page.mouse.click( point.x, point.y );
+			await expect( getNotice( page ) ).toHaveText( site.points( 1 ) );
+			await expectNothingOpen();
+			await page.mouse.click( label.x, label.y );
+			await expect( getNotice( page ) ).toHaveText( site.points( 2 ) );
+			await expectNothingOpen();
+			// Away from the markers, so that none is under the pointer when they take presses again.
+			await draw.hover();
+			await page.keyboard.press( 'Escape' );
+			await expect( getNotice( page ) ).not.toHaveText(
+				site.points( 2 )
+			);
+
+			// The markers are links again: a tap opens the label of a point, the next one the property.
+			await expect(
+				getRegion( page ).locator( 'a[tabindex="0"]' )
+			).toHaveCount( 12 );
+			const link = getRegion( page ).locator(
+				`a[href="${ point.href }"]`
+			);
+			await page.touchscreen.tap( point.x, point.y );
+			await expect
+				.poll( async () => ( await link.boundingBox() ).height )
+				.toBeGreaterThanOrEqual( LABEL_HEIGHT );
+			await expect( page ).toHaveURL( path );
+			await page.touchscreen.tap( point.x, point.y );
+			await expect( page ).toHaveURL( point.href );
+		} );
 	} );
 
 	test.describe( 'on a phone', () => {
