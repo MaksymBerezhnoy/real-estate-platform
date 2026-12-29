@@ -804,6 +804,82 @@ for ( const site of SITES ) {
 				}
 			} );
 
+			await test.step( 'a label beside its point has a tail from its edge to the point', async () => {
+				const tails = await markers.evaluateAll( ( nodes ) =>
+					nodes.flatMap( ( node ) => {
+						const style = window.getComputedStyle(
+							node,
+							'::after'
+						);
+
+						// The area for the pointer of a point is not cut to a shape.
+						if ( style.clipPath === 'none' ) {
+							return [];
+						}
+
+						const box = node.getBoundingClientRect();
+						// The place of the marker: the point of the property.
+						const point =
+							node.parentElement.getBoundingClientRect();
+						// And where the point is drawn when it shares that place.
+						const moved = [ 'x', 'y' ].map( ( axis ) =>
+							parseFloat(
+								node.style.getPropertyValue(
+									`--mbre-point-${ axis }`
+								)
+							)
+						);
+						const long = parseFloat( style.width );
+						const wide = parseFloat( style.height );
+						const matrix = new window.DOMMatrix( style.transform );
+						// "top" and "left" count from inside the border; the tail turns around its middle.
+						const middle = [
+							box.left +
+								node.clientLeft +
+								parseFloat( style.left ) +
+								long / 2,
+							box.top +
+								node.clientTop +
+								parseFloat( style.top ) +
+								wide / 2,
+						];
+						const getPlace = ( x ) => [
+							middle[ 0 ] + matrix.a * x + matrix.e,
+							middle[ 1 ] + matrix.b * x + matrix.f,
+						];
+						const tip = getPlace( long / 2 );
+						const base = getPlace( -long / 2 );
+
+						return [
+							{
+								long,
+								wide,
+								miss: Math.hypot(
+									tip[ 0 ] - point.left - moved[ 0 ],
+									tip[ 1 ] - point.top - moved[ 1 ]
+								),
+								// How deep in the label the wide end of the tail is.
+								depth: Math.min(
+									base[ 0 ] - box.left,
+									box.right - base[ 0 ],
+									base[ 1 ] - box.top,
+									box.bottom - base[ 1 ]
+								),
+							},
+						];
+					} )
+				);
+
+				expect( tails.length ).toBeGreaterThanOrEqual( 2 );
+
+				for ( const tail of tails ) {
+					expect( tail.long ).toBeGreaterThanOrEqual( 10 );
+					expect( tail.wide ).toBeGreaterThanOrEqual( 10 );
+					expect( tail.miss ).toBeLessThanOrEqual( 2 );
+					expect( tail.depth ).toBeGreaterThanOrEqual( 1 );
+				}
+			} );
+
 			await test.step( 'the keyboard reaches every property, and the one in focus is a label on top', async () => {
 				const map = await readMap( region, true );
 

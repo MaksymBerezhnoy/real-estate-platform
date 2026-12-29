@@ -329,3 +329,19 @@ test( 'spreadPoints() moves a point that is only near another one no further tha
 		assert.ok( id % 6 === 0 || Math.hypot( ...moved ) <= 17 );
 	}
 } );
+
+test( 'placeLabels() keeps the tail of a label off the labels placed before it', () => {
+	// Above its point the second label is clear of the first one, but its tail is not.
+	const full = placeLabels(
+		[ label( 1, 150, 150 ), label( 2, 186, 140 ) ],
+		FRAME
+	);
+
+	assert.deepEqual(
+		[ ...full ],
+		[
+			[ 1, OVER ],
+			[ 2, RIGHT ],
+		]
+	);
+} );

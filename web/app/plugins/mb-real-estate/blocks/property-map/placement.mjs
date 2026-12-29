@@ -118,7 +118,7 @@ export const spreadPoints = ( labels, distance, near ) => {
 /*
  * Chooses the labels that are drawn in full; the other properties are only points. The labels come
  * in the order of their priority: one gets the first of its places where it fits the map, touches no
- * label chosen before it and covers the point of no other property.
+ * label chosen before it, nor its tail, and covers the point of no other property.
  * Returns a Map: ID of a full label => its place, [ x, y ] from the point to the middle of the label.
  */
 export const placeLabels = ( labels, frame ) => {
@@ -130,26 +130,27 @@ export const placeLabels = ( labels, frame ) => {
 
 	labels.forEach( ( label, index ) => {
 		const place = getPlaces( label ).find( ( shift ) => {
-			const [ box, ...tail ] = getBoxes( label, shift );
+			const parts = getBoxes( label, shift );
 
+			// Neither the label nor its tail, and no tail of another label.
 			return (
-				fits( box, frame ) &&
-				! placed.some( ( other ) =>
-					overlaps( box, other, frame.gap )
-				) &&
-				// Neither the label nor its tail.
-				! points.some(
-					( point, at ) =>
-						at !== index &&
-						[ box, ...tail ].some( ( part ) =>
-							overlaps( part, point, -POINT_COVER )
+				fits( parts[ 0 ], frame ) &&
+				! parts.some(
+					( part ) =>
+						placed.some( ( other ) =>
+							overlaps( part, other, frame.gap )
+						) ||
+						points.some(
+							( point, at ) =>
+								at !== index &&
+								overlaps( part, point, -POINT_COVER )
 						)
 				)
 			);
 		} );
 
 		if ( place ) {
-			placed.push( getBox( label, place ) );
+			placed.push( ...getBoxes( label, place ) );
 			full.set( label.id, place );
 		}
 	} );

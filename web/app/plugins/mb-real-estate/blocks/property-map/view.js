@@ -465,6 +465,10 @@ function placeMarkers() {
 		link.classList.toggle( 'mbre-property-map__marker--beside', !! tail );
 		link.style.setProperty( '--mbre-tail-x', `${ tail?.[ 0 ] ?? 0 }px` );
 		link.style.setProperty( '--mbre-tail-y', `${ tail?.[ 1 ] ?? 0 }px` );
+		link.style.setProperty(
+			'--mbre-tail-turn',
+			`${ tail ? Math.atan2( tail[ 1 ], tail[ 0 ] ) : 0 }rad`
+		);
 		link.classList.toggle(
 			'mbre-property-map__marker--selected',
 			isSelected
