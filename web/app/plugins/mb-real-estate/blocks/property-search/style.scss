@@ -86,7 +86,8 @@
 	}
 
 	// While a phrase is with the parser the mode stays.
-	&__mode[aria-disabled="true"] {
+	&__mode[aria-disabled="true"],
+	&__example[aria-disabled="true"] {
 		cursor: progress;
 	}
 

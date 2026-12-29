@@ -4,8 +4,8 @@ import { HomePage } from './home-page.js';
 import { pickStrings } from './strings.js';
 
 /*
- * The AI mode of the search form. The parser is never called: every test answers for it, and a request that
- * no test has answered is stopped. The mode is offered only on a site with an API key, see the README.
+ * The AI mode of the search form. The parser is never called: every test answers for it, and fixtures.js stops
+ * a request that no test has answered. The mode is offered only on a site with an API key, see the README.
  */
 const PARSER = /\/mbre\/v1\/search\/parse/;
 
@@ -96,10 +96,6 @@ const expectNotice = async ( catalog, kind ) => {
 	await expect( catalog.form ).toBeFocused();
 };
 
-test.beforeEach( async ( { page } ) => {
-	await page.route( PARSER, ( route ) => route.abort() );
-} );
-
 test( 'a parsed phrase opens the catalog with its filters, which can be changed there', async ( {
 	page,
 } ) => {
@@ -160,6 +156,23 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 		await page.reload();
 		await expect( catalog.price ).toHaveValue( '90000' );
 		await expect( catalog.form.getByText( notices.parsed ) ).toBeHidden();
+	} );
+
+	await test.step( 'a lowest price above the understood highest one keeps both limits', async () => {
+		await catalog.priceFrom.selectOption( '100000' );
+		// The catalog puts the range in order, and 90,000 is an option of the other list too.
+		await expect( catalog.priceFrom ).toHaveValue( '90000' );
+		await expect( catalog.price ).toHaveValue( '100000' );
+
+		await catalog.rooms( '2' ).check();
+		await expect( page ).toHaveURL(
+			( url ) => url.searchParams.get( 'mbre_rooms' ) === '2'
+		);
+		expect( readFilters( page ) ).toMatchObject( {
+			mbre_price_min: '90000',
+			mbre_price_max: '100000',
+		} );
+		await expect( catalog.priceFrom ).toHaveValue( '90000' );
 	} );
 } );
 
@@ -390,7 +403,8 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	} );
 	const requests = await stubParser( page, async ( route ) => {
 		await held;
-		await route.fulfill( parsed( { rooms: 2 } ) );
+		// The form may have given the request up.
+		await route.fulfill( parsed( { rooms: 2 } ) ).catch( () => {} );
 	} );
 
 	await home.phrase.fill( PHRASE );
@@ -419,6 +433,13 @@ test( 'the form waits for the answer without a second request, and Back returns 
 		await expect( home.phrase ).toBeVisible();
 	} );
 
+	await test.step( 'an example does not replace the phrase that was sent', async () => {
+		const example = home.examples.last();
+		await expect( example ).toHaveAttribute( 'aria-disabled', 'true' );
+		await example.click( { force: true } );
+		await expect( home.phrase ).toHaveValue( PHRASE );
+	} );
+
 	await test.step( 'only a page restored from the cache stops waiting', async () => {
 		const show = ( persisted ) =>
 			page.evaluate(
@@ -442,16 +463,85 @@ test( 'the form waits for the answer without a second request, and Back returns 
 		await expect( home.status ).toBeEmpty();
 	} );
 
-	release();
+	await test.step( 'the answer of a request that was given up opens nothing', async () => {
+		release();
+		// Nothing shows that an answer was dropped, so the test gives it time to do harm.
+		await page.waitForTimeout( 500 );
+		await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
+		expect( new URL( page.url() ).pathname ).toBe( '/' );
+	} );
+
+	await home.findButton.click();
 	const catalog = await CatalogPage.on( page );
 	await expect( catalog.twoRooms ).toBeChecked();
-	expect( requests ).toHaveLength( 1 );
+	expect( requests ).toHaveLength( 2 );
 
 	await page.goBack();
 	await expect( home.modes ).toBeVisible();
 	await home.aiMode.click();
 	await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
 	await expect( home.status ).toBeEmpty();
+} );
+
+test( 'a part of the script that does not load sends the phrase to the plain search', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	const requests = await stubParser( page, parsed( { rooms: 2 } ) );
+	await page.route( /property-search\/request\.js/, ( route ) =>
+		route.abort()
+	);
+
+	await home.phrase.fill( PHRASE );
+	await home.findButton.click();
+	const catalog = await CatalogPage.on( page );
+
+	expect( requests ).toHaveLength( 0 );
+	expect( readFilters( page ) ).toEqual( { mbre_text: PHRASE } );
+	await expectNotice( catalog, 'unavailable' );
+} );
+
+test( 'the scripts of the home page with the AI mode fit the budget of Lighthouse', async ( {
+	page,
+	browserName,
+} ) => {
+	// One engine is enough for a number of bytes, and Lighthouse uses this one.
+	test.skip( browserName !== 'chromium', 'Measured in Chromium only.' );
+	const scripts = [];
+	page.on( 'requestfinished', ( request ) => {
+		if ( request.resourceType() === 'script' ) {
+			scripts.push( request );
+		}
+	} );
+
+	const home = await HomePage.open( page );
+	test.skip(
+		! process.env.CI && ! ( await home.modes.count() ),
+		'The site has no API key, so no AI mode.'
+	);
+	await expect( home.modes ).toBeVisible();
+	await page.waitForLoadState( 'networkidle' );
+
+	let size = 0;
+	for ( const request of scripts ) {
+		const { responseBodySize, responseHeadersSize } = await request.sizes();
+		size += responseBodySize + responseHeadersSize;
+	}
+
+	test.info().annotations.push( {
+		type: 'script bytes with the AI mode',
+		description: String( size ),
+	} );
+	// eslint-disable-next-line no-console -- The number is read in the log of the CI job.
+	console.log(
+		`Scripts of the home page with the AI mode: ${ size } bytes.`
+	);
+	// The part that asks the parser comes with the first phrase, not with the page.
+	expect( scripts.map( ( request ) => request.url() ).join() ).not.toMatch(
+		/request\.js/
+	);
+	// resource-summary:script:size in tests/lighthouse/lighthouserc.cjs, which runs on a site without the mode.
+	expect( size ).toBeLessThanOrEqual( 90 * 1024 );
 } );
 
 test( 'the modes are switched and a phrase is sent from the keyboard', async ( {

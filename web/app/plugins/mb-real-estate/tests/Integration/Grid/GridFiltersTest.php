@@ -334,14 +334,60 @@ final class GridFiltersTest extends WP_UnitTestCase {
 		$criteria = $filters->criteria( 12 );
 
 		$this->assertSame( array( 45_000, 90_000, 55.0, 250.0 ), array( $criteria->price_min, $criteria->price_max, $criteria->area_min, $criteria->area_max ) );
-		$this->assertSame( array( '', 60_000, 90_000, 100_000 ), array_slice( array_keys( $filters->options['price_max'] ), 0, 4 ) );
+		$this->assertSame( array( '', 45_000, 60_000, 90_000, 100_000 ), array_slice( array_keys( $filters->options['price_max'] ), 0, 5 ) );
 		$this->assertSame( "Up to \$90\u{00A0}000", $filters->options['price_max'][90_000] );
-		$this->assertSame( array( '', 45_000, 60_000 ), array_slice( array_keys( $filters->options['price_min'] ), 0, 3 ) );
+		$this->assertSame( array( '', 45_000, 60_000, 90_000 ), array_slice( array_keys( $filters->options['price_min'] ), 0, 4 ) );
 		$this->assertSame( 'From 55 m²', $filters->options['area_min'][55] );
 		$this->assertSame( 250, array_key_last( $filters->options['area_max'] ) );
-		// Only the list of its own field gets the limit.
-		$this->assertArrayNotHasKey( 90_000, $filters->options['price_min'] );
+		// Both lists of a range have both limits, see test_reversed_limits_outside_the_list().
+		$this->assertSame( array_keys( $filters->options['price_min'] ), array_keys( $filters->options['price_max'] ) );
+		$this->assertSame( array_keys( $filters->options['area_min'] ), array_keys( $filters->options['area_max'] ) );
 		$this->assertSame( '?mbre_price_min=45000&mbre_price_max=90000&mbre_area_min=55&mbre_area_max=250', $filters->url( 1 ) );
+	}
+
+	/**
+	 * A reversed range with a limit outside the lists is put in order, and each value has its option where it lands:
+	 * the panel shows both, so the next change of a filter keeps both.
+	 *
+	 * @dataProvider provide_reversed_limits
+	 *
+	 * @param string $range Price or area.
+	 * @param string $min   Value given as the lowest.
+	 * @param string $max   Value given as the highest.
+	 * @return void
+	 */
+	public function test_reversed_limits_outside_the_list( string $range, string $min, string $max ): void {
+		$filters = new GridFilters(
+			array(
+				"mbre_{$range}_min" => $min,
+				"mbre_{$range}_max" => $max,
+			),
+			SearchSort::Newest,
+			'en'
+		);
+
+		$this->assertSame( array( $max, $min ), array( $filters->values[ "{$range}_min" ], $filters->values[ "{$range}_max" ] ) );
+		$this->assertArrayHasKey( (int) $max, $filters->options[ "{$range}_min" ] );
+		$this->assertArrayHasKey( (int) $min, $filters->options[ "{$range}_max" ] );
+		$this->assertStringStartsWith( 'From ', $filters->options[ "{$range}_min" ][ (int) $max ] );
+		$this->assertStringStartsWith( 'Up to ', $filters->options[ "{$range}_max" ][ (int) $min ] );
+		$this->assertSame( "?mbre_{$range}_min=$max&mbre_{$range}_max=$min", $filters->url( 1 ) );
+	}
+
+	/**
+	 * Provides reversed ranges with one or both limits outside the lists.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function provide_reversed_limits(): array {
+		return array(
+			'price, the highest outside' => array( 'price', '100000', '90000' ),
+			'price, the lowest outside'  => array( 'price', '95000', '60000' ),
+			'price, both outside'        => array( 'price', '95000', '90000' ),
+			'area, the highest outside'  => array( 'area', '60', '55' ),
+			'area, the lowest outside'   => array( 'area', '250', '100' ),
+			'area, both outside'         => array( 'area', '250', '55' ),
+		);
 	}
 
 	/**

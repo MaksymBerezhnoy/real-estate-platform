@@ -12,6 +12,36 @@ import {
  */
 const loadRequest = () => import( /* webpackIgnore: true */ state.request );
 
+// The catalog reads this entry of the session storage once, see the view script of the property grid.
+const NOTICE = 'mbre_search_notice';
+
+// Stops the request under way when the form no longer waits for its answer.
+let pending = new AbortController();
+
+// Opens an address of the catalog, which then says how the phrase was understood.
+const openCatalog = ( url, notice = '' ) => {
+	try {
+		if ( notice ) {
+			window.sessionStorage.setItem(
+				NOTICE,
+				JSON.stringify( { url, notice } )
+			);
+		}
+	} catch {
+		// Without the storage the catalog opens without the notice.
+	}
+
+	window.location.assign( url );
+};
+
+// The address of the plain search by a phrase. The catalog cuts and checks the text itself.
+const getTextUrl = ( form, phrase ) => {
+	const url = new URL( form.action );
+	url.searchParams.set( 'mbre_text', phrase.trim() );
+
+	return url.href;
+};
+
 const { state } = store( 'mbre/property-search', {
 	actions: {
 		setMode() {
@@ -30,10 +60,15 @@ const { state } = store( 'mbre/property-search', {
 			getContext().phrase = event.target.value;
 		},
 		useExample() {
+			const context = getContext();
 			const { ref } = getElement();
-			getContext().phrase = ref.textContent.trim();
-			// The visitor may change the example before sending it.
-			ref.form.querySelector( '.mbre_search_phrase__js' ).focus();
+
+			// The phrase under way is the one in the field.
+			if ( ! context.isBusy ) {
+				context.phrase = ref.textContent.trim();
+				// The visitor may change the example before sending it.
+				ref.form.querySelector( '.mbre_search_phrase__js' ).focus();
+			}
 		},
 		/*
 		 * In the AI mode asks the parser once and opens the catalog with what it has read. Only a refusal for
@@ -60,39 +95,52 @@ const { state } = store( 'mbre/property-search', {
 				status: state.texts.pending,
 			} );
 
+			const form = getElement().ref;
+			const { signal } = ( pending = new AbortController() );
+			let answer = {};
+
 			try {
-				const { ask, openCatalog } = yield loadRequest();
-				const { retryTime, values, notice } = yield ask(
-					state,
-					phrase
-				);
-
-				if ( ! retryTime ) {
-					// The form stays busy until the catalog is there.
-					openCatalog( getElement().ref, values, notice );
-					return;
-				}
-
-				context.isLimited = true;
-				context.status = state.texts.limited.replace( '%s', retryTime );
+				const { ask } = yield loadRequest();
+				answer = yield ask( state, phrase, form.action, signal );
 			} catch {
-				// The rest of the script did not load: the form is a plain one again.
-				context.isAi = false;
-				context.status = '';
+				// The rest of the script did not load: the plain search, as without an answer.
+				answer = {
+					url: getTextUrl( form, phrase ),
+					notice: 'unavailable',
+				};
 			}
 
-			context.isBusy = false;
+			// The form has stopped waiting, see restore().
+			if ( signal.aborted ) {
+				return;
+			}
+
+			if ( answer.retryTime ) {
+				Object.assign( context, {
+					isBusy: false,
+					isLimited: true,
+					status: state.texts.limited.replace(
+						'%s',
+						answer.retryTime
+					),
+				} );
+			} else {
+				// The form stays busy until the catalog is there.
+				openCatalog( answer.url, answer.notice );
+			}
 		} ),
 		// After a refusal the visitor does not have to wait: the phrase is searched as it is.
-		*searchAsText() {
-			const { form } = getElement().ref;
-			const { searchAsText } = yield loadRequest();
-			searchAsText( form, getContext().phrase, state.limits );
+		searchAsText() {
+			openCatalog(
+				getTextUrl( getElement().ref.form, getContext().phrase )
+			);
 		},
 		// A page restored from the back-forward cache was left while waiting. The event of a usual load must
 		// change nothing: a phrase may be under way already.
 		restore( event ) {
 			if ( event.persisted ) {
+				// Its answer would open the catalog over the page the visitor has come back to.
+				pending.abort();
 				Object.assign( getContext(), { isBusy: false, status: '' } );
 			}
 		},

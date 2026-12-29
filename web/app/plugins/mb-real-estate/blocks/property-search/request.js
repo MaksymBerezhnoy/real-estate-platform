@@ -1,4 +1,4 @@
-import { getCatalogUrl, readAnswer, readFilters } from './catalog-url.mjs';
+import { getCatalogUrl, readAnswer } from './catalog-url.mjs';
 
 /*
  * What the AI mode needs only after "Find": view.js imports this file then. It is an entry of its own in
@@ -10,9 +10,6 @@ const TIMEOUT = 10000;
 
 // Wait when a refusal does not say how long, in seconds.
 const DEFAULT_WAIT = 60;
-
-// The catalog reads this entry of the session storage once, see the view script of the property grid.
-const NOTICE = 'mbre_search_notice';
 
 // Says when the parser takes requests again. A time of day needs no plural forms.
 const getRetryTime = ( response ) => {
@@ -28,50 +25,19 @@ const getRetryTime = ( response ) => {
 };
 
 /**
- * Opens the catalog, which then says how the phrase was understood.
- *
- * @param {HTMLFormElement}        form   The search form: its action is the catalog.
- * @param {Object<string, string>} values Catalog values by field.
- * @param {string}                 notice Name of the notice, empty for none.
- */
-export const openCatalog = ( form, values, notice = '' ) => {
-	const url = getCatalogUrl( form.action, values );
-
-	try {
-		if ( notice ) {
-			window.sessionStorage.setItem(
-				NOTICE,
-				JSON.stringify( { url, notice } )
-			);
-		}
-	} catch {
-		// Without the storage the catalog opens without the notice.
-	}
-
-	window.location.assign( url );
-};
-
-/**
- * Opens the plain search by a phrase.
- *
- * @param {HTMLFormElement} form   The search form.
- * @param {string}          phrase The phrase as typed.
- * @param {Object}          limits Limits of the catalog.
- */
-export const searchAsText = ( form, phrase, limits ) =>
-	openCatalog( form, readFilters( { text: phrase }, limits ) );
-
-/**
  * Asks the phrase parser once.
  *
- * @param {Object} state  Server state of the block: route, language, limits.
- * @param {string} phrase The phrase as typed.
- * @return {Promise<Object>} The time to try again at after a refusal for too many requests, otherwise what
- *                           readAnswer() has decided.
+ * @param {Object}      state   Server state of the block: route, language, limits.
+ * @param {string}      phrase  The phrase as typed.
+ * @param {string}      catalog Address of the catalog.
+ * @param {AbortSignal} signal  Aborted when the form no longer waits for the answer.
+ * @return {Promise<Object>} The time to try again at after a refusal for too many requests, otherwise the
+ *                           address to open and the name of the notice for it.
  */
-export const ask = async ( state, phrase ) => {
+export const ask = async ( state, phrase, catalog, signal ) => {
 	const controller = new AbortController();
 	const timer = setTimeout( () => controller.abort(), TIMEOUT );
+	signal.addEventListener( 'abort', () => controller.abort() );
 	let status = 0;
 	let answer = null;
 	let retryTime = '';
@@ -96,7 +62,16 @@ export const ask = async ( state, phrase ) => {
 		clearTimeout( timer );
 	}
 
-	return retryTime
-		? { retryTime }
-		: readAnswer( status, answer, phrase, state.limits );
+	if ( retryTime ) {
+		return { retryTime };
+	}
+
+	const { values, notice } = readAnswer(
+		status,
+		answer,
+		phrase,
+		state.limits
+	);
+
+	return { url: getCatalogUrl( catalog, values ), notice };
 };

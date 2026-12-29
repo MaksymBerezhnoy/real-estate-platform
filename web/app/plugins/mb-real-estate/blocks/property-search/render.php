@@ -159,7 +159,7 @@ if ( $mbre_is_ai ) {
 			<div class="mbre-property-search__examples" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>">
 				<span id="<?php echo esc_attr( "$mbre_id-examples" ); ?>"><?php esc_html_e( 'Try:', 'mb-real-estate' ); ?></span>
 				<?php foreach ( $mbre_examples as $mbre_example ) { ?>
-					<button class="mbre-property-search__example" type="button" data-wp-on--click="actions.useExample"><?php echo esc_html( $mbre_example ); ?></button>
+					<button class="mbre-property-search__example" type="button" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" data-wp-on--click="actions.useExample"><?php echo esc_html( $mbre_example ); ?></button>
 				<?php } ?>
 			</div>
 			<p class="mbre-property-search__note" id="<?php echo esc_attr( "$mbre_id-note" ); ?>"><?php esc_html_e( 'Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page.', 'mb-real-estate' ); ?></p>

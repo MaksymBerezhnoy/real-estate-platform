@@ -623,8 +623,8 @@ one field for a request in the visitor's own words, such as "two-room apartment 
   seconds, no connection), the phrase is searched as plain text and the catalog says so in one
   line. After too many requests the form says when to try again and offers the plain search.
   While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
-- **Weight.** A site without a key loads no script for the form. With a key the page loads 1 KB
-  (the switch), and 1.8 KB more with the first phrase sent.
+- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.3 KB
+  (the switch and the handlers), and 1.7 KB more with the first phrase sent.
 - **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
   `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
   a model to call); the page gets a yes or a no and nothing about the key.
@@ -1308,9 +1308,11 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   model: a parsed phrase opens the catalog with its filters and a line about them; an answer with unknown or wrong
   fields is cut down to what the catalog takes; every kind of fallback, an error, no connection and a broken answer
   search the phrase as text; a refusal for too many requests says when to try again; a second click sends nothing
-  and the mode cannot be left while waiting; ten seconds without an answer end the wait (the clock is moved by the
-  test); the English page asks in English; the modes and a phrase work from the keyboard and on a phone; without
-  JavaScript the form is the classic one.
+  and the mode cannot be left while waiting; ten seconds without an answer end the wait (the test shortens that one
+  timer); the English page asks in English; the modes and a phrase work from the keyboard and on a phone; without
+  JavaScript the form is the classic one. One scenario adds up the scripts of the home page with the mode on and
+  holds them to the budget of Lighthouse, whose own site has no key. `fixtures.js` stops, in every spec, a request
+  to the parser that the test has not answered, so no test can reach the language model.
   The site needs any value in `ANTHROPIC_API_KEY` to offer the mode; outside CI the tests are skipped without it.
 - `filters.spec.js`: on a phone the first property is on the first screen, and the button counts the filters, keeps
   them open while the results change and does not hide a wrong floor or take back a search under way; a wide
