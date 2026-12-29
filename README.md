@@ -6,8 +6,8 @@ endpoint backed by an index table.
 
 A visitor filters the catalog by district, price, rooms, floor and text without a page load, opens a property with a
 gallery and a mortgage calculator, and reads all of it in Ukrainian or English. They can also describe a home in their
-own words and get the catalog filtered for them, or draw an area on a map and see the properties inside it. An editor changes prices and photos in
-the block editor, and an administrator rebuilds the search index with a button.
+own words and get the catalog filtered for them, or draw an area on a map and see the properties inside it. An editor
+changes prices and photos in the block editor, and an administrator rebuilds the search index with a button.
 
 With 100,000 generated properties "two-room apartments, cheapest first" takes 2.7 ms from the index table and 2.0 s
 with the usual `WP_Query`. This was measured on a laptop, not on a server: [how, and what it does not
@@ -661,8 +661,10 @@ that the visitor draws. It is one page with one block. The details of the block 
   pointer, in focus and on the first tap of a finger. When the area has more than 50 properties,
   the text under the map gives the real number and asks to zoom in. There is no clustering.
 - **Drawing an area.** "Draw area" turns the map into a drawing surface. With a mouse every click
-  marks a corner, and a drag does not move the map. With a finger every tap marks a corner, one
-  finger does not move the map or scroll the page, and two fingers still zoom the map. From the
+  marks a corner, and a drag does not move the map. With a finger every tap marks a corner, and one
+  finger does not move the map or scroll the page. A pinch with two fingers is kept on purpose: one
+  finger is taken by the corners, so besides the zoom buttons it is the only way to zoom on a
+  phone. It zooms the map, not the page, marks no corner and sends no request. From the
   keyboard the arrow keys move the map and Enter marks its centre, which a cross shows (in forced
   colours too). "Done" or a press on the first corner searches inside the outline, "Clear area"
   goes back to the visible part, Escape drops a drawing. While an area is set, moving the map
@@ -1449,8 +1451,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
-That is 208 tests in each browser, 416 in all; 57 of them in each browser are the four specs of the map and the AI
-search. Every test also fails when a script of the page throws an error. Node.js 24 is required:
+That is 208 tests in each browser, 416 in all; 83 of them in each browser are the four specs of the map and the AI
+search (18, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
 cd tests/e2e
