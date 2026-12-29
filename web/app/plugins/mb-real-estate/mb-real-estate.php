@@ -35,6 +35,7 @@ use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\PublicListings;
 use MB\RealEstate\Grid\SimilarProperties;
 use MB\RealEstate\I18n\CatalogTranslations;
+use MB\RealEstate\I18n\CoreContextFallback;
 use MB\RealEstate\I18n\CoreTranslations;
 use MB\RealEstate\I18n\LanguageSetup;
 use MB\RealEstate\I18n\PreviewLanguage;
@@ -69,6 +70,7 @@ use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\RowBuilder;
 use MB\RealEstate\Seo\CatalogAlternates;
 use MB\RealEstate\Seo\PropertySchema;
+use MB\RealEstate\Seo\RandomContent;
 use MB\RealEstate\Seo\SearchEngineTags;
 use MB\RealEstate\Seo\SocialTags;
 use MB\RealEstate\Taxonomies\Agency;
@@ -133,6 +135,7 @@ function boot(): void {
 		new TranslatedPassword(),
 		new TranslationAccess(),
 		new CatalogTranslations(),
+		new CoreContextFallback(),
 		new PreviewLanguage(),
 		new PropertyType(),
 		new Location(),
@@ -160,6 +163,7 @@ function boot(): void {
 		new BlockRegistrar( new BlockFinder( __DIR__ . '/build' ), array( 'property-grid' => array( $property_grid, 'render' ) ) ),
 		new PropertyBreadcrumbs(),
 		new PropertySchema(),
+		new RandomContent(),
 		$schema,
 		$index_sync,
 		new LocationSync( $index_table, $index_state, $index_sync, $rebuilder ),
