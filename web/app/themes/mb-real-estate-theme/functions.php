@@ -127,7 +127,7 @@ function mbre_find_pages(): array {
 	$pages = mbre_read_pages(
 		array(
 			// The Ukrainian addresses in data/pages.json, which is not a part of the theme. Tests fail when the two differ.
-			'post_name__in' => array( 'about', 'agencies', 'mortgage' ),
+			'post_name__in' => array( 'about', 'agencies', 'map', 'mortgage' ),
 			'post_parent'   => 0,
 		)
 	);

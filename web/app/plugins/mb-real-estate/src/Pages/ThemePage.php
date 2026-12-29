@@ -92,8 +92,9 @@ final class ThemePage {
 	 * @throws RuntimeException When the theme has no text or template for the page, or a page found is not the right one.
 	 */
 	public function check(): void {
-		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( $this->pattern ) ) {
-			throw new RuntimeException( 'The text of the page is in the theme: run "wp theme activate mb-real-estate-theme".' );
+		if ( ! $this->has_pattern() ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
+			throw new RuntimeException( sprintf( 'Nothing is changed: the active theme has no pattern "%1$s" with the text of the page "%2$s". Run "wp theme activate mb-real-estate-theme", or update the theme.', $this->pattern, $this->name ) );
 		}
 
 		// WordPress looks at the template only after it has saved the page.
@@ -116,6 +117,23 @@ final class ThemePage {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Not output: the CLI command prints the message.
 			throw new RuntimeException( sprintf( 'Nothing is changed: the post %1$d has the address of the page "%2$s" and a text of its own, so it gets no translation.', $page_id, $this->name ) );
 		}
+	}
+
+	/**
+	 * Checks whether the theme has the pattern, also one that is newer than the list WordPress keeps.
+	 *
+	 * @return bool
+	 */
+	private function has_pattern(): bool {
+		$registry = WP_Block_Patterns_Registry::get_instance();
+
+		if ( ! $registry->is_registered( $this->pattern ) ) {
+			// WordPress keeps the list of the pattern files per version of the theme: a file added since is not in it.
+			wp_get_theme()->delete_pattern_cache();
+			_register_theme_block_patterns();
+		}
+
+		return $registry->is_registered( $this->pattern );
 	}
 
 	/**

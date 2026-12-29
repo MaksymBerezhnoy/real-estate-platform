@@ -229,7 +229,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->assertSame( $created, $output );
-		$this->assertCount( 6, get_pages( array( 'lang' => '' ) ) );
+		$this->assertCount( 8, get_pages( array( 'lang' => '' ) ) );
 	}
 
 	/**
@@ -241,6 +241,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		return array(
 			'about'    => array( '/about/', '/en/about-the-project/' ),
 			'agencies' => array( '/agencies/', '/en/real-estate-agencies/' ),
+			'map'      => array( '/map/', '/en/map-search/' ),
 			'mortgage' => array( '/mortgage/', '/en/mortgage-calculator/' ),
 		);
 	}

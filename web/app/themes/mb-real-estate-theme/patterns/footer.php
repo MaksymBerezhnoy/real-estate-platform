@@ -25,6 +25,7 @@ $mbre_menus           = array(
 				)
 			),
 			array( __( 'All properties', 'mb-real-estate-theme' ), mbre_catalog_url() ),
+			...mbre_page_links( array( 'map' => array( __( 'Map search', 'mb-real-estate-theme' ) ) ) ),
 		),
 	),
 	array(
