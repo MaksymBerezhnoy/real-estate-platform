@@ -42,6 +42,8 @@ const view = {
 	request: null,
 	// The area of the answer that the state holds, as it was sent.
 	polygon: '',
+	// The area of the running request.
+	requested: '',
 	timer: 0,
 	// The "Draw area" button: it takes the focus of a button that hides.
 	drawButton: null,
@@ -141,10 +143,6 @@ const { state, actions } = store( 'mbre/property-map', {
 				return;
 			}
 
-			// An older answer never replaces a newer one: its request is cancelled, and it checks below.
-			view.request?.abort();
-			view.request = null;
-
 			const bounds = map.getBounds();
 			const polygon =
 				state.area ||
@@ -155,6 +153,19 @@ const { state, actions } = store( 'mbre/property-map', {
 					],
 					search.bounds
 				);
+
+			// The request on its way is for this very area: a move of the map around a drawn area.
+			if (
+				isRepeated !== true &&
+				view.request &&
+				polygon === view.requested
+			) {
+				return;
+			}
+
+			// An older answer never replaces a newer one: its request is cancelled, and it checks below.
+			view.request?.abort();
+			view.request = null;
 
 			// Without the argument the search would answer for the whole city.
 			if ( polygon === '' ) {
@@ -183,6 +194,7 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			const request = new AbortController();
 			view.request = request;
+			view.requested = polygon;
 
 			const url = new URL( search.restUrl );
 			url.searchParams.set( 'polygon', polygon );
@@ -215,10 +227,12 @@ const { state, actions } = store( 'mbre/property-map', {
 				state.hasAnswer = true;
 				state.status = 'ready';
 				view.polygon = polygon;
+				view.request = null;
 			} catch {
 				// A cancelled request is not a failure: a newer one is on its way, or the map is gone.
 				if ( view.request === request ) {
 					state.status = 'failed';
+					view.request = null;
 				}
 			}
 		},

@@ -148,6 +148,10 @@ for ( const site of SITES ) {
 	 * @param {number[][]}                      offsets Pairs of x and y.
 	 */
 	const mark = async ( page, offsets ) => {
+		// The whole map is on the screen, clear of the header of the site.
+		await getRegion( page ).evaluate( ( element ) =>
+			element.scrollIntoView( { block: 'center' } )
+		);
 		const box = await getRegion( page ).boundingBox();
 
 		for ( const [ x, y ] of offsets ) {
@@ -399,7 +403,8 @@ for ( const site of SITES ) {
 		await page.keyboard.press( 'Enter' );
 		await expect( getNotice( page ) ).toHaveText( site.found );
 		await expect( draw ).toBeFocused();
-		expect( polygons ).toHaveLength( count + 1 );
+		// A move of the map just before does not repeat the request.
+		await expectNoRequest( page, polygons, count + 1 );
 	} );
 
 	test( `an area of many corners on the map of ${ path } is sent with at most 100`, async ( {
@@ -415,8 +420,8 @@ for ( const site of SITES ) {
 				const angle = ( 2 * Math.PI * index ) / corners;
 
 				return [
-					Math.round( 180 * Math.cos( angle ) ),
-					Math.round( 180 * Math.sin( angle ) ),
+					Math.round( 120 * Math.cos( angle ) ),
+					Math.round( 120 * Math.sin( angle ) ),
 				];
 			} )
 		);
