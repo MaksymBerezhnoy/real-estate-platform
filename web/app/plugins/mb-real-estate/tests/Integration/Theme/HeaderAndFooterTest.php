@@ -264,6 +264,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				),
 				'http://example.org/#agencies',
 			),
+			'map'      => array( 'map', array( 'footer' => 'Map search' ), null ),
 			'mortgage' => array( 'mortgage', array( 'header' => 'Mortgage' ), 'http://example.org/#mortgage' ),
 		);
 	}

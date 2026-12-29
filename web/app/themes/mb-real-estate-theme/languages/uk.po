@@ -77,7 +77,7 @@ msgstr "Будинки"
 msgid "All properties"
 msgstr "Усі об’єкти"
 
-#: patterns/footer.php:31
+#: patterns/footer.php:32
 msgid "Districts"
 msgstr "Райони"
 
@@ -90,20 +90,20 @@ msgstr "Подільський"
 msgid "Pecherskyi"
 msgstr "Печерський"
 
-#: patterns/footer.php:35
+#: patterns/footer.php:36
 msgid "Project"
 msgstr "Проєкт"
 
 #: patterns/about.php:35
-#: patterns/footer.php:38
+#: patterns/footer.php:39
 msgid "Code on GitHub"
 msgstr "Код на GitHub"
 
-#: patterns/footer.php:59
+#: patterns/footer.php:60
 msgid "A platform for selling real estate in Kyiv. Properties from the city agencies in one catalog."
 msgstr "Платформа продажу нерухомості в Києві. Об’єкти агентств міста в одному каталозі."
 
-#: patterns/footer.php:82
+#: patterns/footer.php:83
 msgid "A demo project on WordPress. The property data is generated."
 msgstr "Демо-проєкт на WordPress. Дані об’єктів згенеровані."
 
@@ -116,7 +116,7 @@ msgstr "Шапка сайту"
 msgid "Main navigation"
 msgstr "Головна навігація"
 
-#: patterns/footer.php:39
+#: patterns/footer.php:40
 #: patterns/header.php:22
 msgid "Agencies"
 msgstr "Агентства"
@@ -313,7 +313,7 @@ msgstr "Назва сайту, головне меню та мови."
 msgid "Language"
 msgstr "Мова"
 
-#: patterns/footer.php:37
+#: patterns/footer.php:38
 #: patterns/header.php:24
 msgid "About the project"
 msgstr "Про проєкт"
@@ -509,3 +509,21 @@ msgstr "До каталогу"
 #: patterns/districts.php:21
 msgid "All of Kyiv"
 msgstr "Увесь Київ"
+
+#: patterns/footer.php:28
+msgid "Map search"
+msgstr "Пошук на карті"
+
+#: patterns/map-page.php
+msgctxt "Pattern title"
+msgid "Map search page"
+msgstr "Сторінка пошуку на карті"
+
+#: patterns/map-page.php
+msgctxt "Pattern description"
+msgid "Text of the page of the map search: a link to the catalog and the map."
+msgstr "Текст сторінки пошуку на карті: посилання на каталог і карта."
+
+#: patterns/map-page.php:17
+msgid "Show as a list"
+msgstr "Показати списком"

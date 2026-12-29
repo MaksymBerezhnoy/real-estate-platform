@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Generator\JsonFile;
+use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Post;
 use WP_UnitTestCase;
@@ -19,6 +20,8 @@ use WP_UnitTestCase;
  * Pages command tests on a site without Polylang.
  */
 final class PagesCommandTest extends WP_UnitTestCase {
+
+	use SourceBlocks;
 
 	/**
 	 * Command under test.
@@ -37,6 +40,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 
 		require_once dirname( __DIR__, 2 ) . '/fixtures/wp-cli.php';
 
+		// The build of the blocks may be missing, and the page of the map search shows a block.
+		$this->register_source_blocks();
 		$this->set_permalink_structure( '/%postname%/' );
 		ProjectTheme::activate( 'uk' );
 		$this->command = new PagesCommand( dirname( WP_CONTENT_DIR, 2 ) . '/data/pages.json' );
@@ -49,6 +54,7 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down(): void {
+		$this->restore_built_blocks();
 		ProjectTheme::deactivate();
 		$this->set_permalink_structure( '' );
 		parent::tear_down();
@@ -70,12 +76,13 @@ final class PagesCommandTest extends WP_UnitTestCase {
 			array(
 				'Success: Created http://example.org/about/',
 				'Success: Created http://example.org/agencies/',
+				'Success: Created http://example.org/map/',
 				'Success: Created http://example.org/mortgage/',
 				'Success: Nothing to create.',
 			),
 			FakeCli::take()
 		);
-		$this->assertCount( 3, get_pages() );
+		$this->assertCount( 4, get_pages() );
 
 		$page = get_page_by_path( 'about' );
 		$this->assertSame( 'Про проєкт', $page->post_title );
@@ -88,10 +95,55 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The page of the map search is wide and shows the map block under a link to the catalog.
+	 *
+	 * @return void
+	 */
+	public function test_map_page(): void {
+		$this->command->setup();
+
+		$page = get_page_by_path( 'map' );
+		$this->assertSame( 'Пошук на карті', $page->post_title );
+		$this->assertSame( 'wide-page', get_page_template_slug( $page ) );
+		$this->assertNotSame( '', $page->post_excerpt );
+
+		$html = apply_filters( 'the_content', $page->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A core filter.
+		$this->assertStringContainsString( 'href="' . get_post_type_archive_link( 'mbre_property' ) . '">Показати списком</a>', $html );
+		$this->assertSame( 1, substr_count( $html, 'data-wp-interactive="mbre/property-map"' ) );
+		$this->assertStringContainsString( 'data-wp-init="callbacks.showMap"', $html );
+		$this->assertStringNotContainsString( '<h1', $html, 'The only h1 is the title of the page in the template.' );
+		$this->assertLessThan( strpos( $html, 'mbre-property-map' ), strpos( $html, 'Показати списком' ) );
+	}
+
+	/**
+	 * A pattern that is newer than the list of patterns WordPress keeps for the theme is found.
+	 *
+	 * @return void
+	 */
+	public function test_pattern_added_after_the_cache(): void {
+		$without_the_map = static fn ( array $files ): array => array_filter( $files, static fn ( string $file ): bool => 'map-page.php' !== basename( $file ) );
+
+		// The list as a site has it that ran the theme before the pattern was added.
+		add_filter( 'theme_block_pattern_files', $without_the_map );
+		wp_get_theme()->delete_pattern_cache();
+		wp_get_theme()->get_block_patterns();
+		remove_filter( 'theme_block_pattern_files', $without_the_map );
+		unregister_block_pattern( 'mb-real-estate-theme/map-page' );
+		$this->assertArrayNotHasKey( 'map-page.php', wp_get_theme()->get_block_patterns(), 'WordPress reads the list it has kept.' );
+
+		$this->command->setup();
+
+		$this->assertContains( 'Success: Created http://example.org/map/', FakeCli::take() );
+		$this->assertCount( 4, get_pages() );
+		$this->assertArrayHasKey( 'map-page.php', wp_get_theme()->get_block_patterns() );
+	}
+
+	/**
 	 * A page of somebody else with the same address stays as it is, and the other pages are created.
 	 *
 	 * @testWith ["about"]
 	 *           ["agencies"]
+	 *           ["map"]
 	 *           ["mortgage"]
 	 *
 	 * @param string $slug Address of the page.
@@ -104,9 +156,9 @@ final class PagesCommandTest extends WP_UnitTestCase {
 
 		$output = FakeCli::take();
 		$this->assertContains( "Warning: The post $page->ID has a text of its own and is left as it is.", $output );
-		$this->assertCount( 2, preg_grep( '~^Success: Created http://example\.org/[a-z]+/$~', $output ) );
-		$this->assertCount( 3, $output );
-		$this->assertCount( 3, get_pages() );
+		$this->assertCount( 3, preg_grep( '~^Success: Created http://example\.org/[a-z]+/$~', $output ) );
+		$this->assertCount( 4, $output );
+		$this->assertCount( 4, get_pages() );
 		$this->assertEquals( $page->to_array(), get_post( $page->ID )->to_array() );
 	}
 
@@ -168,6 +220,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 */
 	public function test_missing_theme(): void {
 		ProjectTheme::deactivate();
+		// With the theme still active the command would read its patterns again.
+		switch_theme( WP_DEFAULT_THEME );
 
 		try {
 			$this->command->setup();
