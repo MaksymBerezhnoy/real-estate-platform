@@ -544,12 +544,22 @@ curl -X POST -H 'Content-Type: application/json' \
   Every admitted request counts, also one answered from the cache. Without a key nothing is
   counted. The minute is counted before the day, so a request that the minute refuses does not
   use up the day. A request whose clock is still in the window before (a slow one, or a server
-  with another clock) counts in the current window. When a counter cannot be written, such as
-  after a deadlock, the request is refused with a `Retry-After` of 5 seconds. A distributed
-  client can use up the daily limit and switch the AI search off for everybody until midnight
-  UTC: that is accepted, the bill stays bounded and the plain search keeps working. A window is fixed, so a client can send its limit at the end of one minute and again
-  at the start of the next: twice the limit within a few seconds, never more than the limit in
-  one window. The address is `REMOTE_ADDR` only: `X-Forwarded-For` and similar headers are
+  with another clock) counts in the current window.
+- **What the limits do not promise.** A window is fixed, so a client can send its limit at the
+  end of one minute and again at the start of the next: twice the limit within a few seconds.
+  The limits of the site are strict in one window. The limit of an address is not quite: the
+  first request of a new minute deletes the address counters of earlier minutes, so an address
+  whose late requests still carry the clock of the old minute can get a fresh 10 there (30
+  instead of 20 across two minutes was observed). When a counter cannot be written, such as
+  after a deadlock, the request is refused with a `Retry-After` of 5 seconds; under a flood
+  without pauses (40 parallel processes were tried) InnoDB deadlocks refuse most requests this
+  way: fewer are admitted than the limits allow, never more. A server clock that jumps far
+  ahead leaves a window of the future in the counters, and the route then refuses every request
+  until the real time catches up or the options `mbre_ai_limit_minute`, `mbre_ai_limit_day` and
+  `mbre_ai_limit_address_*` are deleted. A distributed client can use up the daily limit and
+  switch the AI search off for everybody until midnight UTC: that is accepted, the bill stays
+  bounded and the plain search keeps working.
+- **The address** is `REMOTE_ADDR` only: `X-Forwarded-For` and similar headers are
   written by the client. Behind a reverse proxy or a CDN that address is the proxy, so all
   visitors share one limit until the web server is set up to restore the real address. An IPv6
   client is counted by its /64 network.
