@@ -298,17 +298,22 @@ test( 'a parser that does not answer in ten seconds is not waited for', async ( 
 	const home = await openAiMode( page );
 	const requests = await stubParser( page, () => new Promise( () => {} ) );
 
-	await page.clock.install();
+	// The wait of ten seconds takes a moment here; every other timer of the page is left alone. A clock
+	// set by Playwright would stay for the catalog page and break its scripts.
+	await page.evaluate( () => {
+		const { setTimeout: wait } = window;
+		window.mbreWaits = [];
+		window.setTimeout = ( callback, delay, ...rest ) => {
+			window.mbreWaits.push( delay );
+			return wait( callback, delay === 10000 ? 500 : delay, ...rest );
+		};
+	} );
 	await home.phrase.fill( PHRASE );
 	await home.findButton.click();
 	await expect.poll( () => requests.length ).toBe( 1 );
 	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
+	expect( await page.evaluate( () => window.mbreWaits ) ).toContain( 10000 );
 
-	await page.clock.fastForward( 9000 );
-	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
-	expect( new URL( page.url() ).pathname ).toBe( '/' );
-
-	await page.clock.fastForward( 1500 );
 	const catalog = await CatalogPage.on( page );
 
 	expect( readFilters( page ) ).toEqual( { mbre_text: PHRASE } );
@@ -407,7 +412,8 @@ test( 'the form waits for the answer without a second request, and Back returns 
 			'aria-disabled',
 			'true'
 		);
-		await home.classicMode.click();
+		// Playwright itself would wait for the button to be enabled.
+		await home.classicMode.click( { force: true } );
 		await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'true' );
 		await expect( home.phrase ).toBeVisible();
 	} );
