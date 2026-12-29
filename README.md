@@ -867,7 +867,8 @@ a click on the first corner searches inside it, and "Clear area" goes back to wh
 moving the map does not change the result, and Escape drops a drawing in progress. The script sends at most 99
 corners and the first one again, rounded to six decimal places and kept inside the box of the endpoint; an outline
 that crosses itself is not sent, and the text under the map says so. While an area is drawn that text is also shown
-over the map, under the buttons, and so is the reason of a refusal until the next action; the map is not searched
+over the map, under the buttons (a shorter one where the pointer is a finger), and so is the reason of a refusal
+until the next action; the outline in progress is drawn above the markers; the map is not searched
 while it is moved under a drawing, only once when the drawing ends. A drag marks no corner, and the second click of
 a double click that closes an outline does nothing. "Draw area" is before the map in the Tab order and hands the
 focus to the map when it is pressed from the keyboard; "Done" and "Clear area" come after the map. No price label

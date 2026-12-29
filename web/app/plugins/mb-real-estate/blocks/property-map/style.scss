@@ -76,7 +76,9 @@
 		// A mark in the centre, where Enter puts a corner. Only for the keyboard:
 		// the pointer and a finger mark where they press.
 		&--drawing:has(.mbre-property-map__canvas:focus-visible)::after {
-			$ink: var(--wp--preset--color--contrast);
+			// Not the ink of the price labels and of the names on the map.
+			$ink: var(--wp--preset--color--accent);
+			$edge: var(--wp--preset--color--base);
 
 			content: "";
 			position: absolute;
@@ -90,6 +92,10 @@
 				linear-gradient($ink, $ink) center / 100% 2px no-repeat,
 				linear-gradient($ink, $ink) center / 2px 100% no-repeat;
 			transform: translate(-50%, -50%);
+			// A light outline around both lines.
+			filter:
+				drop-shadow(1px 0 0 $edge) drop-shadow(-1px 0 0 $edge)
+				drop-shadow(0 1px 0 $edge) drop-shadow(0 -1px 0 $edge);
 			pointer-events: none;
 		}
 	}
@@ -186,6 +192,13 @@
 	& &__stage--drawing &__canvas {
 		cursor: crosshair;
 		touch-action: none;
+	}
+
+	// The outline in progress and its corners lie above the prices, in a pane
+	// of the library that the script adds. A press goes through it.
+	& &__draft {
+		z-index: 620;
+		pointer-events: none;
 	}
 
 	// A point and the tail of a label are parts of the link, and inherit this.
@@ -321,16 +334,16 @@
 
 	&__notice {
 		margin: 0;
+	}
 
-		// Still read by a screen reader.
-		&--unseen {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-		}
+	// Read by a screen reader only: the same text is shown over the map.
+	&__spoken {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	// Tall enough for a finger.

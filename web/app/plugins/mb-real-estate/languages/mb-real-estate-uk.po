@@ -1544,15 +1544,15 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:90
+#: blocks/property-map/render.php:91
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:106
+#: blocks/property-map/render.php:107
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
-#: blocks/property-map/render.php:107
+#: blocks/property-map/render.php:108
 msgid "The properties on the map will be listed here."
 msgstr "Тут з’явиться список об’єктів, показаних на карті."
 
@@ -1708,7 +1708,7 @@ msgstr "У цій області немає об’єктів. Пересунь�
 msgid "The properties could not be loaded."
 msgstr "Не вдалося завантажити об’єкти."
 
-#: blocks/property-map/render.php:103
+#: blocks/property-map/render.php:104
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1820,32 +1820,36 @@ msgstr "Об’єктів у намальованій області: %s."
 msgid "No properties in the drawn area. Draw a larger area or clear it."
 msgstr "У намальованій області немає об’єктів. Намалюйте більшу область або очистіть її."
 
-#: blocks/property-map/render.php:70
+#: blocks/property-map/render.php:71
 msgid "Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels."
 msgstr "Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує."
 
 #. translators: %s: number of corners of the area marked so far.
-#: blocks/property-map/render.php:72
+#: blocks/property-map/render.php:73
 #, php-format
 msgid "Corners marked: %s. Choose “Done” after the last one."
 msgstr "Позначено кутів: %s. Після останнього натисніть «Готово»."
 
-#: blocks/property-map/render.php:73
+#: blocks/property-map/render.php:74
 msgid "An area needs at least three corners, so the search has not changed."
 msgstr "Область повинна мати щонайменше три кути, тому пошук не змінився."
 
-#: blocks/property-map/render.php:74
+#: blocks/property-map/render.php:75
 msgid "The outline crosses itself, so the search has not changed. Draw the area again."
 msgstr "Контур перетинає сам себе, тому пошук не змінився. Намалюйте область ще раз."
 
-#: blocks/property-map/render.php:87
+#: blocks/property-map/render.php:88
 msgid "Draw area"
 msgstr "Намалювати область"
 
-#: blocks/property-map/render.php:93
+#: blocks/property-map/render.php:94
 msgid "Done"
 msgstr "Готово"
 
-#: blocks/property-map/render.php:94
+#: blocks/property-map/render.php:95
 msgid "Clear area"
 msgstr "Очистити область"
+
+#: blocks/property-map/render.php:70
+msgid "Tap the map to mark the corners of the area, then choose “Done”."
+msgstr "Торкайтеся карти, щоб позначити кути області, потім натисніть «Готово»."

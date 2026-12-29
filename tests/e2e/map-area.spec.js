@@ -23,6 +23,7 @@ const SITES = [
 		failedKept:
 			'Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні.',
 		retry: 'Спробувати ще раз',
+		touch: 'Торкайтеся карти, щоб позначити кути області, потім натисніть «Готово».',
 		hint: 'Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує.',
 		points: ( count ) =>
 			`Позначено кутів: ${ count }. Після останнього натисніть «Готово».`,
@@ -45,6 +46,7 @@ const SITES = [
 		failedKept:
 			'The properties of this area could not be loaded. The map still shows the previous ones.',
 		retry: 'Try again',
+		touch: 'Tap the map to mark the corners of the area, then choose “Done”.',
 		hint: 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.',
 		points: ( count ) =>
 			`Corners marked: ${ count }. Choose “Done” after the last one.`,
@@ -532,7 +534,8 @@ for ( const site of SITES ) {
 		await tabTo( done );
 		await page.keyboard.press( 'Enter' );
 		await expect( getNotice( page ) ).toHaveText( site.foundInArea );
-		await expect( draw ).toBeFocused();
+		// "Clear area" took the place of "Done", and its focus: not 50 prices away.
+		await expect( clear ).toBeFocused();
 		expect( polygons ).toHaveLength( 2 );
 
 		const ring = getRing( polygons.at( -1 ) );
@@ -543,6 +546,7 @@ for ( const site of SITES ) {
 		expect( ring[ 2 ][ 0 ] ).toBeLessThan( ring[ 1 ][ 0 ] );
 
 		// Escape on the map leaves the focus there. The map did not move: no search.
+		await draw.focus();
 		await page.keyboard.press( 'Enter' );
 		await expect( region ).toBeFocused();
 		await page.keyboard.press( 'Escape' );
@@ -608,7 +612,7 @@ for ( const site of SITES ) {
 		await notice.evaluate( ( element ) => {
 			window.mbreNotices = [];
 			new window.MutationObserver( () =>
-				window.mbreNotices.push( element.textContent )
+				window.mbreNotices.push( element.textContent.trim() )
 			).observe( element, {
 				childList: true,
 				characterData: true,
@@ -822,6 +826,37 @@ for ( const site of SITES ) {
 		await expectClear( 1 );
 	} );
 
+	test( `a refusal on the map of ${ path } outlives a zoom that began before it`, async ( {
+		page,
+	} ) => {
+		// With motion: the zoom takes a quarter of a second.
+		const polygons = await stubMap( page );
+		await page.goto( path );
+		await expect( getNotice( page ) ).toHaveText( site.found );
+		const hint = getHint( page );
+
+		await getButton( page, site.draw ).click();
+		await mark( page, [
+			[ -100, 0 ],
+			[ 100, 0 ],
+		] );
+		await expect( hint ).toHaveText( site.points( 2 ) );
+		await getRegion( page ).focus();
+		await page.keyboard.press( 'Equal' );
+		await getButton( page, site.done ).click();
+		await expect( hint ).toHaveText( site.tooFew );
+
+		// The map is searched where the zoom left it, and the refusal stays.
+		await expect.poll( () => polygons.length ).toBe( 2 );
+		await page.waitForTimeout( 800 );
+		await expect( hint ).toHaveText( site.tooFew );
+
+		// A move that begins after the refusal takes it away.
+		await getRegion( page ).focus();
+		await page.keyboard.press( 'ArrowRight' );
+		await expect( hint ).toBeHidden();
+	} );
+
 	test.describe( 'on a screen lower than the map', () => {
 		test.use( { viewport: { width: 1440, height: 900 } } );
 
@@ -858,11 +893,20 @@ for ( const site of SITES ) {
 			await expect( getNotice( page ) ).toHaveText(
 				`${ site.tooFew } ${ site.found }`
 			);
+			// Announced with the count, and seen once: under the map only the count is drawn.
+			const parts = getNotice( page ).locator( 'span' );
+			await expect( parts.last() ).toHaveText( site.found );
+			expect( ( await parts.first().boundingBox() ).width ).toBeLessThan(
+				2
+			);
 			expect( await isAtTop() ).toBe( true );
 
 			// The next thing the visitor does takes it away.
 			await draw.click();
 			await expect( hint ).toHaveText( site.hint );
+			// A press on the text leaves the focus in the block: Escape, which the text names, still works.
+			await hint.click();
+			await expect( page.locator( ':focus' ) ).toHaveCount( 1 );
 			await page.keyboard.press( 'Escape' );
 			await expect( hint ).toBeHidden();
 			await expect( getNotice( page ) ).toHaveText( site.found );
@@ -1059,6 +1103,41 @@ for ( const site of SITES ) {
 			await page.mouse.click( label.x, label.y );
 			await expect( getNotice( page ) ).toHaveText( site.points( 2 ) );
 			await expectNothingOpen();
+
+			// The corners and the line of the drawing are painted above the prices they were put on.
+			expect(
+				await getRegion( page ).evaluate( ( element ) => {
+					const view = element.ownerDocument.defaultView;
+					// The layers of the map, each with its place in the stack.
+					const getLayer = ( node ) =>
+						Number(
+							view.getComputedStyle(
+								node.closest(
+									'.leaflet-pane:not(.leaflet-map-pane)'
+								)
+							).zIndex
+						);
+					const paths = [ ...element.querySelectorAll( 'path' ) ];
+
+					return {
+						paths: paths.length,
+						isAbove: paths.every(
+							( shape ) =>
+								getLayer( shape ) >
+								getLayer(
+									element.querySelector(
+										'a[href*="/property/"]'
+									)
+								)
+						),
+						takesPresses: paths.some(
+							( shape ) =>
+								view.getComputedStyle( shape ).pointerEvents !==
+								'none'
+						),
+					};
+				} )
+			).toEqual( { paths: 3, isAbove: true, takesPresses: false } );
 			// Away from the markers, so that none is under the pointer when they take presses again.
 			await draw.hover();
 			await page.keyboard.press( 'Escape' );
@@ -1089,6 +1168,15 @@ for ( const site of SITES ) {
 		test( `an area is drawn on the map of ${ path } with a finger`, async ( {
 			page,
 		} ) => {
+			// A phone, whatever the browser of the test says about its pointer.
+			await page.addInitScript( () => {
+				const matchMedia = window.matchMedia.bind( window );
+
+				window.matchMedia = ( query ) =>
+					query === '(pointer: coarse)'
+						? { matches: true }
+						: matchMedia( query );
+			} );
 			const polygons = await open( page );
 			const hasNoOverflow = () =>
 				page.evaluate(
@@ -1101,8 +1189,11 @@ for ( const site of SITES ) {
 			const box = await getRegion( page ).boundingBox();
 			const centre = [ box.x + box.width / 2, box.y + box.height / 2 ];
 
-			// The text about the drawing is inside the map, and a finger on the map does not scroll the page.
+			// The text about the drawing speaks of a finger, is inside the map, and a finger on the map does not scroll the page.
+			await expect( getHint( page ) ).toHaveText( site.touch );
+			await expect( getNotice( page ) ).toHaveText( site.touch );
 			const hint = await getHint( page ).boundingBox();
+			expect( hint.height ).toBeLessThan( 80 );
 			expect( hint.x ).toBeGreaterThanOrEqual( box.x );
 			expect( hint.x + hint.width ).toBeLessThanOrEqual(
 				box.x + box.width

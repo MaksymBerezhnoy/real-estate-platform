@@ -197,6 +197,13 @@ test( 'placeLabels() keeps the labels clear of the controls', () => {
 	assert.deepEqual( full.get( 3 ), ABOVE );
 } );
 
+test( 'placeLabels() keeps the tail of a label out from under a control', () => {
+	// The point is under the zoom buttons. The label fits to the right of them, its tail would not.
+	const full = placeLabels( [ label( 1, 50, 60 ) ], FRAME );
+
+	assert.equal( full.has( 1 ), false );
+} );
+
 test( 'placeLabels() leaves a property without a free place as a point', () => {
 	// The middle one has a point on each side, where its label would go.
 	const full = placeLabels(

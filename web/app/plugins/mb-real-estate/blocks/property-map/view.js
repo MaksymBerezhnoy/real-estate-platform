@@ -1,4 +1,9 @@
-import { getContext, getElement, store } from '@wordpress/interactivity';
+import {
+	getContext,
+	getElement,
+	store,
+	withSyncEvent,
+} from '@wordpress/interactivity';
 import {
 	circleMarker,
 	control,
@@ -41,6 +46,9 @@ const CLOSE_DISTANCE = 8;
 // The same for a press that marks a corner.
 const CLICK_DISTANCE = 5;
 
+// The pane of the library for the area being drawn. The script adds it, above the pane of the markers.
+const DRAFT_PANE = 'mbreDraft';
+
 // Milliseconds after a click closed an outline in which the map takes no other click: the second one of a double click.
 const QUIET_TIME = 500;
 
@@ -77,6 +85,11 @@ const view = {
 	timer: 0,
 	// The "Draw area" button: it takes the focus of a button that hides.
 	drawButton: null,
+	// The "Clear area" button, and whether it takes the focus when it shows.
+	clearButton: null,
+	isClearNext: false,
+	// Whether the move of the map in progress started after the refusal on the screen.
+	isLateMove: false,
 	// The buttons over the map. One that shows or hides changes where a price label fits.
 	tools: new Set(),
 	toolsObserver: null,
@@ -120,7 +133,12 @@ const { state, actions } = store( 'mbre/property-map', {
 		refusal: '',
 		// Whether "items" and "total" are the answer for a drawn area, not for the visible one.
 		isAreaAnswer: false,
-		// The text over the map: about the drawing in progress, or why the last one was not applied.
+		// Whether the drawing in progress started on a device with a finger as its pointer.
+		isTouch: false,
+		/*
+		 * The text over the map, which is also the first part of what is announced: about the
+		 * drawing in progress, or why the last one was not applied.
+		 */
 		get hint() {
 			const { texts, locale } = getContext();
 
@@ -128,12 +146,15 @@ const { state, actions } = store( 'mbre/property-map', {
 				return state.refusal ? texts[ state.refusal ] : '';
 			}
 
-			return state.points
-				? fill(
-						texts.drawPoints,
-						new Intl.NumberFormat( locale ).format( state.points )
-					)
-				: texts.drawHint;
+			if ( state.points ) {
+				return fill(
+					texts.drawPoints,
+					new Intl.NumberFormat( locale ).format( state.points )
+				);
+			}
+
+			// A finger has no arrow keys, and the long text would cover a fifth of a small map.
+			return state.isTouch ? texts.drawTouch : texts.drawHint;
 		},
 		get canClear() {
 			return state.area !== '' && ! state.isDrawing;
@@ -148,28 +169,25 @@ const { state, actions } = store( 'mbre/property-map', {
 		get hasFailed() {
 			return state.status === 'failed';
 		},
-		// The text under the map. While a request runs, it keeps describing the last answer.
+		/*
+		 * The text under the map, about the search. While a request runs, it keeps describing the
+		 * last answer. What state.hint says is not repeated here.
+		 */
 		get notice() {
 			const { texts, locale, perPage } = getContext();
 			const number = new Intl.NumberFormat( locale );
 
 			if ( state.isDrawing ) {
-				return state.hint;
+				return '';
 			}
-
-			const refusal = state.refusal ? texts[ state.refusal ] : '';
-			const join = ( text ) =>
-				refusal && text ? `${ refusal } ${ text }` : refusal || text;
 
 			if ( state.hasFailed ) {
 				// The markers of the last answer stay on the map, and the text says so.
-				return join(
-					state.items.length > 0 ? texts.failedKept : texts.failed
-				);
+				return state.items.length > 0 ? texts.failedKept : texts.failed;
 			}
 
 			if ( ! state.hasAnswer ) {
-				return refusal;
+				return '';
 			}
 
 			const shown = state.items.length;
@@ -190,8 +208,7 @@ const { state, actions } = store( 'mbre/property-map', {
 				count = fill( counts.found, number.format( shown ) );
 			}
 
-			// After a refusal the answer on the map is still the one of the search before the drawing.
-			return join( count );
+			return count;
 		},
 	},
 	actions: {
@@ -335,12 +352,18 @@ const { state, actions } = store( 'mbre/property-map', {
 				className:
 					'mbre-property-map__area mbre-property-map__area--draft',
 				interactive: false,
+				pane: DRAFT_PANE,
 			} ).addTo( map );
 			view.draftCorners = layerGroup().addTo( map );
 			// A finger or the pointer marks corners now, it does not move the map.
 			DRAWING_HANDLERS.forEach( ( name ) => map[ name ].disable() );
 			map.on( 'click', addClickedPoint );
-			Object.assign( state, { isDrawing: true, points: 0, refusal: '' } );
+			Object.assign( state, {
+				isDrawing: true,
+				points: 0,
+				refusal: '',
+				isTouch: window.matchMedia( '(pointer: coarse)' ).matches,
+			} );
 			/*
 			 * From the keyboard, where a click has no count of presses, the visitor goes on with
 			 * the map: the arrow keys and Enter. Otherwise the button keeps the focus, which
@@ -351,7 +374,7 @@ const { state, actions } = store( 'mbre/property-map', {
 			target?.focus( { preventScroll: true } );
 		},
 		// The "Done" button: the drawing becomes the area of the search, when the search can take it.
-		finish() {
+		finish( event ) {
 			const area = getArea( view.draft, view.search.bounds );
 
 			stopDrawing();
@@ -363,9 +386,18 @@ const { state, actions } = store( 'mbre/property-map', {
 				return;
 			}
 
+			/*
+			 * From the keyboard "Done" had the focus, and "Clear area" takes its place: it gets
+			 * the focus when it shows. All the prices are between "Draw area" and it.
+			 */
+			view.isClearNext = event?.detail === 0;
 			state.area = area.polygon;
 			actions.load();
 		},
+		// A press on the text over the map: the focus stays where it is, inside the block.
+		keepFocus: withSyncEvent( ( event ) => {
+			event.preventDefault();
+		} ),
 		// The "Clear area" button: back to the search of the visible area.
 		clear() {
 			view.drawButton?.focus( { preventScroll: true } );
@@ -458,12 +490,17 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// Every move, zoom and resize ends with "moveend": one request after the map has rested.
 			const loadLater = () => {
+				const { isLateMove } = view;
+				view.isLateMove = false;
+
 				if ( state.isDrawing ) {
 					return;
 				}
 
-				// A refused drawing is said until the visitor does something else.
-				state.refusal = '';
+				// A refused drawing is said until the visitor does something else: a move that began before it does not count.
+				if ( isLateMove ) {
+					state.refusal = '';
+				}
 				window.clearTimeout( view.timer );
 				view.timer = window.setTimeout( actions.load, MOVE_DELAY );
 			};
@@ -491,7 +528,14 @@ const { state, actions } = store( 'mbre/property-map', {
 			map.on( 'resize', limitZoom );
 			// The labels have other neighbours after a zoom, and other edges after a move.
 			map.on( 'moveend', placeMarkers );
+			map.on( 'movestart', () => {
+				view.isLateMove = state.refusal !== '';
+			} );
 			map.on( 'moveend', loadLater );
+			// A class, so that the stylesheet places the pane and lets presses through it.
+			map.createPane( DRAFT_PANE ).classList.add(
+				'mbre-property-map__draft'
+			);
 
 			// Before the listeners of the library and of the markers, which are further down.
 			const container = map.getContainer();
@@ -538,6 +582,8 @@ const { state, actions } = store( 'mbre/property-map', {
 					areaShape: null,
 					press: null,
 					quietUntil: 0,
+					isClearNext: false,
+					isLateMove: false,
 				} );
 				// A map that appears again starts without a drawing and without an area.
 				Object.assign( state, {
@@ -635,7 +681,19 @@ const { state, actions } = store( 'mbre/property-map', {
 				dropTool();
 			};
 		},
-		// Runs once for each of the other buttons over the map.
+		// Runs once for the "Clear area" button.
+		keepClearButton() {
+			const { ref } = getElement();
+			const dropTool = keepTool( ref );
+
+			view.clearButton = ref;
+
+			return () => {
+				view.clearButton = null;
+				dropTool();
+			};
+		},
+		// Runs once for each of the other elements over the map.
 		keepTool() {
 			return keepTool( getElement().ref );
 		},
@@ -681,6 +739,7 @@ function addPoint( latlng ) {
 		circleMarker( point, {
 			className: 'mbre-property-map__corner',
 			interactive: false,
+			pane: DRAFT_PANE,
 			radius: 5,
 		} )
 	);
@@ -759,7 +818,15 @@ function stopDrawing() {
  * or hides, after the page has changed: a hidden element has no size. Returns what forgets the button.
  */
 function keepTool( button ) {
-	view.toolsObserver ??= new window.ResizeObserver( placeMarkers );
+	view.toolsObserver ??= new window.ResizeObserver( () => {
+		placeMarkers();
+
+		// "Clear area" is on the page now.
+		if ( view.isClearNext && view.clearButton?.offsetWidth ) {
+			view.isClearNext = false;
+			view.clearButton.focus( { preventScroll: true } );
+		}
+	} );
 	view.tools.add( button );
 	view.toolsObserver.observe( button );
 

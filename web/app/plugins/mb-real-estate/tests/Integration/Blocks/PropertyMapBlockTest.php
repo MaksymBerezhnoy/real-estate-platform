@@ -101,6 +101,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 					'found'  => 'Properties in the drawn area: %s.',
 					'none'   => 'No properties in the drawn area. Draw a larger area or clear it.',
 				),
+				'drawTouch'   => 'Tap the map to mark the corners of the area, then choose “Done”.',
 				'drawHint'    => 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.',
 				'drawPoints'  => 'Corners marked: %s. Choose “Done” after the last one.',
 				'tooFew'      => 'An area needs at least three corners, so the search has not changed.',
@@ -123,22 +124,23 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 'state.isDrawing', $tags->get_attribute( 'data-wp-class--mbre-property-map__stage--drawing' ) );
 
 		$buttons = array(
-			'Draw area'  => array( 'actions.draw', null ),
-			'Done'       => array( 'actions.finish', '!state.isDrawing' ),
-			'Clear area' => array( 'actions.clear', '!state.canClear' ),
+			'Draw area'  => array( 'actions.draw', null, 'callbacks.keepDrawButton' ),
+			'Done'       => array( 'actions.finish', '!state.isDrawing', 'callbacks.keepTool' ),
+			'Clear area' => array( 'actions.clear', '!state.canClear', 'callbacks.keepClearButton' ),
 		);
 
-		foreach ( $buttons as $name => list( $action, $hidden ) ) {
+		foreach ( $buttons as $name => list( $action, $hidden, $init ) ) {
 			$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
 			$this->assertSame( array( 'button', $action ), array( $tags->get_attribute( 'type' ), $tags->get_attribute( 'data-wp-on--click' ) ), $name );
 			$this->assertSame( $hidden, $tags->get_attribute( 'data-wp-bind--hidden' ), $name );
 			$this->assertSame( null !== $hidden, null !== $tags->get_attribute( 'hidden' ), $name );
-			$this->assertSame( null === $hidden ? 'callbacks.keepDrawButton' : 'callbacks.keepTool', $tags->get_attribute( 'data-wp-init' ), $name . ': no price label goes under the button.' );
+			$this->assertSame( $init, $tags->get_attribute( 'data-wp-init' ), $name . ': no price label goes under the button.' );
 			$this->assertStringContainsString( '>' . $name . '</button>', $html );
 		}
 
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__hint' ) ) );
 		$this->assertSame( array( 'state.hint', '!state.hint', 'callbacks.keepTool' ), array( $tags->get_attribute( 'data-wp-text' ), $tags->get_attribute( 'data-wp-bind--hidden' ), $tags->get_attribute( 'data-wp-init' ) ) );
+		$this->assertSame( 'actions.keepFocus', $tags->get_attribute( 'data-wp-on--mousedown' ), 'A press on the text leaves the focus in the block.' );
 		$this->assertSame( array( 'true', true ), array( $tags->get_attribute( 'aria-hidden' ), $tags->get_attribute( 'hidden' ) ), 'A copy for the eyes: the text under the map is the one announced.' );
 
 		$this->assertStringContainsString( 'aria-pressed="false" data-wp-init="callbacks.keepDrawButton" data-wp-bind--aria-pressed="state.isDrawing"', $html, 'The server knows that nothing is drawn yet.' );
@@ -164,7 +166,11 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
 
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__notice' ) ) );
-		$this->assertSame( array( 'status', 'state.notice' ), array( $tags->get_attribute( 'role' ), $tags->get_attribute( 'data-wp-text' ) ) );
+		$this->assertSame( 'status', $tags->get_attribute( 'role' ) );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__spoken' ) ) );
+		$this->assertSame( 'state.hint', $tags->get_attribute( 'data-wp-text' ), 'What is shown over the map is announced here.' );
+		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'span' ) ) );
+		$this->assertSame( 'state.notice', $tags->get_attribute( 'data-wp-text' ) );
 
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__retry' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ), 'No button to repeat a request that has not failed.' );

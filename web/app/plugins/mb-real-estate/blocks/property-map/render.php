@@ -67,6 +67,7 @@ $mbre_wrapper = array(
 					'found'  => __( 'Properties in the drawn area: %s.', 'mb-real-estate' ),
 					'none'   => __( 'No properties in the drawn area. Draw a larger area or clear it.', 'mb-real-estate' ),
 				),
+				'drawTouch'   => __( 'Tap the map to mark the corners of the area, then choose “Done”.', 'mb-real-estate' ),
 				'drawHint'    => __( 'Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels.', 'mb-real-estate' ),
 				/* translators: %s: number of corners of the area marked so far. */
 				'drawPoints'  => __( 'Corners marked: %s. Choose “Done” after the last one.', 'mb-real-estate' ),
@@ -91,15 +92,15 @@ $mbre_wrapper = array(
 			<?php // After the map in the page: the Tab key goes from the map on to "Done". ?>
 			<div class="mbre-property-map__tools mbre-property-map__tools--below">
 				<button class="mbre-property-map__tool mbre-property-map__tool--primary" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.isDrawing" data-wp-on--click="actions.finish"><?php esc_html_e( 'Done', 'mb-real-estate' ); ?></button>
-				<button class="mbre-property-map__tool" type="button" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.canClear" data-wp-on--click="actions.clear"><?php esc_html_e( 'Clear area', 'mb-real-estate' ); ?></button>
-				<?php // What the text under the map says about a drawing, where the visitor looks. A copy for the eyes: the text below is the one that is announced. ?>
-				<p class="mbre-property-map__hint" aria-hidden="true" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.hint" data-wp-text="state.hint"></p>
+				<button class="mbre-property-map__tool" type="button" hidden data-wp-init="callbacks.keepClearButton" data-wp-bind--hidden="!state.canClear" data-wp-on--click="actions.clear"><?php esc_html_e( 'Clear area', 'mb-real-estate' ); ?></button>
+				<?php // About a drawing, where the visitor looks. A copy for the eyes: the same text is announced by the status below. A press on it does not take the focus away from the block, which hears Escape. ?>
+				<p class="mbre-property-map__hint" aria-hidden="true" hidden data-wp-init="callbacks.keepTool" data-wp-bind--hidden="!state.hint" data-wp-on--mousedown="actions.keepFocus" data-wp-text="state.hint"></p>
 			</div>
 		</div>
 		<?php // Says how many properties the area has. Empty until the first answer. ?>
 		<div class="mbre-property-map__status">
-			<?php // While an area is drawn the text is over the map, and here it is only announced. ?>
-			<p class="mbre-property-map__notice" role="status" data-wp-class--mbre-property-map__notice--unseen="state.isDrawing" data-wp-text="state.notice"></p>
+			<?php // The first part is shown over the map, and here it is only announced. ?>
+			<p class="mbre-property-map__notice" role="status"><span class="mbre-property-map__spoken" data-wp-text="state.hint"></span> <span data-wp-text="state.notice"></span></p>
 			<button class="mbre-property-map__retry" type="button" hidden data-wp-init="callbacks.keepRetry" data-wp-bind--hidden="!state.canRetry" data-wp-on--click="actions.retry"><?php esc_html_e( 'Try again', 'mb-real-estate' ); ?></button>
 		</div>
 	</div>
