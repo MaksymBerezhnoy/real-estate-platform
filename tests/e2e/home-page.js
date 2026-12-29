@@ -11,7 +11,20 @@ const STRINGS = {
 		type: 'Property type',
 		rooms: 'Number of rooms',
 		submit: 'Search',
+		text: 'Search by district, street or title',
 		agencyLink: /^All properties of the agency/,
+		aiTitle: 'Describe what matters to you',
+		modes: 'Search mode',
+		classic: 'Classic',
+		ai: 'AI search',
+		phrase: 'Your request in your own words',
+		find: 'Find',
+		examples: 'Try:',
+		plainSearch: 'Search by text',
+		pending: 'Reading your request…',
+		limited:
+			/^The AI search has had too many requests\. Try again after \d{1,2}:\d{2}/,
+		note: /^Experimental\. Your request is sent to a language model/,
 	},
 	uk: {
 		search: 'Пошук за параметрами',
@@ -20,7 +33,20 @@ const STRINGS = {
 		type: 'Тип нерухомості',
 		rooms: 'Кількість кімнат',
 		submit: 'Знайти',
+		text: 'Пошук за районом, вулицею або назвою',
 		agencyLink: /^Усі об’єкти агентства/,
+		aiTitle: 'Опишіть, що для вас важливо',
+		modes: 'Режим пошуку',
+		classic: 'Класичний',
+		ai: 'AI-пошук',
+		phrase: 'Запит своїми словами',
+		find: 'Знайти',
+		examples: 'Спробуйте:',
+		plainSearch: 'Шукати за текстом',
+		pending: 'Читаємо ваш запит…',
+		limited:
+			/^До AI-пошуку надійшло забагато запитів\. Спробуйте після \d{1,2}:\d{2}/,
+		note: /^Експериментально\. Ваш запит надсилається мовній моделі/,
 	},
 };
 
@@ -38,7 +64,34 @@ export class HomePage {
 	constructor( page, strings ) {
 		const main = page.getByRole( 'main' );
 		const form = main.getByRole( 'search', { name: strings.search } );
+		// The same form: its name is the title of the mode.
+		const aiForm = main.getByRole( 'search', { name: strings.aiTitle } );
+		const modes = main.getByRole( 'group', { name: strings.modes } );
 
+		this.strings = strings;
+		this.form = form;
+		this.aiForm = aiForm;
+		this.modes = modes;
+		this.classicMode = modes.getByRole( 'button', {
+			name: strings.classic,
+		} );
+		this.aiMode = modes.getByRole( 'button', { name: strings.ai } );
+		this.phrase = aiForm.getByRole( 'searchbox', {
+			name: strings.phrase,
+		} );
+		this.findButton = aiForm.getByRole( 'button', {
+			name: strings.find,
+			exact: true,
+		} );
+		this.status = aiForm.getByRole( 'status' );
+		this.examples = aiForm
+			.getByRole( 'group', { name: strings.examples } )
+			.getByRole( 'button' );
+		this.plainSearch = aiForm.getByRole( 'button', {
+			name: strings.plainSearch,
+		} );
+		this.note = aiForm.getByText( strings.note );
+		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
 		this.district = form.getByRole( 'combobox', {
 			name: strings.district,
@@ -47,12 +100,12 @@ export class HomePage {
 		this.rooms = form.getByRole( 'combobox', { name: strings.rooms } );
 		this.searchButton = form.getByRole( 'button', {
 			name: strings.submit,
+			exact: true,
 		} );
-		this.fields = form
-			.getByRole( 'searchbox' )
-			.or( form.getByRole( 'textbox' ) )
+		// The classic fields, without the switch of the modes.
+		this.fields = this.text
 			.or( form.getByRole( 'combobox' ) )
-			.or( form.getByRole( 'button' ) );
+			.or( this.searchButton );
 		const agency = main
 			.getByRole( 'listitem' )
 			.filter( {

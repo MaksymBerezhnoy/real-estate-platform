@@ -188,6 +188,11 @@ jobs:
         with:
           count: 200
 
+      # The search form offers its AI mode only on a site with a key. The tests answer for the parser themselves
+      # and stop any request they have not answered, so this value, which is not a key, is never used.
+      - name: Offer the AI search mode
+        run: echo "ANTHROPIC_API_KEY='not-a-key-for-browser-tests'" >> .env
+
       # The system packages of the browsers are 137 MB, and the Ubuntu mirror of the runners sometimes sends them
       # at 0.1-0.5 MB/s. Which of them are missing depends on the image of the runner.
       - name: Prepare the cache of system packages

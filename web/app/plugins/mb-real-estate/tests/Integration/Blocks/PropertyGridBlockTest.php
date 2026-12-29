@@ -887,6 +887,22 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The panel has a place for what the AI mode of the search form says, empty and hidden until the script fills it.
+	 *
+	 * @return void
+	 */
+	public function test_panel_notice(): void {
+		$html = new WP_HTML_Tag_Processor( $this->render_panel() );
+
+		$this->assertTrue( $html->next_tag() );
+		$this->assertSame( '', json_decode( (string) $html->get_attribute( 'data-wp-context' ), true )['notice'] );
+		$this->assertTrue( $html->next_tag( array( 'class_name' => 'mbre-property-grid__notice' ) ) );
+		$this->assertTrue( $html->get_attribute( 'hidden' ) );
+		$this->assertSame( array( 'parsed', 'unrecognised', 'unavailable' ), array_keys( wp_interactivity_state( 'mbre/property-grid' )['notices'] ) );
+		$this->assertStringNotContainsString( 'mbre-property-grid__notice', $this->render() );
+	}
+
+	/**
 	 * Renders a grid with the panel.
 	 *
 	 * @param array<string, string> $query      Query string parameters.

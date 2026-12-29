@@ -316,6 +316,35 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A limit that is not in its list, such as one the AI search has read from a phrase, becomes an option in its place.
+	 *
+	 * @return void
+	 */
+	public function test_limit_outside_the_list(): void {
+		$filters  = new GridFilters(
+			array(
+				'mbre_price_min' => '45000',
+				'mbre_price_max' => '90000',
+				'mbre_area_min'  => '55',
+				'mbre_area_max'  => '250',
+			),
+			SearchSort::Newest,
+			'en'
+		);
+		$criteria = $filters->criteria( 12 );
+
+		$this->assertSame( array( 45_000, 90_000, 55.0, 250.0 ), array( $criteria->price_min, $criteria->price_max, $criteria->area_min, $criteria->area_max ) );
+		$this->assertSame( array( '', 60_000, 90_000, 100_000 ), array_slice( array_keys( $filters->options['price_max'] ), 0, 4 ) );
+		$this->assertSame( "Up to \$90\u{00A0}000", $filters->options['price_max'][90_000] );
+		$this->assertSame( array( '', 45_000, 60_000 ), array_slice( array_keys( $filters->options['price_min'] ), 0, 3 ) );
+		$this->assertSame( 'From 55 m²', $filters->options['area_min'][55] );
+		$this->assertSame( 250, array_key_last( $filters->options['area_max'] ) );
+		// Only the list of its own field gets the limit.
+		$this->assertArrayNotHasKey( 90_000, $filters->options['price_min'] );
+		$this->assertSame( '?mbre_price_min=45000&mbre_price_max=90000&mbre_area_min=55&mbre_area_max=250', $filters->url( 1 ) );
+	}
+
+	/**
 	 * The two bounds of a range are one filter in the number on the button of a phone.
 	 *
 	 * @return void
@@ -364,6 +393,7 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	public static function provide_bad_queries(): array {
 		$names  = array( 'mbre_type', 'mbre_district', 'mbre_agency_id', 'mbre_price_min', 'mbre_price_max', 'mbre_area_min', 'mbre_area_max', 'mbre_rooms', 'mbre_floor_min', 'mbre_floor_max', 'mbre_sort', 'mbre_page' );
 		$floors = array( 'mbre_floor_min', 'mbre_floor_max' );
+		$limits = array( 'mbre_price_min', 'mbre_price_max', 'mbre_area_min', 'mbre_area_max' );
 
 		return array(
 			'nothing'        => array( array() ),
@@ -372,6 +402,13 @@ final class GridFiltersTest extends WP_UnitTestCase {
 			'words'          => array( array_fill_keys( $names, 'x"><script>' ) ),
 			'arrays'         => array( array_fill_keys( array( ...$names, 'mbre_text' ), array( '1' ) ) ),
 			'broken UTF-8'   => array( array( 'mbre_text' => "\xC3\x28" ) ),
+			'no limit'       => array( array_fill_keys( $limits, '0' ) ),
+			'limit too high' => array( array_fill_keys( $limits, '1000000001' ) ),
+			'limit in part'  => array( array_fill_keys( $limits, '90000.5' ) ),
+			'limit exponent' => array( array_fill_keys( $limits, '9e4' ) ),
+			'limit and zero' => array( array_fill_keys( $limits, '090000' ) ),
+			'limit and sign' => array( array_fill_keys( $limits, '+90000' ) ),
+			'limit, a space' => array( array_fill_keys( $limits, '90000 ' ) ),
 			'no floor'       => array( array_fill_keys( $floors, '0' ) ),
 			'too high'       => array( array_fill_keys( $floors, '201' ) ),
 			'not whole'      => array( array_fill_keys( $floors, '2.5' ) ),

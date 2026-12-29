@@ -87,10 +87,10 @@ final class GridFilters {
 			'district'  => self::districts() + $this->chosen_term( Location::TAXONOMY, 'district' ),
 			// The panel has no list of agencies.
 			'agency'    => $this->chosen_term( Agency::TAXONOMY, 'agency' ),
-			'price_min' => self::lowest_prices(),
-			'price_max' => self::highest_prices(),
-			'area_min'  => self::lowest_areas(),
-			'area_max'  => self::highest_areas(),
+			'price_min' => self::lowest_prices( $this->chosen_limit( 'price_min', MetaKey::Price ) ),
+			'price_max' => self::highest_prices( $this->chosen_limit( 'price_max', MetaKey::Price ) ),
+			'area_min'  => self::lowest_areas( $this->chosen_limit( 'area_min', MetaKey::Area ) ),
+			'area_max'  => self::highest_areas( $this->chosen_limit( 'area_max', MetaKey::Area ) ),
 			'rooms'     => self::rooms(),
 			'sort'      => $this->sorts(),
 		);
@@ -99,7 +99,8 @@ final class GridFilters {
 		$text   = is_string( $text ) ? mb_substr( wp_check_invalid_utf8( $text ), 0, SearchCriteria::MAX_TEXT_LENGTH, 'UTF-8' ) : '';
 		$values = array( 'text' => '' === trim( $text ) ? '' : $text );
 
-		// A value without an option is ignored: otherwise it would filter while the panel shows "any".
+		// A value without an option is ignored: otherwise it would filter while the panel shows "any". A limit that
+		// is not in its list, such as one read from a phrase by the AI search, has become an option above.
 		foreach ( $this->options as $field => $options ) {
 			$value            = $this->query[ self::name( $field ) ] ?? '';
 			$values[ $field ] = is_string( $value ) && isset( $options[ $value ] ) ? $value : '';
@@ -151,14 +152,15 @@ final class GridFilters {
 	/**
 	 * Returns the highest prices to choose from, an empty value for any price.
 	 *
+	 * @param int $chosen Price to add to the list, 0 for none.
 	 * @return array<array-key, string> Labels by value.
 	 */
-	public static function highest_prices(): array {
+	public static function highest_prices( int $chosen = 0 ): array {
 		return self::limits(
 			__( 'Price to', 'mb-real-estate' ),
 			/* translators: %s: highest price or area. */
 			__( 'Up to %s', 'mb-real-estate' ),
-			self::PRICES,
+			self::with( self::PRICES, $chosen ),
 			array( Figures::class, 'money' )
 		);
 	}
@@ -348,6 +350,34 @@ final class GridFilters {
 	}
 
 	/**
+	 * Returns the limit chosen in the query string: a whole number written the usual way, within the range of the field.
+	 *
+	 * @param string  $field Field.
+	 * @param MetaKey $key   Meta key that has the range.
+	 * @return int 0 when there is no such limit.
+	 */
+	private function chosen_limit( string $field, MetaKey $key ): int {
+		$value = $this->query[ self::name( $field ) ] ?? '';
+		$limit = is_string( $value ) && (string) (int) $value === $value ? (int) $value : 0;
+
+		return $limit >= 1 && $limit <= $key->range()[1] ? $limit : 0;
+	}
+
+	/**
+	 * Adds a chosen limit to a list of limits, in its place.
+	 *
+	 * @param array<int, int> $values Limits.
+	 * @param int             $chosen Limit to add, 0 for none.
+	 * @return array<int, int>
+	 */
+	private static function with( array $values, int $chosen ): array {
+		$values = array_unique( array_merge( $values, array_filter( array( $chosen ) ) ) );
+		sort( $values );
+
+		return $values;
+	}
+
+	/**
 	 * Checks whether the index can filter by a term.
 	 *
 	 * @param WP_Term $term Term.
@@ -360,14 +390,15 @@ final class GridFilters {
 	/**
 	 * Returns the lowest prices to choose from.
 	 *
+	 * @param int $chosen Price to add to the list, 0 for none.
 	 * @return array<array-key, string>
 	 */
-	private static function lowest_prices(): array {
+	private static function lowest_prices( int $chosen ): array {
 		return self::limits(
 			__( 'Price from', 'mb-real-estate' ),
 			/* translators: %s: lowest price or area. */
 			__( 'From %s', 'mb-real-estate' ),
-			self::PRICES,
+			self::with( self::PRICES, $chosen ),
 			array( Figures::class, 'money' )
 		);
 	}
@@ -375,14 +406,15 @@ final class GridFilters {
 	/**
 	 * Returns the smallest areas to choose from.
 	 *
+	 * @param int $chosen Area to add to the list, 0 for none.
 	 * @return array<array-key, string>
 	 */
-	private static function lowest_areas(): array {
+	private static function lowest_areas( int $chosen ): array {
 		return self::limits(
 			__( 'Area from', 'mb-real-estate' ),
 			/* translators: %s: lowest price or area. */
 			__( 'From %s', 'mb-real-estate' ),
-			self::AREAS,
+			self::with( self::AREAS, $chosen ),
 			array( self::class, 'square_meters' )
 		);
 	}
@@ -390,14 +422,15 @@ final class GridFilters {
 	/**
 	 * Returns the largest areas to choose from.
 	 *
+	 * @param int $chosen Area to add to the list, 0 for none.
 	 * @return array<array-key, string>
 	 */
-	private static function highest_areas(): array {
+	private static function highest_areas( int $chosen ): array {
 		return self::limits(
 			__( 'Area to', 'mb-real-estate' ),
 			/* translators: %s: highest price or area. */
 			__( 'Up to %s', 'mb-real-estate' ),
-			self::AREAS,
+			self::with( self::AREAS, $chosen ),
 			array( self::class, 'square_meters' )
 		);
 	}
