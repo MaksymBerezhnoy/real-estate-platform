@@ -349,19 +349,16 @@
 		}
 
 		// The link to the map takes a row of its own, above the count and the order.
-		// The rows stand closer, so that the first card stays where it was
-		// promised: on the first screen.
 		&__toolbar {
 			display: grid;
 			grid-template-columns: minmax(110px, 1fr) minmax(0, auto);
-			row-gap: var(--wp--preset--spacing--20);
-			margin-top: var(--wp--preset--spacing--30);
 		}
 
+		// Placed first, or the count and the order would get a row each.
 		&__map {
 			grid-column: 1 / -1;
+			order: -1;
 			justify-content: center;
-			min-height: 44px;
 			margin-inline-start: 0;
 		}
 
