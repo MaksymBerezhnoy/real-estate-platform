@@ -70,12 +70,13 @@ final class PagesCommandTest extends WP_UnitTestCase {
 			array(
 				'Success: Created http://example.org/about/',
 				'Success: Created http://example.org/agencies/',
+				'Success: Created http://example.org/map/',
 				'Success: Created http://example.org/mortgage/',
 				'Success: Nothing to create.',
 			),
 			FakeCli::take()
 		);
-		$this->assertCount( 3, get_pages() );
+		$this->assertCount( 4, get_pages() );
 
 		$page = get_page_by_path( 'about' );
 		$this->assertSame( 'Про проєкт', $page->post_title );
@@ -88,10 +89,32 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The page of the map search is wide and shows the map block under a link to the catalog.
+	 *
+	 * @return void
+	 */
+	public function test_map_page(): void {
+		$this->command->setup();
+
+		$page = get_page_by_path( 'map' );
+		$this->assertSame( 'Пошук на карті', $page->post_title );
+		$this->assertSame( 'wide-page', get_page_template_slug( $page ) );
+		$this->assertNotSame( '', $page->post_excerpt );
+
+		$html = apply_filters( 'the_content', $page->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A core filter.
+		$this->assertStringContainsString( 'href="' . get_post_type_archive_link( 'mbre_property' ) . '">Показати списком</a>', $html );
+		$this->assertSame( 1, substr_count( $html, 'data-wp-interactive="mbre/property-map"' ) );
+		$this->assertStringContainsString( 'data-wp-init="callbacks.showMap"', $html );
+		$this->assertStringNotContainsString( '<h1', $html, 'The only h1 is the title of the page in the template.' );
+		$this->assertLessThan( strpos( $html, 'mbre-property-map' ), strpos( $html, 'Показати списком' ) );
+	}
+
+	/**
 	 * A page of somebody else with the same address stays as it is, and the other pages are created.
 	 *
 	 * @testWith ["about"]
 	 *           ["agencies"]
+	 *           ["map"]
 	 *           ["mortgage"]
 	 *
 	 * @param string $slug Address of the page.
@@ -104,9 +127,9 @@ final class PagesCommandTest extends WP_UnitTestCase {
 
 		$output = FakeCli::take();
 		$this->assertContains( "Warning: The post $page->ID has a text of its own and is left as it is.", $output );
-		$this->assertCount( 2, preg_grep( '~^Success: Created http://example\.org/[a-z]+/$~', $output ) );
-		$this->assertCount( 3, $output );
-		$this->assertCount( 3, get_pages() );
+		$this->assertCount( 3, preg_grep( '~^Success: Created http://example\.org/[a-z]+/$~', $output ) );
+		$this->assertCount( 4, $output );
+		$this->assertCount( 4, get_pages() );
 		$this->assertEquals( $page->to_array(), get_post( $page->ID )->to_array() );
 	}
 

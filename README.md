@@ -91,9 +91,9 @@ reference data are listed in [data/README.md](data/README.md).
 
 ## Pages of the theme
 
-Three pages have an address of their own and a text from the theme. `/about/` says what the project is, how fast it
-searches and what it does not have, `/agencies/` shows every agency that has properties, and `/mortgage/` has the
-calculator. One command creates them:
+Four pages have an address of their own and a text from the theme. `/about/` says what the project is, how fast it
+searches and what it does not have, `/agencies/` shows every agency that has properties, `/map/` is the map search
+with the map block `mbre/property-map`, and `/mortgage/` has the calculator. One command creates them:
 
 ```bash
 ddev wp mbre pages setup
@@ -107,7 +107,8 @@ is not published.
 
 The header and the footer link to the pages in the language of the visitor, and the header marks the open one. While a
 page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home
-page, and there is no link to the page about the project.
+page, and there is no link to the page about the project. The map search has a link in the footer only, under "Buy",
+and none without its page.
 
 The header is one row at every width. Below 600 px the links are in the overlay of the core navigation block, opened
 with a button: no script of our own, and `assets/css/menu.css` keeps the links on the page when scripts are off. From
@@ -118,12 +119,12 @@ with a button: no script of our own, and `assets/css/menu.css` keeps the links o
   text lives in the database. When nothing is missing, the command only warns about such a page and leaves it as it
   is, so a step of a deployment can repeat it.
 - The command looks for the pages by their addresses. The English one may be changed: the link between the languages
-  leads to that page. The Ukrainian `about`, `agencies` and `mortgage` have to stay: the menus look for them, and
+  leads to that page. The Ukrainian `about`, `agencies`, `map` and `mortgage` have to stay: the menus look for them, and
   without one its link is as if there were no page in either language. When both are changed or both pages are in the
   trash, or the only one of a site with one language, the command creates the pages again.
 - The patterns, addresses, titles and descriptions for search engines are in `data/pages.json`. The English
-  addresses are `/en/about-the-project/`, `/en/real-estate-agencies/` and `/en/mortgage-calculator/`: only the paid
-  version of Polylang allows the same one in two languages.
+  addresses are `/en/about-the-project/`, `/en/real-estate-agencies/`, `/en/map-search/` and
+  `/en/mortgage-calculator/`: only the paid version of Polylang allows the same one in two languages.
 - The page of agencies has no pagination: the block shows 24 agencies at most, and the demo catalog has 20. A
   catalog with more agencies needs it.
 - The times on the page about the project are from [the report](docs/benchmarks/scaling.md): change them together.
