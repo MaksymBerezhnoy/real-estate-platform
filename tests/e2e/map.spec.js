@@ -41,7 +41,11 @@ for ( const site of SITES ) {
 	} ) => {
 		const consoleErrors = [];
 		page.on( 'console', ( message ) => {
-			if ( message.type() === 'error' ) {
+			// WebKit says so about the speculation rules of WordPress on a site without HTTPS, as in CI.
+			if (
+				message.type() === 'error' &&
+				! message.text().startsWith( 'Prefetch request denied' )
+			) {
 				consoleErrors.push( message.text() );
 			}
 		} );

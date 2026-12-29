@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Cli;
 
 use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Generator\JsonFile;
+use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use MB\RealEstate\Tests\Integration\Theme\ProjectTheme;
 use WP_Post;
 use WP_UnitTestCase;
@@ -19,6 +20,8 @@ use WP_UnitTestCase;
  * Pages command tests on a site without Polylang.
  */
 final class PagesCommandTest extends WP_UnitTestCase {
+
+	use SourceBlocks;
 
 	/**
 	 * Command under test.
@@ -94,6 +97,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_map_page(): void {
+		// The build of the blocks may be missing.
+		$this->register_source_blocks();
 		$this->command->setup();
 
 		$page = get_page_by_path( 'map' );
@@ -107,6 +112,8 @@ final class PagesCommandTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-wp-init="callbacks.showMap"', $html );
 		$this->assertStringNotContainsString( '<h1', $html, 'The only h1 is the title of the page in the template.' );
 		$this->assertLessThan( strpos( $html, 'mbre-property-map' ), strpos( $html, 'Показати списком' ) );
+
+		$this->restore_built_blocks();
 	}
 
 	/**
