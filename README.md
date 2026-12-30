@@ -647,8 +647,8 @@ tests check this every 12 px from 320 to 764 px and at 1024 and 1440 px, in both
   line. After too many requests the form says when to try again and offers the plain search in
   the place of the examples; the focus on an example goes to the phrase.
   While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
-- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.5 KB
-  (the switch and the handlers; the built `view.js` is 1,577 bytes), and 1.7 KB more with the first
+- **Weight.** A site without a key loads no script for the form. With a key the page loads 1.7 KB
+  (the switch and the handlers; the built `view.js` is 1,732 bytes), and 1.7 KB more with the first
   phrase sent (`request.js`, 1,773 bytes). Both are sizes of the built files before compression.
 - **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
   `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
