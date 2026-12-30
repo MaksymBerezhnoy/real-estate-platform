@@ -6,9 +6,10 @@
 	align-items: flex-start;
 	gap: var(--wp--preset--spacing--60);
 
-	// The list wraps under the map when it would get less than its 380 px.
+	// A line of its own, and so has the list: the query at the end of the file
+	// puts them side by side.
 	&__main {
-		flex: 999 1 600px;
+		flex: 1 1 100%;
 		min-width: 0;
 	}
 
@@ -335,8 +336,10 @@
 	}
 
 	// At the top of the list. As tall without the button as with it, so the
-	// list does not jump.
+	// list does not jump, and as tall as its text: it does not shrink when the
+	// cards need the room.
 	&__status {
+		flex: none;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -374,7 +377,7 @@
 	}
 
 	&__list {
-		flex: 1 1 380px;
+		flex: 1 1 100%;
 		display: flex;
 		flex-direction: column;
 		gap: var(--wp--preset--spacing--20);
@@ -383,14 +386,17 @@
 	}
 
 	&__waiting {
+		flex: none;
 		margin: 0;
 		color: var(--wp--preset--color--muted);
 	}
 
-	// The padding keeps the focus ring of a card inside a list that scrolls.
+	// Under the map: as many columns of cards as fit. The padding keeps the
+	// focus ring of a card inside a list that scrolls.
 	&__cards {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+		align-content: start;
 		gap: var(--wp--preset--spacing--30);
 		margin: 0;
 		padding: var(--wp--preset--spacing--10);
@@ -407,12 +413,45 @@
 		}
 	}
 
+	&__item {
+		min-width: 0;
+	}
+
+	// Under the map the list starts with its first cards: the page stays short
+	// enough to reach the footer. The button below shows the others.
+	&__item--extra {
+		display: none;
+	}
+
 	// The property whose marker is under the pointer or in focus, and the
 	// other way round.
 	&__item--selected {
 		border-radius: var(--wp--preset--border-radius--large);
 		outline: 2px solid var(--wp--preset--color--primary);
 		outline-offset: 2px;
+	}
+
+	// Tall enough for a finger.
+	&__more {
+		flex: none;
+		min-height: 44px;
+		padding: 0 var(--wp--preset--spacing--40);
+		border: 1px solid var(--wp--preset--color--control-border);
+		border-radius: var(--wp--preset--border-radius--medium);
+		background: var(--wp--preset--color--base);
+		color: var(--wp--preset--color--contrast);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover {
+			background: var(--wp--preset--color--surface);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--wp--preset--color--primary);
+			outline-offset: 2px;
+		}
 	}
 
 	&__empty {
@@ -425,17 +464,31 @@
 	}
 }
 
-// Beside the map the list is as tall as the map and scrolls by itself.
-// 1004 px is the width at which the two columns and the gap between them fit
-// on one line.
-@container (min-width: 1004px) {
+// From 880 px of the block the list stands beside the map: a list of 320 px
+// leaves the map 536 px. The list is 30% of the block, 380 px at most, as tall
+// as the map, scrolls by itself and shows all its cards in one column.
+@container (min-width: 880px) {
+
+	.mbre-property-map__main {
+		flex: 1 1 0;
+	}
 
 	.mbre-property-map__list {
+		flex: 0 0 clamp(320px, 30cqi, 380px);
 		max-height: min(680px, 80vh);
 	}
 
 	.mbre-property-map__cards {
+		grid-template-columns: minmax(0, 1fr);
 		min-height: 0;
 		overflow-y: auto;
+	}
+
+	.mbre-property-map__item--extra {
+		display: block;
+	}
+
+	.mbre-property-map__more {
+		display: none;
 	}
 }

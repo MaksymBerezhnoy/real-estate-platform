@@ -402,7 +402,7 @@ msgstr "У кошику об’єктів не знайдено."
 msgid "All Properties"
 msgstr "Усі об’єкти"
 
-#: src/Rest/PropertiesController.php:242
+#: src/Rest/PropertiesController.php:246
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об’єктів тимчасово недоступний."
 
@@ -410,75 +410,75 @@ msgstr "Пошук об’єктів тимчасово недоступний."
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:412
+#: src/Rest/PropertiesController.php:416
 msgid "Property ID."
 msgstr "ID об’єкта."
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:420
 msgid "Property page URL."
 msgstr "URL сторінки об’єкта."
 
-#: src/Rest/PropertiesController.php:421
+#: src/Rest/PropertiesController.php:425
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:429
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:460
+#: src/Rest/PropertiesController.php:464
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:461
+#: src/Rest/PropertiesController.php:465
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:462
+#: src/Rest/PropertiesController.php:466
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:468
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:467
+#: src/Rest/PropertiesController.php:471
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:468
+#: src/Rest/PropertiesController.php:472
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:469
+#: src/Rest/PropertiesController.php:473
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:470
+#: src/Rest/PropertiesController.php:474
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:471
+#: src/Rest/PropertiesController.php:475
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:472
+#: src/Rest/PropertiesController.php:476
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:494
+#: src/Rest/PropertiesController.php:498
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:508
+#: src/Rest/PropertiesController.php:512
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:514
+#: src/Rest/PropertiesController.php:518
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:521
+#: src/Rest/PropertiesController.php:525
 msgid "Properties per page."
 msgstr "Об’єктів на сторінці."
 
@@ -1226,7 +1226,7 @@ msgstr "Незавершена перебудова або null, якщо її �
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:479
+#: src/Rest/PropertiesController.php:483
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
@@ -1544,11 +1544,11 @@ msgctxt "block description"
 msgid "Keeps a photo behind its content and turns it into a drawing and back into an evening city while the visitor scrolls."
 msgstr "Тримає фото позаду вмісту й під час прокручування перетворює його на креслення, а потім на вечірнє місто."
 
-#: blocks/property-map/render.php:95
+#: blocks/property-map/render.php:97
 msgid "Map"
 msgstr "Карта"
 
-#: blocks/property-map/render.php:105
+#: blocks/property-map/render.php:107
 msgid "Properties on the map"
 msgstr "Об’єкти на карті"
 
@@ -1581,35 +1581,35 @@ msgid "© %s contributors"
 msgstr "© учасники %s"
 
 #. translators: 1: argument name, 2: number of bytes.
-#: src/Rest/PropertiesController.php:275
+#: src/Rest/PropertiesController.php:279
 #, php-format
 msgid "%1$s must be at most %2$d bytes long."
 msgstr "%1$s має бути не довшим за %2$d байтів."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:300
+#: src/Rest/PropertiesController.php:304
 #, php-format
 msgid "%s must be the latitude and the longitude of at least 3 vertices."
 msgstr "%s має містити широту й довготу щонайменше 3 вершин."
 
 #. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
-#: src/Rest/PropertiesController.php:309
+#: src/Rest/PropertiesController.php:313
 #, php-format
 msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
 msgstr "Кожна вершина %1$s повинна мати широту від %2$s до %3$s і довготу від %4$s до %5$s."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:316
+#: src/Rest/PropertiesController.php:320
 #, php-format
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr "%s повинен мати щонайменше 3 різні вершини та сторони, які не торкаються одна одної й не перетинаються."
 
-#: src/Rest/PropertiesController.php:500
+#: src/Rest/PropertiesController.php:504
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr "Область карти для пошуку, порожньо для будь-якого місця: широта й довгота кожної вершини по черзі, у градусах (lat1,lng1,lat2,lng2,...). Щонайменше 3 вершини в Києві або поблизу; сторони не можуть торкатися одна одної чи перетинатися. Об’єкт на межі знаходиться."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:282
+#: src/Rest/PropertiesController.php:286
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr "%s має складатися з чисел через кому, без порожніх елементів."
@@ -1704,7 +1704,7 @@ msgstr "У цій області немає об’єктів. Пересунь�
 msgid "The properties could not be loaded."
 msgstr "Не вдалося завантажити об’єкти."
 
-#: blocks/property-map/render.php:110
+#: blocks/property-map/render.php:112
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -1796,76 +1796,82 @@ msgstr "2 кімнати на Подолі до 120 000"
 msgid "Type what you are looking for."
 msgstr "Введіть, що ви шукаєте."
 
-#: blocks/property-map/render.php:65
+#: blocks/property-map/render.php:67
 msgid "The properties of this area could not be loaded. The map still shows the previous ones."
 msgstr "Не вдалося завантажити об’єкти цієї області. На карті залишилися попередні."
 
 #. translators: 1: number of properties in the drawn area, 2: number of them shown on the map.
-#: blocks/property-map/render.php:69
+#: blocks/property-map/render.php:71
 #, php-format
 msgid "Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others."
 msgstr "Об’єктів у намальованій області: %1$s, показано %2$s найновіших. Намалюйте меншу область, щоб побачити інші."
 
 #. translators: %s: number of properties.
-#: blocks/property-map/render.php:71
+#: blocks/property-map/render.php:73
 #, php-format
 msgid "Properties in the drawn area: %s."
 msgstr "Об’єктів у намальованій області: %s."
 
-#: blocks/property-map/render.php:72
+#: blocks/property-map/render.php:74
 msgid "No properties in the drawn area. Draw a larger area or clear it."
 msgstr "У намальованій області немає об’єктів. Намалюйте більшу область або очистіть її."
 
-#: blocks/property-map/render.php:75
+#: blocks/property-map/render.php:77
 msgid "Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels."
 msgstr "Позначте кути області: клацайте по карті або пересувайте її стрілками й натискайте Enter, щоб позначити її центр. Потім натисніть «Готово». Escape скасовує."
 
 #. translators: %s: number of corners of the area marked so far.
-#: blocks/property-map/render.php:77
+#: blocks/property-map/render.php:79
 #, php-format
 msgid "Corners marked: %s. Choose “Done” after the last one."
 msgstr "Позначено кутів: %s. Після останнього натисніть «Готово»."
 
-#: blocks/property-map/render.php:78
+#: blocks/property-map/render.php:80
 msgid "An area needs at least three corners, so the search has not changed."
 msgstr "Область повинна мати щонайменше три кути, тому пошук не змінився."
 
-#: blocks/property-map/render.php:79
+#: blocks/property-map/render.php:81
 msgid "The outline crosses itself, so the search has not changed. Draw the area again."
 msgstr "Контур перетинає сам себе, тому пошук не змінився. Намалюйте область ще раз."
 
-#: blocks/property-map/render.php:92
+#: blocks/property-map/render.php:94
 msgid "Draw area"
 msgstr "Намалювати область"
 
-#: blocks/property-map/render.php:98
+#: blocks/property-map/render.php:100
 msgid "Done"
 msgstr "Готово"
 
-#: blocks/property-map/render.php:99
+#: blocks/property-map/render.php:101
 msgid "Clear area"
 msgstr "Очистити область"
 
-#: blocks/property-map/render.php:74
+#: blocks/property-map/render.php:76
 msgid "Tap the map to mark the corners of the area, then choose “Done”."
 msgstr "Торкайтеся карти, щоб позначити кути області, потім натисніть «Готово»."
 
-#: blocks/property-map/render.php:112
+#: blocks/property-map/render.php:114
 msgid "Loading the properties…"
 msgstr "Завантаження об’єктів…"
 
-#: blocks/property-map/render.php:114
+#: blocks/property-map/render.php:116
 msgid "Properties in this area"
 msgstr "Об’єкти в цій області"
 
-#: blocks/property-map/render.php:116
+#: blocks/property-map/render.php:120
 msgid "The map and the list of its properties need JavaScript."
 msgstr "Для карти та списку її об’єктів потрібен JavaScript."
 
-#: blocks/property-map/render.php:116
+#: blocks/property-map/render.php:120
 msgid "Open the catalog"
 msgstr "Відкрити каталог"
 
-#: src/Rest/PropertiesController.php:436
+#: src/Rest/PropertiesController.php:440
 msgid "Compact property card as HTML, in the language of the request. Returned only when _fields names it."
 msgstr "Компактна картка об’єкта у форматі HTML мовою запиту. Повертається, лише коли її названо в _fields."
+
+#. translators: %s: number of properties in the list.
+#: blocks/property-map/render.php:66
+#, php-format
+msgid "Show all %s"
+msgstr "Показати всі %s"

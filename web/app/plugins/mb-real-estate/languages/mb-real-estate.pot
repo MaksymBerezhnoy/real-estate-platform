@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-30T01:00:29+02:00\n"
+"POT-Creation-Date: 2026-12-30T02:14:40+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -388,85 +388,91 @@ msgstr ""
 msgid "The properties could not be loaded."
 msgstr ""
 
-#: blocks/property-map/render.php:65
+#. translators: %s: number of properties in the list.
+#: blocks/property-map/render.php:66
+#, php-format
+msgid "Show all %s"
+msgstr ""
+
+#: blocks/property-map/render.php:67
 msgid "The properties of this area could not be loaded. The map still shows the previous ones."
 msgstr ""
 
 #. translators: 1: number of properties in the drawn area, 2: number of them shown on the map.
-#: blocks/property-map/render.php:69
+#: blocks/property-map/render.php:71
 #, php-format
 msgid "Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others."
 msgstr ""
 
 #. translators: %s: number of properties.
-#: blocks/property-map/render.php:71
+#: blocks/property-map/render.php:73
 #, php-format
 msgid "Properties in the drawn area: %s."
 msgstr ""
 
-#: blocks/property-map/render.php:72
+#: blocks/property-map/render.php:74
 msgid "No properties in the drawn area. Draw a larger area or clear it."
 msgstr ""
 
-#: blocks/property-map/render.php:74
+#: blocks/property-map/render.php:76
 msgid "Tap the map to mark the corners of the area, then choose “Done”."
 msgstr ""
 
-#: blocks/property-map/render.php:75
+#: blocks/property-map/render.php:77
 msgid "Mark the corners of the area: click the map, or move it with the arrow keys and press Enter to mark its centre. Then choose “Done”. Escape cancels."
 msgstr ""
 
 #. translators: %s: number of corners of the area marked so far.
-#: blocks/property-map/render.php:77
+#: blocks/property-map/render.php:79
 #, php-format
 msgid "Corners marked: %s. Choose “Done” after the last one."
 msgstr ""
 
-#: blocks/property-map/render.php:78
+#: blocks/property-map/render.php:80
 msgid "An area needs at least three corners, so the search has not changed."
 msgstr ""
 
-#: blocks/property-map/render.php:79
+#: blocks/property-map/render.php:81
 msgid "The outline crosses itself, so the search has not changed. Draw the area again."
 msgstr ""
 
-#: blocks/property-map/render.php:92
+#: blocks/property-map/render.php:94
 msgid "Draw area"
 msgstr ""
 
-#: blocks/property-map/render.php:95
+#: blocks/property-map/render.php:97
 msgid "Map"
 msgstr ""
 
-#: blocks/property-map/render.php:98
+#: blocks/property-map/render.php:100
 msgid "Done"
 msgstr ""
 
-#: blocks/property-map/render.php:99
+#: blocks/property-map/render.php:101
 msgid "Clear area"
 msgstr ""
 
-#: blocks/property-map/render.php:105
+#: blocks/property-map/render.php:107
 msgid "Properties on the map"
 msgstr ""
 
-#: blocks/property-map/render.php:110
+#: blocks/property-map/render.php:112
 msgid "Try again"
 msgstr ""
 
-#: blocks/property-map/render.php:112
+#: blocks/property-map/render.php:114
 msgid "Loading the properties…"
 msgstr ""
 
-#: blocks/property-map/render.php:114
+#: blocks/property-map/render.php:116
 msgid "Properties in this area"
 msgstr ""
 
-#: blocks/property-map/render.php:116
+#: blocks/property-map/render.php:120
 msgid "The map and the list of its properties need JavaScript."
 msgstr ""
 
-#: blocks/property-map/render.php:116
+#: blocks/property-map/render.php:120
 msgid "Open the catalog"
 msgstr ""
 
@@ -1041,121 +1047,121 @@ msgstr ""
 msgid "The page number is larger than the number of pages."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:242
+#: src/Rest/PropertiesController.php:246
 msgid "The property search is temporarily unavailable."
 msgstr ""
 
 #. translators: 1: argument name, 2: number of bytes.
-#: src/Rest/PropertiesController.php:275
+#: src/Rest/PropertiesController.php:279
 #, php-format
 msgid "%1$s must be at most %2$d bytes long."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:282
+#: src/Rest/PropertiesController.php:286
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:300
+#: src/Rest/PropertiesController.php:304
 #, php-format
 msgid "%s must be the latitude and the longitude of at least 3 vertices."
 msgstr ""
 
 #. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
-#: src/Rest/PropertiesController.php:309
+#: src/Rest/PropertiesController.php:313
 #, php-format
 msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:316
+#: src/Rest/PropertiesController.php:320
 #, php-format
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:412
+#: src/Rest/PropertiesController.php:416
 msgid "Property ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:420
 msgid "Property page URL."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:421
+#: src/Rest/PropertiesController.php:425
 msgid "Title as plain text."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:429
 msgid "Publication date in GMT."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:436
+#: src/Rest/PropertiesController.php:440
 msgid "Compact property card as HTML, in the language of the request. Returned only when _fields names it."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:460
+#: src/Rest/PropertiesController.php:464
 msgid "Property type term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:461
+#: src/Rest/PropertiesController.php:465
 msgid "District term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:462
+#: src/Rest/PropertiesController.php:466
 msgid "Agency term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:468
 msgid "Number of rooms; 4 means four or more."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:467
+#: src/Rest/PropertiesController.php:471
 msgid "Lowest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:468
+#: src/Rest/PropertiesController.php:472
 msgid "Highest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:469
+#: src/Rest/PropertiesController.php:473
 msgid "Smallest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:470
+#: src/Rest/PropertiesController.php:474
 msgid "Largest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:471
+#: src/Rest/PropertiesController.php:475
 msgid "Lowest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:472
+#: src/Rest/PropertiesController.php:476
 msgid "Highest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:479
+#: src/Rest/PropertiesController.php:483
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:494
+#: src/Rest/PropertiesController.php:498
 msgid "Words from the title or the address."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:500
+#: src/Rest/PropertiesController.php:504
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:508
+#: src/Rest/PropertiesController.php:512
 msgid "Sort order."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:514
+#: src/Rest/PropertiesController.php:518
 msgid "Page number."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:521
+#: src/Rest/PropertiesController.php:525
 msgid "Properties per page."
 msgstr ""
 

@@ -20,6 +20,7 @@ use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use PLL_Admin;
 use PLL_Model;
 use Polylang;
+use RuntimeException;
 use WP_Locale_Switcher;
 use WP_REST_Request;
 use WP_Syntex\Polylang\Options\Options;
@@ -138,6 +139,54 @@ final class CardLanguageTest extends WP_UnitTestCase {
 
 			$this->assertSame( $locale, determine_locale(), 'The rest of the request keeps its locale.' );
 		}
+	}
+
+	/**
+	 * A card that throws leaves the locale of the request as it was.
+	 *
+	 * @return void
+	 */
+	public function test_locale_is_restored_after_a_failure(): void {
+		$post_id = self::factory()->post->create( array( 'post_type' => Property::POST_TYPE ) );
+		pll_set_post_language( $post_id, 'uk' );
+
+		$table = new IndexTable();
+		$table->write( $table->name(), ( new RowBuilder() )->build_many( array( $post_id ) ) );
+		( new IndexState() )->mark_complete( microtime( true ) );
+
+		$locale = determine_locale();
+		$inside = '';
+		add_filter(
+			'render_block_mbre/property-card',
+			static function ( string $html ) use ( &$inside ): string {
+				$inside = determine_locale();
+
+				if ( 'uk' === $inside ) {
+					throw new RuntimeException( 'A filter of the card failed.' );
+				}
+
+				return $html;
+			}
+		);
+
+		$request = new WP_REST_Request( 'GET', '/mbre/v1/properties' );
+		$request->set_query_params(
+			array(
+				'lang'    => 'uk',
+				'_fields' => 'card_html',
+			)
+		);
+
+		try {
+			rest_do_request( $request );
+			$this->fail( 'The failure of the card is not hidden.' );
+		} catch ( RuntimeException $failure ) {
+			$this->assertSame( 'A filter of the card failed.', $failure->getMessage() );
+		}
+
+		$this->assertSame( 'uk', $inside, 'The card was rendered in the language of the request.' );
+		$this->assertNotSame( 'uk', $locale );
+		$this->assertSame( $locale, determine_locale() );
 	}
 
 	/**

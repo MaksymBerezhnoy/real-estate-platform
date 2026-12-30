@@ -419,10 +419,12 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
   `lang`: a request to the REST API runs in the locale of the site, so the endpoint switches to the
   locale of that language while it renders the cards. The field is in the schema but is returned
   only when `_fields` names it (`_fields=id,card_html`); an answer without `_fields`, or with other
-  fields, renders no card and is as it was. The block escapes everything it prints. On the test
-  database 50 cards with photos add about 11 ms and 4 queries to an answer (3 ms and 7 queries
-  with the fields of a marker, 15 ms and 11 queries with the cards; the number of queries does
-  not grow with the number of cards) and 165 KB before compression, about 4 KB after it.
+  fields, renders no card and is as it was. The block escapes everything it prints. Inside PHP,
+  on the test database, 50 cards with photos, a district and an agency add about 11 ms and 4
+  queries to an answer (3 ms and 7 queries with the fields of a marker, 15 ms and 11 queries with
+  the cards; the number of queries does not grow with the number of cards). On the development
+  site with 19 thousand properties an answer with 50 real cards is 227 KB, 10 to 11 KB after gzip,
+  and the whole request takes about 135 ms.
 - **Access.** Anyone may read: the response has only what the catalog shows to a visitor. It changes
   nothing, so it needs no nonce; for requests with a login cookie WordPress checks its own.
 - **Password-protected properties** are not in the index, so the endpoint neither returns nor counts
@@ -671,9 +673,10 @@ that the visitor draws. It is one page with one block. The details of the block 
   the text above the list gives the real number and asks to zoom in. There is no clustering.
 - **List.** The same properties are listed as cards beside the map, or under it on a narrow screen,
   from the same answer as the markers. A card under the pointer or in focus selects its marker; a
-  marker in focus selects its card and scrolls the list to it. The text above the list says how
-  many properties the area has, that there are none, or that the request failed, with a button to
-  repeat it.
+  marker in focus, or one the pointer rests on, selects its card and scrolls the list to it. Under
+  the map the list shows its first 10 cards and a "Show all" button. The text above the list says
+  how many properties the area has, that there are none, or that the request failed, with a button
+  to repeat it.
 - **Drawing an area.** "Draw area" turns the map into a drawing surface. With a mouse every click
   marks a corner, and a drag does not move the map. With a finger every tap marks a corner, and one
   finger does not move the map or scroll the page. A pinch with two fingers is kept on purpose: one
@@ -914,23 +917,23 @@ the list of the same properties as cards beside it. After the map has rested for
 script asks the search endpoint for the four corners of what is visible as `polygon`, with `per_page=50`, the newest
 first and only the fields of a marker and the card (`_fields=id,link,title,price,latitude,longitude,card_html`); a
 newer request cancels the older one. The list is filled from that very answer, so it always shows the properties of
-the markers, in the same order. A card comes as HTML from the server; the script parses it in a document of its own
-and drops every script, frame, handler attribute and `javascript:` address before it reaches the page
-(`cards.mjs`), and a card that stays in the next answer keeps its element. The pointer or the focus on a card
-selects its marker, and on a marker its card; the focus on a marker (or the first tap of a finger) also scrolls the
-list to the card, and never the page. Beside the map (a block at least 1004 px wide) the list is as tall as the map
-and scrolls by itself; under the map it is a plain list. The text at the top of the list is the only live region:
-it changes once per answer, so a screen reader hears the new count after the map has come to rest, not on every
-move. Before the first answer the list says that it is loading, while a later request runs it keeps the cards of
-the previous area, dimmed, and without JavaScript it offers the catalog. A marker is a link to the property, named by its price and title, drawn as a price label or as a
-point. In the order of the answer a label takes the first place where it fits: over its point, above it, below it,
-left or right of it (then a short tail of the label ends at the point, so a point always means a property without a
-label). A place fits when the label touches no label placed before it, no control and no edge of the map and neither
-it nor its tail covers the point of another property. A property with no free place is a point only; it becomes a
-label under the pointer, in focus and on the first tap of a finger, and that label always reaches its point. Points
-that meet on the screen, within 5 px at the current zoom, are drawn beside each other: the first one stays, a
-neighbour moves 16 px at most, and only properties in the very same place go further, as many as there are. The
-script computes this from sizes measured once per label (`placement.mjs`), again after every answer, zoom and move.
+the markers, in the same order. A card comes as HTML from the server, which escapes it; the script does not put that
+HTML on the page. It parses it in a document of its own and copies from it only what a card consists of
+(`cards.mjs`): the elements of the card block, with `class`, `role`, `aria-hidden`, `aria-label` and the few
+attributes each of them has there, an address in `href`, `src` and `srcset` only when it is an HTTP address or a
+relative one, and of SVG only `svg`, `rect`, `circle` and `path` with their geometry. Everything else is left behind:
+any other element with all it holds (a script, a frame, a form, an animation of SVG), any other attribute (a handler,
+`style`), a `javascript:` or `data:` address, comments. A card that stays in the next answer keeps its element, and
+the list of another area starts at its top. The pointer or the focus on a card selects its marker, and on a marker
+its card. The focus on a marker or on a card, the first tap of a finger on a point and a pointer that rests on a
+marker for 300 ms scroll the list to the card, and never the page. From 880 px of the block (a screen of about
+1024 px) the list stands beside the map, 320 to 380 px wide and as tall as the map, and scrolls by itself. Narrower,
+it is under the map, in as many columns of cards as fit, and shows its first 10 cards with a "Show all" button, so
+the page stays short enough to reach the footer; there a marker in focus or under a finger shows its card with those
+before it, and nothing scrolls. The text at the top of the list is the only live region: it changes once per
+answer, so a screen reader hears the new count after the map has come to rest, not on every move. Before the first
+answer the list says that it is loading, while a later request runs it keeps the cards of the previous area, dimmed,
+and without JavaScript it offers the catalog.
 When the area has more properties than the 50 shown, the text above the list gives the real number from `X-WP-Total`
 and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
 area has, so points that are close still lie on each other when the map is zoomed out. A visitor can also search
@@ -1416,8 +1419,11 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   its language, and the search of the site itself accepts the request of the map. The list beside the map has a
   card for each marker from the same request and follows a new answer; a card and its marker select each other
   without moving the focus; the count is announced once after the map has come to rest; the list says that it is
-  loading, empty or failed; nothing in a card can run a script; beside the map the list scrolls to the card of a
-  focused marker, under it the page stays in place; the cards of the real search are in the language of the page.
+  loading, empty or failed; a card that tries to run a script in five ways runs nothing; beside the map, at 1440
+  and at 1024 px, the list scrolls to the card of a marker in focus or under a resting pointer and to a card in
+  focus, starts at its top for another area, and the text of a failure with its button stays above the cards and
+  takes a click; under the map, at 375 px, it shows ten cards, the card of a marker in focus and then all of them,
+  and the page stays in place; a card of the real search is copied whole and is in the language of the page.
 - `map-area.spec.js`: a drawn area limits the search until it is cleared, by mouse, from the keyboard and with a
   finger on a phone; an outline of many corners is sent with at most 100 vertices; a wrong or dropped drawing and a
   failed search leave the search as it was and say why; the text above the list names the area its count is about,
@@ -1479,8 +1485,8 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
-That is 218 tests in each browser, 436 in all; 93 of them in each browser are the four specs of the map and the AI
-search (28, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
+That is 220 tests in each browser, 440 in all; 95 of them in each browser are the four specs of the map and the AI
+search (30, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
 cd tests/e2e

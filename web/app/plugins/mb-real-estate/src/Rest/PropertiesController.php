@@ -190,10 +190,14 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 
 		$posts   = array_filter( array_map( 'get_post', $result->ids ), static fn ( ?WP_Post $post ): bool => null !== $post && Property::is_public( $post ) );
 		$prepare = fn ( WP_Post $post ): mixed => $this->prepare_response_for_collection( $this->prepare_item_for_response( $post, $request ) );
-		$items   = array_values( array_map( $prepare, $posts ) );
 
-		if ( $is_switched ) {
-			restore_previous_locale();
+		try {
+			$items = array_values( array_map( $prepare, $posts ) );
+		} finally {
+			// Also when a card throws: the caller of an internal request keeps its locale.
+			if ( $is_switched ) {
+				restore_previous_locale();
+			}
 		}
 
 		$response = new WP_REST_Response( $items );

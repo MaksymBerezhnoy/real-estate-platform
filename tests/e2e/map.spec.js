@@ -17,6 +17,7 @@ const SITES = [
 		list: 'Об’єкти на карті',
 		cards: 'Об’єкти в цій області',
 		waiting: 'Завантаження об’єктів…',
+		showAll: 'Показати всі 50',
 		area: ' м²',
 		catalog: [ 'Показати списком', '/properties/' ],
 		footer: 'Пошук на карті',
@@ -42,6 +43,7 @@ const SITES = [
 		list: 'Properties on the map',
 		cards: 'Properties in this area',
 		waiting: 'Loading the properties…',
+		showAll: 'Show all 50',
 		area: ' m²',
 		catalog: [ 'Show as a list', '/en/properties/' ],
 		footer: 'Map search',
@@ -87,8 +89,9 @@ const CARDS = ITEMS.map( ( item ) => ( {
 } ) );
 
 /*
- * A card that tries to run a script in four ways. The search escapes what it prints, and the list
- * does not rely on that.
+ * A card that tries to run a script in five ways, the last one an animation that writes the address
+ * of a link after the page was checked. The search escapes what it prints, and the list does not
+ * rely on that: it copies only what a card consists of.
  */
 const HOSTILE = {
 	id: 9004,
@@ -102,18 +105,22 @@ HOSTILE.card_html = getCard(
 	HOSTILE,
 	`<script>window.mbreRan = 'script';</script><img alt="" src="data:image/png;base64,${ TILE.toString(
 		'base64'
-	) }" onload="window.mbreRan = 'onload';"><a href="jav&#x09;ascript:window.mbreRan='address'">Trap</a><iframe srcdoc="<script>parent.mbreRan = 'frame';</script>"></iframe>`
+	) }" onload="window.mbreRan = 'onload';"><a href="jav&#x09;ascript:window.mbreRan='address'" style="color: red">Trap</a><iframe srcdoc="<script>parent.mbreRan = 'frame';</script>"></iframe><svg width="40" height="40" viewBox="0 0 40 40"><a><animate attributeName="href" values="#;javascript:window.mbreRan='animate'"/><rect width="40" height="40"/></a></svg>`
 );
 
-// Fifty properties with cards in a grid around the centre of Kyiv, more than a list beside the map can show at once.
+/*
+ * Fifty properties with cards, more than a list beside the map shows at once: a grid around the
+ * centre of Kyiv and the last one apart from it, where no other marker lies over its own.
+ */
 const MANY = Array.from( { length: 50 }, ( _, index ) => {
 	const item = {
 		id: 9101 + index,
 		link: `/property/many-${ index + 1 }/`,
 		title: `Many ${ index + 1 }`,
 		price: 50000 + 1000 * index,
-		latitude: 50.43 + 0.008 * Math.floor( index / 10 ),
-		longitude: 30.47 + 0.012 * ( index % 10 ),
+		latitude:
+			index === 49 ? 50.52 : 50.41 + 0.02 * Math.floor( index / 10 ),
+		longitude: index === 49 ? 30.62 : 30.43 + 0.02 * ( index % 10 ),
 	};
 
 	return { ...item, card_html: getCard( item ) };
@@ -1352,19 +1359,21 @@ for ( const site of SITES ) {
 		await test.step( 'nothing in a card can run a script', async () => {
 			const card = getCards( page ).nth( 0 );
 
-			await expect( card.locator( 'img' ) ).toHaveJSProperty(
-				'complete',
-				true
-			);
-			await expect( card.locator( 'script, iframe' ) ).toHaveCount( 0 );
+			await expect(
+				card.locator( 'script, iframe, animate, svg *' )
+			).toHaveCount( 0 );
+			await expect( card.locator( 'svg' ) ).toHaveCount( 1 );
+			// An address that is not a page or a file is not copied, nor is a handler.
 			expect(
 				await card
 					.locator( 'img' )
 					.evaluate( ( image ) => image.getAttributeNames() )
-			).toEqual( [ 'alt', 'src' ] );
+			).toEqual( [ 'alt' ] );
 
 			const trap = card.getByText( 'Trap', { exact: true } );
-			expect( await trap.getAttribute( 'href' ) ).toBeNull();
+			expect(
+				await trap.evaluate( ( node ) => node.getAttributeNames() )
+			).toEqual( [] );
 			// The link of the card lies over everything in it: the click is sent to the element.
 			await trap.evaluate( ( node ) => node.click() );
 			expect( await page.evaluate( () => window.mbreRan ) ).toBe(
@@ -1455,20 +1464,25 @@ for ( const site of SITES ) {
 		} );
 	} );
 
+	// Tall enough for the whole map at 1440 px: a card is looked for in the viewport.
 	for ( const [ width, height, isBeside ] of [
-		// Tall enough for the whole map: a card is looked for in the viewport.
 		[ 1440, 1200, true ],
-		[ 390, 844, false ],
+		[ 1024, 768, true ],
+		[ 375, 812, false ],
 	] ) {
 		test( `the list of ${ path } is ${
 			isBeside ? 'beside' : 'under'
 		} the map at ${ width } px`, async ( { page, browserName } ) => {
 			await page.emulateMedia( { reducedMotion: 'reduce' } );
 			await page.setViewportSize( { width, height } );
-			await stubMap( page, () => ( { items: MANY } ) );
+			// The third area and the ones after it fail.
+			const requests = await stubMap( page, ( number ) =>
+				number < 2 ? { items: MANY } : { status: 500 }
+			);
 			await page.goto( path );
 
 			const region = getRegion( page );
+			const aside = getAside( page );
 			await expect( getCards( page ) ).toHaveCount( MANY.length );
 
 			const map = await region.boundingBox();
@@ -1479,58 +1493,163 @@ for ( const site of SITES ) {
 					node.scrollHeight - node.clientHeight,
 					window.scrollY,
 				] );
-			const last = region.locator( 'a[href="/property/many-50/"]' );
-			const lastCard = getCards( page ).nth( MANY.length - 1 );
+			const countShown = () =>
+				getCards( page ).evaluateAll(
+					( cards ) =>
+						cards.filter( ( card ) => card.offsetParent ).length
+				);
+			const getMany = ( number ) =>
+				region.locator( `a[href="/property/many-${ number }/"]` );
+			const more = aside.getByRole( 'button', {
+				name: site.showAll,
+				exact: true,
+			} );
+
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth -
+						document.documentElement.clientWidth
+				)
+			).toBeLessThanOrEqual( 0 );
 
 			if ( isBeside ) {
 				expect( list.x ).toBeGreaterThanOrEqual( map.x + map.width );
+				expect( list.width ).toBeGreaterThanOrEqual( 300 );
+				expect( list.width ).toBeLessThanOrEqual( 380 );
+				expect( map.width ).toBeGreaterThanOrEqual( 536 );
 				// As tall as the map at most: the page does not grow with the list.
 				expect( list.y + list.height ).toBeLessThanOrEqual(
 					map.y + map.height + 1
 				);
 				expect( ( await scroll() )[ 1 ] ).toBeGreaterThan( 0 );
-
-				// The focus on a marker brings its card into the list, and moves nothing else.
-				const [ , , pageTop ] = await scroll();
-				await last.focus();
-				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
-				await expect( lastCard ).toHaveClass( selectedCard );
-				await expect( last ).toBeFocused();
-				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
-
-				// A card that is in view already does not move.
-				const [ listTop ] = await scroll();
-				await region.locator( 'a[href="/property/many-49/"]' ).focus();
-				expect( ( await scroll() )[ 0 ] ).toBe( listTop );
+				// Every card is in the list, which scrolls by itself.
+				expect( await countShown() ).toBe( MANY.length );
+				await expect( more ).toBeHidden();
 			} else {
 				expect( list.y ).toBeGreaterThanOrEqual( map.y + map.height );
 				expect( ( await scroll() )[ 1 ] ).toBe( 0 );
-
-				// The visitor is looking at the map: the page does not jump to the card.
-				await region.scrollIntoViewIfNeeded();
-				const [ , , pageTop ] = await scroll();
-				await last.focus();
-				await expect( lastCard ).toHaveClass( selectedCard );
-				await page.waitForTimeout( 300 );
-				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
-				expect(
-					await page.evaluate(
-						() =>
-							document.documentElement.scrollWidth -
-							document.documentElement.clientWidth
-					)
-				).toBeLessThanOrEqual( 0 );
 			}
 
-			// The Tab key goes from the last marker of the map on to the first card.
-			await region.locator( 'a[href]' ).last().focus();
-			// Safari stops at a link only with the Option key.
-			await page.keyboard.press(
-				browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-			);
-			await expect(
-				getCards( page ).nth( 0 ).getByRole( 'link' )
-			).toBeFocused();
+			await test.step( 'the Tab key goes from the last marker of the map on to the first card', async () => {
+				await region.locator( 'a[href]' ).last().focus();
+				// Safari stops at a link only with the Option key.
+				await page.keyboard.press(
+					browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+				);
+				await expect(
+					getCards( page ).nth( 0 ).getByRole( 'link' )
+				).toBeFocused();
+			} );
+
+			if ( ! isBeside ) {
+				await test.step( 'the first ten cards, the card of a marker in focus, then all of them', async () => {
+					expect( await countShown() ).toBe( 10 );
+					await expect( more ).toBeVisible();
+					expect(
+						( await more.boundingBox() ).height
+					).toBeGreaterThanOrEqual( 44 );
+
+					// The visitor is looking at the map: the card is shown, and the page does not jump to it.
+					await region.scrollIntoViewIfNeeded();
+					const [ , , top ] = await scroll();
+					await getMany( 30 ).focus();
+					await expect( getCards( page ).nth( 29 ) ).toHaveClass(
+						selectedCard
+					);
+					expect( await countShown() ).toBe( 30 );
+					await page.waitForTimeout( 300 );
+					expect( ( await scroll() )[ 2 ] ).toBe( top );
+
+					await more.click();
+					expect( await countShown() ).toBe( MANY.length );
+					await expect( more ).toBeHidden();
+					// The first of the new cards has the focus that the button had.
+					await expect(
+						getCards( page ).nth( 30 ).getByRole( 'link' )
+					).toBeFocused();
+				} );
+
+				return;
+			}
+
+			if ( width !== 1440 ) {
+				return;
+			}
+
+			const pageTop = ( await scroll() )[ 2 ];
+			const lastCard = getCards( page ).nth( MANY.length - 1 );
+
+			await test.step( 'the focus on a marker or on a card brings the card into the list, and moves nothing else', async () => {
+				await getMany( 50 ).focus();
+				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
+				await expect( lastCard ).toHaveClass( selectedCard );
+				await expect( getMany( 50 ) ).toBeFocused();
+
+				// A card that is in view already does not move.
+				const [ listTop ] = await scroll();
+				await getMany( 49 ).focus();
+				expect( ( await scroll() )[ 0 ] ).toBe( listTop );
+
+				// The link of a card has no size: the list scrolls for the whole card.
+				for ( const index of [ 20, 3, 9 ] ) {
+					await getCards( page )
+						.nth( index )
+						.getByRole( 'link' )
+						.focus();
+					await expect(
+						getCards( page ).nth( index )
+					).toBeInViewport( { ratio: 1 } );
+				}
+
+				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
+			} );
+
+			await test.step( 'a pointer that rests on a marker scrolls the list to its card, one that passes does not', async () => {
+				await getList( page ).evaluate( ( node ) => {
+					node.scrollTop = 0;
+				} );
+				await getMany( 50 ).hover();
+				await page.mouse.move( 0, 0 );
+				await page.waitForTimeout( 600 );
+				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
+
+				await getMany( 50 ).hover();
+				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
+				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
+				await page.mouse.move( 0, 0 );
+			} );
+
+			await test.step( 'the list of another area starts at its top', async () => {
+				expect( ( await scroll() )[ 0 ] ).toBeGreaterThan( 0 );
+				await region.focus();
+				await page.keyboard.press( 'ArrowRight' );
+				await expect.poll( () => requests.length ).toBe( 2 );
+				await expect
+					.poll( async () => ( await scroll() )[ 0 ] )
+					.toBe( 0 );
+			} );
+
+			await test.step( 'the text of a failure and its button stand above the cards', async () => {
+				await page.keyboard.press( 'ArrowRight' );
+				const status = aside.getByRole( 'status' );
+				const retry = aside.getByRole( 'button', {
+					name: site.retry,
+					exact: true,
+				} );
+				await expect( status ).toHaveText( site.failedKept );
+
+				const first = await getCards( page ).nth( 0 ).boundingBox();
+				for ( const above of [ status, retry ] ) {
+					const box = await above.boundingBox();
+					expect( box.y + box.height ).toBeLessThanOrEqual( first.y );
+				}
+
+				// A real click: a card over the button would take it.
+				await retry.click();
+				await expect.poll( () => requests.length ).toBe( 4 );
+				await expect( page ).toHaveURL( new RegExp( `${ path }$` ) );
+			} );
 		} );
 	}
 
@@ -1571,6 +1690,19 @@ for ( const site of SITES ) {
 		await expect( card.getByRole( 'heading', { level: 2 } ) ).toHaveText(
 			items[ 0 ].title
 		);
+		// The list copies a card of the server whole: nothing of it is outside what a card may have.
+		const [ shown, sent ] = await getCards( page )
+			.nth( 0 )
+			.evaluate(
+				( item, html ) => [
+					item.innerHTML,
+					new window.DOMParser().parseFromString( html, 'text/html' )
+						.body.innerHTML,
+				],
+				items[ 0 ].card_html
+			);
+		expect( shown ).toBe( sent );
+
 		// The stylesheet of the card is on the page: the photo stands beside the text.
 		await expect( card ).toHaveCSS( 'flex-direction', 'row' );
 		expect(

@@ -15,6 +15,8 @@ use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
 use MB\RealEstate\Search\RowBuilder;
+use MB\RealEstate\Taxonomies\Agency;
+use MB\RealEstate\Taxonomies\Location;
 use MB\RealEstate\Tests\Integration\Blocks\SourceBlocks;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -63,6 +65,50 @@ final class PropertiesCardFieldTest extends WP_UnitTestCase {
 					),
 				)
 			);
+		}
+
+		// What a card reads besides the post: a cover among several photos, a district under a city and an agency.
+		$city     = self::factory()->term->create( array( 'taxonomy' => Location::TAXONOMY ) );
+		$district = self::factory()->term->create(
+			array(
+				'taxonomy' => Location::TAXONOMY,
+				'parent'   => $city,
+			)
+		);
+		$agency   = self::factory()->term->create( array( 'taxonomy' => Agency::TAXONOMY ) );
+
+		foreach ( $this->post_ids as $post_id ) {
+			wp_set_object_terms( $post_id, $district, Location::TAXONOMY );
+			wp_set_object_terms( $post_id, $agency, Agency::TAXONOMY );
+
+			foreach ( array( 'cover', 'kitchen' ) as $name ) {
+				$photo_id = self::factory()->attachment->create(
+					array(
+						'file'           => "$name-$post_id.jpg",
+						'post_parent'    => $post_id,
+						'post_mime_type' => 'image/jpeg',
+					)
+				);
+				wp_update_attachment_metadata(
+					$photo_id,
+					array(
+						'file'   => "$name-$post_id.jpg",
+						'width'  => 768,
+						'height' => 512,
+						'sizes'  => array(
+							'medium' => array(
+								'file'   => "$name-$post_id-300x200.jpg",
+								'width'  => 300,
+								'height' => 200,
+							),
+						),
+					)
+				);
+
+				if ( 'cover' === $name ) {
+					update_post_meta( $post_id, '_thumbnail_id', $photo_id );
+				}
+			}
 		}
 
 		$table = new IndexTable();
@@ -120,6 +166,8 @@ final class PropertiesCardFieldTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( 'href="' . esc_url( get_permalink( $item['id'] ) ) . '"', $html );
 			$this->assertStringContainsString( ">Home $number</span>", $html );
 			$this->assertStringContainsString( "Sadova, $number", $html );
+			$this->assertMatchesRegularExpression( '/<img [^>]*cover-' . $item['id'] . '\.jpg[^>]* sizes="[^"]*132px"/', $html, 'The cover, for the width it has beside the text.' );
+			$this->assertStringContainsString( '2 photos', $html );
 		}
 
 		$this->assertTrue( rest_validate_value_from_schema( $items[0], $this->schema() ) );
@@ -179,7 +227,7 @@ final class PropertiesCardFieldTest extends WP_UnitTestCase {
 			return get_num_queries() - $before;
 		};
 
-		$this->assertSame( $count( '1' ), $count( '3' ) );
+		$this->assertSame( $count( '1' ), $count( '3' ), 'The photos, the districts and the agency of three cards are read as those of one.' );
 	}
 
 	/**
@@ -199,7 +247,7 @@ final class PropertiesCardFieldTest extends WP_UnitTestCase {
 		)->get_data()[0]['card_html'];
 
 		$this->assertStringContainsString( '>Loft &amp;</span>', $html );
-		$this->assertStringContainsString( '>Sadova &quot;1&quot;</p>', $html );
+		$this->assertStringContainsString( '>Sadova &quot;1&quot;, ', $html );
 
 		foreach ( array( '<script', '<b', '<img src=x', 'onmouseover="', 'onerror=alert(1)>' ) as $markup ) {
 			$this->assertStringNotContainsString( $markup, $html );

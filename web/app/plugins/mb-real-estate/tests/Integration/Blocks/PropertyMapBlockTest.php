@@ -95,6 +95,7 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 				'found'       => 'Properties in this area: %s.',
 				'none'        => 'No properties in this area. Move the map or zoom out.',
 				'failed'      => 'The properties could not be loaded.',
+				'showAll'     => 'Show all %s',
 				'failedKept'  => 'The properties of this area could not be loaded. The map still shows the previous ones.',
 				'area'        => array(
 					'capped' => 'Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others.',
@@ -202,6 +203,10 @@ final class PropertyMapBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-bind--aria-busy' ) );
 		$this->assertSame( 'state.isLoading', $tags->get_attribute( 'data-wp-class--mbre-property-map__cards--stale' ) );
 		$this->assertStringContainsString( '></ul>', $html, 'The cards come from the answer that draws the markers.' );
+
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-map__more' ) ) );
+		$this->assertSame( array( 'button', true, '!state.hasMore' ), array( $tags->get_attribute( 'type' ), $tags->get_attribute( 'hidden' ), $tags->get_attribute( 'data-wp-bind--hidden' ) ), 'Under the map the list starts with its first cards.' );
+		$this->assertSame( array( 'actions.showAll', 'state.moreLabel' ), array( $tags->get_attribute( 'data-wp-on--click' ), $tags->get_attribute( 'data-wp-text' ) ) );
 
 		$styles = WP_Block_Type_Registry::get_instance()->get_registered( 'mbre/property-card' )->style_handles;
 		$this->assertNotSame( array(), $styles );
