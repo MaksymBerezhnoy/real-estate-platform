@@ -628,7 +628,7 @@ one field for a request in the visitor's own words, such as "two-room apartment 
 the form is as tall as the taller of the two, title line included, so nothing below it moves when
 the mode changes, a status line comes or the script shows the switch (a browser with scripts on
 keeps the room of the switch from the first paint; one without them has no such room). The browser
-tests check this every 8 px from 320 to 760 px and at 1024 and 1440 px, in both languages.
+tests check this every 12 px from 320 to 764 px and at 1024 and 1440 px, in both languages.
 
 - **What is sent.** Only on "Find", once per request, the phrase and the language of the page go
   to the phrase parser endpoint above, and from there to the language model. Nothing is sent while

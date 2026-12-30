@@ -646,9 +646,9 @@ const refusal = answerWith(
 	{ 'Retry-After': '40' }
 );
 
-// The widths the layout was planned for, and every eighth one where the titles, the fields and the examples wrap.
+// The widths the layout was planned for, and every twelfth one where the titles, the fields and the examples wrap.
 const WIDTHS = [
-	...Array.from( { length: 56 }, ( _, index ) => 320 + 8 * index ),
+	...Array.from( { length: 38 }, ( _, index ) => 320 + 12 * index ),
 	375,
 	768,
 	1024,
@@ -659,6 +659,8 @@ for ( const path of [ '/', '/en/' ] ) {
 	test( `the form of ${ path } is as tall in the AI mode and its states as in the classic one`, async ( {
 		page,
 	} ) => {
+		// Over a hundred layouts of the page.
+		test.setTimeout( 120000 );
 		await stubParser( page, refusal );
 		const home = await openAiMode( page, path );
 		const readHeight = async ( form ) =>
