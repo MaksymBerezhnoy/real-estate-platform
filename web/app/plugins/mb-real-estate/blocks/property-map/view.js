@@ -19,6 +19,7 @@ import {
 import 'leaflet/dist/leaflet.css';
 
 import { getArea, getVertices } from './area.mjs';
+import { getCardNodes } from './cards.mjs';
 import { fill, getPolygon, getPriceLabel } from './markers.mjs';
 import {
 	getTail,
@@ -33,11 +34,24 @@ const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 // Milliseconds the map has to rest before its properties are asked for.
 const MOVE_DELAY = 300;
 
-// What a marker needs. The answer has latitude and longitude from the same search as the area.
-const FIELDS = [ 'id', 'link', 'title', 'price', 'latitude', 'longitude' ];
+// What a marker needs, and the card of the list. One answer draws both, so they always match.
+const FIELDS = [
+	'id',
+	'link',
+	'title',
+	'price',
+	'latitude',
+	'longitude',
+	'card_html',
+];
 
 // What moves or zooms the map under a pointer that marks corners: a drag, a double click, Shift and a drag.
 const DRAWING_HANDLERS = [ 'dragging', 'doubleClickZoom', 'boxZoom' ];
+
+// Cards of a list under the map before "Show all", and milliseconds the pointer rests on a marker
+// before the list beside the map scrolls to its card.
+const LIST_LIMIT = 10;
+const HOVER_DELAY = 300;
 
 // Pixels around the first corner of a drawing in which a new point closes the outline.
 const CLOSE_DISTANCE = 8;
@@ -73,6 +87,14 @@ const view = {
 	search: null,
 	// By property ID: { marker, link, size, isFull }.
 	markers: new Map(),
+	// The list beside the map, and its items by property ID.
+	list: null,
+	cards: new Map(),
+	// The area whose answer the list shows: the answer of another one starts at its top.
+	listPolygon: null,
+	// Index of the card that takes the focus of "Show all" when the button hides, or null.
+	focusIndex: null,
+	hoverTimer: 0,
 	// The elements that lie over the map: no price label goes under them.
 	controls: [],
 	// The "Try again" button, while it is on the page.
@@ -109,7 +131,8 @@ const { state, actions } = store( 'mbre/property-map', {
 	state: {
 		/*
 		 * The properties of the last answer, newest first, at most "perPage" of the context:
-		 * { id, link, title, price, latitude, longitude }. The markers are drawn from this list.
+		 * { id, link, title, price, latitude, longitude, card_html }. The markers and the cards
+		 * of the list are drawn from this list.
 		 */
 		items: [],
 		// How many properties the visible area has, the ones without a marker included.
@@ -120,6 +143,8 @@ const { state, actions } = store( 'mbre/property-map', {
 		hasAnswer: false,
 		// ID of the property under the pointer or in focus, 0 for none.
 		selectedId: 0,
+		// How many cards a list under the map shows. Beside the map the stylesheet shows them all.
+		limit: LIST_LIMIT,
 		/*
 		 * The area the visitor drew, as the search takes it: "lat,lng,lat,lng,...", a closed ring.
 		 * Empty while the visible part of the map is searched.
@@ -165,6 +190,25 @@ const { state, actions } = store( 'mbre/property-map', {
 		},
 		get isLoading() {
 			return state.status === 'loading';
+		},
+		// Before the first answer the list has nothing to show but that it is on its way.
+		get isWaiting() {
+			return ! state.hasAnswer && ! state.hasFailed;
+		},
+		get hasCards() {
+			return state.items.length > 0;
+		},
+		get hasMore() {
+			return state.items.length > state.limit;
+		},
+		// The name of the button under a list that shows only its first cards.
+		get moreLabel() {
+			const { texts, locale } = getContext();
+
+			return fill(
+				texts.showAll,
+				new Intl.NumberFormat( locale ).format( state.items.length )
+			);
 		},
 		get hasFailed() {
 			return state.status === 'failed';
@@ -308,6 +352,12 @@ const { state, actions } = store( 'mbre/property-map', {
 					return;
 				}
 
+				// The list of another area starts short again. Before the items: the list is drawn as they change.
+				if ( polygon !== view.polygon ) {
+					state.limit = LIST_LIMIT;
+				}
+
+				view.polygon = polygon;
 				state.items = items;
 				state.total =
 					Number( response.headers.get( 'X-WP-Total' ) ) ||
@@ -315,7 +365,6 @@ const { state, actions } = store( 'mbre/property-map', {
 				state.hasAnswer = true;
 				state.isAreaAnswer = isArea;
 				state.status = 'ready';
-				view.polygon = polygon;
 				view.request = null;
 			} catch {
 				// A cancelled request is not a failure: a newer one is on its way, or the map is gone.
@@ -329,6 +378,11 @@ const { state, actions } = store( 'mbre/property-map', {
 		retry() {
 			state.refusal = '';
 			actions.load( true );
+		},
+		// The "Show all" button under the list: the first of the new cards takes its focus.
+		showAll() {
+			view.focusIndex = state.limit;
+			state.limit = state.items.length;
 		},
 		// The "Draw area" button: starts a drawing, or drops the one in progress.
 		draw( event ) {
@@ -570,9 +624,15 @@ const { state, actions } = store( 'mbre/property-map', {
 				window.clearTimeout( view.timer );
 				view.request?.abort();
 				view.markers.clear();
+				view.cards.forEach( ( card ) => card.remove() );
+				view.cards.clear();
+				window.clearTimeout( view.hoverTimer );
 				Object.assign( view, {
 					map: null,
 					controls: [],
+					list: null,
+					listPolygon: null,
+					focusIndex: null,
 					search: null,
 					request: null,
 					polygon: '',
@@ -647,6 +707,95 @@ const { state, actions } = store( 'mbre/property-map', {
 			} );
 
 			placeMarkers();
+		},
+		/*
+		 * Runs again whenever state.items, state.limit or state.selectedId changes: makes the
+		 * items of the list match the answer, in its order. A card that stays keeps its element,
+		 * and the focus with it.
+		 */
+		drawList() {
+			const { items } = state;
+			const { ref } = getElement();
+			const { cards } = view;
+
+			if ( ! ref ) {
+				return;
+			}
+
+			view.list = ref;
+			const found = new Set( items.map( ( { id } ) => id ) );
+
+			cards.forEach( ( card, id ) => {
+				if ( found.has( id ) ) {
+					return;
+				}
+
+				// The focus would be lost with the card: the map takes it, as for a marker.
+				if ( card.contains( card.ownerDocument.activeElement ) ) {
+					view.map?.getContainer().focus( { preventScroll: true } );
+				}
+
+				if ( id === state.selectedId ) {
+					state.selectedId = 0;
+				}
+
+				card.remove();
+				cards.delete( id );
+			} );
+
+			let previous = null;
+
+			for ( const item of items ) {
+				const card = cards.get( item.id ) ?? addCard( ref, item );
+				const next = previous ? previous.nextSibling : ref.firstChild;
+
+				// An element that is moved loses the focus: only one out of place is.
+				if ( card !== next ) {
+					ref.insertBefore( card, next );
+				}
+
+				previous = card;
+			}
+
+			// A card with the focus is never hidden with the rest: the focus would drop to the page.
+			const active = ref.ownerDocument.activeElement;
+			const focused = items.findIndex( ( { id } ) =>
+				cards.get( id ).contains( active )
+			);
+
+			if ( focused >= state.limit ) {
+				state.limit = focused + 1;
+			}
+
+			const { selectedId, limit } = state;
+
+			items.forEach( ( { id }, index ) => {
+				const { classList } = cards.get( id );
+
+				classList.toggle(
+					'mbre-property-map__item--selected',
+					id === selectedId
+				);
+				// Only a list under the map hides them, see the stylesheet.
+				classList.toggle(
+					'mbre-property-map__item--extra',
+					index >= limit
+				);
+			} );
+
+			// The answer of another area is read from its newest property.
+			if ( view.listPolygon !== view.polygon ) {
+				view.listPolygon = view.polygon;
+				ref.scrollTop = 0;
+			}
+
+			if ( view.focusIndex !== null ) {
+				cards
+					.get( items[ view.focusIndex ]?.id )
+					?.querySelector( 'a' )
+					?.focus( { preventScroll: true } );
+				view.focusIndex = null;
+			}
 		},
 		// Remembers the "Try again" button for actions.load.
 		keepRetry() {
@@ -937,6 +1086,88 @@ function placeMarkers() {
 	}
 }
 
+/*
+ * The pointer or the focus left a marker or a card: the selection goes to the marker or the card
+ * that still has the other one.
+ */
+function release( id ) {
+	if ( state.selectedId !== id ) {
+		return;
+	}
+
+	const isHeld = ( element ) =>
+		element.contains( element.ownerDocument.activeElement ) ||
+		element.matches( ':hover' );
+	const kept =
+		[ ...view.markers ].find( ( [ , { link } ] ) => isHeld( link ) ) ??
+		[ ...view.cards ].find( ( [ , card ] ) => isHeld( card ) );
+	state.selectedId = kept ? kept[ 0 ] : 0;
+}
+
+/*
+ * Scrolls the list, and nothing but the list, until the card of a property is in view. Under the
+ * map, where the list does not scroll by itself, the page stays where it is: the visitor is
+ * looking at the map. There a card that the list has not shown yet is shown, with those before
+ * it, unless the pointer only rests on the marker.
+ */
+function showCard( id, isRevealing = true ) {
+	const { list } = view;
+	const card = view.cards.get( id );
+
+	if ( ! list || ! card ) {
+		return;
+	}
+
+	const index = state.items.findIndex( ( item ) => item.id === id );
+
+	if ( isRevealing && index >= state.limit ) {
+		state.limit = index + 1;
+	}
+
+	const frame = list.getBoundingClientRect();
+	const box = card.getBoundingClientRect();
+	const above = box.top - frame.top - list.clientTop;
+	const below = box.bottom - frame.top - list.clientTop - list.clientHeight;
+
+	if ( above >= 0 && below <= 0 ) {
+		return;
+	}
+
+	list.scrollTo( {
+		top: list.scrollTop + ( above < 0 ? above : below ),
+		behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' )
+			.matches
+			? 'auto'
+			: 'smooth',
+	} );
+}
+
+// Puts the card of a property into the list beside the map. Returns the item of the list.
+function addCard( list, item ) {
+	const { id } = item;
+	const card = list.ownerDocument.createElement( 'li' );
+
+	card.className = 'mbre-property-map__item';
+	card.append( ...getCardNodes( item.card_html, list.ownerDocument ) );
+
+	const select = () => {
+		state.selectedId = id;
+	};
+	const unselect = () => release( id );
+	// The marker of the card shows its price above the others.
+	card.addEventListener( 'mouseenter', select );
+	// The link of a card has no size of its own, so the browser would leave the card half out of the list.
+	card.addEventListener( 'focusin', () => {
+		select();
+		showCard( id );
+	} );
+	card.addEventListener( 'mouseleave', unselect );
+	card.addEventListener( 'focusout', unselect );
+	view.cards.set( id, card );
+
+	return card;
+}
+
 // Puts the price of a property on the map as a link to its page. Returns the record of view.markers.
 function addMarker( map, item, texts, locale ) {
 	const { id } = item;
@@ -958,21 +1189,41 @@ function addMarker( map, item, texts, locale ) {
 	const select = () => {
 		state.selectedId = id;
 	};
-	// The pointer or the focus left: the selection goes to the marker that still has the other one.
-	const unselect = () => {
-		if ( state.selectedId !== id ) {
+	const unselect = () => release( id );
+	// Where the pointer was when the marker came under it: a marker drawn under a resting pointer scrolls nothing.
+	let origin = null;
+	link.addEventListener( 'mouseenter', ( event ) => {
+		select();
+		window.clearTimeout( view.hoverTimer );
+		origin = [ event.clientX, event.clientY ];
+	} );
+	link.addEventListener( 'mousemove', ( event ) => {
+		const { clientX, clientY } = event;
+
+		// A pointer that moved over the marker and now rests on it, not one that passes or a finger.
+		if (
+			! origin ||
+			( origin[ 0 ] === clientX && origin[ 1 ] === clientY ) ||
+			! window.matchMedia( '(hover: hover)' ).matches
+		) {
 			return;
 		}
 
-		const kept = [ ...view.markers ].find(
-			( [ , other ] ) =>
-				other.link === link.ownerDocument.activeElement ||
-				other.link.matches( ':hover' )
+		origin = [ clientX, clientY ];
+		window.clearTimeout( view.hoverTimer );
+		view.hoverTimer = window.setTimeout(
+			() => showCard( id, false ),
+			HOVER_DELAY
 		);
-		state.selectedId = kept ? kept[ 0 ] : 0;
-	};
-	link.addEventListener( 'mouseenter', select );
-	link.addEventListener( 'focus', select );
+	} );
+	link.addEventListener( 'mouseleave', () =>
+		window.clearTimeout( view.hoverTimer )
+	);
+	// The keyboard has no pointer to look for the card with: the list brings it into view.
+	link.addEventListener( 'focus', () => {
+		select();
+		showCard( id );
+	} );
 	link.addEventListener( 'mouseleave', unselect );
 	link.addEventListener( 'blur', unselect );
 
@@ -1011,6 +1262,7 @@ function addMarker( map, item, texts, locale ) {
 			// Not every browser tells a link that a finger is over it.
 			if ( press[ 2 ] ) {
 				select();
+				showCard( id );
 			}
 		}
 

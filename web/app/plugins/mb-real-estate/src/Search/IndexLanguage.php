@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MB\RealEstate\Search;
 
+use PLL_Language;
 use WP_Syntex\Polylang\Options\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -67,6 +68,18 @@ final class IndexLanguage {
 		$languages = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
 
 		return $this->code( in_array( $language, $languages, true ) ? $language : '' );
+	}
+
+	/**
+	 * Returns the locale of a language, empty without Polylang or for a language it does not have.
+	 *
+	 * @param string $language Language code.
+	 * @return string
+	 */
+	public function locale( string $language ): string {
+		$found = function_exists( 'PLL' ) ? PLL()->model->get_language( $language ) : false;
+
+		return $found instanceof PLL_Language ? $found->locale : '';
 	}
 
 	/**

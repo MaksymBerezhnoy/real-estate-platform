@@ -15,6 +15,10 @@ const SITES = [
 		title: 'Пошук на карті',
 		map: 'Карта',
 		list: 'Об’єкти на карті',
+		cards: 'Об’єкти в цій області',
+		waiting: 'Завантаження об’єктів…',
+		showAll: 'Показати всі 50',
+		area: ' м²',
 		catalog: [ 'Показати списком', '/properties/' ],
 		footer: 'Пошук на карті',
 		other: 'EN, English',
@@ -22,7 +26,7 @@ const SITES = [
 		library: 'JavaScript-бібліотека для інтерактивних карт',
 		prices: [ '$85 тис.', '$1,2 млн', '$120 тис.' ],
 		found: 'Об’єктів у цій області: 3.',
-		capped: 'Об’єктів у цій області: 8 343, показано 3. Наблизьте карту, щоб побачити інші.',
+		capped: 'Об’єктів у цій області: 8 343, на карті показано 3. Наблизьте карту, щоб побачити інші.',
 		none: 'У цій області немає об’єктів. Пересуньте карту або віддаліть її.',
 		failed: 'Не вдалося завантажити об’єкти.',
 		failedKept:
@@ -37,6 +41,10 @@ const SITES = [
 		title: 'Map search',
 		map: 'Map',
 		list: 'Properties on the map',
+		cards: 'Properties in this area',
+		waiting: 'Loading the properties…',
+		showAll: 'Show all 50',
+		area: ' m²',
 		catalog: [ 'Show as a list', '/en/properties/' ],
 		footer: 'Map search',
 		other: 'UA, Українська',
@@ -44,7 +52,7 @@ const SITES = [
 		library: 'A JavaScript library for interactive maps',
 		prices: [ '$85K', '$1.2M', '$120K' ],
 		found: 'Properties in this area: 3.',
-		capped: 'Properties in this area: 8,343, 3 shown. Zoom in to see the others.',
+		capped: 'Properties in this area: 8,343, 3 shown on the map. Zoom in to see the others.',
 		none: 'No properties in this area. Move the map or zoom out.',
 		failed: 'The properties could not be loaded.',
 		failedKept:
@@ -69,6 +77,54 @@ const ITEMS = [
 	latitude,
 	longitude,
 } ) );
+
+// The card of a property as the search returns it in "card_html", without the photo and the facts.
+const getCard = ( { link, title, price }, more = '' ) =>
+	`<article class="mbre-property-card mbre-property-card--row wp-block-mbre-property-card"><h2 class="mbre-property-card__title"><a class="mbre-property-card__link" href="${ link }"><span class="screen-reader-text">${ title }</span></a></h2><div class="mbre-property-card__body"><p class="mbre-property-card__row"><span class="mbre-property-card__price">$${ price }</span></p>${ more }</div></article>`;
+
+// The same three properties with their cards.
+const CARDS = ITEMS.map( ( item ) => ( {
+	...item,
+	card_html: getCard( item ),
+} ) );
+
+/*
+ * A card that tries to run a script in five ways, the last one an animation that writes the address
+ * of a link after the page was checked. The search escapes what it prints, and the list does not
+ * rely on that: it copies only what a card consists of.
+ */
+const HOSTILE = {
+	id: 9004,
+	link: '/property/stub-4/',
+	title: 'Stub 4',
+	price: 85400,
+	latitude: 50.44,
+	longitude: 30.54,
+};
+HOSTILE.card_html = getCard(
+	HOSTILE,
+	`<script>window.mbreRan = 'script';</script><img alt="" src="data:image/png;base64,${ TILE.toString(
+		'base64'
+	) }" onload="window.mbreRan = 'onload';"><a href="jav&#x09;ascript:window.mbreRan='address'" style="color: red">Trap</a><iframe srcdoc="<script>parent.mbreRan = 'frame';</script>"></iframe><svg width="40" height="40" viewBox="0 0 40 40"><a><animate attributeName="href" values="#;javascript:window.mbreRan='animate'"/><rect width="40" height="40"/></a></svg>`
+);
+
+/*
+ * Fifty properties with cards, more than a list beside the map shows at once: a grid around the
+ * centre of Kyiv and the last one apart from it, where no other marker lies over its own.
+ */
+const MANY = Array.from( { length: 50 }, ( _, index ) => {
+	const item = {
+		id: 9101 + index,
+		link: `/property/many-${ index + 1 }/`,
+		title: `Many ${ index + 1 }`,
+		price: 50000 + 1000 * index,
+		latitude:
+			index === 49 ? 50.52 : 50.41 + 0.02 * Math.floor( index / 10 ),
+		longitude: index === 49 ? 30.62 : 30.43 + 0.02 * ( index % 10 ),
+	};
+
+	return { ...item, card_html: getCard( item ) };
+} );
 
 /**
  * Answers the tiles and the search of the map instead of the servers.
@@ -442,8 +498,9 @@ for ( const site of SITES ) {
 			const { searchParams } = requests[ 0 ];
 			expect( searchParams.get( 'per_page' ) ).toBe( '50' );
 			expect( searchParams.get( 'lang' ) ).toBe( language );
+			// The cards of the list come with the markers, in the one request.
 			expect( searchParams.get( '_fields' ) ).toBe(
-				'id,link,title,price,latitude,longitude'
+				'id,link,title,price,latitude,longitude,card_html'
 			);
 
 			const corners = getCorners( requests[ 0 ] );
@@ -1122,6 +1179,611 @@ for ( const site of SITES ) {
 		] );
 		expect( response.status() ).toBe( 200 );
 		expect( response.headers() ).toHaveProperty( 'x-wp-total' );
+	} );
+
+	const getAside = ( page ) =>
+		page.getByRole( 'complementary', { name: site.list, exact: true } );
+	const getList = ( page ) =>
+		getAside( page ).getByRole( 'list', { name: site.cards, exact: true } );
+	const getCards = ( page ) => getList( page ).locator( ':scope > li' );
+	const getCardTitles = ( page ) =>
+		getCards( page ).evaluateAll( ( cards ) =>
+			cards.map( ( card ) => [
+				card.querySelector( 'a' ).textContent,
+				card.querySelector( 'a' ).getAttribute( 'href' ),
+			] )
+		);
+	const selectedCard = /mbre-property-map__item--selected/;
+	const selectedMarker = /mbre-property-map__marker--selected/;
+
+	test( `the list of ${ path } shows the cards of the answer that draws the markers`, async ( {
+		page,
+	} ) => {
+		const consoleErrors = [];
+		page.on( 'console', ( message ) => {
+			if (
+				message.type() === 'error' &&
+				! message.text().startsWith( 'Prefetch request denied' )
+			) {
+				consoleErrors.push( message.text() );
+			}
+		} );
+		page.on( 'pageerror', ( error ) =>
+			consoleErrors.push( error.message )
+		);
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		// The second area has one new property, one that left and two in the other order.
+		const moved = [ HOSTILE, CARDS[ 2 ], CARDS[ 0 ] ];
+		const requests = await stubMap( page, ( number ) =>
+			number === 0 ? { items: CARDS } : { items: moved, total: 8343 }
+		);
+
+		await page.goto( path );
+		const region = getRegion( page );
+		const status = getAside( page ).getByRole( 'status' );
+
+		await test.step( 'a card for each marker, in the order of the answer, from one request', async () => {
+			await expect( getCards( page ) ).toHaveCount( CARDS.length );
+			expect( await getCardTitles( page ) ).toEqual(
+				CARDS.map( ( { title, link } ) => [ title, link ] )
+			);
+			await expect(
+				region.locator( 'a[href*="/property/"]' )
+			).toHaveCount( CARDS.length );
+			// Each card keeps its own link, named by the title of the property.
+			await expect(
+				getList( page ).getByRole( 'link', {
+					name: 'Stub 2',
+					exact: true,
+				} )
+			).toHaveAttribute( 'href', CARDS[ 1 ].link );
+			await expect( status ).toHaveText( site.found );
+			await expect(
+				getAside( page ).getByText( site.waiting, { exact: true } )
+			).toBeHidden();
+			await expect( getList( page ) ).toHaveAttribute(
+				'aria-busy',
+				'false'
+			);
+			expect( requests ).toHaveLength( 1 );
+		} );
+
+		await test.step( 'the pointer or the focus on a card selects its marker', async () => {
+			const card = getCards( page ).nth( 1 );
+
+			await card.hover();
+			await expect( card ).toHaveClass( selectedCard );
+			await expect( getMarker( page, 1 ) ).toHaveClass( selectedMarker );
+			await expect( getMarker( page, 0 ) ).not.toHaveClass(
+				selectedMarker
+			);
+
+			await page.mouse.move( 0, 0 );
+			await expect( card ).not.toHaveClass( selectedCard );
+			await expect( getMarker( page, 1 ) ).not.toHaveClass(
+				selectedMarker
+			);
+
+			const link = getCards( page ).nth( 2 ).getByRole( 'link' );
+			await link.focus();
+			await expect( getMarker( page, 2 ) ).toHaveClass( selectedMarker );
+			await expect( getCards( page ).nth( 2 ) ).toHaveClass(
+				selectedCard
+			);
+			await expect( link ).toBeFocused();
+
+			await link.blur();
+			await expect( getMarker( page, 2 ) ).not.toHaveClass(
+				selectedMarker
+			);
+		} );
+
+		await test.step( 'the pointer or the focus on a marker selects its card and leaves the focus alone', async () => {
+			const marker = getMarker( page, 0 );
+
+			await marker.hover();
+			await expect( getCards( page ).nth( 0 ) ).toHaveClass(
+				selectedCard
+			);
+			await expect( getCards( page ).nth( 1 ) ).not.toHaveClass(
+				selectedCard
+			);
+			await page.mouse.move( 0, 0 );
+			await expect( getCards( page ).nth( 0 ) ).not.toHaveClass(
+				selectedCard
+			);
+
+			await getMarker( page, 1 ).focus();
+			await expect( getCards( page ).nth( 1 ) ).toHaveClass(
+				selectedCard
+			);
+			await expect( getMarker( page, 1 ) ).toBeFocused();
+			await getMarker( page, 1 ).blur();
+			await expect( getCards( page ).nth( 1 ) ).not.toHaveClass(
+				selectedCard
+			);
+		} );
+
+		await test.step( 'the list is announced once, after the map has come to rest', async () => {
+			await page.evaluate( () => {
+				const node = document.querySelector( '[role="status"]' );
+				window.mbreSaid = [];
+				window.mbreKept = document.querySelector(
+					'a[href="/property/stub-1/"].mbre-property-card__link'
+				);
+				new window.MutationObserver( () => {
+					// The numbers have no-break spaces.
+					const text = node.textContent.replace( /\s+/g, ' ' ).trim();
+
+					if ( text !== window.mbreSaid.at( -1 ) ) {
+						window.mbreSaid.push( text );
+					}
+				} ).observe( node, {
+					subtree: true,
+					childList: true,
+					characterData: true,
+				} );
+			} );
+
+			await region.focus();
+			await page.keyboard.press( 'ArrowRight' );
+			await page.keyboard.press( 'ArrowRight' );
+			await page.keyboard.press( 'ArrowDown' );
+
+			await expect( status ).toHaveText( site.capped );
+			await page.waitForTimeout( 1000 );
+			expect( requests ).toHaveLength( 2 );
+			expect( await page.evaluate( () => window.mbreSaid ) ).toEqual( [
+				site.capped,
+			] );
+		} );
+
+		await test.step( 'the list follows the new answer and keeps the cards that stay', async () => {
+			expect( await getCardTitles( page ) ).toEqual(
+				moved.map( ( { title, link } ) => [ title, link ] )
+			);
+			await expect(
+				region.locator( 'a[href*="/property/"]' )
+			).toHaveCount( moved.length );
+			expect(
+				await page.evaluate(
+					() =>
+						window.mbreKept ===
+						document.querySelector(
+							'a[href="/property/stub-1/"].mbre-property-card__link'
+						)
+				)
+			).toBe( true );
+		} );
+
+		await test.step( 'nothing in a card can run a script', async () => {
+			const card = getCards( page ).nth( 0 );
+
+			await expect(
+				card.locator( 'script, iframe, animate, svg *' )
+			).toHaveCount( 0 );
+			await expect( card.locator( 'svg' ) ).toHaveCount( 1 );
+			// An address that is not a page or a file is not copied, nor is a handler.
+			expect(
+				await card
+					.locator( 'img' )
+					.evaluate( ( image ) => image.getAttributeNames() )
+			).toEqual( [ 'alt' ] );
+
+			const trap = card.getByText( 'Trap', { exact: true } );
+			expect(
+				await trap.evaluate( ( node ) => node.getAttributeNames() )
+			).toEqual( [] );
+			// The link of the card lies over everything in it: the click is sent to the element.
+			await trap.evaluate( ( node ) => node.click() );
+			expect( await page.evaluate( () => window.mbreRan ) ).toBe(
+				undefined
+			);
+		} );
+
+		expect( consoleErrors ).toEqual( [] );
+	} );
+
+	test( `the list of ${ path } says that it is loading, empty or failed`, async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		const answers = [
+			{ items: CARDS, delay: 1500 },
+			{ items: [] },
+			{ status: 500 },
+			{ items: CARDS },
+			{ items: CARDS.slice( 0, 1 ), delay: 1500 },
+		];
+		const requests = await stubMap(
+			page,
+			( number ) => answers[ number ] ?? {}
+		);
+
+		await page.goto( path );
+		const region = getRegion( page );
+		const aside = getAside( page );
+		const status = aside.getByRole( 'status' );
+		const waiting = aside.getByText( site.waiting, { exact: true } );
+		const retry = aside.getByRole( 'button', {
+			name: site.retry,
+			exact: true,
+		} );
+		// Hidden elements have no role: the list is found by its hook-free tag.
+		const list = aside.locator( 'ul' );
+
+		await test.step( 'before the first answer', async () => {
+			await expect( waiting ).toBeVisible();
+			await expect( list ).toBeHidden();
+			await expect( status ).toHaveText( '' );
+			await expect( getCards( page ) ).toHaveCount( CARDS.length );
+			await expect( waiting ).toBeHidden();
+		} );
+
+		await test.step( 'an area without properties', async () => {
+			await region.focus();
+			await page.keyboard.press( 'ArrowRight' );
+			await expect( status ).toHaveText( site.none );
+			await expect( list ).toBeHidden();
+			await expect( list.locator( 'li' ) ).toHaveCount( 0 );
+			await expect( waiting ).toBeHidden();
+			await expect( retry ).toBeHidden();
+		} );
+
+		await test.step( 'a failed request and its button', async () => {
+			await page.keyboard.press( 'ArrowRight' );
+			await expect( status ).toHaveText( site.failed );
+			await expect( retry ).toBeVisible();
+			await expect( list ).toBeHidden();
+			await expect( waiting ).toBeHidden();
+
+			await retry.click();
+			await expect( getCards( page ) ).toHaveCount( CARDS.length );
+			await expect( status ).toHaveText( site.found );
+			await expect( retry ).toBeHidden();
+			expect( requests ).toHaveLength( 4 );
+		} );
+
+		await test.step( 'the cards of the previous area stay until the answer comes', async () => {
+			await region.focus();
+			await page.keyboard.press( 'ArrowLeft' );
+			await expect( getList( page ) ).toHaveAttribute(
+				'aria-busy',
+				'true'
+			);
+			await expect( getList( page ) ).toHaveClass(
+				/mbre-property-map__cards--stale/
+			);
+			await expect( getCards( page ) ).toHaveCount( CARDS.length );
+			await expect( status ).toHaveText( site.found );
+
+			await expect( getCards( page ) ).toHaveCount( 1 );
+			await expect( getList( page ) ).not.toHaveClass(
+				/mbre-property-map__cards--stale/
+			);
+		} );
+	} );
+
+	// Tall enough for the whole map at 1440 px: a card is looked for in the viewport.
+	for ( const [ width, height, isBeside ] of [
+		[ 1440, 1200, true ],
+		[ 1024, 768, true ],
+		[ 375, 812, false ],
+	] ) {
+		test( `the list of ${ path } is ${
+			isBeside ? 'beside' : 'under'
+		} the map at ${ width } px`, async ( { page, browserName } ) => {
+			await page.emulateMedia( { reducedMotion: 'reduce' } );
+			await page.setViewportSize( { width, height } );
+			// The third area and the ones after it fail.
+			const requests = await stubMap( page, ( number ) =>
+				number < 2 ? { items: MANY } : { status: 500 }
+			);
+			await page.goto( path );
+
+			const region = getRegion( page );
+			const aside = getAside( page );
+			await expect( getCards( page ) ).toHaveCount( MANY.length );
+
+			const map = await region.boundingBox();
+			const list = await getList( page ).boundingBox();
+			const scroll = () =>
+				getList( page ).evaluate( ( node ) => [
+					node.scrollTop,
+					node.scrollHeight - node.clientHeight,
+					window.scrollY,
+				] );
+			const countShown = () =>
+				getCards( page ).evaluateAll(
+					( cards ) =>
+						cards.filter( ( card ) => card.offsetParent ).length
+				);
+			const getMany = ( number ) =>
+				region.locator( `a[href="/property/many-${ number }/"]` );
+			const more = aside.getByRole( 'button', {
+				name: site.showAll,
+				exact: true,
+			} );
+
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth -
+						document.documentElement.clientWidth
+				)
+			).toBeLessThanOrEqual( 0 );
+
+			if ( isBeside ) {
+				expect( list.x ).toBeGreaterThanOrEqual( map.x + map.width );
+				expect( list.width ).toBeGreaterThanOrEqual( 300 );
+				expect( list.width ).toBeLessThanOrEqual( 380 );
+				expect( map.width ).toBeGreaterThanOrEqual( 536 );
+				// As tall as the map at most: the page does not grow with the list.
+				expect( list.y + list.height ).toBeLessThanOrEqual(
+					map.y + map.height + 1
+				);
+				expect( ( await scroll() )[ 1 ] ).toBeGreaterThan( 0 );
+				// Every card is in the list, which scrolls by itself.
+				expect( await countShown() ).toBe( MANY.length );
+				await expect( more ).toBeHidden();
+			} else {
+				expect( list.y ).toBeGreaterThanOrEqual( map.y + map.height );
+				expect( ( await scroll() )[ 1 ] ).toBe( 0 );
+			}
+
+			// The focus on a marker shows its card, so under the map this comes after the count of the first cards.
+			const checkTab = () =>
+				test.step( 'the Tab key goes from the last marker of the map on to the first card', async () => {
+					await region.locator( 'a[href]' ).last().focus();
+					// Safari stops at a link only with the Option key.
+					await page.keyboard.press(
+						browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+					);
+					await expect(
+						getCards( page ).nth( 0 ).getByRole( 'link' )
+					).toBeFocused();
+				} );
+
+			if ( ! isBeside ) {
+				await test.step( 'the first ten cards, the card of a marker in focus, then all of them', async () => {
+					expect( await countShown() ).toBe( 10 );
+					await expect( more ).toBeVisible();
+					expect(
+						( await more.boundingBox() ).height
+					).toBeGreaterThanOrEqual( 44 );
+
+					// The visitor is looking at the map: the card is shown, and the page does not jump to it.
+					await region.scrollIntoViewIfNeeded();
+					const [ , , top ] = await scroll();
+					await getMany( 30 ).focus();
+					await expect( getCards( page ).nth( 29 ) ).toHaveClass(
+						selectedCard
+					);
+					expect( await countShown() ).toBe( 30 );
+					await page.waitForTimeout( 300 );
+					expect( ( await scroll() )[ 2 ] ).toBe( top );
+
+					// Another area starts the list short again, but not shorter than the card with the focus.
+					const kept = getCards( page ).nth( 19 ).getByRole( 'link' );
+					// Without a scroll of the page: the pointer has to reach the map.
+					await kept.evaluate( ( node ) =>
+						node.focus( { preventScroll: true } )
+					);
+					await region.scrollIntoViewIfNeeded();
+					const frame = await region.boundingBox();
+					await page.mouse.move(
+						frame.x + frame.width / 2,
+						frame.y + frame.height / 2
+					);
+					await page.mouse.wheel( 0, -400 );
+					await expect.poll( () => requests.length ).toBe( 2 );
+					await expect.poll( countShown ).toBe( 20 );
+					await expect( kept ).toBeFocused();
+					await expect( getCards( page ).nth( 19 ) ).toBeVisible();
+					await page.mouse.move( 0, 0 );
+
+					await more.click();
+					// The list is redrawn by a watcher, which may run after the click has returned.
+					await expect.poll( countShown ).toBe( MANY.length );
+					await expect( more ).toBeHidden();
+					// The first of the new cards has the focus that the button had.
+					await expect(
+						getCards( page ).nth( 20 ).getByRole( 'link' )
+					).toBeFocused();
+				} );
+				await checkTab();
+
+				return;
+			}
+
+			await checkTab();
+
+			if ( width !== 1440 ) {
+				await test.step( 'a card in focus stays shown when the window gets too narrow for two columns', async () => {
+					const kept = getCards( page ).nth( 39 ).getByRole( 'link' );
+					await kept.focus();
+					await page.setViewportSize( { width: 375, height: 812 } );
+					// The map may ask again for its new size: that answer starts the list short.
+					await page.waitForTimeout( 800 );
+					await expect( more ).toBeVisible();
+					await expect( kept ).toBeFocused();
+					await expect( getCards( page ).nth( 39 ) ).toBeVisible();
+					expect( await countShown() ).toBe( 40 );
+				} );
+
+				return;
+			}
+
+			// Safari brings a link in focus into view a moment later: that is over before the list is read.
+			await page.waitForTimeout( 300 );
+
+			const pageTop = ( await scroll() )[ 2 ];
+			const lastCard = getCards( page ).nth( MANY.length - 1 );
+
+			await test.step( 'the focus on a marker or on a card brings the card into the list, and moves nothing else', async () => {
+				await getMany( 50 ).focus();
+				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
+				await expect( lastCard ).toHaveClass( selectedCard );
+				await expect( getMany( 50 ) ).toBeFocused();
+
+				// A card that is in view already does not move.
+				const [ listTop ] = await scroll();
+				await getMany( 49 ).focus();
+				expect( ( await scroll() )[ 0 ] ).toBe( listTop );
+
+				// The link of a card has no size: the list scrolls for the whole card.
+				for ( const index of [ 20, 3, 9 ] ) {
+					await getCards( page )
+						.nth( index )
+						.getByRole( 'link' )
+						.focus();
+					await expect(
+						getCards( page ).nth( index )
+					).toBeInViewport( { ratio: 1 } );
+				}
+
+				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
+			} );
+
+			await test.step( 'a pointer that rests on a marker scrolls the list to its card, one that passes does not', async () => {
+				await getList( page ).evaluate( ( node ) => {
+					node.scrollTop = 0;
+				} );
+				await getMany( 50 ).hover();
+				await page.mouse.move( 0, 0 );
+				await page.waitForTimeout( 600 );
+				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
+
+				// A marker that comes under a pointer at rest: the visitor did not point at it.
+				const spot = await getMany( 50 ).boundingBox();
+				const setPointerEvents = ( value ) =>
+					getMany( 50 ).evaluate( ( node, events ) => {
+						node.style.pointerEvents = events;
+					}, value );
+				await setPointerEvents( 'none' );
+				await page.mouse.move(
+					spot.x + spot.width / 2,
+					spot.y + spot.height / 2,
+					{ steps: 3 }
+				);
+				await setPointerEvents( '' );
+				await page.waitForTimeout( 600 );
+				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
+
+				// Then the pointer moves on it and rests. The first move only tells the browser where the pointer is.
+				for ( const shift of [ 1, 2, 3 ] ) {
+					await page.mouse.move(
+						spot.x + spot.width / 2 + shift,
+						spot.y + spot.height / 2
+					);
+				}
+				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
+				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
+				await page.mouse.move( 0, 0 );
+			} );
+
+			await test.step( 'the list of another area starts at its top', async () => {
+				expect( ( await scroll() )[ 0 ] ).toBeGreaterThan( 0 );
+				await region.focus();
+				await page.keyboard.press( 'ArrowRight' );
+				await expect.poll( () => requests.length ).toBe( 2 );
+				await expect
+					.poll( async () => ( await scroll() )[ 0 ] )
+					.toBe( 0 );
+			} );
+
+			await test.step( 'the text of a failure and its button stand above the cards', async () => {
+				await page.keyboard.press( 'ArrowRight' );
+				const status = aside.getByRole( 'status' );
+				const retry = aside.getByRole( 'button', {
+					name: site.retry,
+					exact: true,
+				} );
+				await expect( status ).toHaveText( site.failedKept );
+
+				const first = await getCards( page ).nth( 0 ).boundingBox();
+				for ( const above of [ status, retry ] ) {
+					const box = await above.boundingBox();
+					expect( box.y + box.height ).toBeLessThanOrEqual( first.y );
+				}
+
+				// A real click: a card over the button would take it.
+				await retry.click();
+				await expect.poll( () => requests.length ).toBe( 4 );
+				await expect( page ).toHaveURL( new RegExp( `${ path }$` ) );
+			} );
+		} );
+	}
+
+	test( `the list of ${ path } has the cards of the real search in the language of the page`, async ( {
+		page,
+	} ) => {
+		const consoleErrors = [];
+		page.on( 'console', ( message ) => {
+			if (
+				message.type() === 'error' &&
+				! message.text().startsWith( 'Prefetch request denied' )
+			) {
+				consoleErrors.push( message.text() );
+			}
+		} );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		await page.route( /tile\.openstreetmap\.org/, ( route ) =>
+			route.fulfill( { contentType: 'image/png', body: TILE } )
+		);
+
+		const [ response ] = await Promise.all( [
+			page.waitForResponse( /mbre\/v1\/properties/ ),
+			page.goto( path ),
+		] );
+		const items = await response.json();
+		expect( items.length ).toBeGreaterThan( 0 );
+
+		await expect( getCards( page ) ).toHaveCount( items.length );
+		await expect(
+			getRegion( page ).locator( 'a[href*="/property/"]' )
+		).toHaveCount( items.length );
+		expect(
+			( await getCardTitles( page ) ).map( ( [ , link ] ) => link )
+		).toEqual( items.map( ( { link } ) => link ) );
+
+		const card = getCards( page ).nth( 0 ).locator( 'article' );
+		await expect( card ).toContainText( site.area );
+		await expect( card.getByRole( 'heading', { level: 2 } ) ).toHaveText(
+			items[ 0 ].title
+		);
+		// The list copies a card of the server whole: nothing of it is outside what a card may have.
+		const [ shown, sent ] = await getCards( page )
+			.nth( 0 )
+			.evaluate(
+				( item, html ) => [
+					item.innerHTML,
+					new window.DOMParser().parseFromString( html, 'text/html' )
+						.body.innerHTML,
+				],
+				items[ 0 ].card_html
+			);
+		expect( shown ).toBe( sent );
+
+		// The stylesheet of the card is on the page: the photo stands beside the text.
+		await expect( card ).toHaveCSS( 'flex-direction', 'row' );
+		expect(
+			await card
+				.locator( ':scope > div' )
+				.first()
+				.evaluate( ( media ) => media.getBoundingClientRect().width )
+		).toBe( 132 );
+
+		// A plain request for the same area has no cards and is a small answer.
+		const plain = new URL( response.url() );
+		plain.searchParams.delete( '_fields' );
+		const answer = await page.request.get( plain.toString() );
+		expect( answer.status() ).toBe( 200 );
+		expect( Object.keys( ( await answer.json() )[ 0 ] ) ).not.toContain(
+			'card_html'
+		);
+
+		expect( consoleErrors ).toEqual( [] );
 	} );
 }
 

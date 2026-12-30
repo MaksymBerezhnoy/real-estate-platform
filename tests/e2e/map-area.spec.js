@@ -18,7 +18,7 @@ const SITES = [
 		noneInArea:
 			'У намальованій області немає об’єктів. Намалюйте більшу область або очистіть її.',
 		cappedInArea:
-			'Об’єктів у намальованій області: 8 343, показано 2 найновіших. Намалюйте меншу область, щоб побачити інші.',
+			'Об’єктів у намальованій області: 8 343, на карті показано 2 найновіших. Намалюйте меншу область, щоб побачити інші.',
 		// A count under the name of the other search.
 		mixedUp: [
 			'Об’єктів у намальованій області: 3.',
@@ -46,7 +46,7 @@ const SITES = [
 		noneInArea:
 			'No properties in the drawn area. Draw a larger area or clear it.',
 		cappedInArea:
-			'Properties in the drawn area: 8,343, the 2 newest shown. Draw a smaller area to see the others.',
+			'Properties in the drawn area: 8,343, the 2 newest shown on the map. Draw a smaller area to see the others.',
 		mixedUp: [
 			'Properties in the drawn area: 3.',
 			'Properties in this area: 2.',
