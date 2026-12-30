@@ -509,6 +509,12 @@ const { state, actions } = store( 'mbre/property-map', {
 				inertia: hasMotion,
 			} );
 
+			// The library gives the focus to the map after a click on a zoom button: the page stays where it is.
+			const mapElement = map.getContainer();
+			const focusMap = mapElement.focus.bind( mapElement );
+			mapElement.focus = ( options ) =>
+				focusMap( { ...options, preventScroll: true } );
+
 			if ( ! hasMotion ) {
 				// The arrow keys move the map with panBy(), which slides unless it is told not to.
 				const panBy = map.panBy;

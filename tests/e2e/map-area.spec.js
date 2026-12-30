@@ -951,10 +951,20 @@ for ( const site of SITES ) {
 			const isAtTop = () => page.evaluate( () => window.scrollY === 0 );
 
 			await expect( hint ).toBeHidden();
-			await draw.focus();
+			/*
+			 * After a plain focus() WebKit brings into view, a moment later, the element that has
+			 * the focus by then. A key pressed in that moment, as only a script can, would take the
+			 * page to the map: the focus is given without that request.
+			 */
+			await draw.evaluate( ( button ) =>
+				button.focus( { preventScroll: true } )
+			);
 			await page.keyboard.press( 'Enter' );
 			await expect( hint ).toHaveText( site.hint );
 			await expect( hint ).toBeInViewport( { ratio: 1 } );
+			// The focus is on the map, which is lower than the screen, and the page has not moved.
+			await expect( getRegion( page ) ).toBeFocused();
+			expect( await isAtTop() ).toBe( true );
 			// One text is announced, the one under the map.
 			await expect( page.getByRole( 'status' ) ).toHaveCount( 1 );
 			await expect( getNotice( page ) ).toHaveText( site.hint );
@@ -992,6 +1002,21 @@ for ( const site of SITES ) {
 			await page.keyboard.press( 'Escape' );
 			await expect( hint ).toBeHidden();
 			await expect( getNotice( page ) ).toHaveText( site.found );
+		} );
+
+		test( `a click on a zoom button of the map of ${ path } leaves the page where it is`, async ( {
+			page,
+		} ) => {
+			const polygons = await open( page );
+			const region = getRegion( page );
+
+			// The whole map does not fit: a browser asked to show it would scroll the page.
+			await expect( region ).not.toBeInViewport( { ratio: 1 } );
+			await region.locator( '.leaflet-control-zoom-in' ).click();
+			// The library gives the focus to the map after the click.
+			await expect( region ).toBeFocused();
+			await expect.poll( () => polygons.length ).toBe( 2 );
+			expect( await page.evaluate( () => window.scrollY ) ).toBe( 0 );
 		} );
 	} );
 
