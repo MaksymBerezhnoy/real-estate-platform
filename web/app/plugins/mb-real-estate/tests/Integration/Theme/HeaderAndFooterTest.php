@@ -267,7 +267,14 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 				),
 				'http://example.org/#agencies',
 			),
-			'map'      => array( 'map', array( 'footer' => 'Map search' ), null ),
+			'map'      => array(
+				'map',
+				array(
+					'header' => 'Map',
+					'footer' => 'Map search',
+				),
+				null,
+			),
 			'mortgage' => array( 'mortgage', array( 'header' => 'Mortgage' ), 'http://example.org/#mortgage' ),
 		);
 	}
@@ -356,7 +363,7 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_order_of_the_links(): void {
-		foreach ( array( 'about', 'mortgage' ) as $slug ) {
+		foreach ( array( 'about', 'map', 'mortgage' ) as $slug ) {
 			self::factory()->post->create(
 				array(
 					'post_type' => 'page',
@@ -365,8 +372,8 @@ final class HeaderAndFooterTest extends WP_UnitTestCase {
 			);
 		}
 
-		$this->assertSame( array( 'Buy', 'Agencies', 'Mortgage', 'About the project' ), array_keys( $this->addresses( 'header' ) ) );
-		$this->assertSame( array( 'All properties', 'About the project', 'Code on GitHub', 'Agencies' ), array_keys( $this->addresses( 'footer' ) ) );
+		$this->assertSame( array( 'Buy', 'Map', 'Agencies', 'Mortgage', 'About the project' ), array_keys( $this->addresses( 'header' ) ) );
+		$this->assertSame( array( 'All properties', 'Map search', 'About the project', 'Code on GitHub', 'Agencies' ), array_keys( $this->addresses( 'footer' ) ) );
 	}
 
 	/**
