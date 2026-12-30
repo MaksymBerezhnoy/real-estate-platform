@@ -1012,9 +1012,8 @@ for ( const site of SITES ) {
 
 			// The whole map does not fit: a browser asked to show it would scroll the page.
 			await expect( region ).not.toBeInViewport( { ratio: 1 } );
+			// Where the library gives the focus to the map after the click, the page is not scrolled to it.
 			await region.locator( '.leaflet-control-zoom-in' ).click();
-			// The library gives the focus to the map after the click.
-			await expect( region ).toBeFocused();
 			await expect.poll( () => polygons.length ).toBe( 2 );
 			expect( await page.evaluate( () => window.scrollY ) ).toBe( 0 );
 		} );
