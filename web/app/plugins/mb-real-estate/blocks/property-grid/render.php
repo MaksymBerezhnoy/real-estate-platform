@@ -25,6 +25,7 @@ if ( null !== $mbre_panel ) {
 	$mbre_criteria        = $mbre_panel->criteria;
 	$mbre_result          = $mbre_panel->result;
 	$mbre_found           = $mbre_panel->found();
+	$mbre_map_url         = $mbre_panel->map_url();
 	$mbre_is_out_of_range = $mbre_panel->is_out_of_range();
 
 	$mbre_max_floor     = MetaKey::Floor->range()[1];

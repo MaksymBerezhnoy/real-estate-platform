@@ -59,6 +59,92 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 	} );
 } );
 
+// A transparent pixel instead of every tile of the map.
+const TILE = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+	'base64'
+);
+
+for ( const [ path, map, title ] of [
+	[ '/properties/', '/map/', 'Пошук на карті' ],
+	[ '/en/properties/', '/en/map-search/', 'Map search' ],
+] ) {
+	test( `the filters of ${ path } keep one link to the map, which the keyboard opens`, async ( {
+		page,
+		browserName,
+	} ) => {
+		// The map asks a third-party server for its tiles.
+		await page.route( /tile\.openstreetmap\.org/, ( route ) =>
+			route.fulfill( { contentType: 'image/png', body: TILE } )
+		);
+		const catalog = await CatalogPage.open( page, '', path );
+		const total = await catalog.readTotal();
+		await page.evaluate( () => ( window.isMarked = true ) );
+
+		const expectLink = async () => {
+			await expect( catalog.map ).toHaveCount( 1 );
+			// The filters of the catalog are not carried over to the map.
+			expect(
+				new URL( await catalog.map.getAttribute( 'href' ), page.url() )
+			).toMatchObject( { pathname: map, search: '' } );
+		};
+		await expectLink();
+
+		await test.step( 'the link stays after the router has replaced the panel', async () => {
+			await catalog.waitForScript();
+			await catalog.twoRooms.check();
+			await catalog.expectTwoRooms( total );
+			await expectLink();
+			await catalog.openPage( 2 );
+			await expectLink();
+			expect( await page.evaluate( () => window.isMarked ) ).toBe( true );
+		} );
+
+		await test.step( 'the link stands before the sort order, in its row', async () => {
+			const link = await catalog.map.boundingBox();
+			const sort = await catalog.sort.boundingBox();
+
+			expect( link.height ).toBeGreaterThanOrEqual( 44 );
+			expect( link.x + link.width ).toBeLessThanOrEqual( sort.x );
+			expect( link.y ).toBeLessThan( sort.y + sort.height );
+			expect( link.y + link.height ).toBeGreaterThan( sort.y );
+		} );
+
+		await test.step( 'on a tablet the link has a row above the count and the order, which share one', async () => {
+			await page.setViewportSize( { width: 768, height: 1024 } );
+			const link = await catalog.map.boundingBox();
+			const count = await catalog.total.boundingBox();
+			const sort = await catalog.sort.boundingBox();
+
+			expect( link.x ).toBeCloseTo( count.x, 0 );
+			expect( link.y + link.height ).toBeLessThanOrEqual( count.y );
+			expect( count.x + count.width ).toBeLessThanOrEqual( sort.x );
+			expect( count.y ).toBeLessThan( sort.y + sort.height );
+			expect( count.y + count.height ).toBeGreaterThan( sort.y );
+			expect( sort.x + sort.width ).toBeGreaterThan( 768 - 100 );
+		} );
+
+		await test.step( 'the keyboard reaches the link, shows where it is and opens the map', async () => {
+			await catalog.sort.focus();
+			// Safari stops at a link only with the Option key.
+			await page.keyboard.press(
+				browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab'
+			);
+			await expect( catalog.map ).toBeFocused();
+			await expect( catalog.map ).toHaveCSS( 'outline-style', 'solid' );
+			await expect( catalog.map ).toHaveCSS( 'outline-width', '2px' );
+
+			await page.keyboard.press( 'Enter' );
+			await expect( page ).toHaveURL(
+				( url ) => url.pathname === map && url.search === ''
+			);
+			await expect(
+				page.getByRole( 'heading', { level: 1, name: title } )
+			).toBeVisible();
+		} );
+	} );
+}
+
 for ( const [ path, all, apartments, houses, type, page2 ] of [
 	[
 		'/properties/',

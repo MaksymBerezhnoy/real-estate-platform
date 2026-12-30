@@ -7,6 +7,7 @@
  * @var MB\RealEstate\Grid\GridFilters                                  $mbre_filters       Filters.
  * @var string                                                          $mbre_found         Number of found properties as text.
  * @var string                                                          $mbre_id            Unique prefix of the control IDs.
+ * @var string                                                          $mbre_map_url       Address of the map search page, empty without one.
  * @var int                                                             $mbre_max_floor     Highest floor.
  * @var array<string, array{key: string, label: string, error: string}> $mbre_floors        Floor fields.
  * @var array<string, mixed>                                            $mbre_floor_context Values and errors of the floor fields by context key.
@@ -112,6 +113,12 @@ if ( $mbre_count > 0 ) {
 	<?php } ?>
 	<div class="mbre-property-grid__toolbar">
 		<p class="mbre-property-grid__found"><?php echo esc_html( $mbre_found ); ?></p>
+		<?php if ( '' !== $mbre_map_url ) { ?>
+			<a class="mbre-property-grid__map" href="<?php echo esc_url( $mbre_map_url ); ?>">
+				<svg class="mbre-property-grid__map-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+				<?php esc_html_e( 'Show on the map', 'mb-real-estate' ); ?>
+			</a>
+		<?php } ?>
 		<div class="mbre-property-grid__sort"><?php $mbre_select( 'sort', __( 'Sort order', 'mb-real-estate' ), false ); ?></div>
 	</div>
 </form>

@@ -903,6 +903,77 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The panel links to the map search page only when somebody, such as the theme, gives its address.
+	 *
+	 * @return void
+	 */
+	public function test_panel_map_link(): void {
+		$this->index( $this->create_properties( 1 ) );
+		$this->assertStringNotContainsString( 'mbre-property-grid__map', $this->render_panel() );
+
+		$given = array();
+		add_filter(
+			'mbre_map_url',
+			static function ( mixed $url ) use ( &$given ): string {
+				$given[] = $url;
+
+				return 'http://example.org/map/?a=1&b=2';
+			}
+		);
+		$html = $this->render_panel( array( 'mbre_rooms' => '2' ) );
+
+		// The link is a part of the form, which the router replaces with the one of the new page.
+		$this->assertSame( 1, preg_match_all( '~<form\b.*?<a class="mbre-property-grid__map" href="([^"]+)">\s*<svg [^>]*aria-hidden="true"[^>]*>.*?</svg>\s*Show on the map\s*</a>.*?</form>~s', $html, $matches ) );
+		// The filters of the catalog are not carried over to the map.
+		$this->assertSame( array( 'http://example.org/map/?a=1&#038;b=2' ), $matches[1] );
+		$this->assertSame( array( '' ), $given );
+		$this->assertSame( 1, substr_count( $html, 'mbre-property-grid__map"' ) );
+
+		// A grid without the panel has no link.
+		$this->assertStringNotContainsString( 'mbre-property-grid__map', $this->render() );
+	}
+
+	/**
+	 * An address that is not one gives no link and no notice.
+	 *
+	 * @dataProvider data_wrong_map_addresses
+	 *
+	 * @param mixed $url What a callback has returned.
+	 * @return void
+	 */
+	public function test_panel_wrong_map_address( mixed $url ): void {
+		$this->index( $this->create_properties( 1 ) );
+		add_filter( 'mbre_map_url', static fn (): mixed => $url );
+
+		$html = $this->render_panel();
+
+		$this->assertStringContainsString( 'Properties found: 1', $html );
+		$this->assertStringNotContainsString( 'mbre-property-grid__map', $html );
+	}
+
+	/**
+	 * Data for test_panel_wrong_map_address().
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function data_wrong_map_addresses(): array {
+		return array(
+			'empty'   => array( '' ),
+			'null'    => array( null ),
+			'false'   => array( false ),
+			'list'    => array( array( 'http://example.org/map/' ) ),
+			'number'  => array( 5 ),
+			'script'  => array( 'javascript:alert(1)' ),
+			'another' => array( 'ftp://example.org/map/' ),
+			'path'    => array( '/map/' ),
+			'query'   => array( '?p=5' ),
+			'word'    => array( 'map' ),
+			'no host' => array( 'http:///map/' ),
+			'scheme'  => array( '//example.org/map/' ),
+		);
+	}
+
+	/**
 	 * Renders a grid with the panel.
 	 *
 	 * @param array<string, string> $query      Query string parameters.

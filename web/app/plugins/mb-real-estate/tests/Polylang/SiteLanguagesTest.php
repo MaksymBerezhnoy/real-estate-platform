@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Polylang;
 
 use MB\RealEstate\Cli\PagesCommand;
 use MB\RealEstate\Grid\GridFilters;
+use MB\RealEstate\Grid\GridPanel;
 use MB\RealEstate\Grid\PropertyGrid;
 use MB\RealEstate\Grid\PropertyGridQuery;
 use MB\RealEstate\Grid\SimilarProperties;
@@ -320,6 +321,42 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		$this->visit( $language, $mortgage );
 		$this->assertSame( array( "$home#agencies", $mortgage, $about ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
 		$this->assertContains( "$home#agencies", $this->links( ProjectTheme::render_part( 'footer' ) ) );
+	}
+
+	/**
+	 * The catalog gets the map search page of its language, and none while that page is a draft.
+	 *
+	 * @testWith ["uk", "/properties/", "/map/", "/en/map-search/"]
+	 *           ["en", "/en/properties/", "/en/map-search/", "/map/"]
+	 *
+	 * @param string $language Language of the visitor.
+	 * @param string $catalog  Address of the catalog.
+	 * @param string $map      Address of the map search page.
+	 * @param string $other    Address of that page in the other language.
+	 * @return void
+	 */
+	public function test_catalog_links_to_the_map( string $language, string $catalog, string $map, string $other ): void {
+		ProjectTheme::activate();
+		$this->run_command();
+		$this->visit( $language, $catalog );
+		$filters = new GridFilters( array( 'mbre_rooms' => '2' ), SearchSort::Newest, $language );
+		$panel   = new GridPanel( 'grid-1', $filters, $filters->criteria( 12 ), null );
+
+		// The filters of the catalog are not carried over.
+		$this->assertSame( home_url( $map ), $panel->map_url() );
+
+		foreach ( array(
+			$other => home_url( $map ),
+			$map   => '',
+		) as $address => $expected ) {
+			wp_update_post(
+				array(
+					'ID'          => get_page_by_path( basename( $address ) )->ID,
+					'post_status' => 'draft',
+				)
+			);
+			$this->assertSame( $expected, $panel->map_url(), $address );
+		}
 	}
 
 	/**
