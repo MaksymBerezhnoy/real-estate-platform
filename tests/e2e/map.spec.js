@@ -1587,7 +1587,40 @@ for ( const site of SITES ) {
 			// The focus on a marker shows its card, so under the map this comes after the count of the first cards.
 			const checkTab = () =>
 				test.step( 'the Tab key goes from the last marker of the map on to the first card', async () => {
+					const read = () =>
+						page.evaluate( () => [
+							document.hasFocus(),
+							document.visibilityState,
+							document.activeElement.tagName,
+							window.diagLog.splice( 0 ).join( ',' ),
+						] );
+					await page.evaluate( () => {
+						window.diagLog = [];
+						for ( const type of [ 'focus', 'blur' ] ) {
+							window.addEventListener(
+								type,
+								( event ) =>
+									window.diagLog.push(
+										`${ type }:${ event.target.tagName ?? 'window' }`
+									),
+								true
+							);
+						}
+					} );
+					const before = await read();
 					await region.locator( 'a[href]' ).last().focus();
+					const after = await read();
+					const isOdd = ! after[ 3 ].includes( 'focus:A' );
+					console.log( `DIAG ${ isOdd ? 'ODD' : 'ok' } ${ width } ${ path } ${ JSON.stringify( [ before, after ] ) }` );
+					if ( isOdd ) {
+						await page.bringToFront();
+						console.log( `DIAG after bringToFront ${ JSON.stringify( await read() ) }` );
+						await page.mouse.move( 5, 5 );
+						await region.locator( 'a[href]' ).first().focus();
+						console.log( `DIAG after another focus ${ JSON.stringify( await read() ) }` );
+						await region.locator( 'a[href]' ).last().focus();
+						console.log( `DIAG after focus again ${ JSON.stringify( await read() ) }` );
+					}
 					// Safari stops at a link only with the Option key.
 					await page.keyboard.press(
 						browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
