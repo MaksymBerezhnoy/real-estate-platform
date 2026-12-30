@@ -1464,6 +1464,59 @@ for ( const site of SITES ) {
 		} );
 	} );
 
+	test( `the focus stays in the block of ${ path } when an answer hides what had it`, async ( {
+		page,
+	} ) => {
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await page.setViewportSize( { width: 375, height: 812 } );
+		// A long list, a short one, then none.
+		const requests = await stubMap(
+			page,
+			( number ) =>
+				[ { items: MANY }, { items: CARDS }, { items: [] } ][ number ]
+		);
+		await page.goto( path );
+
+		const region = getRegion( page );
+		const more = getAside( page ).getByRole( 'button', {
+			name: site.showAll,
+			exact: true,
+		} );
+		// A turn of the wheel over the map asks for another area and gives the map no focus.
+		const turnWheel = async ( delta, count ) => {
+			await region.scrollIntoViewIfNeeded();
+			const frame = await region.boundingBox();
+			await page.mouse.move(
+				frame.x + frame.width / 2,
+				frame.y + frame.height / 2
+			);
+			await page.mouse.wheel( 0, delta );
+			await expect.poll( () => requests.length ).toBe( count );
+		};
+		const focusInPlace = ( locator ) =>
+			locator.evaluate( ( node ) =>
+				node.focus( { preventScroll: true } )
+			);
+
+		await test.step( 'the "Show all" button hides with a list of ten cards or fewer', async () => {
+			await expect( more ).toBeVisible();
+			await focusInPlace( more );
+			await turnWheel( -400, 2 );
+			await expect( getCards( page ) ).toHaveCount( CARDS.length );
+			await expect( more ).toBeHidden();
+			await expect( region ).toBeFocused();
+		} );
+
+		await test.step( 'the list hides with an empty answer', async () => {
+			const link = getCards( page ).nth( 0 ).getByRole( 'link' );
+			await focusInPlace( link );
+			await expect( link ).toBeFocused();
+			await turnWheel( 400, 3 );
+			await expect( getList( page ) ).toBeHidden();
+			await expect( region ).toBeFocused();
+		} );
+	} );
+
 	// Tall enough for the whole map at 1440 px: a card is looked for in the viewport.
 	for ( const [ width, height, isBeside ] of [
 		[ 1440, 1200, true ],

@@ -115,7 +115,7 @@ $mbre_wrapper = array(
 		<?php // The script fills it with the cards of the answer that draws the markers. ?>
 		<ul class="mbre-property-map__cards" role="list" aria-label="<?php esc_attr_e( 'Properties in this area', 'mb-real-estate' ); ?>" hidden data-wp-watch="callbacks.drawList" data-wp-bind--hidden="!state.hasCards" data-wp-bind--aria-busy="state.isLoading" data-wp-class--mbre-property-map__cards--stale="state.isLoading"></ul>
 		<?php // Under the map the list starts with its first cards; beside it the stylesheet hides the button. ?>
-		<button class="mbre-property-map__more" type="button" hidden data-wp-bind--hidden="!state.hasMore" data-wp-on--click="actions.showAll" data-wp-text="state.moreLabel"></button>
+		<button class="mbre-property-map__more" type="button" hidden data-wp-init="callbacks.keepMore" data-wp-bind--hidden="!state.hasMore" data-wp-on--click="actions.showAll" data-wp-text="state.moreLabel"></button>
 		<noscript>
 			<p class="mbre-property-map__empty"><?php esc_html_e( 'The map and the list of its properties need JavaScript.', 'mb-real-estate' ); ?> <a href="<?php echo esc_url( (string) get_post_type_archive_link( Property::POST_TYPE ) ); ?>"><?php esc_html_e( 'Open the catalog', 'mb-real-estate' ); ?></a></p>
 		</noscript>
