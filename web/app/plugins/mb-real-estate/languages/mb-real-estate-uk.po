@@ -746,7 +746,7 @@ msgstr "Кімнат: усі"
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:147
+#: blocks/property-search/render.php:155
 msgid "Search"
 msgstr "Знайти"
 
@@ -1456,12 +1456,12 @@ msgid "Try fewer filters."
 msgstr "Спробуйте менше фільтрів."
 
 #: blocks/property-grid/filters.php:47
-#: blocks/property-search/render.php:137
+#: blocks/property-search/render.php:145
 msgid "Search by district, street or title"
 msgstr "Пошук за районом, вулицею або назвою"
 
 #: blocks/property-grid/filters.php:48
-#: blocks/property-search/render.php:138
+#: blocks/property-search/render.php:146
 msgid "District, street or title"
 msgstr "Район, вулиця або назва"
 
@@ -1759,34 +1759,30 @@ msgctxt "search mode"
 msgid "Classic"
 msgstr "Класичний"
 
-#: blocks/property-search/render.php:129
+#: blocks/property-search/render.php:132
 msgid "AI search"
 msgstr "AI-пошук"
 
-#: blocks/property-search/render.php:152
+#: blocks/property-search/render.php:160
 msgid "Your request"
 msgstr "Ваш запит"
 
-#: blocks/property-search/render.php:153
+#: blocks/property-search/render.php:161
 msgid "Your request in your own words"
 msgstr "Запит своїми словами"
 
-#: blocks/property-search/render.php:157
+#: blocks/property-search/render.php:165
 msgctxt "AI search button"
 msgid "Find"
 msgstr "Знайти"
 
-#: blocks/property-search/render.php:160
+#: blocks/property-search/render.php:168
 msgid "Search by text"
 msgstr "Шукати за текстом"
 
-#: blocks/property-search/render.php:162
+#: blocks/property-search/render.php:171
 msgid "Try:"
 msgstr "Спробуйте:"
-
-#: blocks/property-search/render.php:167
-msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
-msgstr "Експериментально. Ваш запит надсилається мовній моделі, яка перетворює його на фільтри каталогу. Їх можна змінити на сторінці результатів."
 
 #: blocks/property-search/render.php:64
 msgid "Two rooms in Podil up to 120,000"

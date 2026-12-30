@@ -106,7 +106,6 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 		parsed( { district: district.id, rooms: 2, price_max: 90000 } )
 	);
 
-	await expect( home.note ).toBeVisible();
 	await home.phrase.fill( PHRASE );
 	await home.findButton.click();
 	const catalog = await CatalogPage.on( page );
@@ -639,6 +638,75 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 	await home.phrase.press( 'Enter' );
 	const catalog = await CatalogPage.on( page );
 	await expect( catalog.twoRooms ).toBeChecked();
+} );
+
+test( 'the form is as tall in the AI mode as in the classic one', async ( {
+	page,
+} ) => {
+	const readHeight = async ( form ) => ( await form.boundingBox() ).height;
+	await stubParser(
+		page,
+		answerWith(
+			{ code: 'mbre_too_many_requests', data: { status: 429 } },
+			429,
+			{ 'Retry-After': '40' }
+		)
+	);
+
+	// The modes need the same room, then the examples take two lines, then the fields take six.
+	for ( const width of [ 1440, 768, 375 ] ) {
+		await test.step( `${ width } px wide`, async () => {
+			await page.setViewportSize( { width, height: 900 } );
+			const home = await openAiMode( page );
+			const height = await readHeight( home.aiForm );
+
+			// A line of the status has its room already.
+			await home.phrase.fill( '  ' );
+			await home.findButton.click();
+			await expect( home.status ).toHaveText( home.strings.emptyPhrase );
+			expect( await readHeight( home.aiForm ) ).toBe( height );
+
+			// After a refusal the offer of the plain search stands in the place of the examples.
+			await home.phrase.fill( PHRASE );
+			await home.findButton.click();
+			await expect( home.plainSearch ).toBeVisible();
+			await expect( home.examples ).toHaveCount( 0 );
+			expect( await readHeight( home.aiForm ) ).toBe( height );
+
+			await home.classicMode.click();
+			await expect( home.text ).toBeVisible();
+			await expect( home.phrase ).toBeHidden();
+			expect( await readHeight( home.form ) ).toBe( height );
+		} );
+	}
+} );
+
+test( 'the sign of the AI mode is a picture for the eye only', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	const icon = home.aiMode.locator( 'svg' );
+	const readColors = () =>
+		icon.evaluate( ( svg ) => [
+			window.getComputedStyle( svg ).fill,
+			window.getComputedStyle( svg.parentElement ).color,
+		] );
+
+	await expect( icon ).toBeVisible();
+	await expect( icon ).toHaveAttribute( 'aria-hidden', 'true' );
+	await expect( icon ).toHaveAttribute( 'focusable', 'false' );
+	await expect( home.aiMode ).toHaveAccessibleName( home.strings.ai );
+	await expect( home.classicMode.locator( 'svg' ) ).toHaveCount( 0 );
+
+	// It has the color of the text, pressed or not.
+	const pressed = await readColors();
+	expect( pressed[ 0 ] ).toBe( pressed[ 1 ] );
+
+	await home.classicMode.click();
+	await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'false' );
+	const released = await readColors();
+	expect( released[ 0 ] ).toBe( released[ 1 ] );
+	expect( released[ 0 ] ).not.toBe( pressed[ 0 ] );
 } );
 
 test.describe( 'on a phone', () => {

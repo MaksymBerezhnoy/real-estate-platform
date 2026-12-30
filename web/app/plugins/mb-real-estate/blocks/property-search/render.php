@@ -126,12 +126,20 @@ if ( $mbre_is_ai ) {
 			</p>
 			<div class="mbre-property-search__modes" role="group" aria-label="<?php esc_attr_e( 'Search mode', 'mb-real-estate' ); ?>" hidden data-wp-bind--hidden="!context.isLive">
 				<button class="mbre-property-search__mode" type="button" value="" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" aria-pressed="true" data-wp-bind--aria-pressed="!context.isAi" data-wp-on--click="actions.setMode"><?php echo esc_html_x( 'Classic', 'search mode', 'mb-real-estate' ); ?></button>
-				<button class="mbre-property-search__mode" type="button" value="ai" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" aria-pressed="false" data-wp-bind--aria-pressed="context.isAi" data-wp-on--click="actions.setMode"><?php esc_html_e( 'AI search', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-search__mode" type="button" value="ai" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" aria-pressed="false" data-wp-bind--aria-pressed="context.isAi" data-wp-on--click="actions.setMode">
+					<?php // Two sparkles, the usual sign of AI. The name of the button is its text. ?>
+					<svg class="mbre-property-search__mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4c.6 5.5 3.5 8.4 9 9-5.5.6-8.4 3.5-9 9-.6-5.5-3.5-8.4-9-9 5.5-.6 8.4-3.5 9-9Z"/><path d="M19 1c.3 2.4 1.6 3.7 4 4-2.4.3-3.7 1.6-4 4-.3-2.4-1.6-3.7-4-4 2.4-.3 3.7-1.6 4-4Z"/></svg>
+					<?php esc_html_e( 'AI search', 'mb-real-estate' ); ?>
+				</button>
 			</div>
 		</div>
 	<?php } ?>
 	<?php foreach ( $mbre_hidden as $mbre_name => $mbre_value ) { ?>
 		<input type="hidden" name="<?php echo esc_attr( (string) $mbre_name ); ?>" value="<?php echo esc_attr( $mbre_value ); ?>">
+	<?php } ?>
+	<?php if ( $mbre_is_ai ) { ?>
+		<?php // The parts of both modes stand in one place, so the form is as tall as the taller of them in either mode. ?>
+		<div class="mbre-property-search__panels">
 	<?php } ?>
 	<div class="mbre-property-search__fields"<?php echo $mbre_is_ai ? ' data-wp-bind--hidden="context.isAi"' : ''; ?>>
 		<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-text" ); ?>"><?php esc_html_e( 'Search by district, street or title', 'mb-real-estate' ); ?></label>
@@ -152,19 +160,21 @@ if ( $mbre_is_ai ) {
 			<div class="mbre-property-search__request" role="group" aria-label="<?php esc_attr_e( 'Your request', 'mb-real-estate' ); ?>" aria-busy="false" data-wp-bind--aria-busy="context.isBusy">
 				<label class="screen-reader-text" for="<?php echo esc_attr( "$mbre_id-phrase" ); ?>"><?php esc_html_e( 'Your request in your own words', 'mb-real-estate' ); ?></label>
 				<?php // Without a name: the phrase goes to the parser, and the address of the catalog gets the filters. ?>
-				<input class="mbre-property-search__control mbre-property-search__phrase mbre_search_phrase__js" id="<?php echo esc_attr( "$mbre_id-phrase" ); ?>" type="search" maxlength="<?php echo esc_attr( (string) SearchCriteria::MAX_TEXT_LENGTH ); ?>" placeholder="<?php echo esc_attr( $mbre_examples[0] ); ?>" aria-describedby="<?php echo esc_attr( "$mbre_id-note" ); ?>" autocomplete="off" data-wp-bind--value="context.phrase" data-wp-bind--required="context.isAi" data-wp-bind--readonly="context.isBusy" data-wp-on--input="actions.type">
+				<input class="mbre-property-search__control mbre-property-search__phrase mbre_search_phrase__js" id="<?php echo esc_attr( "$mbre_id-phrase" ); ?>" type="search" maxlength="<?php echo esc_attr( (string) SearchCriteria::MAX_TEXT_LENGTH ); ?>" placeholder="<?php echo esc_attr( $mbre_examples[0] ); ?>" autocomplete="off" data-wp-bind--value="context.phrase" data-wp-bind--required="context.isAi" data-wp-bind--readonly="context.isBusy" data-wp-on--input="actions.type">
 				<?php // Not disabled while waiting: a disabled button would lose the focus. ?>
 				<button class="mbre-property-search__button wp-element-button" type="submit" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy"><?php echo esc_html_x( 'Find', 'AI search button', 'mb-real-estate' ); ?></button>
 			</div>
 			<p class="mbre-property-search__status" role="status" data-wp-text="context.status"></p>
 			<button class="mbre-property-search__plain" type="button" hidden data-wp-bind--hidden="!context.isLimited" data-wp-on--click="actions.searchAsText"><?php esc_html_e( 'Search by text', 'mb-real-estate' ); ?></button>
-			<div class="mbre-property-search__examples" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>">
+			<?php // After a refusal the offer of the plain search stands in their place: an example would be refused too. ?>
+			<div class="mbre-property-search__examples" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>" data-wp-bind--hidden="context.isLimited">
 				<span id="<?php echo esc_attr( "$mbre_id-examples" ); ?>"><?php esc_html_e( 'Try:', 'mb-real-estate' ); ?></span>
 				<?php foreach ( $mbre_examples as $mbre_example ) { ?>
 					<button class="mbre-property-search__example" type="button" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" data-wp-on--click="actions.useExample"><?php echo esc_html( $mbre_example ); ?></button>
 				<?php } ?>
 			</div>
-			<p class="mbre-property-search__note" id="<?php echo esc_attr( "$mbre_id-note" ); ?>"><?php esc_html_e( 'Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page.', 'mb-real-estate' ); ?></p>
+		</div>
+		<?php // The end of the place of both parts. ?>
 		</div>
 	<?php } ?>
 </form>

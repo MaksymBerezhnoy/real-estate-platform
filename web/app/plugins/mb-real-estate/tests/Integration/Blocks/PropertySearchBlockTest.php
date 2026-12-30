@@ -303,7 +303,12 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 			$this->assertSame( array( 'button', $pressed, 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-pressed', 'aria-disabled' ) ) );
 		}
 
-		// The classic fields are shown, the AI part is not.
+		// The sign of the AI mode is a picture for the eye only: the name of the button is its text.
+		$this->assertTrue( $tags->next_tag( 'svg' ) );
+		$this->assertSame( array( 'true', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'aria-hidden', 'focusable' ) ) );
+
+		// Both parts stand in one place. The classic fields are shown, the AI part is not.
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__panels' ) ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__fields' ) ) );
 		$this->assertNull( $tags->get_attribute( 'hidden' ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__ai' ) ) );
@@ -314,7 +319,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 
 		// The phrase is not a field of the form: with the script off nothing sends it.
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre_search_phrase__js' ) ) );
-		$this->assertSame( array( null, null, '200', null ), array_map( array( $tags, 'get_attribute' ), array( 'name', 'required', 'maxlength', 'readonly' ) ) );
+		$this->assertSame( array( null, null, '200', null, null ), array_map( array( $tags, 'get_attribute' ), array( 'name', 'required', 'maxlength', 'readonly', 'aria-describedby' ) ) );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
 		$this->assertSame( array( 'submit', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-disabled' ) ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__status' ) ) );
@@ -322,9 +327,11 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__plain' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
 
+		// The examples are there until a refusal.
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__examples' ) ) );
+		$this->assertSame( array( null, 'context.isLimited' ), array_map( array( $tags, 'get_attribute' ), array( 'hidden', 'data-wp-bind--hidden' ) ) );
 		$this->assertSame( 3, substr_count( $html, 'mbre-property-search__example"' ) );
 		$this->assertMatchesRegularExpression( '/<p [^>]*>\s*<span[^>]*>Search by parameters<\/span>\s*<span hidden[^>]*>Describe what matters to you<\/span>/', $html );
-		$this->assertStringContainsString( 'Experimental. Your request is sent to a language model', $html );
 		$this->assertContains( 'mbre-property-search-view-script-module', wp_script_modules()->get_queue() );
 
 		$state = wp_interactivity_state( 'mbre/property-search' );
@@ -380,7 +387,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$html  = $this->render();
 		$state = wp_interactivity_state( 'mbre/property-search' );
 
-		foreach ( array( 'Режим пошуку', 'Класичний', 'AI-пошук', 'Опишіть, що для вас важливо', 'Запит своїми словами', 'Ваш запит', 'Спробуйте:', 'Шукати за текстом', 'Експериментально.' ) as $text ) {
+		foreach ( array( 'Режим пошуку', 'Класичний', 'AI-пошук', 'Опишіть, що для вас важливо', 'Запит своїми словами', 'Ваш запит', 'Спробуйте:', 'Шукати за текстом' ) as $text ) {
 			$this->assertStringContainsString( $text, $html );
 		}
 
