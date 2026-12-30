@@ -22,7 +22,7 @@ show](#measurement-methodology).
 - **How it is checked:** [Code quality](#code-quality), [Tests](#tests), [Load test](#load-test).
 
 The first of three stages, the catalog, is almost complete: a benchmark on a server is still to come. The second, the
-map and the AI search, is done except for a link to the map from the catalog. The plan is in
+map and the AI search, is done. The plan is in
 [docs/project-plan.md](docs/project-plan.md) (in Russian), the design prototype in [docs/prototype/](docs/prototype/).
 The agencies, properties and prices are fictional.
 
@@ -658,7 +658,11 @@ that the visitor draws. It is one page with one block. The details of the block 
 - **The page.** `/map/` and `/en/map-search/`, created with the other pages by `wp mbre pages setup`
   (see [Pages of the theme](#pages-of-the-theme)): the text is a pattern of the theme on the common
   wide template, and the page holds the block `mbre/property-map`. The footer links to it under
-  "Buy"; there is no link without the page. A link from the catalog is planned.
+  "Buy", and the filter panel of the catalog has the link "Show on the map": beside the sort order from 900
+  pixels, in a row of its own above the count and the order on narrower screens.
+  The block of the catalog lives in the plugin and asks for the address through the filter
+  `mbre_map_url`, which the theme answers with the page of the current language; there is no link
+  without the page. The filters of the catalog are not carried over to the map.
 - **Tiles.** The map is [Leaflet](https://leafletjs.com/) 1.9.4, bundled into the script of the
   block, with the tiles of OpenStreetMap, which the browser of the visitor requests while the map is
   moved. The corner of the map shows "© OpenStreetMap contributors" with a link, as the license
@@ -1441,7 +1445,9 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `catalog.spec.js`: the filter, the second page and Back work without a page load; without JavaScript the
   same filter works through the button; the text search waits for a pause in typing and leaves no letters in
   the browser history; a wrong floor is explained and not searched for, and the panel does not keep what it has stopped; a reversed range of floors is put in order
-  when the visitor leaves its fields, not while they type.
+  when the visitor leaves its fields, not while they type; the link to the map stays single after the filters
+  change the panel, leads to the page of the language without the filters and opens from the keyboard; on a
+  tablet and a phone it has a row of its own, and the count and the order share the next one.
 - `cards.spec.js`: at six widths the footers of the cards in a row are on one line; on the narrowest phone so are the
   three facts of a card, and on wider screens the facts have their icons. No text in a card is smaller than 13 pixels.
 - `touch.spec.js`: on a phone the links and controls of the main pages are at least 44 pixels high for a finger. The links
@@ -1485,7 +1491,7 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
 - `index.spec.js`: an administrator rebuilds the search index on its page and the focus stays on the button; a
   rebuild of somebody else is stopped only by "Start over"; an error is shown as text.
 
-That is 220 tests in each browser, 440 in all; 95 of them in each browser are the four specs of the map and the AI
+That is 222 tests in each browser, 444 in all; 95 of them in each browser are the four specs of the map and the AI
 search (30, 36, 27 and 2). Every test also fails when a script of the page throws an error. Node.js 24 is required:
 
 ```bash
@@ -1661,7 +1667,7 @@ combination of filters. The whole catalog page takes 44 ms with an empty object 
 after a merge with green checks; a spatial key in the index table and [the search inside an area](#search-endpoint);
 [the map search](#map-search) with a drawn area; [the phrase parser](#phrase-parser-endpoint) behind a limit of
 requests, with the key on the server; [the AI mode](#ai-search-mode) of the search form; browser tests of all of it
-with the model stubbed. Still to come: a link to the map from the catalog.
+with the model stubbed.
 
 **Stage 3, a network of agencies.** WordPress Multisite with a site per agency and one index table for all of them, so
 that the main site searches every agency with one query. `uninstall.php` then has to clean every site.
