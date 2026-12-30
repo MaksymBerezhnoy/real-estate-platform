@@ -36,6 +36,14 @@
 	}
 }
 
+/* Next to the whole name the links keep their width, and the name gives way: a browser may draw the text wider. */
+@media (min-width: 768px) and (max-width: 959px) {
+
+	.mbre-header .mbre-menu {
+		flex-shrink: 0;
+	}
+}
+
 /* There is no room for the name next to the links: only the sign of the site stays, and screen readers read the name. */
 @media (min-width: 600px) and (max-width: 767px) {
 

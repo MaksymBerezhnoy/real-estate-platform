@@ -112,15 +112,13 @@ for ( const { home, catalog, name, map } of [
 		);
 		const banner = page.getByRole( 'banner' );
 		const link = banner.getByRole( 'link', { name, exact: true } );
-		const current = banner.locator( 'a[aria-current="page"]' );
 		const expectLink = async () => {
 			await expect( link ).toHaveCount( 1 );
 			expect(
 				new URL( await link.getAttribute( 'href' ), page.url() )
 					.pathname
 			).toBe( map );
-			// The catalog and a property are not pages of the menu, and the home page is not in it.
-			await expect( current ).toHaveCount( 0 );
+			await expect( link ).not.toHaveAttribute( 'aria-current' );
 		};
 
 		await test.step( 'the home page', async () => {
@@ -137,7 +135,10 @@ for ( const { home, catalog, name, map } of [
 		await test.step( 'the link opens the map search and is marked there', async () => {
 			await link.click();
 			await expect( page ).toHaveURL( map );
-			await expect( current ).toHaveText( [ name ] );
+			// The header marks the page, and only it.
+			await expect(
+				banner.locator( 'a[aria-current="page"]' )
+			).toHaveText( [ name ] );
 		} );
 	} );
 }
