@@ -7,7 +7,7 @@
 	gap: var(--wp--preset--spacing--70);
 }
 
-/* The switcher keeps its width. The name of the site and the menu may shrink: with larger text they take more lines. */
+/* The switcher keeps its width. The name of the site and the menu may shrink: with larger text they take more lines. The name shrinks first, see below. */
 .mbre-header .mbre-languages {
 	flex: none;
 }
@@ -36,11 +36,22 @@
 	}
 }
 
-/* Next to the whole name the links keep their width, and the name gives way: a browser may draw the text wider. */
-@media (min-width: 768px) and (max-width: 959px) {
+/* Links that do not fit one row, as with larger text, go to the next one whole: the page never scrolls sideways. */
+@media (min-width: 600px) {
 
-	.mbre-header .mbre-menu {
-		flex-shrink: 0;
+	.mbre-menu .wp-block-navigation__container {
+		flex-wrap: wrap;
+	}
+}
+
+/*
+ * Next to the whole name, the name gives way before the menu does: a browser may draw the text a little wider.
+ * The number is that large because any part of the squeeze that the menu took would send its last link down.
+ */
+@media (min-width: 768px) {
+
+	.mbre-header .wp-block-site-title {
+		flex-shrink: 1000000;
 	}
 }
 

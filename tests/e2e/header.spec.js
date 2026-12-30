@@ -4,6 +4,8 @@ import { expect, test } from './fixtures.js';
 const PHONE_HEIGHT = 72;
 const ROW_HEIGHT = 73;
 const TOUCH_TARGET = 44;
+// Text one and a half times larger, as a visitor with weak sight sets it.
+const TEXT_SCALE = 1.5;
 
 const SITES = [
 	{
@@ -100,6 +102,47 @@ for ( const site of SITES ) {
 							banner.getByRole( 'link', { name, exact: true } )
 						).toBeInViewport( { ratio: 1 } );
 					}
+				}
+			} );
+		}
+	} );
+
+	test( `the header of ${ path } takes more rows for larger text and does not scroll sideways`, async ( {
+		page,
+	} ) => {
+		for ( const width of [ 600, 768, 960 ] ) {
+			await test.step( `${ width } px`, async () => {
+				await page.setViewportSize( { width, height: 812 } );
+				await page.goto( path );
+				// What "zoom text only" of a browser does: every font size grows, lengths in px stay.
+				// The sizes of the theme are in px, so a larger font size of the root would change nothing.
+				await page.evaluate( ( scale ) => {
+					const elements = [
+						...document.querySelectorAll( 'body, body *' ),
+					];
+					const sizes = elements.map( ( element ) =>
+						parseFloat(
+							window.getComputedStyle( element ).fontSize
+						)
+					);
+					elements.forEach( ( element, index ) =>
+						element.style.setProperty(
+							'font-size',
+							`${ sizes[ index ] * scale }px`,
+							'important'
+						)
+					);
+				}, TEXT_SCALE );
+				const banner = page.getByRole( 'banner' );
+				const { height, sideScroll } = await readHeader( page );
+
+				expect( sideScroll ).toBeLessThanOrEqual( 0 );
+				// The text did grow: the header is higher than its one row.
+				expect( height ).toBeGreaterThan( ROW_HEIGHT );
+				for ( const name of links ) {
+					await expect(
+						banner.getByRole( 'link', { name, exact: true } )
+					).toBeInViewport( { ratio: 1 } );
 				}
 			} );
 		}
