@@ -302,8 +302,8 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 
 		$this->visit( $language, $agencies );
 		$header = ProjectTheme::render_part( 'header' );
-		// After the title of the site and the catalog. The switcher comes last.
-		$this->assertSame( $pages, array_slice( $this->links( $header ), 2, 3 ) );
+		// After the title of the site, the catalog and the map search. The switcher comes last.
+		$this->assertSame( $pages, array_slice( $this->links( $header ), 3, 3 ) );
 		$this->assertStringContainsString( 'href="' . home_url( $agencies ) . '" aria-current="page"', $header );
 		$this->assertSame( 1, substr_count( $header, 'aria-current="page"' ) );
 		$this->assertSame( array( $about, $agencies ), array_values( array_intersect( $this->links( ProjectTheme::render_part( 'footer' ) ), $pages ) ) );
@@ -319,7 +319,7 @@ final class SiteLanguagesTest extends WP_UnitTestCase {
 		}
 
 		$this->visit( $language, $mortgage );
-		$this->assertSame( array( "$home#agencies", $mortgage, $about ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 2, 3 ) );
+		$this->assertSame( array( "$home#agencies", $mortgage, $about ), array_slice( $this->links( ProjectTheme::render_part( 'header' ) ), 3, 3 ) );
 		$this->assertContains( "$home#agencies", $this->links( ProjectTheme::render_part( 'footer' ) ) );
 	}
 

@@ -16,9 +16,10 @@ $mbre_menu = mbre_menu(
 	__( 'Main navigation', 'mb-real-estate-theme' ),
 	array(
 		array( __( 'Buy', 'mb-real-estate-theme' ), mbre_catalog_url() ),
-		// Without its page a link leads to the section of the home page.
+		// Without its page a link leads to the section of the home page, or is left out when it has no section.
 		...mbre_page_links(
 			array(
+				'map'      => array( __( 'Map', 'mb-real-estate-theme' ) ),
 				'agencies' => array( __( 'Agencies', 'mb-real-estate-theme' ), home_url( '/' ) . '#agencies' ),
 				'mortgage' => array( __( 'Mortgage', 'mb-real-estate-theme' ), home_url( '/' ) . '#mortgage' ),
 				'about'    => array( __( 'About the project', 'mb-real-estate-theme' ) ),

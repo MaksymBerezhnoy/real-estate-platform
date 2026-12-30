@@ -117,11 +117,11 @@ msgid "Main navigation"
 msgstr "Головна навігація"
 
 #: patterns/footer.php:40
-#: patterns/header.php:22
+#: patterns/header.php:23
 msgid "Agencies"
 msgstr "Агентства"
 
-#: patterns/header.php:23
+#: patterns/header.php:24
 msgid "Mortgage"
 msgstr "Іпотека"
 
@@ -314,7 +314,7 @@ msgid "Language"
 msgstr "Мова"
 
 #: patterns/footer.php:38
-#: patterns/header.php:24
+#: patterns/header.php:25
 msgid "About the project"
 msgstr "Про проєкт"
 
@@ -527,3 +527,7 @@ msgstr "Текст сторінки пошуку на карті: посилан
 #: patterns/map-page.php:17
 msgid "Show as a list"
 msgstr "Показати списком"
+
+#: patterns/header.php:22
+msgid "Map"
+msgstr "Карта"

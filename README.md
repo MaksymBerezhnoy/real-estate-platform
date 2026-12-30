@@ -111,12 +111,17 @@ command reads the folder of the patterns again before it says that the theme has
 
 The header and the footer link to the pages in the language of the visitor, and the header marks the open one. While a
 page does not exist, is not published or has a password, "Agencies" and "Mortgage" lead to the sections of the home
-page, and there is no link to the page about the project. The map search has a link in the footer only, under "Buy",
-and none without its page.
+page, and there is no link to the page about the project. The map search has a link in the header, "Map" right after
+"Buy", and in the footer, "Map search" under "Buy"; without its page it has neither.
 
 The header is one row at every width. Below 600 px the links are in the overlay of the core navigation block, opened
 with a button: no script of our own, and `assets/css/menu.css` keeps the links on the page when scripts are off. From
 600 to 767 px the site name gives its place to the links: only the sign is shown, and screen readers read the name.
+From 600 to 959 px the five links stand 12 px apart instead of 16. From 768 px, where the whole name is back, the name
+gives way to the links first and may take two lines; below 960 px that does not make the row higher, from 960 px it
+adds a few pixels. One row is guaranteed only for text of the usual size. There is room for text about 3% wider at 600 px and 10%
+wider at 768 px; past that, as with enlarged text at any width, the links that do not fit go to a second row whole. The page
+does not scroll sideways for that, up to text twice as large.
 
 - The text is a pattern of the theme, such as `patterns/about.php`, translated like its other texts. The page itself
   only names the pattern. The editor replaces it with its content when the page is saved there, and from then on the
@@ -1479,9 +1484,11 @@ Playwright tests live in `tests/e2e/` and run in Chromium and in WebKit, the eng
   screen, also after it turns or grows.
 - `not-found.spec.js`: the page of a missing address leads to the catalog, and its search opens the results.
 - `menu.spec.js`: every link of the header and the footer leads to an existing page in the language of the visitor,
-  and `/en/` opens in English.
+  and `/en/` opens in English; the header of the home page, the catalog and a property leads to the map search of the
+  same language, and marks it there.
 - `footer.spec.js`: the lists of the footer stand side by side from 600 pixels and one under another on a phone.
-- `header.spec.js`: the header is one row at eight widths; on a phone the menu opens and closes with the keyboard,
+- `header.spec.js`: the header is one row at ten widths, and with text one and a half times larger it takes more
+  rows instead of making the page scroll sideways; on a phone the menu opens and closes with the keyboard,
   its links and its button are large enough, and without JavaScript the links are there without the button.
 - `languages.spec.js`: the language switcher shows short labels, keeps the filters of the catalog, chosen without a
   page load too, and leads from a property to the same one in the other language; the same goes for the pages of
