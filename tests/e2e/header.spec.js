@@ -12,7 +12,7 @@ const SITES = [
 		close: 'Закрити меню',
 		menu: 'Меню',
 		language: 'Мова',
-		links: [ 'Купити', 'Агентства', 'Іпотека', 'Про проєкт' ],
+		links: [ 'Купити', 'Карта', 'Агентства', 'Іпотека', 'Про проєкт' ],
 		target: '/mortgage/',
 	},
 	{
@@ -21,7 +21,7 @@ const SITES = [
 		close: 'Close menu',
 		menu: 'Menu',
 		language: 'Language',
-		links: [ 'Buy', 'Agencies', 'Mortgage', 'About the project' ],
+		links: [ 'Buy', 'Map', 'Agencies', 'Mortgage', 'About the project' ],
 		target: '/en/mortgage-calculator/',
 	},
 ];
@@ -40,7 +40,9 @@ for ( const site of SITES ) {
 	test( `the header of ${ path } is one row at every width`, async ( {
 		page,
 	} ) => {
-		for ( const width of [ 320, 375, 599, 600, 767, 768, 960, 1440 ] ) {
+		for ( const width of [
+			320, 375, 599, 600, 767, 768, 960, 1024, 1280, 1440,
+		] ) {
 			await test.step( `${ width } px`, async () => {
 				await page.setViewportSize( { width, height: 812 } );
 				await page.goto( path );
@@ -184,7 +186,7 @@ for ( const site of SITES ) {
 				expect( height ).toBeGreaterThanOrEqual( TOUCH_TARGET );
 			}
 
-			const link = dialog.getByRole( 'link', { name: links[ 2 ] } );
+			const link = dialog.getByRole( 'link', { name: links[ 3 ] } );
 			await link.focus();
 			await page.keyboard.press( 'Enter' );
 			await expect( page ).toHaveURL( target );

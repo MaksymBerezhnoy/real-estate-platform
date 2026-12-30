@@ -1,10 +1,13 @@
+import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
+import { PropertyPage } from './property-page.js';
 
 // The links of the theme in both languages, by the landmark that holds them.
 const SITES = {
 	uk: {
 		banner: [
 			[ 'Купити', '/properties/' ],
+			[ 'Карта', '/map/' ],
 			[ 'Агентства', '/agencies/' ],
 			[ 'Іпотека', '/mortgage/' ],
 			[ 'Про проєкт', '/about/' ],
@@ -24,6 +27,7 @@ const SITES = {
 	en: {
 		banner: [
 			[ 'Buy', '/en/properties/' ],
+			[ 'Map', '/en/map-search/' ],
 			[ 'Agencies', '/en/real-estate-agencies/' ],
 			[ 'Mortgage', '/en/mortgage-calculator/' ],
 			[ 'About the project', '/en/about-the-project/' ],
@@ -87,6 +91,54 @@ for ( const [ path, language ] of [
 				} );
 			}
 		}
+	} );
+}
+
+for ( const { home, catalog, name, map } of [
+	{ home: '/', catalog: '/properties/', name: 'Карта', map: '/map/' },
+	{
+		home: '/en/',
+		catalog: '/en/properties/',
+		name: 'Map',
+		map: '/en/map-search/',
+	},
+] ) {
+	test( `the header leads from ${ home }, the catalog and a property to ${ map } and marks it there`, async ( {
+		page,
+	} ) => {
+		// The map of the page asks for its tiles, which the test does not need.
+		await page.route( /tile\.openstreetmap\.org/, ( route ) =>
+			route.abort()
+		);
+		const banner = page.getByRole( 'banner' );
+		const link = banner.getByRole( 'link', { name, exact: true } );
+		const current = banner.locator( 'a[aria-current="page"]' );
+		const expectLink = async () => {
+			await expect( link ).toHaveCount( 1 );
+			expect(
+				new URL( await link.getAttribute( 'href' ), page.url() )
+					.pathname
+			).toBe( map );
+			// The catalog and a property are not pages of the menu, and the home page is not in it.
+			await expect( current ).toHaveCount( 0 );
+		};
+
+		await test.step( 'the home page', async () => {
+			await page.goto( home );
+			await expectLink();
+		} );
+
+		const list = await CatalogPage.open( page, '', catalog );
+		await test.step( 'the catalog', expectLink );
+
+		await PropertyPage.open( list, list.cards.first() );
+		await test.step( 'a property', expectLink );
+
+		await test.step( 'the link opens the map search and is marked there', async () => {
+			await link.click();
+			await expect( page ).toHaveURL( map );
+			await expect( current ).toHaveText( [ name ] );
+		} );
 	} );
 }
 

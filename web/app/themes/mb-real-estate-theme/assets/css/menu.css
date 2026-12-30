@@ -28,8 +28,20 @@
 	}
 }
 
+/* Five links in a row stand closer here, or the last one takes a second line. Not on a phone: its menu is a list. */
+@media (min-width: 600px) and (max-width: 959px) {
+
+	.mbre-menu.wp-block-navigation {
+		gap: var(--wp--preset--spacing--30);
+	}
+}
+
 /* There is no room for the name next to the links: only the sign of the site stays, and screen readers read the name. */
 @media (min-width: 600px) and (max-width: 767px) {
+
+	.mbre-header.wp-block-group {
+		gap: var(--wp--preset--spacing--40);
+	}
 
 	.mbre-header .wp-block-site-title a {
 		overflow: hidden;
