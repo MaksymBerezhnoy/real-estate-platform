@@ -167,7 +167,7 @@ if ( $mbre_is_ai ) {
 			<p class="mbre-property-search__status" role="status" data-wp-text="context.status"></p>
 			<button class="mbre-property-search__plain" type="button" hidden data-wp-bind--hidden="!context.isLimited" data-wp-on--click="actions.searchAsText"><?php esc_html_e( 'Search by text', 'mb-real-estate' ); ?></button>
 			<?php // After a refusal the offer of the plain search stands in their place: an example would be refused too. ?>
-			<div class="mbre-property-search__examples" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>" data-wp-bind--hidden="context.isLimited">
+			<div class="mbre-property-search__examples mbre_search_examples__js" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>" data-wp-bind--hidden="context.isLimited">
 				<span id="<?php echo esc_attr( "$mbre_id-examples" ); ?>"><?php esc_html_e( 'Try:', 'mb-real-estate' ); ?></span>
 				<?php foreach ( $mbre_examples as $mbre_example ) { ?>
 					<button class="mbre-property-search__example" type="button" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" data-wp-on--click="actions.useExample"><?php echo esc_html( $mbre_example ); ?></button>

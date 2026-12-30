@@ -39,6 +39,21 @@
 		min-width: 0;
 	}
 
+	// The same for the titles of the modes: the longer one decides in both
+	// modes where the switch stands.
+	&__header &__title {
+		display: grid;
+	}
+
+	&__title > span {
+		grid-area: 1 / 1;
+	}
+
+	&__title > span[hidden] {
+		display: block;
+		visibility: hidden;
+	}
+
 	&__fields {
 		display: grid;
 		align-content: start;
@@ -137,23 +152,51 @@
 		align-content: start;
 	}
 
-	// Its display would show it with the hidden attribute too.
-	&__modes[hidden] {
-		display: none;
-	}
-
-	// The part of the other mode, and the examples after a refusal, keep
-	// their room, and leave the keyboard and the screen reader.
+	// The switch waiting for the script, the part of the other mode and the
+	// examples after a refusal keep their room, and leave the keyboard and
+	// the screen reader.
+	&__modes[hidden],
 	&__fields[hidden],
 	&__ai[hidden],
 	&__examples[hidden] {
 		visibility: hidden;
 	}
 
+	// Without the script the switch never comes. Its display would show it
+	// with the hidden attribute too.
+	@media (scripting: none) {
+
+		&__modes[hidden] {
+			display: none;
+		}
+	}
+
+	&__request,
+	&__status,
+	&__plain,
+	&__examples {
+		grid-column: 1;
+	}
+
+	&__request {
+		grid-row: 1;
+	}
+
+	&__status {
+		grid-row: 2;
+	}
+
 	// The offer of the plain search stands in the place of the examples.
 	&__plain,
 	&__examples {
-		grid-area: 3 / 1;
+		grid-row: 3;
+	}
+
+	// After a refusal the examples hold the room of the status and of
+	// themselves, for a longer message and the offer.
+	&__examples[hidden] {
+		grid-row: 2 / 4;
+		margin-top: calc(var(--wp--preset--spacing--30) + 4px);
 	}
 
 	// The phrase and its button: on one line where there is room.

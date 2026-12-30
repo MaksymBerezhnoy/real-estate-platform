@@ -625,7 +625,10 @@ The search form (`mbre/property-search`, on the home page and on the page that w
 two modes when the site has an API key: "Classic", the fields it always had, and "AI search",
 one field for a request in the visitor's own words, such as "two-room apartment in Podil up to
 120,000". The button of the AI mode has a sparkles icon, drawn for this project. In either mode
-the form is as tall as the taller of the two, so nothing below it moves when the mode changes.
+the form is as tall as the taller of the two, title line included, so nothing below it moves when
+the mode changes, a status line comes or the script shows the switch (a browser with scripts on
+keeps the room of the switch from the first paint; one without them has no such room). The browser
+tests check this every 8 px from 320 to 760 px and at 1024 and 1440 px, in both languages.
 
 - **What is sent.** Only on "Find", once per request, the phrase and the language of the page go
   to the phrase parser endpoint above, and from there to the language model. Nothing is sent while
@@ -637,7 +640,7 @@ the form is as tall as the taller of the two, so nothing below it moves when the
 - **When the phrase is not understood** or the model does not answer (an error, no answer in ten
   seconds, no connection), the phrase is searched as plain text and the catalog says so in one
   line. After too many requests the form says when to try again and offers the plain search in
-  the place of the examples.
+  the place of the examples; the focus on an example goes to the phrase.
   While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
 - **Weight.** A site without a key loads no script for the form. With a key the page loads 1.5 KB
   (the switch and the handlers; the built `view.js` is 1,577 bytes), and 1.7 KB more with the first
