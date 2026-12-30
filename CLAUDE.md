@@ -22,6 +22,16 @@ These rules are mandatory for all code written in this repository.
 - Day estimates are approximate. If a task takes noticeably longer, say so instead of cutting
   corners.
 
+## Specifications are contracts
+
+- `docs/specs/` holds the specification of every part of the project; `docs/specs/README.md` is
+  the index and explains the numbering. The plan keeps stages and order of work, the
+  specifications keep behavior and names.
+- Before changing a feature, read its specification. A new feature starts with a specification
+  written from `docs/specs/_spec-template.md` and approved by the owner before the code.
+- A PR that changes behavior described in a specification updates the specification in the same
+  PR. Code, tests and specification must agree; a difference is a defect in one of them.
+
 ## Decisions already made
 
 Changing any of these is a large deviation.
