@@ -94,6 +94,8 @@ const view = {
 	listPolygon: null,
 	// Index of the card that takes the focus of "Show all" when the button hides, or null.
 	focusIndex: null,
+	// The "Show all" button under the list.
+	more: null,
 	hoverTimer: 0,
 	// The elements that lie over the map: no price label goes under them.
 	controls: [],
@@ -301,6 +303,7 @@ const { state, actions } = store( 'mbre/property-map', {
 
 			// Without the argument the search would answer for the whole city.
 			if ( polygon === '' ) {
+				keepFocus( [] );
 				Object.assign( state, {
 					items: [],
 					total: 0,
@@ -358,6 +361,7 @@ const { state, actions } = store( 'mbre/property-map', {
 				}
 
 				view.polygon = polygon;
+				keepFocus( items );
 				state.items = items;
 				state.total =
 					Number( response.headers.get( 'X-WP-Total' ) ) ||
@@ -803,6 +807,14 @@ const { state, actions } = store( 'mbre/property-map', {
 				view.focusIndex = null;
 			}
 		},
+		// Remembers the "Show all" button for keepFocus().
+		keepMore() {
+			view.more = getElement().ref;
+
+			return () => {
+				view.more = null;
+			};
+		},
 		// Remembers the "Try again" button for actions.load.
 		keepRetry() {
 			view.retry = getElement().ref;
@@ -942,6 +954,26 @@ function getSearchArea() {
 function loadStale() {
 	if ( view.map && getSearchArea() !== view.requested ) {
 		actions.load();
+	}
+}
+
+/*
+ * Before an answer changes the list. An empty answer hides the list, and a short one hides
+ * "Show all": the focus inside would drop to the page. The map takes it, as for a card that leaves.
+ */
+function keepFocus( items ) {
+	const { map, list, more } = view;
+	const active = map?.getContainer().ownerDocument.activeElement;
+
+	if ( ! active ) {
+		return;
+	}
+
+	const isListHidden = items.length === 0 && list?.contains( active );
+	const isMoreHidden = active === more && items.length <= state.limit;
+
+	if ( isListHidden || isMoreHidden ) {
+		map.getContainer().focus( { preventScroll: true } );
 	}
 }
 
