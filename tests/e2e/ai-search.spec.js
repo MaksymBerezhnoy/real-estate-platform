@@ -106,7 +106,6 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 		parsed( { district: district.id, rooms: 2, price_max: 90000 } )
 	);
 
-	await expect( home.note ).toBeVisible();
 	await home.phrase.fill( PHRASE );
 	await home.findButton.click();
 	const catalog = await CatalogPage.on( page );
@@ -639,6 +638,172 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 	await home.phrase.press( 'Enter' );
 	const catalog = await CatalogPage.on( page );
 	await expect( catalog.twoRooms ).toBeChecked();
+} );
+
+const refusal = answerWith(
+	{ code: 'mbre_too_many_requests', data: { status: 429 } },
+	429,
+	{ 'Retry-After': '40' }
+);
+
+// The widths the layout was planned for, and every twelfth one where the titles, the fields and the examples wrap.
+const WIDTHS = [
+	...Array.from( { length: 38 }, ( _, index ) => 320 + 12 * index ),
+	375,
+	768,
+	1024,
+	1440,
+];
+
+for ( const path of [ '/', '/en/' ] ) {
+	test( `the form of ${ path } is as tall in the AI mode and its states as in the classic one`, async ( {
+		page,
+	} ) => {
+		// Over a hundred layouts of the page.
+		test.setTimeout( 120000 );
+		await stubParser( page, refusal );
+		const home = await openAiMode( page, path );
+		const readHeight = async ( form ) =>
+			( await form.boundingBox() ).height;
+		const heights = {};
+
+		for ( const width of WIDTHS ) {
+			await page.setViewportSize( { width, height: 900 } );
+			heights[ width ] = await readHeight( home.aiForm );
+
+			await home.classicMode.click();
+			await expect( home.text ).toBeVisible();
+			expect( await readHeight( home.form ), `${ width } px` ).toBe(
+				heights[ width ]
+			);
+			await home.aiMode.click();
+			await expect( home.phrase ).toBeVisible();
+		}
+
+		// A line of the status has its room already.
+		await home.phrase.fill( '  ' );
+		await home.findButton.click();
+		await expect( home.status ).toHaveText( home.strings.emptyPhrase );
+
+		for ( const width of WIDTHS ) {
+			await page.setViewportSize( { width, height: 900 } );
+			expect(
+				await readHeight( home.aiForm ),
+				`the hint at ${ width } px`
+			).toBe( heights[ width ] );
+		}
+
+		// After a refusal the offer of the plain search stands in the place of the examples.
+		await home.phrase.fill( PHRASE );
+		await home.findButton.click();
+		await expect( home.plainSearch ).toBeVisible();
+		await expect( home.examples ).toHaveCount( 0 );
+
+		for ( const width of WIDTHS ) {
+			await page.setViewportSize( { width, height: 900 } );
+			expect(
+				await readHeight( home.aiForm ),
+				`the refusal at ${ width } px`
+			).toBe( heights[ width ] );
+		}
+	} );
+}
+
+test( 'the form has the room of the switch before the script shows it', async ( {
+	page,
+} ) => {
+	const script = /property-search\/view\.js/;
+	const readHeight = async () =>
+		( await page.getByRole( 'main' ).getByRole( 'search' ).boundingBox() )
+			.height;
+
+	for ( const width of [ 1440, 375 ] ) {
+		await page.setViewportSize( { width, height: 900 } );
+		await page.route( script, ( route ) => route.abort() );
+		const waiting = await HomePage.open( page );
+		await expect( waiting.text ).toBeVisible();
+		await expect( waiting.modes ).toBeHidden();
+		const height = await readHeight();
+
+		await page.unroute( script );
+		const home = await HomePage.open( page );
+		test.skip(
+			! process.env.CI && ! ( await home.modes.count() ),
+			'The site has no API key, so no AI mode.'
+		);
+		await expect( home.modes ).toBeVisible();
+		expect( await readHeight(), `${ width } px` ).toBe( height );
+	}
+} );
+
+test( 'a refusal that hides the example in focus sends the focus to the phrase', async ( {
+	page,
+	browserName,
+} ) => {
+	const home = await openAiMode( page );
+	let answer;
+	await stubParser( page, async ( route ) => {
+		await new Promise( ( resolve ) => {
+			answer = resolve;
+		} );
+		await route.fulfill( refusal );
+	} );
+
+	await home.phrase.fill( PHRASE );
+	await home.findButton.click();
+	await expect( home.status ).toHaveText( home.strings.pending );
+	await home.examples.first().focus();
+	await expect( home.examples.first() ).toBeFocused();
+	answer();
+
+	await expect( home.plainSearch ).toBeVisible();
+	await expect( home.phrase ).toBeFocused();
+	// The keyboard goes on inside the form. Safari stops at a button with Option and Tab.
+	await page.keyboard.press( browserName === 'webkit' ? 'Alt+Tab' : 'Tab' );
+	await expect( home.findButton ).toBeFocused();
+} );
+
+test( 'a refusal leaves the focus that is not on an example where it is', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	await stubParser( page, refusal );
+
+	await home.phrase.fill( PHRASE );
+	// Safari does not move the focus to a button that is clicked.
+	await home.findButton.focus();
+	await page.keyboard.press( 'Enter' );
+
+	await expect( home.plainSearch ).toBeVisible();
+	await expect( home.findButton ).toBeFocused();
+} );
+
+test( 'the sign of the AI mode is a picture for the eye only', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	const icon = home.aiMode.locator( 'svg' );
+	const readColors = () =>
+		icon.evaluate( ( svg ) => [
+			window.getComputedStyle( svg ).fill,
+			window.getComputedStyle( svg.parentElement ).color,
+		] );
+
+	await expect( icon ).toBeVisible();
+	await expect( icon ).toHaveAttribute( 'aria-hidden', 'true' );
+	await expect( icon ).toHaveAttribute( 'focusable', 'false' );
+	await expect( home.aiMode ).toHaveAccessibleName( home.strings.ai );
+	await expect( home.classicMode.locator( 'svg' ) ).toHaveCount( 0 );
+
+	// It has the color of the text, pressed or not.
+	const pressed = await readColors();
+	expect( pressed[ 0 ] ).toBe( pressed[ 1 ] );
+
+	await home.classicMode.click();
+	await expect( home.aiMode ).toHaveAttribute( 'aria-pressed', 'false' );
+	const released = await readColors();
+	expect( released[ 0 ] ).toBe( released[ 1 ] );
+	expect( released[ 0 ] ).not.toBe( pressed[ 0 ] );
 } );
 
 test.describe( 'on a phone', () => {

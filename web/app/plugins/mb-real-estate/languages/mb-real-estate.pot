@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-30T03:27:48+02:00\n"
+"POT-Creation-Date: 2026-12-30T13:17:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -144,12 +144,12 @@ msgid "Property filters"
 msgstr ""
 
 #: blocks/property-grid/filters.php:47
-#: blocks/property-search/render.php:137
+#: blocks/property-search/render.php:145
 msgid "Search by district, street or title"
 msgstr ""
 
 #: blocks/property-grid/filters.php:48
-#: blocks/property-search/render.php:138
+#: blocks/property-search/render.php:146
 msgid "District, street or title"
 msgstr ""
 
@@ -528,37 +528,33 @@ msgctxt "search mode"
 msgid "Classic"
 msgstr ""
 
-#: blocks/property-search/render.php:129
+#: blocks/property-search/render.php:132
 msgid "AI search"
 msgstr ""
 
-#: blocks/property-search/render.php:147
+#: blocks/property-search/render.php:155
 msgid "Search"
 msgstr ""
 
-#: blocks/property-search/render.php:152
+#: blocks/property-search/render.php:160
 msgid "Your request"
 msgstr ""
 
-#: blocks/property-search/render.php:153
+#: blocks/property-search/render.php:161
 msgid "Your request in your own words"
 msgstr ""
 
-#: blocks/property-search/render.php:157
+#: blocks/property-search/render.php:165
 msgctxt "AI search button"
 msgid "Find"
 msgstr ""
 
-#: blocks/property-search/render.php:160
+#: blocks/property-search/render.php:168
 msgid "Search by text"
 msgstr ""
 
-#: blocks/property-search/render.php:162
+#: blocks/property-search/render.php:171
 msgid "Try:"
-msgstr ""
-
-#: blocks/property-search/render.php:167
-msgid "Experimental. Your request is sent to a language model, which turns it into catalog filters. You can change them on the results page."
 msgstr ""
 
 #: blocks/property-summary/render.php:51

@@ -26,7 +26,6 @@ const STRINGS = {
 		emptyPhrase: 'Type what you are looking for.',
 		limited:
 			/^The AI search has had too many requests\. Try again after \d{1,2}:\d{2}/,
-		note: /^Experimental\. Your request is sent to a language model/,
 	},
 	uk: {
 		search: 'Пошук за параметрами',
@@ -50,7 +49,6 @@ const STRINGS = {
 		emptyPhrase: 'Введіть, що ви шукаєте.',
 		limited:
 			/^До AI-пошуку надійшло забагато запитів\. Спробуйте після \d{1,2}:\d{2}/,
-		note: /^Експериментально\. Ваш запит надсилається мовній моделі/,
 	},
 };
 
@@ -99,7 +97,6 @@ export class HomePage {
 		this.plainSearch = aiForm.getByRole( 'button', {
 			name: strings.plainSearch,
 		} );
-		this.note = aiForm.getByText( strings.note );
 		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
 		this.district = form.getByRole( 'combobox', {

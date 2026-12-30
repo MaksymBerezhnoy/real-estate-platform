@@ -140,6 +140,17 @@ const { state } = store( 'mbre/property-search', {
 			}
 
 			if ( answer.retryTime ) {
+				const { activeElement } = form.ownerDocument;
+
+				// The examples are about to go. The focus on one of them goes where a chosen example sends
+				// it, to the phrase: it is always there, and the visitor sends it again or as plain text.
+				if (
+					form.contains( activeElement ) &&
+					activeElement.closest( '.mbre_search_examples__js' )
+				) {
+					form.querySelector( '.mbre_search_phrase__js' ).focus();
+				}
+
 				Object.assign( context, {
 					isBusy: false,
 					isLimited: true,
