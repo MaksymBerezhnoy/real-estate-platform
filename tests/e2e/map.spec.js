@@ -1564,7 +1564,8 @@ for ( const site of SITES ) {
 					expect( ( await scroll() )[ 2 ] ).toBe( top );
 
 					await more.click();
-					expect( await countShown() ).toBe( MANY.length );
+					// The list is redrawn by a watcher, which may run after the click has returned.
+					await expect.poll( countShown ).toBe( MANY.length );
 					await expect( more ).toBeHidden();
 					// The first of the new cards has the focus that the button had.
 					await expect(
