@@ -1531,16 +1531,18 @@ for ( const site of SITES ) {
 				expect( ( await scroll() )[ 1 ] ).toBe( 0 );
 			}
 
-			await test.step( 'the Tab key goes from the last marker of the map on to the first card', async () => {
-				await region.locator( 'a[href]' ).last().focus();
-				// Safari stops at a link only with the Option key.
-				await page.keyboard.press(
-					browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-				);
-				await expect(
-					getCards( page ).nth( 0 ).getByRole( 'link' )
-				).toBeFocused();
-			} );
+			// The focus on a marker shows its card, so under the map this comes after the count of the first cards.
+			const checkTab = () =>
+				test.step( 'the Tab key goes from the last marker of the map on to the first card', async () => {
+					await region.locator( 'a[href]' ).last().focus();
+					// Safari stops at a link only with the Option key.
+					await page.keyboard.press(
+						browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+					);
+					await expect(
+						getCards( page ).nth( 0 ).getByRole( 'link' )
+					).toBeFocused();
+				} );
 
 			if ( ! isBeside ) {
 				await test.step( 'the first ten cards, the card of a marker in focus, then all of them', async () => {
@@ -1569,13 +1571,19 @@ for ( const site of SITES ) {
 						getCards( page ).nth( 30 ).getByRole( 'link' )
 					).toBeFocused();
 				} );
+				await checkTab();
 
 				return;
 			}
+
+			await checkTab();
 
 			if ( width !== 1440 ) {
 				return;
 			}
+
+			// Safari brings a link in focus into view a moment later: that is over before the list is read.
+			await page.waitForTimeout( 300 );
 
 			const pageTop = ( await scroll() )[ 2 ];
 			const lastCard = getCards( page ).nth( MANY.length - 1 );
