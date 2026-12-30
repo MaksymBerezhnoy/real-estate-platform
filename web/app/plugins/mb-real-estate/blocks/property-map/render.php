@@ -57,7 +57,7 @@ $mbre_wrapper = array(
 				/* translators: %s: price in millions of dollars, such as 1.2. */
 				'millions'    => __( '$%sM', 'mb-real-estate' ),
 				/* translators: 1: number of properties in the visible area, 2: number of them shown on the map. */
-				'capped'      => __( 'Properties in this area: %1$s, %2$s shown. Zoom in to see the others.', 'mb-real-estate' ),
+				'capped'      => __( 'Properties in this area: %1$s, %2$s shown on the map. Zoom in to see the others.', 'mb-real-estate' ),
 				/* translators: %s: number of properties. */
 				'found'       => __( 'Properties in this area: %s.', 'mb-real-estate' ),
 				'none'        => __( 'No properties in this area. Move the map or zoom out.', 'mb-real-estate' ),
@@ -68,7 +68,7 @@ $mbre_wrapper = array(
 				// The same three texts while the search is limited to a drawn area.
 				'area'        => array(
 					/* translators: 1: number of properties in the drawn area, 2: number of them shown on the map. */
-					'capped' => __( 'Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others.', 'mb-real-estate' ),
+					'capped' => __( 'Properties in the drawn area: %1$s, the %2$s newest shown on the map. Draw a smaller area to see the others.', 'mb-real-estate' ),
 					/* translators: %s: number of properties. */
 					'found'  => __( 'Properties in the drawn area: %s.', 'mb-real-estate' ),
 					'none'   => __( 'No properties in the drawn area. Draw a larger area or clear it.', 'mb-real-estate' ),

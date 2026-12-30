@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-30T02:35:35+02:00\n"
+"POT-Creation-Date: 2026-12-30T03:27:48+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -375,7 +375,7 @@ msgstr ""
 #. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
 #: blocks/property-map/render.php:60
 #, php-format
-msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
+msgid "Properties in this area: %1$s, %2$s shown on the map. Zoom in to see the others."
 msgstr ""
 
 #. translators: %s: number of properties.
@@ -405,7 +405,7 @@ msgstr ""
 #. translators: 1: number of properties in the drawn area, 2: number of them shown on the map.
 #: blocks/property-map/render.php:71
 #, php-format
-msgid "Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others."
+msgid "Properties in the drawn area: %1$s, the %2$s newest shown on the map. Draw a smaller area to see the others."
 msgstr ""
 
 #. translators: %s: number of properties.

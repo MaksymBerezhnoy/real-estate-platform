@@ -26,7 +26,7 @@ const SITES = [
 		library: 'JavaScript-бібліотека для інтерактивних карт',
 		prices: [ '$85 тис.', '$1,2 млн', '$120 тис.' ],
 		found: 'Об’єктів у цій області: 3.',
-		capped: 'Об’єктів у цій області: 8 343, показано 3. Наблизьте карту, щоб побачити інші.',
+		capped: 'Об’єктів у цій області: 8 343, на карті показано 3. Наблизьте карту, щоб побачити інші.',
 		none: 'У цій області немає об’єктів. Пересуньте карту або віддаліть її.',
 		failed: 'Не вдалося завантажити об’єкти.',
 		failedKept:
@@ -52,7 +52,7 @@ const SITES = [
 		library: 'A JavaScript library for interactive maps',
 		prices: [ '$85K', '$1.2M', '$120K' ],
 		found: 'Properties in this area: 3.',
-		capped: 'Properties in this area: 8,343, 3 shown. Zoom in to see the others.',
+		capped: 'Properties in this area: 8,343, 3 shown on the map. Zoom in to see the others.',
 		none: 'No properties in this area. Move the map or zoom out.',
 		failed: 'The properties could not be loaded.',
 		failedKept:
@@ -1563,13 +1563,28 @@ for ( const site of SITES ) {
 					await page.waitForTimeout( 300 );
 					expect( ( await scroll() )[ 2 ] ).toBe( top );
 
+					// Another area starts the list short again, but not shorter than the card with the focus.
+					const kept = getCards( page ).nth( 19 ).getByRole( 'link' );
+					await kept.focus();
+					const frame = await region.boundingBox();
+					await page.mouse.move(
+						frame.x + frame.width / 2,
+						frame.y + frame.height / 2
+					);
+					await page.mouse.wheel( 0, -300 );
+					await expect.poll( () => requests.length ).toBe( 2 );
+					await expect.poll( countShown ).toBe( 20 );
+					await expect( kept ).toBeFocused();
+					await expect( getCards( page ).nth( 19 ) ).toBeVisible();
+					await page.mouse.move( 0, 0 );
+
 					await more.click();
 					// The list is redrawn by a watcher, which may run after the click has returned.
 					await expect.poll( countShown ).toBe( MANY.length );
 					await expect( more ).toBeHidden();
 					// The first of the new cards has the focus that the button had.
 					await expect(
-						getCards( page ).nth( 30 ).getByRole( 'link' )
+						getCards( page ).nth( 20 ).getByRole( 'link' )
 					).toBeFocused();
 				} );
 				await checkTab();
@@ -1580,6 +1595,18 @@ for ( const site of SITES ) {
 			await checkTab();
 
 			if ( width !== 1440 ) {
+				await test.step( 'a card in focus stays shown when the window gets too narrow for two columns', async () => {
+					const kept = getCards( page ).nth( 39 ).getByRole( 'link' );
+					await kept.focus();
+					await page.setViewportSize( { width: 375, height: 812 } );
+					// The map may ask again for its new size: that answer starts the list short.
+					await page.waitForTimeout( 800 );
+					await expect( more ).toBeVisible();
+					await expect( kept ).toBeFocused();
+					await expect( getCards( page ).nth( 39 ) ).toBeVisible();
+					expect( await countShown() ).toBe( 40 );
+				} );
+
 				return;
 			}
 
@@ -1623,7 +1650,27 @@ for ( const site of SITES ) {
 				await page.waitForTimeout( 600 );
 				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
 
-				await getMany( 50 ).hover();
+				// A marker that comes under a pointer at rest: the visitor did not point at it.
+				const spot = await getMany( 50 ).boundingBox();
+				const setPointerEvents = ( value ) =>
+					getMany( 50 ).evaluate( ( node, events ) => {
+						node.style.pointerEvents = events;
+					}, value );
+				await setPointerEvents( 'none' );
+				await page.mouse.move(
+					spot.x + spot.width / 2,
+					spot.y + spot.height / 2,
+					{ steps: 3 }
+				);
+				await setPointerEvents( '' );
+				await page.waitForTimeout( 600 );
+				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
+
+				// Then the pointer moves on it and rests.
+				await page.mouse.move(
+					spot.x + spot.width / 2 + 2,
+					spot.y + spot.height / 2
+				);
 				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
 				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
 				await page.mouse.move( 0, 0 );

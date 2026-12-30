@@ -757,6 +757,16 @@ const { state, actions } = store( 'mbre/property-map', {
 				previous = card;
 			}
 
+			// A card with the focus is never hidden with the rest: the focus would drop to the page.
+			const active = ref.ownerDocument.activeElement;
+			const focused = items.findIndex( ( { id } ) =>
+				cards.get( id ).contains( active )
+			);
+
+			if ( focused >= state.limit ) {
+				state.limit = focused + 1;
+			}
+
 			const { selectedId, limit } = state;
 
 			items.forEach( ( { id }, index ) => {
@@ -1180,17 +1190,31 @@ function addMarker( map, item, texts, locale ) {
 		state.selectedId = id;
 	};
 	const unselect = () => release( id );
-	link.addEventListener( 'mouseenter', () => {
+	// Where the pointer was when the marker came under it: a marker drawn under a resting pointer scrolls nothing.
+	let origin = null;
+	link.addEventListener( 'mouseenter', ( event ) => {
 		select();
 		window.clearTimeout( view.hoverTimer );
+		origin = [ event.clientX, event.clientY ];
+	} );
+	link.addEventListener( 'mousemove', ( event ) => {
+		const { clientX, clientY } = event;
 
-		// A pointer that rests on a marker, not one that passes over it or a finger.
-		if ( window.matchMedia( '(hover: hover)' ).matches ) {
-			view.hoverTimer = window.setTimeout(
-				() => showCard( id, false ),
-				HOVER_DELAY
-			);
+		// A pointer that moved over the marker and now rests on it, not one that passes or a finger.
+		if (
+			! origin ||
+			( origin[ 0 ] === clientX && origin[ 1 ] === clientY ) ||
+			! window.matchMedia( '(hover: hover)' ).matches
+		) {
+			return;
 		}
+
+		origin = [ clientX, clientY ];
+		window.clearTimeout( view.hoverTimer );
+		view.hoverTimer = window.setTimeout(
+			() => showCard( id, false ),
+			HOVER_DELAY
+		);
 	} );
 	link.addEventListener( 'mouseleave', () =>
 		window.clearTimeout( view.hoverTimer )

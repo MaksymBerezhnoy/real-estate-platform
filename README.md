@@ -929,17 +929,18 @@ relative one, and of SVG only `svg`, `rect`, `circle` and `path` with their geom
 any other element with all it holds (a script, a frame, a form, an animation of SVG), any other attribute (a handler,
 `style`), a `javascript:` or `data:` address, comments. A card that stays in the next answer keeps its element, and
 the list of another area starts at its top. The pointer or the focus on a card selects its marker, and on a marker
-its card. The focus on a marker or on a card, the first tap of a finger on a point and a pointer that rests on a
-marker for 300 ms scroll the list to the card, and never the page. From 880 px of the block (a screen of about
+its card. The focus on a marker or on a card, the first tap of a finger on a point and a pointer that moved onto a
+marker and rests there for 300 ms scroll the list to the card, and never the page; a marker drawn under a pointer
+at rest scrolls nothing. From 880 px of the block (a screen of about
 1024 px) the list stands beside the map, 320 to 380 px wide and as tall as the map, and scrolls by itself. Narrower,
 it is under the map, in as many columns of cards as fit, and shows its first 10 cards with a "Show all" button, so
 the page stays short enough to reach the footer; there a marker in focus or under a finger shows its card with those
-before it, and nothing scrolls. The text at the top of the list is the only live region: it changes once per
+before it, a card in focus is never hidden, and nothing scrolls. The text at the top of the list is the only live region: it changes once per
 answer, so a screen reader hears the new count after the map has come to rest, not on every move. Before the first
 answer the list says that it is loading, while a later request runs it keeps the cards of the previous area, dimmed,
 and without JavaScript it offers the catalog.
-When the area has more properties than the 50 shown, the text above the list gives the real number from `X-WP-Total`
-and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
+When the area has more properties than the 50 shown, the text above the list gives the real number from `X-WP-Total`,
+says that 50 are shown on the map (the list under a narrow map starts with 10 of them) and asks to zoom in: there is no clustering, because a count of the 50 loaded properties would understate what the
 area has, so points that are close still lie on each other when the map is zoomed out. A visitor can also search
 inside an area of their own: "Draw area" turns clicks and taps on the map into the corners of an outline (from the
 keyboard, the arrow keys move the map and Enter marks its centre; a press on a marker marks a corner too), "Done" or

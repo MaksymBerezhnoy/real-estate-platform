@@ -1687,8 +1687,8 @@ msgstr "$%s млн"
 #. translators: 1: number of properties in the visible area, 2: number of them shown on the map.
 #: blocks/property-map/render.php:60
 #, php-format
-msgid "Properties in this area: %1$s, %2$s shown. Zoom in to see the others."
-msgstr "Об’єктів у цій області: %1$s, показано %2$s. Наблизьте карту, щоб побачити інші."
+msgid "Properties in this area: %1$s, %2$s shown on the map. Zoom in to see the others."
+msgstr "Об’єктів у цій області: %1$s, на карті показано %2$s. Наблизьте карту, щоб побачити інші."
 
 #. translators: %s: number of properties.
 #: blocks/property-map/render.php:62
@@ -1803,8 +1803,8 @@ msgstr "Не вдалося завантажити об’єкти цієї об
 #. translators: 1: number of properties in the drawn area, 2: number of them shown on the map.
 #: blocks/property-map/render.php:71
 #, php-format
-msgid "Properties in the drawn area: %1$s, the %2$s newest shown. Draw a smaller area to see the others."
-msgstr "Об’єктів у намальованій області: %1$s, показано %2$s найновіших. Намалюйте меншу область, щоб побачити інші."
+msgid "Properties in the drawn area: %1$s, the %2$s newest shown on the map. Draw a smaller area to see the others."
+msgstr "Об’єктів у намальованій області: %1$s, на карті показано %2$s найновіших. Намалюйте меншу область, щоб побачити інші."
 
 #. translators: %s: number of properties.
 #: blocks/property-map/render.php:73
