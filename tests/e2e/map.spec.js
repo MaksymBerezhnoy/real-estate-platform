@@ -1565,13 +1565,17 @@ for ( const site of SITES ) {
 
 					// Another area starts the list short again, but not shorter than the card with the focus.
 					const kept = getCards( page ).nth( 19 ).getByRole( 'link' );
-					await kept.focus();
+					// Without a scroll of the page: the pointer has to reach the map.
+					await kept.evaluate( ( node ) =>
+						node.focus( { preventScroll: true } )
+					);
+					await region.scrollIntoViewIfNeeded();
 					const frame = await region.boundingBox();
 					await page.mouse.move(
 						frame.x + frame.width / 2,
 						frame.y + frame.height / 2
 					);
-					await page.mouse.wheel( 0, -300 );
+					await page.mouse.wheel( 0, -400 );
 					await expect.poll( () => requests.length ).toBe( 2 );
 					await expect.poll( countShown ).toBe( 20 );
 					await expect( kept ).toBeFocused();
@@ -1666,11 +1670,13 @@ for ( const site of SITES ) {
 				await page.waitForTimeout( 600 );
 				expect( ( await scroll() )[ 0 ] ).toBe( 0 );
 
-				// Then the pointer moves on it and rests.
-				await page.mouse.move(
-					spot.x + spot.width / 2 + 2,
-					spot.y + spot.height / 2
-				);
+				// Then the pointer moves on it and rests. The first move only tells the browser where the pointer is.
+				for ( const shift of [ 1, 2, 3 ] ) {
+					await page.mouse.move(
+						spot.x + spot.width / 2 + shift,
+						spot.y + spot.height / 2
+					);
+				}
 				await expect( lastCard ).toBeInViewport( { ratio: 1 } );
 				expect( ( await scroll() )[ 2 ] ).toBe( pageTop );
 				await page.mouse.move( 0, 0 );
