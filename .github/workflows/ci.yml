@@ -239,7 +239,7 @@ jobs:
           E2E_BASE_URL: ${{ steps.site.outputs.url }}
           E2E_ADMIN_PASSWORD: ${{ steps.site.outputs.admin-password }}
         run: |
-          npx playwright test map.spec.js --project=webkit -g "the list of .* the map at" --repeat-each=60 --reporter=list > diag.log 2>&1 || true
+          timeout -k 10 14m npx playwright test map.spec.js map-area.spec.js --project=webkit --repeat-each=12 --reporter=list > diag.log 2>&1 || true
           grep -c 'DIAG ok' diag.log || true
           grep -A3 'DIAG ODD' diag.log | cut -c1-400 | head -80 || true
           grep -E '^ +[0-9]+ (passed|failed)|✘' diag.log | cut -c1-200 | head -60
