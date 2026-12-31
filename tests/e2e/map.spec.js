@@ -1655,13 +1655,17 @@ for ( const site of SITES ) {
 				await test.step( 'a card in focus stays shown when the window gets too narrow for two columns', async () => {
 					const kept = getCards( page ).nth( 39 ).getByRole( 'link' );
 					await kept.focus();
+					// The list is redrawn a frame after the focus: a visitor cannot turn a screen sooner than that.
+					await expect( getCards( page ).nth( 39 ) ).toHaveClass(
+						selectedCard
+					);
 					await page.setViewportSize( { width: 375, height: 812 } );
-					// The map may ask again for its new size: that answer starts the list short.
-					await page.waitForTimeout( 800 );
+					// The map asks again for its new size, and that answer starts the list short.
+					await expect.poll( () => requests.length ).toBe( 2 );
+					await expect.poll( countShown ).toBe( 40 );
 					await expect( more ).toBeVisible();
 					await expect( kept ).toBeFocused();
 					await expect( getCards( page ).nth( 39 ) ).toBeVisible();
-					expect( await countShown() ).toBe( 40 );
 				} );
 
 				return;
