@@ -105,6 +105,67 @@ final class PropertySearch {
 	}
 
 	/**
+	 * Checks whether the index has every property that a search may find.
+	 *
+	 * @return bool
+	 */
+	public function is_complete(): bool {
+		return $this->state->is_complete();
+	}
+
+	/**
+	 * Merges the properties of a map tile by the cells of its grid.
+	 *
+	 * @param SearchCriteria $criteria Criteria; the order and the page are not used.
+	 * @param string         $language Language of the properties, as in the index.
+	 * @param MapTile        $tile     Tile.
+	 * @return array<int, array{lat: float, lng: float, count: int, price: int, id?: int}>|null Cells that are not empty, from the north-west. Null when the index cannot answer.
+	 */
+	public function cells( SearchCriteria $criteria, string $language, MapTile $tile ): ?array {
+		global $wpdb;
+
+		if ( ! $this->state->is_filled() ) {
+			return null;
+		}
+
+		list( $where, $values )              = $this->conditions( $criteria, $language );
+		list( $west, $south, $east, $north ) = $tile->bounds();
+		list( $column, $row )                = $tile->first_cell();
+		$select                              = $this->select( $criteria );
+		$cells                               = $tile->world_cells();
+
+		// A cell is a square of the Web Mercator map; it depends on the zoom only, so a property has one cell and one tile.
+		$sql = "$select FLOOR( ( lng + 180E0 ) / 360 * %d ) AS cell_x,
+				FLOOR( ( 1 - LN( TAN( RADIANS( lat + 0E0 ) ) + 1 / COS( RADIANS( lat + 0E0 ) ) ) / PI() ) / 2 * %d ) AS cell_y,
+				COUNT(*) AS total, COALESCE( MIN( NULLIF( price, 0 ) ), 0 ) AS price, MIN( post_id ) AS post_id, AVG( lat ) AS lat, AVG( lng ) AS lng
+			FROM %i
+			WHERE $where AND lat BETWEEN %F AND %F AND lng BETWEEN %F AND %F
+			GROUP BY cell_x, cell_y
+			HAVING cell_x BETWEEN %d AND %d AND cell_y BETWEEN %d AND %d
+			ORDER BY cell_y, cell_x";
+
+		$values   = array( $cells, $cells, $this->table->name(), ...$values, $south, $north, $west, $east, $column, $column + MapTile::GRID - 1, $row, $row + MapTile::GRID - 1 );
+		$is_shown = $wpdb->hide_errors();
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Conditions with placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$values ), ARRAY_A );
+		$wpdb->show_errors( $is_shown );
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			return null;
+		}
+
+		return array_map(
+			static fn ( array $row ): array => array(
+				'lat'   => round( (float) $row['lat'], 6 ),
+				'lng'   => round( (float) $row['lng'], 6 ),
+				'count' => (int) $row['total'],
+				'price' => (int) $row['price'],
+			) + ( 1 === (int) $row['total'] ? array( 'id' => (int) $row['post_id'] ) : array() ),
+			$rows
+		);
+	}
+
+	/**
 	 * Checks whether the order would put an unknown price (0) first: the cheapest without a price limit.
 	 *
 	 * @param SearchCriteria $criteria Criteria.

@@ -487,6 +487,101 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 - 503 with `Retry-After` means that the index cannot answer. `X-MBRE-Index-Incomplete: 1` means that an index write has
   failed and some properties may be missing.
 
+### Map cells endpoint
+
+```bash
+curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/map/cells?z=12&x=2396&y=1381&rooms=2'
+```
+
+The dots of one map tile: the properties of the tile, merged where their dots would lie on each
+other. The map block does not use it yet: it still asks the [search endpoint](#search-endpoint)
+for the 50 newest properties of the visible part, and moves to this route in the next pull request.
+
+- **Arguments.** `z`, `x` and `y` are a tile of the standard Web Mercator map, the same numbers as
+  in the address of an OpenStreetMap tile: the zoom from 8 to 19 (19 is the last zoom of the map
+  block; at 8 the whole search box is about 270 pixels wide, less than any map element), the column
+  from the west and the row from the north. All three are required. The rest are the filters of the
+  search endpoint with the same rules: `type`, `district`, `agency`, `rooms`, `price_min`,
+  `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max`, `text`, `polygon` and `lang`.
+  `sort`, `page` and `per_page` are not arguments of this route.
+- **Grid.** A tile is divided into 16 x 16 cells, `MapTile::GRID`, so a cell is 16 pixels of a
+  256-pixel tile at its zoom, about the size of a dot. The published, unsold properties of the
+  language that match the filters and lie in one cell are one item. The cell of a property is
+  computed from its coordinates and the zoom alone, never from what the visitor sees, so a property
+  is always in the same cell and in exactly one tile: neighbouring tiles never repeat it, and a pan
+  of the map never regroups the dots. A cell of one zoom is four cells of the next, which is how a
+  dot splits when the visitor zooms in. A property on the west or the north edge of a tile belongs
+  to that tile, one on the east or the south edge to the next.
+- **Answer.** A JSON list with one item per cell that is not empty, at most 256, from the
+  north-west: `lat` and `lng` of the dot, `count`, `price` (the lowest known price in the cell in
+  US dollars, 0 when none is known) and `id`, only when `count` is 1:
+
+  ```json
+  [
+    { "lat": 50.4571, "lng": 30.588333, "count": 3, "price": 100000 },
+    { "lat": 50.43, "lng": 30.62, "count": 1, "price": 200000, "id": 1234 }
+  ]
+  ```
+
+- **Where the dot stands.** At the mean latitude and longitude of the properties in the cell,
+  rounded to 6 decimal places, not at the centre of the cell. A single property stands at its real
+  place; a merged dot stays inside its cell, so inside its tile; and a map full of dots does not
+  look like ruled paper. The position depends on the properties of the cell only, so a pan never
+  moves it. A filter that removes some properties of a merged cell moves its dot, by less than the
+  23 pixels of the diagonal of a cell; the dot of a single property never moves. Two dots of
+  neighbouring cells may stand closer than 16 pixels, or on each other when two properties lie
+  across a border of the grid: the price of a grid that does not depend on the view.
+- **One query.** `PropertySearch::cells()` runs one grouped query with the conditions of the search
+  and the box of the tile, widened by one unit of the stored coordinates (0.000001 degrees); the
+  cell numbers, computed in SQL, decide what belongs to the tile. Without other filters the query
+  reads a range of the key `map (lang, is_sold, lat, lng, price)`, which holds every column it
+  needs, on MariaDB and on MySQL 8.4 alike (a test checks the plan on both). With a filter the
+  optimizer may take the key of that filter, and with `polygon` the spatial key; on MariaDB a query
+  with a polygon runs without the rowid filter, as in the search.
+- **Limits.** Every argument is checked by the schema, and a value outside it gets 400; so do a
+  column or a row that the zoom does not have (`mbre_invalid_tile`) and a GET with a JSON body.
+  `polygon` has the limits of the search endpoint: 100 vertices, 4000 bytes, the box around Kyiv.
+  A tile that has no common point with that box (latitude 49.9 to 50.9, longitude 29.8 to 31.3)
+  is answered with an empty list and no query to the index. The answer is at most 256 items, and
+  the query reads at most the rows of one language.
+- **Caching.** The rules of the search endpoint: the answer does not depend on the visitor, the
+  URL is the cache key, and a found answer has `Cache-Control: public, max-age=60` (filter
+  `mbre_search_cache_max_age`; an empty tile outside the box too). Nothing is kept on the server:
+  every answer is computed from the index, which follows a save at the end of the same request,
+  so a saved property is in the next answer, and a browser or a CDN shows the old cells for at
+  most 60 seconds. 503 with `Retry-After` and `X-MBRE-Index-Incomplete: 1` mean the same as in the
+  search.
+
+Measured on 2027-01-02 on the development database (MariaDB 10.11, 19,396 index rows, 8,343
+unsold properties per language, all in Kyiv), with no filters. "Dots in a view" is the largest
+number of cells that are not empty in any 1440 x 900 pixel window of the map, which is at most
+91 x 58 = 5,278 cells. The tile is the one with the most properties at its zoom; the time is the
+time of the query on the server (`SHOW PROFILES`, two runs), and the second time is the same tile
+with `rooms=2&price_max=150000`, which makes the query read the table rows as well as the key.
+
+| Zoom | Dots in a view | Properties in the tile | Items | JSON, bytes | Gzip, bytes | Query, ms | With filters, ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 30 | 8,343 | 30 | 1,786 | 489 | 6.5-7.3 | 8.1-8.3 |
+| 9 | 91 | 8,308 | 86 | 5,110 | 1,197 | 6.0-6.6 | 7.3-7.9 |
+| 10 | 260 | 4,654 | 137 | 8,055 | 1,772 | 3.6-4.1 | 5.8-7.0 |
+| 11 | 791 | 2,635 | 228 | 13,399 | 2,758 | 2.2-3.0 | 5.0-7.5 |
+| 12 | 2,060 | 988 | 209 | 12,341 | 2,431 | 1.3-1.7 | 2.0-2.8 |
+| 13 | 2,120 | 282 | 130 | 8,015 | 1,590 | 0.6 | 0.5-0.9 |
+| 14 | 936 | 129 | 90 | 5,855 | 1,200 | 0.3 | 0.3 |
+| 15 | 483 | 64 | 57 | 3,847 | 805 | 0.2 | 0.2 |
+| 16 | 206 | 25 | 22 | | | 0.2 | 0.2 |
+| 17 | 93 | 9 | 9 | | | 0.1 | 0.1 |
+| 18 | 32 | 5 | 5 | | | 0.1 | 0.1 |
+| 19 | 14 | 3 | 3 | | | 0.1 | 0.1 |
+
+A view never holds more than 2,120 dots on this data, at the zoom 13. With 32-pixel cells the
+worst view would hold 1,026 dots and with 8-pixel cells 4,305, but the first merges dots that do
+not touch and the second leaves dots on each other. The time grows with the rows of the tile,
+about 0.8 microseconds a row: for 100,000 properties of one language the whole city in one tile
+(zoom 8 or 9) is expected to take 80-100 ms and the heaviest tile of the zooms 12 to 14 under 20 ms,
+and the worst view is bounded by the 5,278 cells of a window. That is an estimate, not a
+measurement. A full tile of 256 items is about 15 KB of JSON and 3 KB with gzip.
+
 ### Language model provider
 
 The phrase parser (`Ai\QueryParser`) talks to a language model through the interface
@@ -678,7 +773,8 @@ that the visitor draws. It is one page with one block. The details of the block 
   moved. The corner of the map shows "© OpenStreetMap contributors" with a link, as the license
   asks. The licenses and the tile policy are in [data/README.md](data/README.md#map); a site with
   real traffic needs a tile provider of its own.
-- **Markers.** After the map has rested for 300 ms the script asks the
+- **Markers.** They are to be rebuilt as dots merged on a fixed grid and loaded per tile from the
+  [map cells endpoint](#map-cells-endpoint); until then the block works as follows. After the map has rested for 300 ms the script asks the
   [search endpoint](#search-endpoint) for the visible part as `polygon`, and gets the 50 newest
   properties there. Each is a link to its property, drawn as a price label where a label fits
   (over its point, above, below, left or right of it) and as a dot where none does: labels do not

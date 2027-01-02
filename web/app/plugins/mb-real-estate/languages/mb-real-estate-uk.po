@@ -145,7 +145,7 @@ msgstr "Знайдено об’єктів: %s"
 msgid "Found properties"
 msgstr "Знайдені об’єкти"
 
-#: mb-real-estate.php:103
+#: mb-real-estate.php:104
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr "MB Real Estate не працює: виконайте «composer install» у каталозі плагіна."
 
@@ -402,83 +402,83 @@ msgstr "У кошику об’єктів не знайдено."
 msgid "All Properties"
 msgstr "Усі об’єкти"
 
-#: src/Rest/PropertiesController.php:246
+#: src/Rest/PropertiesController.php:278
 msgid "The property search is temporarily unavailable."
 msgstr "Пошук об’єктів тимчасово недоступний."
 
-#: src/Rest/PropertiesController.php:174
+#: src/Rest/PropertiesController.php:153
 msgid "The page number is larger than the number of pages."
 msgstr "Номер сторінки більший за кількість сторінок."
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:448
 msgid "Property ID."
 msgstr "ID об’єкта."
 
-#: src/Rest/PropertiesController.php:420
+#: src/Rest/PropertiesController.php:452
 msgid "Property page URL."
 msgstr "URL сторінки об’єкта."
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:457
 msgid "Title as plain text."
 msgstr "Назва звичайним текстом."
 
-#: src/Rest/PropertiesController.php:429
+#: src/Rest/PropertiesController.php:461
 msgid "Publication date in GMT."
 msgstr "Дата публікації за GMT."
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:496
 msgid "Property type term ID."
 msgstr "ID терміна типу нерухомості."
 
-#: src/Rest/PropertiesController.php:465
+#: src/Rest/PropertiesController.php:497
 msgid "District term ID."
 msgstr "ID терміна району."
 
-#: src/Rest/PropertiesController.php:466
+#: src/Rest/PropertiesController.php:498
 msgid "Agency term ID."
 msgstr "ID терміна агентства."
 
-#: src/Rest/PropertiesController.php:468
+#: src/Rest/PropertiesController.php:500
 msgid "Number of rooms; 4 means four or more."
 msgstr "Кількість кімнат; 4 означає чотири й більше."
 
-#: src/Rest/PropertiesController.php:471
+#: src/Rest/PropertiesController.php:503
 msgid "Lowest price in US dollars."
 msgstr "Найнижча ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:472
+#: src/Rest/PropertiesController.php:504
 msgid "Highest price in US dollars."
 msgstr "Найвища ціна в доларах США."
 
-#: src/Rest/PropertiesController.php:473
+#: src/Rest/PropertiesController.php:505
 msgid "Smallest area in square meters."
 msgstr "Найменша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:474
+#: src/Rest/PropertiesController.php:506
 msgid "Largest area in square meters."
 msgstr "Найбільша площа в квадратних метрах."
 
-#: src/Rest/PropertiesController.php:475
+#: src/Rest/PropertiesController.php:507
 msgid "Lowest floor; houses have none."
 msgstr "Найнижчий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:476
+#: src/Rest/PropertiesController.php:508
 msgid "Highest floor; houses have none."
 msgstr "Найвищий поверх; у будинків поверху немає."
 
-#: src/Rest/PropertiesController.php:498
+#: src/Rest/PropertiesController.php:530
 msgid "Words from the title or the address."
 msgstr "Слова з назви або адреси."
 
-#: src/Rest/PropertiesController.php:512
+#: src/Rest/PropertiesController.php:544
 msgid "Sort order."
 msgstr "Порядок сортування."
 
-#: src/Rest/PropertiesController.php:518
+#: src/Rest/PropertiesController.php:550
 msgid "Page number."
 msgstr "Номер сторінки."
 
-#: src/Rest/PropertiesController.php:525
+#: src/Rest/PropertiesController.php:557
 msgid "Properties per page."
 msgstr "Об’єктів на сторінці."
 
@@ -658,7 +658,7 @@ msgctxt "block description"
 msgid "Shows published properties as a grid of cards."
 msgstr "Показує опубліковані об’єкти у вигляді сітки карток."
 
-#: src/Rest/PropertiesController.php:141
+#: src/Rest/PropertiesController.php:217
 msgid "The search takes its arguments from the URL only."
 msgstr "Пошук приймає параметри лише з URL."
 
@@ -1226,7 +1226,7 @@ msgstr "Незавершена перебудова або null, якщо її �
 msgid "Technical messages in English."
 msgstr "Технічні повідомлення англійською."
 
-#: src/Rest/PropertiesController.php:483
+#: src/Rest/PropertiesController.php:515
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr "Мова об’єктів; якщо її не вказано, основна мова сайту."
 
@@ -1581,35 +1581,35 @@ msgid "© %s contributors"
 msgstr "© учасники %s"
 
 #. translators: 1: argument name, 2: number of bytes.
-#: src/Rest/PropertiesController.php:279
+#: src/Rest/PropertiesController.php:311
 #, php-format
 msgid "%1$s must be at most %2$d bytes long."
 msgstr "%1$s має бути не довшим за %2$d байтів."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:304
+#: src/Rest/PropertiesController.php:336
 #, php-format
 msgid "%s must be the latitude and the longitude of at least 3 vertices."
 msgstr "%s має містити широту й довготу щонайменше 3 вершин."
 
 #. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
-#: src/Rest/PropertiesController.php:313
+#: src/Rest/PropertiesController.php:345
 #, php-format
 msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
 msgstr "Кожна вершина %1$s повинна мати широту від %2$s до %3$s і довготу від %4$s до %5$s."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:320
+#: src/Rest/PropertiesController.php:352
 #, php-format
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr "%s повинен мати щонайменше 3 різні вершини та сторони, які не торкаються одна одної й не перетинаються."
 
-#: src/Rest/PropertiesController.php:504
+#: src/Rest/PropertiesController.php:536
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr "Область карти для пошуку, порожньо для будь-якого місця: широта й довгота кожної вершини по черзі, у градусах (lat1,lng1,lat2,lng2,...). Щонайменше 3 вершини в Києві або поблизу; сторони не можуть торкатися одна одної чи перетинатися. Об’єкт на межі знаходиться."
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:286
+#: src/Rest/PropertiesController.php:318
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr "%s має складатися з чисел через кому, без порожніх елементів."
@@ -1862,7 +1862,7 @@ msgstr "Для карти та списку її об’єктів потріб�
 msgid "Open the catalog"
 msgstr "Відкрити каталог"
 
-#: src/Rest/PropertiesController.php:440
+#: src/Rest/PropertiesController.php:472
 msgid "Compact property card as HTML, in the language of the request. Returned only when _fields names it."
 msgstr "Компактна картка об’єкта у форматі HTML мовою запиту. Повертається, лише коли її названо в _fields."
 
@@ -1875,3 +1875,39 @@ msgstr "Показати всі %s"
 #: blocks/property-grid/filters.php:119
 msgid "Show on the map"
 msgstr "Показати на карті"
+
+#: src/Rest/MapCellsController.php:80
+msgid "Zoom level of the map tile."
+msgstr "Рівень масштабу тайла карти."
+
+#: src/Rest/MapCellsController.php:84
+msgid "Column of the map tile, from the west."
+msgstr "Стовпець тайла карти, від заходу."
+
+#: src/Rest/MapCellsController.php:85
+msgid "Row of the map tile, from the north."
+msgstr "Рядок тайла карти, від півночі."
+
+#: src/Rest/MapCellsController.php:105
+msgid "The map has no such tile at this zoom level."
+msgstr "На цьому рівні масштабу карта не має такого тайла."
+
+#: src/Rest/MapCellsController.php:140
+msgid "Latitude of the dot: the mean of the properties in the cell."
+msgstr "Широта точки: середнє для об’єктів клітинки."
+
+#: src/Rest/MapCellsController.php:144
+msgid "Longitude of the dot: the mean of the properties in the cell."
+msgstr "Довгота точки: середнє для об’єктів клітинки."
+
+#: src/Rest/MapCellsController.php:148
+msgid "Number of properties in the cell."
+msgstr "Кількість об’єктів у клітинці."
+
+#: src/Rest/MapCellsController.php:152
+msgid "Lowest known price in the cell in US dollars; 0 when no price is known."
+msgstr "Найнижча відома ціна в клітинці в доларах США; 0, якщо жодна ціна не відома."
+
+#: src/Rest/MapCellsController.php:156
+msgid "Property ID. Only in a cell with one property."
+msgstr "ID об’єкта. Лише в клітинці з одним об’єктом."

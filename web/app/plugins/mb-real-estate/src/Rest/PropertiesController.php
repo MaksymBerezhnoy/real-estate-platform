@@ -136,35 +136,14 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_items( $request ) {
-		// WordPress reads a JSON body before the query string even for GET, and a cache keys by the URL.
-		if ( ! empty( $request->get_json_params() ) ) {
-			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
+		$search = $this->read_search( $request );
+
+		if ( ! is_array( $search ) ) {
+			return $search;
 		}
 
-		// The route does not know its languages then, and a cache would keep the default one for every address.
-		if ( $this->language->is_list_lost() ) {
-			return $this->unavailable();
-		}
-
-		$input = $request->get_params();
-		// Not the language of Polylang: it takes an encoded address of the REST API for a page and ignores the argument.
-		$language = $this->language->requested( $input['lang'] ?? null );
-
-		// As in the catalog: the ID may come from a page in another language.
-		foreach ( array( 'type', 'district' ) as $field ) {
-			$input[ $field ] = TranslatedTerms::read( (int) ( $input[ $field ] ?? 0 ), $language );
-
-			// With the given ID the page would be empty, and a cache would keep it.
-			if ( null === $input[ $field ] ) {
-				return $this->unavailable();
-			}
-		}
-
-		// Checked by validate_polygon(); empty for any place.
-		$vertices = self::polygon_vertices( $request['polygon'] );
-		$polygon  = array() === $vertices ? null : SearchPolygon::from_vertices( $vertices );
-		$criteria = SearchCriteria::from_input( $input, $polygon );
-		$result   = $this->search->search( $criteria, $language );
+		list( $criteria, $language ) = $search;
+		$result                      = $this->search->search( $criteria, $language );
 
 		if ( null === $result ) {
 			return $this->unavailable();
@@ -219,6 +198,61 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			$response->link_header( 'next', add_query_arg( 'page', $criteria->page + 1, $url ) );
 		}
 
+		$this->add_cache_header( $request, $response );
+
+		return $response;
+	}
+
+	/**
+	 * Reads what a request searches for.
+	 *
+	 * @param WP_REST_Request $request Request that has passed the schema of the arguments.
+	 * @return array{0: SearchCriteria, 1: string}|WP_REST_Response|WP_Error Criteria and the language of the properties, or the answer of a request that cannot be searched.
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function read_search( WP_REST_Request $request ): array|WP_REST_Response|WP_Error {
+		// WordPress reads a JSON body before the query string even for GET, and a cache keys by the URL.
+		if ( ! empty( $request->get_json_params() ) ) {
+			return new WP_Error( 'mbre_body_not_allowed', __( 'The search takes its arguments from the URL only.', 'mb-real-estate' ), array( 'status' => 400 ) );
+		}
+
+		// The route does not know its languages then, and a cache would keep the default one for every address.
+		if ( $this->language->is_list_lost() ) {
+			return $this->unavailable();
+		}
+
+		$input = $request->get_params();
+		// Not the language of Polylang: it takes an encoded address of the REST API for a page and ignores the argument.
+		$language = $this->language->requested( $input['lang'] ?? null );
+
+		// As in the catalog: the ID may come from a page in another language.
+		foreach ( array( 'type', 'district' ) as $field ) {
+			$input[ $field ] = TranslatedTerms::read( (int) ( $input[ $field ] ?? 0 ), $language );
+
+			// With the given ID the page would be empty, and a cache would keep it.
+			if ( null === $input[ $field ] ) {
+				return $this->unavailable();
+			}
+		}
+
+		// Checked by validate_polygon(); empty for any place.
+		$vertices = self::polygon_vertices( $request['polygon'] );
+		$polygon  = array() === $vertices ? null : SearchPolygon::from_vertices( $vertices );
+
+		return array( SearchCriteria::from_input( $input, $polygon ), $language );
+	}
+
+	/**
+	 * Lets a browser or a shared cache reuse an answer to a visitor.
+	 *
+	 * @param WP_REST_Request  $request  Request.
+	 * @param WP_REST_Response $response Found answer.
+	 * @return void
+	 *
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function add_cache_header( WP_REST_Request $request, WP_REST_Response $response ): void {
 		/**
 		 * Filters the seconds for which a found page may be cached; 0 or less sends no header.
 		 *
@@ -233,8 +267,6 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 			// A logged-in user gets the no-cache headers of WordPress.
 			$response->header( 'Cache-Control', 'public, max-age=' . $max_age );
 		}
-
-		return $response;
 	}
 
 	/**
@@ -242,7 +274,7 @@ final class PropertiesController extends WP_REST_Controller implements Service {
 	 *
 	 * @return WP_REST_Response
 	 */
-	private function unavailable(): WP_REST_Response {
+	public function unavailable(): WP_REST_Response {
 		$error = new WP_Error( 'mbre_search_unavailable', __( 'The property search is temporarily unavailable.', 'mb-real-estate' ), array( 'status' => 503 ) );
 
 		// A WP_Error cannot carry headers.
