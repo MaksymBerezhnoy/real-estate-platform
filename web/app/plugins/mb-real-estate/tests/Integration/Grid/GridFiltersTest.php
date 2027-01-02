@@ -316,6 +316,24 @@ final class GridFiltersTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A chosen number of rooms says what it counts: the lists have no visible label.
+	 *
+	 * @return void
+	 */
+	public function test_rooms_options(): void {
+		$this->assertSame(
+			array(
+				''  => 'Rooms: all',
+				'1' => '1 room',
+				'2' => '2 rooms',
+				'3' => '3 rooms',
+				'4' => '4+ rooms',
+			),
+			GridFilters::rooms()
+		);
+	}
+
+	/**
 	 * A limit that is not in its list, such as one the AI search has read from a phrase, becomes an option in its place.
 	 *
 	 * @return void

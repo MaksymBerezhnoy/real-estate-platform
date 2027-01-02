@@ -284,18 +284,16 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 			$html = $this->render_panel( array( "mbre_$field" => (string) $value ) );
 
 			$this->assertSame( $expected, $this->titles( $html ), $field );
-			$this->assertMatchesRegularExpression( "/value=\"$value\"\s+(selected|checked)=/", $html );
+			$this->assertMatchesRegularExpression( "/value=\"$value\"\s+selected=/", $html );
 			$this->assertSame( 'sort' !== $field, str_contains( $html, 'Reset' ) );
 
-			if ( 'rooms' !== $field ) {
-				$tags = new WP_HTML_Tag_Processor( $html );
-				$tags->next_tag();
-				$lists = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['lists'];
+			$tags = new WP_HTML_Tag_Processor( $html );
+			$tags->next_tag();
+			$lists = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true )['lists'];
 
-				// The script puts these values back into the lists after every navigation.
-				foreach ( array( 'type', 'district', 'price_min', 'price_max', 'area_min', 'area_max', 'sort' ) as $list ) {
-					$this->assertSame( $list === $field ? (string) $value : '', $lists[ "mbre_$list" ] );
-				}
+			// The script puts these values back into the lists after every navigation.
+			foreach ( array( 'type', 'district', 'price_min', 'price_max', 'area_min', 'area_max', 'rooms', 'sort' ) as $list ) {
+				$this->assertSame( $list === $field ? (string) $value : '', $lists[ "mbre_$list" ] );
 			}
 		}
 	}

@@ -99,12 +99,12 @@ export class CatalogPage {
 		this.heading = page.getByRole( 'heading', { level: 1 } );
 		this.form = form;
 		this.results = results;
-		this.twoRooms = this.rooms( '2' );
 		this.text = form.getByRole( 'searchbox', { name: strings.text } );
 		this.type = form.getByRole( 'combobox', { name: strings.type } );
 		this.district = form.getByRole( 'combobox', {
 			name: strings.district,
 		} );
+		this.rooms = form.getByRole( 'combobox', { name: strings.rooms } );
 		this.price = form.getByRole( 'combobox', { name: strings.price } );
 		this.priceFrom = form.getByRole( 'combobox', {
 			name: strings.priceFrom,
@@ -138,12 +138,6 @@ export class CatalogPage {
 			name: strings.previous,
 			exact: true,
 		} );
-	}
-
-	rooms( name ) {
-		return this.form
-			.getByRole( 'group', { name: this.strings.rooms } )
-			.getByRole( 'radio', { name, exact: true } );
 	}
 
 	// The button that shows the filters on a phone, with the number of the chosen ones.
@@ -227,6 +221,7 @@ export class CatalogPage {
 			type: await this.type.inputValue(),
 			district: await this.district.inputValue(),
 			price: await this.price.inputValue(),
+			rooms: await this.rooms.inputValue(),
 			sort: await this.sort.inputValue(),
 		};
 	}
@@ -322,7 +317,7 @@ export class CatalogPage {
 		);
 		// Without JavaScript this is a new document, see on().
 		await this.page.waitForLoadState();
-		await expect( this.twoRooms ).toBeChecked();
+		await expect( this.rooms ).toHaveValue( '2' );
 		await expect.poll( () => this.readTotal() ).toBeLessThan( totalBefore );
 
 		await this.expectEveryCard( this.strings.twoRooms );

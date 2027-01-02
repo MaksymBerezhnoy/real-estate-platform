@@ -132,7 +132,7 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 		await expect( catalog.district.locator( 'option:checked' ) ).toHaveText(
 			district.name
 		);
-		await expect( catalog.twoRooms ).toBeChecked();
+		await expect( catalog.rooms ).toHaveValue( '2' );
 		// A price that is not in the list of the catalog is an option now.
 		await expect( catalog.price ).toHaveValue( '90000' );
 		await expect( catalog.price.locator( 'option:checked' ) ).toHaveText(
@@ -142,7 +142,7 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 
 	await test.step( 'a changed filter removes the notice and keeps the others', async () => {
 		const notices = await pickStrings( page, NOTICES );
-		await catalog.rooms( '3' ).check();
+		await catalog.rooms.selectOption( '3' );
 		await expect( page ).toHaveURL(
 			( url ) => url.searchParams.get( 'mbre_rooms' ) === '3'
 		);
@@ -163,7 +163,7 @@ test( 'a parsed phrase opens the catalog with its filters, which can be changed 
 		await expect( catalog.priceFrom ).toHaveValue( '90000' );
 		await expect( catalog.price ).toHaveValue( '100000' );
 
-		await catalog.rooms( '2' ).check();
+		await catalog.rooms.selectOption( '2' );
 		await expect( page ).toHaveURL(
 			( url ) => url.searchParams.get( 'mbre_rooms' ) === '2'
 		);
@@ -506,7 +506,7 @@ test( 'the form waits for the answer without a second request, and Back returns 
 
 	await home.findButton.click();
 	const catalog = await CatalogPage.on( page );
-	await expect( catalog.twoRooms ).toBeChecked();
+	await expect( catalog.rooms ).toHaveValue( '2' );
 	expect( requests ).toHaveLength( 2 );
 
 	// The visitor comes back to the mode they used; the phrase is not kept.
@@ -637,7 +637,7 @@ test( 'the modes are switched and a phrase is sent from the keyboard', async ( {
 
 	await home.phrase.press( 'Enter' );
 	const catalog = await CatalogPage.on( page );
-	await expect( catalog.twoRooms ).toBeChecked();
+	await expect( catalog.rooms ).toHaveValue( '2' );
 } );
 
 const refusal = answerWith(

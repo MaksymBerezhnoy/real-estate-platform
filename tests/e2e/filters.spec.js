@@ -12,7 +12,7 @@ const hiddenFilters = ( catalog ) => [
 	catalog.price,
 	catalog.floorFrom,
 	catalog.floorTo,
-	catalog.twoRooms,
+	catalog.rooms,
 ];
 
 const expectHidden = async ( catalog ) => {
@@ -95,13 +95,13 @@ test( 'the filters of a phone stay open while they change the results', async ( 
 	await test.step( 'the button counts them, and the focus stays', async () => {
 		await catalog.price.selectOption( '100000' );
 		await expect( catalog.moreFilters( 1 ) ).toBeVisible();
-		await catalog.twoRooms.focus();
-		await page.keyboard.press( 'Space' );
+		await catalog.rooms.focus();
+		await catalog.rooms.selectOption( '2' );
 		await expect( catalog.moreFilters( 2 ) ).toBeVisible();
 		await catalog.waitForAnswer();
 
 		await expectVisible( catalog );
-		await expect( catalog.twoRooms ).toBeFocused();
+		await expect( catalog.rooms ).toBeFocused();
 	} );
 
 	await test.step( 'Back takes a filter out of the number', async () => {
@@ -252,7 +252,7 @@ test( 'the filters of a phone work through the "Show" button when the router is 
 
 	await catalog.moreFilters().click();
 	await catalog.moreFilters().click();
-	await catalog.twoRooms.check();
+	await catalog.rooms.selectOption( '2' );
 	await catalog.showButton.click();
 	await expect( page ).toHaveURL(
 		( { searchParams } ) =>
@@ -283,7 +283,7 @@ test( 'Back to a wrong floor opens the filters of a phone again', async ( {
 	await expectVisible( catalog );
 } );
 
-test( 'a wide screen shows every filter, the name of the rooms and a link that resets', async ( {
+test( 'a wide screen shows every filter and a link that resets', async ( {
 	page,
 } ) => {
 	for ( const width of [ 600, 1440 ] ) {
@@ -293,11 +293,6 @@ test( 'a wide screen shows every filter, the name of the rooms and a link that r
 
 		await expectVisible( catalog );
 		await expect( catalog.moreFilters( 1 ) ).toBeHidden();
-
-		const rooms = await catalog.form
-			.getByText( catalog.strings.rooms, { exact: true } )
-			.boundingBox();
-		expect( rooms.width ).toBeGreaterThan( 40 );
 		await expect( catalog.reset ).toHaveCSS( 'border-top-width', '0px' );
 	}
 } );
@@ -315,13 +310,13 @@ test.describe( 'without JavaScript', () => {
 		await expectVisible( catalog );
 		await expect( catalog.moreFilters() ).toBeHidden();
 
-		await catalog.twoRooms.check();
+		await catalog.rooms.selectOption( '2' );
 		await catalog.showButton.click();
 		await catalog.expectTwoRooms( total );
 	} );
 } );
 
-test( 'every limit of the price and the area fits its list', async ( {
+test( 'every number of rooms and every limit of the price and the area fits its list', async ( {
 	page,
 } ) => {
 	await page.setViewportSize( PHONE );
@@ -333,6 +328,7 @@ test( 'every limit of the price and the area fits its list', async ( {
 		await page.setViewportSize( { width, height: 900 } );
 
 		for ( const list of [
+			catalog.rooms,
 			catalog.priceFrom,
 			catalog.price,
 			catalog.areaFrom,

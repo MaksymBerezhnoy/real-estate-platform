@@ -310,7 +310,7 @@ final class RouteParametersTest extends WP_UnitTestCase {
 				$select = $name;
 			} elseif ( 'OPTION' === $tags->get_tag() && null !== $tags->get_attribute( 'selected' ) ) {
 				$fields[ $select ] = $value;
-			} elseif ( 'INPUT' === $tags->get_tag() && ( 'radio' !== $tags->get_attribute( 'type' ) || null !== $tags->get_attribute( 'checked' ) ) ) {
+			} elseif ( 'INPUT' === $tags->get_tag() ) {
 				$fields[ $name ] = $value;
 			}
 		}

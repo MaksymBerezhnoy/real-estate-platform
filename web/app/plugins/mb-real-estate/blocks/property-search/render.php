@@ -37,7 +37,7 @@ $mbre_selects = array(
 	),
 	'rooms'     => array(
 		'label'   => __( 'Number of rooms', 'mb-real-estate' ),
-		'options' => array( '' => __( 'Rooms: all', 'mb-real-estate' ) ) + GridFilters::rooms(),
+		'options' => GridFilters::rooms(),
 	),
 	'price_max' => array(
 		'label'   => __( 'Price to', 'mb-real-estate' ),

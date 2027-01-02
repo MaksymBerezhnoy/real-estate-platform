@@ -69,6 +69,7 @@ if ( $mbre_count > 0 ) {
 				$mbre_select( 'price_max', __( 'Price to', 'mb-real-estate' ) );
 				?>
 			</div>
+			<?php $mbre_select( 'rooms', __( 'Number of rooms', 'mb-real-estate' ) ); ?>
 			<div class="mbre-property-grid__range">
 				<?php
 				$mbre_select( 'area_min', __( 'Area from', 'mb-real-estate' ) );
@@ -83,15 +84,6 @@ if ( $mbre_count > 0 ) {
 				<?php } ?>
 				<?php foreach ( $mbre_floors as $mbre_field => $mbre_floor ) { ?>
 					<p class="mbre-property-grid__error" id="<?php echo esc_attr( "$mbre_id-$mbre_field-error" ); ?>" data-wp-text="<?php echo esc_attr( "context.errors.{$mbre_floor['key']}" ); ?>"></p>
-				<?php } ?>
-			</fieldset>
-			<fieldset class="mbre-property-grid__rooms">
-				<legend class="mbre-property-grid__label mbre-property-grid__legend"><?php esc_html_e( 'Number of rooms', 'mb-real-estate' ); ?></legend>
-				<?php foreach ( $mbre_filters->options['rooms'] as $mbre_value => $mbre_text ) { ?>
-					<label class="mbre-property-grid__room">
-						<input class="mbre-property-grid__radio" type="radio" name="<?php echo esc_attr( GridFilters::name( 'rooms' ) ); ?>" value="<?php echo esc_attr( (string) $mbre_value ); ?>" <?php checked( $mbre_filters->values['rooms'], (string) $mbre_value ); ?>>
-						<span><?php echo esc_html( $mbre_text ); ?></span>
-					</label>
 				<?php } ?>
 			</fieldset>
 			<button class="mbre-property-grid__button" type="submit" data-wp-bind--hidden="context.isLive"><?php esc_html_e( 'Show', 'mb-real-estate' ); ?></button>
