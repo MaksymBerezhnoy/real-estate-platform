@@ -64,7 +64,8 @@
 		scroll-margin-top: var(--wp--preset--spacing--60);
 	}
 
-	&__results[aria-busy="true"] {
+	// The old results stay, dimmed. Not the line above them, see waiting.scss.
+	&__results[aria-busy="true"] > :not(.mbre-waiting-bar) {
 		opacity: 0.5;
 	}
 

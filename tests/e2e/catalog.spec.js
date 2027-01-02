@@ -1,5 +1,6 @@
 import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
+import { readAnimation, watchForFlash } from './waiting.js';
 import { HomePage } from './home-page.js';
 import { PropertyPage } from './property-page.js';
 
@@ -593,5 +594,75 @@ test( 'a reversed range of floors is put in order when the visitor leaves its fi
 		await expect( floorTo ).toHaveValue( '20' );
 		await catalog.waitForScript();
 		await expect( floorFrom ).toHaveValue( '12' );
+	} );
+} );
+
+test( 'a line over the results shows a slow answer, and not a fast one or a restored page', async ( {
+	page,
+} ) => {
+	const catalog = await CatalogPage.open( page );
+	await catalog.waitForScript();
+	const sendAnswer = await catalog.holdAnswers();
+	const readBoxes = () =>
+		Promise.all(
+			[ catalog.results, catalog.cards.first() ].map( ( element ) =>
+				element.boundingBox()
+			)
+		);
+	const show = () =>
+		page.evaluate( () =>
+			window.dispatchEvent(
+				new window.PageTransitionEvent( 'pageshow', {
+					persisted: true,
+				} )
+			)
+		);
+	const boxes = await readBoxes();
+	await expect( catalog.waitingBar ).toBeHidden();
+
+	await catalog.rooms.selectOption( '2' );
+	await expect( catalog.results ).toHaveAttribute( 'aria-busy', 'true' );
+	await expect( catalog.waitingBar ).toBeVisible();
+	// The old results stay where they were.
+	expect( await readBoxes() ).toEqual( boxes );
+
+	await test.step( 'nothing slides for a visitor who has asked for less motion', async () => {
+		const read = () => readAnimation( catalog.waitingBar, '::before' );
+		expect( await read() ).toBe( 'mbre-waiting-slide' );
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		expect( await read() ).toBe( 'mbre-waiting-pulse' );
+		await page.emulateMedia( { reducedMotion: null } );
+	} );
+
+	await test.step( 'a page restored from the cache is not busy', async () => {
+		await show();
+		await catalog.waitForAnswer();
+		await expect( catalog.waitingBar ).toBeHidden();
+	} );
+
+	// The line of WordPress itself, which comes after 400 ms, would be a second indicator. Nothing shows that
+	// it was left out, so the test gives it that time.
+	await page.waitForTimeout( 500 );
+	await expect(
+		page.locator( '.wp-interactivity-router-loading-bar.start-animation' )
+	).toHaveCount( 0 );
+
+	sendAnswer();
+	await expect( page ).toHaveURL( /mbre_rooms=2/ );
+	await catalog.waitForAnswer();
+	await expect( catalog.waitingBar ).toBeHidden();
+
+	await test.step( 'results that are kept in memory come without the line', async () => {
+		await catalog.rooms.selectOption( '1' );
+		await expect( page ).toHaveURL( /mbre_rooms=1/ );
+		await catalog.waitForAnswer();
+		const searches = catalog.recordSearches();
+		const stopWatching = await watchForFlash( catalog.waitingBar );
+
+		await catalog.rooms.selectOption( '2' );
+		await expect( page ).toHaveURL( /mbre_rooms=2/ );
+		await catalog.waitForAnswer();
+		expect( searches ).toHaveLength( 0 );
+		expect( await stopWatching() ).toBe( false );
 	} );
 } );

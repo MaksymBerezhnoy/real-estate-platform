@@ -880,6 +880,10 @@ final class PropertyGridBlockTest extends WP_UnitTestCase {
 		$this->assertNull( $html->get_attribute( 'hidden' ) );
 		$this->assertTrue( $html->next_tag( array( 'class_name' => 'mbre-property-grid__results' ) ) );
 		$this->assertSame( 'false', $html->get_attribute( 'aria-busy' ) );
+		// The line of the waiting indicator is the first thing in the results, and not for a screen reader.
+		$this->assertTrue( $html->next_tag() );
+		$this->assertTrue( $html->has_class( 'mbre-waiting-bar' ) );
+		$this->assertSame( 'true', $html->get_attribute( 'aria-hidden' ) );
 		$this->assertContains( 'mbre-property-grid-view-script-module', wp_script_modules()->get_queue() );
 		$this->assertStringNotContainsString( 'data-wp-', $this->render() );
 	}

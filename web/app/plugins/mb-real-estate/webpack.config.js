@@ -10,6 +10,8 @@ const config = {
 		...scriptConfig.entry(),
 		'admin/index-page': './admin/index-page/index.js',
 		'editor/property-panel': './editor/property-panel/index.js',
+		// The waiting indicator that several blocks share, see BlockRegistrar.
+		waiting: './blocks/waiting.scss',
 	} ),
 };
 

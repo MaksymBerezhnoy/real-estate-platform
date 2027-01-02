@@ -78,5 +78,5 @@
 	},
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",
-	"style": "file:./style-index.css"
+	"style": [ "file:./style-index.css", "mbre-waiting" ]
 }

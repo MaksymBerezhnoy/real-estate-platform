@@ -133,6 +133,8 @@ export class CatalogPage {
 		this.total = form.getByText( strings.total );
 		this.map = form.getByRole( 'link', { name: strings.map, exact: true } );
 		this.cards = results.getByRole( 'article' );
+		// The line of the waiting indicator. Not for a screen reader, so it has no role and no name.
+		this.waitingBar = results.locator( '.mbre-waiting-bar' );
 		this.pages = results.getByRole( 'navigation', { name: strings.pages } );
 		this.toFirstPage = this.pages.getByRole( 'link', {
 			name: strings.previous,

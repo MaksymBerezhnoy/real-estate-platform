@@ -85,12 +85,6 @@
 		cursor: pointer;
 	}
 
-	// Waiting for the answer: the button keeps the focus.
-	&__button[aria-disabled="true"] {
-		cursor: progress;
-		opacity: 0.7;
-	}
-
 	&__modes {
 		display: flex;
 		gap: var(--wp--preset--spacing--10);
@@ -145,7 +139,7 @@
 		outline-offset: 2px;
 	}
 
-	// Without a gap: the status between the lines is the gap.
+	// Without a gap: the status between the lines brings its own.
 	&__ai {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -192,11 +186,11 @@
 		grid-row: 3;
 	}
 
-	// After a refusal the examples hold the room of the status and of
-	// themselves, for a longer message and the offer.
+	// After a refusal the examples hold the room of a status of one line and
+	// of themselves, for a longer message and the offer.
 	&__examples[hidden] {
 		grid-row: 2 / 4;
-		margin-top: calc(var(--wp--preset--spacing--30) + 4px);
+		margin-top: calc(var(--wp--preset--spacing--20) + var(--wp--preset--spacing--10) + 1.4em);
 	}
 
 	// The phrase and its button: on one line where there is room.
@@ -218,10 +212,8 @@
 	// only in a region it already knows, and nothing moves when the text comes.
 	&__status {
 		min-height: 1.4em;
-		// One line and the examples, 4px lower than a field, are as tall as
-		// the gap and the second line of the fields: on a wide screen both
-		// modes need the same room.
-		margin: calc((var(--wp--preset--spacing--30) + 4px - 1.4em) / 2) 0;
+		// Clear of the focus ring of the field, which reaches 4px below it.
+		margin: var(--wp--preset--spacing--20) 0 var(--wp--preset--spacing--10);
 		line-height: 1.4;
 		color: var(--wp--preset--color--contrast);
 		font-size: var(--wp--preset--font-size--small);

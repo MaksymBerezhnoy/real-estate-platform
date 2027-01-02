@@ -1,0 +1,135 @@
+// The waiting indicator of the site, the style "mbre-waiting": a block names it
+// in the "style" field of its block.json. See "Waiting" in the README.
+
+:root {
+	// A faster answer shows nothing: an indicator that comes and goes at once
+	// is a flash.
+	--mbre-waiting-delay: 200ms;
+}
+
+// A ring with a quarter cut away, not with a transparent side: forced colors
+// paint every side of a border.
+.mbre-waiting-spinner {
+	flex: none;
+	display: inline-block;
+	box-sizing: border-box;
+	width: 1em;
+	height: 1em;
+	border: 0.15em solid currentcolor;
+	border-radius: var(--wp--preset--border-radius--full);
+	clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%);
+	animation: mbre-waiting-spin 0.8s linear infinite;
+}
+
+// A button that waits for the answer to its press. Both texts stand in one
+// cell, so the button is as large as the larger of them in either state.
+.mbre-waiting-button {
+	display: inline-grid;
+	place-items: center;
+}
+
+.mbre-waiting-button__label,
+.mbre-waiting-button__busy {
+	grid-area: 1 / 1;
+}
+
+.mbre-waiting-button__busy {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wp--preset--spacing--20);
+	visibility: hidden;
+}
+
+.mbre-waiting-button.is-waiting {
+	cursor: progress;
+}
+
+.mbre-waiting-button.is-waiting .mbre-waiting-button__label {
+	visibility: hidden;
+	transition: visibility 0s linear var(--mbre-waiting-delay);
+}
+
+.mbre-waiting-button.is-waiting .mbre-waiting-button__busy {
+	visibility: visible;
+	transition: visibility 0s linear var(--mbre-waiting-delay);
+}
+
+.mbre-waiting-button:not(.is-waiting) .mbre-waiting-spinner {
+	animation: none;
+}
+
+// A line over a region whose content is being replaced: the first child of an
+// element with aria-busy. It takes no room and stays in sight while a long
+// region scrolls.
+.mbre-waiting-bar {
+	position: sticky;
+	z-index: 1;
+	top: 0;
+	display: block;
+	height: var(--wp--preset--spacing--10);
+	margin-bottom: calc(-1 * var(--wp--preset--spacing--10));
+	overflow: hidden;
+	background: var(--wp--preset--color--primary-tint);
+	border-radius: var(--wp--preset--border-radius--full);
+	visibility: hidden;
+	pointer-events: none;
+}
+
+// A border, not a background: forced colors keep it.
+.mbre-waiting-bar::before {
+	content: "";
+	display: block;
+	width: 40%;
+	border-top: var(--wp--preset--spacing--10) solid var(--wp--preset--color--primary);
+}
+
+[aria-busy="true"] > .mbre-waiting-bar {
+	visibility: visible;
+	transition: visibility 0s linear var(--mbre-waiting-delay);
+}
+
+[aria-busy="true"] > .mbre-waiting-bar::before {
+	animation: mbre-waiting-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes mbre-waiting-spin {
+
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes mbre-waiting-slide {
+
+	from {
+		transform: translateX(-100%);
+	}
+
+	to {
+		transform: translateX(250%);
+	}
+}
+
+@keyframes mbre-waiting-pulse {
+
+	to {
+		opacity: 0.4;
+	}
+}
+
+// Nothing turns or slides: the whole ring and the whole line fade slowly.
+@media (prefers-reduced-motion: reduce) {
+
+	.mbre-waiting-spinner {
+		clip-path: none;
+	}
+
+	.mbre-waiting-bar::before {
+		width: 100%;
+	}
+
+	.mbre-waiting-button.is-waiting .mbre-waiting-spinner,
+	[aria-busy="true"] > .mbre-waiting-bar::before {
+		animation: mbre-waiting-pulse 1.5s ease-in-out infinite alternate;
+	}
+}
