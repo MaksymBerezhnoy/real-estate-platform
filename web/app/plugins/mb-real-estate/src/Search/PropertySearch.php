@@ -116,12 +116,13 @@ final class PropertySearch {
 	/**
 	 * Merges the properties of a map tile by the cells of its grid.
 	 *
-	 * @param SearchCriteria $criteria Criteria; the order and the page are not used.
-	 * @param string         $language Language of the properties, as in the index.
-	 * @param MapTile        $tile     Tile.
+	 * @param SearchCriteria                                $criteria Criteria; the order and the page are not used.
+	 * @param string                                        $language Language of the properties, as in the index.
+	 * @param MapTile                                       $tile     Tile.
+	 * @param array{0: float, 1: float, 2: float, 3: float} $box      West, south, east and north of the map in degrees; a property outside is left out.
 	 * @return array<int, array{lat: float, lng: float, count: int, price: int, id?: int}>|null Cells that are not empty, from the north-west. Null when the index cannot answer.
 	 */
-	public function cells( SearchCriteria $criteria, string $language, MapTile $tile ): ?array {
+	public function cells( SearchCriteria $criteria, string $language, MapTile $tile, array $box ): ?array {
 		global $wpdb;
 
 		if ( ! $this->state->is_filled() ) {
@@ -144,7 +145,7 @@ final class PropertySearch {
 			HAVING cell_x BETWEEN %d AND %d AND cell_y BETWEEN %d AND %d
 			ORDER BY cell_y, cell_x";
 
-		$values   = array( $cells, $cells, $this->table->name(), ...$values, $south, $north, $west, $east, $column, $column + MapTile::GRID - 1, $row, $row + MapTile::GRID - 1 );
+		$values   = array( $cells, $cells, $this->table->name(), ...$values, max( $south, $box[1] ), min( $north, $box[3] ), max( $west, $box[0] ), min( $east, $box[2] ), $column, $column + MapTile::GRID - 1, $row, $row + MapTile::GRID - 1 );
 		$is_shown = $wpdb->hide_errors();
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Conditions with placeholders only.
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$values ), ARRAY_A );

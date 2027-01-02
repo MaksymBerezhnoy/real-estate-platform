@@ -12,6 +12,7 @@ namespace MB\RealEstate\Tests\Integration\Rest;
 use MB\RealEstate\Meta\MetaKey;
 use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\PostTypes\Property;
+use MB\RealEstate\Rest\PropertiesController;
 use MB\RealEstate\Search\IndexLanguage;
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexSync;
@@ -36,28 +37,30 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 	 * A tile of central Kyiv. Its west edge is the meridian 30.5859375, its cells are about 0.0055 degrees wide.
 	 */
 	private const TILE = array(
-		'z' => '12',
-		'x' => '2396',
-		'y' => '1381',
+		'z' => '11',
+		'x' => '1198',
+		'y' => '690',
 	);
 
 	/**
 	 * Properties: latitude, longitude, rooms, price.
 	 */
 	private const PROPERTIES = array(
-		// The first cell of the tile.
+		// One cell on the west edge of the tile.
 		1 => array( 50.4570, 30.5870, 2, 300 ),
 		2 => array( 50.4572, 30.5900, 3, 100 ),
 		3 => array( 50.4571, 30.5880, 2, null ),
 		// Alone in a cell in the middle.
 		4 => array( 50.4300, 30.6200, 2, 200 ),
 		// One unit of the coordinates east of the tile.
-		5 => array( 50.4300, 30.673829, 2, 500 ),
+		5 => array( 50.4300, 30.761719, 2, 500 ),
 		// On the meridian between the tiles 597 and 598 of the zoom 10.
 		6 => array( 50.4560, 30.234375, 1, 400 ),
 		// No coordinates.
 		7 => array( null, null, 2, 100 ),
-		// The last cell of the tile.
+		// The last unit of latitude of the row 345 of the zoom 10: the parallel between the rows 344 and 345 is 50.5134265.
+		9 => array( 50.513426, 30.3, 1, 900 ),
+		// Alone in a cell.
 		8 => array( 50.4050, 30.6730, 1, 700 ),
 	);
 
@@ -192,6 +195,74 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A property one unit south of the parallel between two tiles is in the south tile only, one unit further north in the north tile only.
+	 *
+	 * @return void
+	 */
+	public function test_tile_edge_of_latitude(): void {
+		$tile = array(
+			'z' => '10',
+			'x' => '598',
+		);
+
+		$this->assertSame( array(), $this->request( $tile + array( 'y' => '344' ) )->get_data() );
+		$this->assertContains( $this->cell( 50.513426, 30.3, 1, 900, 9 ), $this->request( $tile + array( 'y' => '345' ) )->get_data() );
+
+		update_post_meta( $this->post_ids[9], MetaKey::Latitude->value, 50.513427 );
+		$this->write_rows();
+
+		$this->assertSame( array( $this->cell( 50.513427, 30.3, 1, 900, 9 ) ), $this->request( $tile + array( 'y' => '344' ) )->get_data() );
+		$this->assertNotContains( 900, array_column( $this->request( $tile + array( 'y' => '345' ) )->get_data(), 'price' ) );
+	}
+
+	/**
+	 * A sold property, one with a password and one outside the box of the map are not in a cell.
+	 *
+	 * @return void
+	 */
+	public function test_properties_that_the_map_does_not_show(): void {
+		$expected = $this->request( self::TILE )->get_data();
+
+		update_post_meta( $this->post_ids[5], MetaKey::Latitude->value, 50.43 );
+		update_post_meta( $this->post_ids[5], MetaKey::Longitude->value, 30.7 );
+		$this->write_rows();
+
+		$this->assertContains( $this->cell( 50.43, 30.7, 1, 500, 5 ), $this->request( self::TILE )->get_data(), 'The place is in the tile.' );
+
+		update_post_meta( $this->post_ids[5], MetaKey::Sold->value, true );
+		$this->write_rows();
+
+		$this->assertSame( $expected, $this->request( self::TILE )->get_data(), 'Sold.' );
+
+		delete_post_meta( $this->post_ids[5], MetaKey::Sold->value );
+		wp_update_post(
+			array(
+				'ID'            => $this->post_ids[5],
+				'post_password' => 'secret',
+			)
+		);
+		$table = new IndexTable();
+		$table->delete( $table->name(), array( $this->post_ids[5] ) );
+		$this->write_rows();
+
+		$this->assertSame( $expected, $this->request( self::TILE )->get_data(), 'With a password.' );
+
+		// North of the box, inside the only tile of the lowest zoom that touches it.
+		update_post_meta( $this->post_ids[4], MetaKey::Latitude->value, 50.95 );
+		$this->write_rows();
+
+		$world = $this->request(
+			array(
+				'z' => (string) MapTile::MIN_ZOOM,
+				'x' => '37',
+				'y' => '21',
+			)
+		)->get_data();
+
+		$this->assertSame( 6, array_sum( array_column( $world, 'count' ) ), 'Without the property outside the box and the one with a password.' );
+	}
+
+	/**
 	 * The four tiles of the next zoom hold the properties of a tile, each of them once, and no other property.
 	 *
 	 * @return void
@@ -213,9 +284,9 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 			);
 			$counts = array();
 
-			foreach ( array( array( 4792, 2762 ), array( 4793, 2762 ), array( 4792, 2763 ), array( 4793, 2763 ) ) as list( $column, $row ) ) {
+			foreach ( array( array( 2396, 1380 ), array( 2397, 1380 ), array( 2396, 1381 ), array( 2397, 1381 ) ) as list( $column, $row ) ) {
 				$part = array(
-					'z' => '13',
+					'z' => '12',
 					'x' => (string) $column,
 					'y' => (string) $row,
 				);
@@ -225,7 +296,7 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 
 			$this->assertSame( $expected, array_sum( array_column( $this->request( self::TILE + $filter )->get_data(), 'count' ) ), "Price $price in the tile." );
 			$this->assertSame( $expected, array_sum( $counts ), "Price $price in the four parts." );
-			$this->assertCount( 0 === $price ? 2 : 1, array_filter( $counts ), "Price $price: the first and the last part hold the properties." );
+			$this->assertSame( array( 2 => $expected ), array_filter( $counts ), "Price $price: the south-west part holds the properties." );
 		}
 	}
 
@@ -273,12 +344,12 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 		$cells = $this->request(
 			array(
 				'z' => (string) MapTile::MIN_ZOOM,
-				'x' => '149',
-				'y' => '86',
+				'x' => '37',
+				'y' => '21',
 			)
 		)->get_data();
 
-		$this->assertSame( 7, array_sum( array_column( $cells, 'count' ) ) );
+		$this->assertSame( 8, array_sum( array_column( $cells, 'count' ) ) );
 		$this->assertLessThanOrEqual( MapTile::GRID ** 2, count( $cells ) );
 	}
 
@@ -316,7 +387,7 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 		return array(
 			'corner of the world' => array(
 				array(
-					'z' => '19',
+					'z' => '17',
 					'x' => '0',
 					'y' => '0',
 				),
@@ -363,14 +434,14 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 			'no zoom'               => array( array( 'z' => null ), 'rest_missing_callback_param' ),
 			'no column'             => array( array( 'x' => null ), 'rest_missing_callback_param' ),
 			'no row'                => array( array( 'y' => null ), 'rest_missing_callback_param' ),
-			'zoom below the map'    => array( array( 'z' => '7' ), 'rest_invalid_param' ),
-			'zoom above the map'    => array( array( 'z' => '20' ), 'rest_invalid_param' ),
+			'zoom below the map'    => array( array( 'z' => '5' ), 'rest_invalid_param' ),
+			'zoom above the map'    => array( array( 'z' => '18' ), 'rest_invalid_param' ),
 			'zoom as a word'        => array( array( 'z' => 'city' ), 'rest_invalid_param' ),
 			'negative column'       => array( array( 'x' => '-1' ), 'rest_invalid_param' ),
-			'fraction'              => array( array( 'y' => '1381.5' ), 'rest_invalid_param' ),
-			'list'                  => array( array( 'x' => array( '2396' ) ), 'rest_invalid_param' ),
-			'column after the last' => array( array( 'x' => '4096' ), 'mbre_invalid_tile' ),
-			'row after the last'    => array( array( 'y' => '4096' ), 'mbre_invalid_tile' ),
+			'fraction'              => array( array( 'y' => '690.5' ), 'rest_invalid_param' ),
+			'list'                  => array( array( 'x' => array( '1198' ) ), 'rest_invalid_param' ),
+			'column after the last' => array( array( 'x' => '2048' ), 'mbre_invalid_tile' ),
+			'row after the last'    => array( array( 'y' => '2048' ), 'mbre_invalid_tile' ),
 			'too large for PHP'     => array( array( 'x' => '9223372036854775808' ), 'mbre_invalid_tile' ),
 			'open map area'         => array( array( 'polygon' => '50.4,30.5,50.5,30.6' ), 'rest_invalid_param' ),
 			'too many rooms'        => array( array( 'rooms' => '5' ), 'rest_invalid_param' ),
@@ -405,8 +476,8 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 
 		$this->assertContains( $this->cell( 50.45705, 30.5875, 2, 300 ), $this->request( self::TILE )->get_data() );
 
-		$tile  = MapTile::from_input( 12, 2396, 1381 );
-		$cells = null === $tile ? null : ( new PropertySearch( $table, new IndexState() ) )->cells( SearchCriteria::from_input( array() ), $other, $tile );
+		$tile  = MapTile::from_input( 11, 1198, 690 );
+		$cells = null === $tile ? null : ( new PropertySearch( $table, new IndexState() ) )->cells( SearchCriteria::from_input( array() ), $other, $tile, PropertiesController::POLYGON_BOUNDS );
 
 		$this->assertSame( array( $this->cell( 50.4572, 30.59, 1, 100, 2 ) ), $cells );
 	}

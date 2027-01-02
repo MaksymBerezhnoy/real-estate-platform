@@ -27,8 +27,8 @@ final class MapTileTest extends TestCase {
 
 		$this->assertNotNull( $tile );
 		$this->assertSame( array( 12, 2396, 1381 ), array( $tile->zoom, $tile->column, $tile->row ) );
-		$this->assertSame( 16 * 4096, $tile->world_cells() );
-		$this->assertSame( array( 16 * 2396, 16 * 1381 ), $tile->first_cell() );
+		$this->assertSame( 32 * 4096, $tile->world_cells() );
+		$this->assertSame( array( 32 * 2396, 32 * 1381 ), $tile->first_cell() );
 		$this->assertEqualsWithDelta( array( 30.5859365, 50.4015143, 30.6738291, 50.457505 ), $tile->bounds(), 0.00000006 );
 	}
 
@@ -75,8 +75,8 @@ final class MapTileTest extends TestCase {
 	 * @return void
 	 */
 	public function test_last_tiles(): void {
-		$this->assertNotNull( MapTile::from_input( MapTile::MIN_ZOOM, 255, 255 ) );
-		$this->assertNotNull( MapTile::from_input( MapTile::MAX_ZOOM, 524287, 524287 ) );
+		$this->assertNotNull( MapTile::from_input( MapTile::MIN_ZOOM, 63, 63 ) );
+		$this->assertNotNull( MapTile::from_input( MapTile::MAX_ZOOM, 131071, 131071 ) );
 	}
 
 	/**
@@ -88,10 +88,12 @@ final class MapTileTest extends TestCase {
 		$box = array( 29.8, 49.9, 31.3, 50.9 );
 
 		$this->assertTrue( MapTile::from_input( 12, 2396, 1381 )?->touches( $box ), 'Inside the box.' );
-		$this->assertTrue( MapTile::from_input( 8, 149, 86 )?->touches( $box ), 'Larger than the box.' );
+		$this->assertTrue( MapTile::from_input( 8, 149, 86 )?->touches( $box ), 'Over the west side of the box.' );
+		$this->assertTrue( MapTile::from_input( 6, 37, 21 )?->touches( $box ), 'Larger than the box.' );
+		$this->assertFalse( MapTile::from_input( 6, 38, 21 )?->touches( $box ), 'East of the box at the lowest zoom.' );
 		$this->assertTrue( MapTile::from_input( 8, 150, 86 )?->touches( $box ), 'Over the east side of the box.' );
 		$this->assertFalse( MapTile::from_input( 8, 151, 86 )?->touches( $box ), 'East of the box.' );
 		$this->assertFalse( MapTile::from_input( 8, 149, 84 )?->touches( $box ), 'North of the box.' );
-		$this->assertFalse( MapTile::from_input( 19, 0, 0 )?->touches( $box ), 'The corner of the world.' );
+		$this->assertFalse( MapTile::from_input( 17, 0, 0 )?->touches( $box ), 'The corner of the world.' );
 	}
 }

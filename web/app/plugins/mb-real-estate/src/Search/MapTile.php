@@ -17,19 +17,19 @@ defined( 'ABSPATH' ) || exit;
 final class MapTile {
 
 	/**
-	 * Cells along a side of a tile: a cell is 16 px of a 256 px tile, about the size of a dot.
+	 * Cells along a side of a tile. A map asks for tiles two zooms below its own, 1,024 px wide on its screen: a cell is 32 px there.
 	 */
-	public const GRID = 16;
+	public const GRID = 32;
 
 	/**
-	 * Lowest zoom: the whole search box is about 270 px wide there, less than any map element.
+	 * Lowest zoom, for a map at the zoom 8: the whole search box is about 270 px wide there, less than any map element.
 	 */
-	public const MIN_ZOOM = 8;
+	public const MIN_ZOOM = 6;
 
 	/**
-	 * Highest zoom of the map block.
+	 * Highest zoom, for a map at the zoom 19, the last one of the map block.
 	 */
-	public const MAX_ZOOM = 19;
+	public const MAX_ZOOM = 17;
 
 	/**
 	 * Margin of the bounding box in degrees: one unit of the coordinates in the index.

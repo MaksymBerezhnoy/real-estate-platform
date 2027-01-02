@@ -490,29 +490,35 @@ curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/properties?rooms
 ### Map cells endpoint
 
 ```bash
-curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/map/cells?z=12&x=2396&y=1381&rooms=2'
+curl -i 'https://real-estate-platform.ddev.site/wp-json/mbre/v1/map/cells?z=11&x=1198&y=690&rooms=2'
 ```
 
 The dots of one map tile: the properties of the tile, merged where their dots would lie on each
 other. The map block does not use it yet: it still asks the [search endpoint](#search-endpoint)
 for the 50 newest properties of the visible part, and moves to this route in the next pull request.
 
-- **Arguments.** `z`, `x` and `y` are a tile of the standard Web Mercator map, the same numbers as
-  in the address of an OpenStreetMap tile: the zoom from 8 to 19 (19 is the last zoom of the map
-  block; at 8 the whole search box is about 270 pixels wide, less than any map element), the column
-  from the west and the row from the north. All three are required. The rest are the filters of the
-  search endpoint with the same rules: `type`, `district`, `agency`, `rooms`, `price_min`,
-  `price_max`, `area_min`, `area_max`, `floor_min`, `floor_max`, `text`, `polygon` and `lang`.
-  `sort`, `page` and `per_page` are not arguments of this route.
-- **Grid.** A tile is divided into 16 x 16 cells, `MapTile::GRID`, so a cell is 16 pixels of a
-  256-pixel tile at its zoom, about the size of a dot. The published, unsold properties of the
-  language that match the filters and lie in one cell are one item. The cell of a property is
-  computed from its coordinates and the zoom alone, never from what the visitor sees, so a property
-  is always in the same cell and in exactly one tile: neighbouring tiles never repeat it, and a pan
-  of the map never regroups the dots. A cell of one zoom is four cells of the next, which is how a
-  dot splits when the visitor zooms in. A property on the west or the north edge of a tile belongs
-  to that tile, one on the east or the south edge to the next.
-- **Answer.** A JSON list with one item per cell that is not empty, at most 256, from the
+- **Arguments.** `z`, `x` and `y` are a tile of the standard Web Mercator map, numbered as in the
+  address of an OpenStreetMap tile: the zoom, the column from the west and the row from the north.
+  All three are required. **A map asks for the tiles two zoom levels below its own**: at the map
+  zoom Z it asks for tiles of the zoom Z - 2, each 1,024 pixels wide on its screen. The map block
+  shows the zooms 8 to 19 (at 8 the whole search box is about 270 pixels wide, less than any map
+  element), so `z` is from 6 to 17. The rest are the filters of the search endpoint with the same
+  rules: `type`, `district`, `agency`, `rooms`, `price_min`, `price_max`, `area_min`, `area_max`,
+  `floor_min`, `floor_max`, `text`, `polygon` and `lang`. `sort`, `page` and `per_page` are not
+  arguments of this route.
+- **Grid.** A tile is divided into 32 x 32 cells, `MapTile::GRID`, so on the screen of a map two
+  zooms above the tile a cell is 32 pixels. The published, unsold properties of the language that
+  match the filters and lie in one cell are one item. The cell of a property is computed from its
+  coordinates and the zoom alone, never from what the visitor sees, so a property is always in the
+  same cell and in exactly one tile: neighbouring tiles never repeat it, and a pan of the map never
+  regroups the dots. A cell of one zoom is four cells of the next, which is how a dot splits when
+  the visitor zooms in. A property on the west or the north edge of a tile belongs to that tile,
+  one on the east or the south edge to the next.
+- **Why 32 pixels and large tiles.** With 16-pixel cells 48% of the dots of the densest view had a
+  neighbour closer than 12 pixels and a 1440 x 900 view held up to 2,120 dots; with 32-pixel cells
+  it is 5% and 1,026. And a view of that size touches up to 35 tiles of 256 pixels, each a request
+  to WordPress, but at most 6 tiles of 1,024 pixels (3 x 2; 2 when the view is aligned with them).
+- **Answer.** A JSON list with one item per cell that is not empty, at most 1,024, from the
   north-west: `lat` and `lng` of the dot, `count`, `price` (the lowest known price in the cell in
   US dollars, 0 when none is known) and `id`, only when `count` is 1:
 
@@ -528,8 +534,8 @@ for the 50 newest properties of the visible part, and moves to this route in the
   place; a merged dot stays inside its cell, so inside its tile; and a map full of dots does not
   look like ruled paper. The position depends on the properties of the cell only, so a pan never
   moves it. A filter that removes some properties of a merged cell moves its dot, by less than the
-  23 pixels of the diagonal of a cell; the dot of a single property never moves. Two dots of
-  neighbouring cells may stand closer than 16 pixels, or on each other when two properties lie
+  45 pixels of the diagonal of a cell; the dot of a single property never moves. Two dots of
+  neighbouring cells may stand closer than 32 pixels, or on each other when two properties lie
   across a border of the grid: the price of a grid that does not depend on the view.
 - **One query.** `PropertySearch::cells()` runs one grouped query with the conditions of the search
   and the box of the tile, widened by one unit of the stored coordinates (0.000001 degrees); the
@@ -538,12 +544,20 @@ for the 50 newest properties of the visible part, and moves to this route in the
   needs, on MariaDB and on MySQL 8.4 alike (a test checks the plan on both). With a filter the
   optimizer may take the key of that filter, and with `polygon` the spatial key; on MariaDB a query
   with a polygon runs without the rowid filter, as in the search.
+- **What is not on the map.** A property without coordinates, and one outside the box of the map
+  (latitude 49.9 to 50.9, longitude 29.8 to 31.3): the meta accepts any coordinates, so such a
+  property is in the catalog but not in a cell, as an area of the search cannot reach it either. A
+  tile that has no common point with the box is answered with an empty list and no query to the
+  index.
+- **A row that outlived its property.** The answer comes from the index alone. The search endpoint
+  loads every found post and drops one that is not public any more; an aggregate cannot. So if the
+  index row of a property that was unpublished or got a password outlived a failed delete, this
+  route shows it (its `id`, position and price) until the synchronization or the regular check of
+  the index removes the row, while `mbre/v1/properties` leaves it out.
 - **Limits.** Every argument is checked by the schema, and a value outside it gets 400; so do a
   column or a row that the zoom does not have (`mbre_invalid_tile`) and a GET with a JSON body.
   `polygon` has the limits of the search endpoint: 100 vertices, 4000 bytes, the box around Kyiv.
-  A tile that has no common point with that box (latitude 49.9 to 50.9, longitude 29.8 to 31.3)
-  is answered with an empty list and no query to the index. The answer is at most 256 items, and
-  the query reads at most the rows of one language.
+  The answer is at most 1,024 items, and the query reads at most the rows of one language.
 - **Caching.** The rules of the search endpoint: the answer does not depend on the visitor, the
   URL is the cache key, and a found answer has `Cache-Control: public, max-age=60` (filter
   `mbre_search_cache_max_age`; an empty tile outside the box too). Nothing is kept on the server:
@@ -553,34 +567,38 @@ for the 50 newest properties of the visible part, and moves to this route in the
   search.
 
 Measured on 2027-01-02 on the development database (MariaDB 10.11, 19,396 index rows, 8,343
-unsold properties per language, all in Kyiv), with no filters. "Dots in a view" is the largest
-number of cells that are not empty in any 1440 x 900 pixel window of the map, which is at most
-91 x 58 = 5,278 cells. The tile is the one with the most properties at its zoom; the time is the
-time of the query on the server (`SHOW PROFILES`, two runs), and the second time is the same tile
-with `rooms=2&price_max=150000`, which makes the query read the table rows as well as the key.
+unsold properties per language, all in Kyiv). "Dots in a view" is the largest number of cells
+that are not empty in any 1440 x 900 pixel window of a map at the map zoom, which is at most
+46 x 30 = 1,380 cells; such a view needs 2 to 6 tiles. The tile is the one with the most
+properties at its zoom. The time is the time of the query on the server (`SHOW PROFILES`, three
+runs after a warm-up): with no filters, with `rooms=2&price_max=150000`, which makes the query
+read the table rows as well as the key, and with a polygon of 100 vertices around the whole city.
+The sizes are of the answer with no filters.
 
-| Zoom | Dots in a view | Properties in the tile | Items | JSON, bytes | Gzip, bytes | Query, ms | With filters, ms |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 8 | 30 | 8,343 | 30 | 1,786 | 489 | 6.5-7.3 | 8.1-8.3 |
-| 9 | 91 | 8,308 | 86 | 5,110 | 1,197 | 6.0-6.6 | 7.3-7.9 |
-| 10 | 260 | 4,654 | 137 | 8,055 | 1,772 | 3.6-4.1 | 5.8-7.0 |
-| 11 | 791 | 2,635 | 228 | 13,399 | 2,758 | 2.2-3.0 | 5.0-7.5 |
-| 12 | 2,060 | 988 | 209 | 12,341 | 2,431 | 1.3-1.7 | 2.0-2.8 |
-| 13 | 2,120 | 282 | 130 | 8,015 | 1,590 | 0.6 | 0.5-0.9 |
-| 14 | 936 | 129 | 90 | 5,855 | 1,200 | 0.3 | 0.3 |
-| 15 | 483 | 64 | 57 | 3,847 | 805 | 0.2 | 0.2 |
-| 16 | 206 | 25 | 22 | | | 0.2 | 0.2 |
-| 17 | 93 | 9 | 9 | | | 0.1 | 0.1 |
-| 18 | 32 | 5 | 5 | | | 0.1 | 0.1 |
-| 19 | 14 | 3 | 3 | | | 0.1 | 0.1 |
+| Map zoom | Dots in a view | Tile zoom | Properties in the tile | Items | JSON, bytes | Gzip, bytes | No filters, ms | Filters, ms | Polygon, ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 12 | 6 | 8,343 | 12 | 724 | 255 | 5.2-8.1 | 6.0-9.3 | 37-42 |
+| 9 | 30 | 7 | 8,343 | 30 | 1,786 | 489 | 5.0-6.5 | 7.4-8.0 | 42-46 |
+| 10 | 91 | 8 | 8,343 | 91 | 5,400 | 1,260 | 5.1-5.2 | 6.7-7.3 | 36-37 |
+| 11 | 260 | 9 | 8,308 | 254 | 14,974 | 3,263 | 5.3-5.4 | 7.1-7.9 | 35-36 |
+| 12 | 723 | 10 | 4,654 | 447 | 26,251 | 5,352 | 3.6-4.1 | 6.1-6.9 | 24-30 |
+| 13 | 1,026 | 11 | 2,635 | 715 | 42,842 | 8,303 | 3.7-4.6 | 7.3-7.6 | 15 |
+| 14 | 653 | 12 | 988 | 485 | 30,337 | 5,795 | 1.3-1.5 | 1.9-2.9 | 8.8-9.3 |
+| 15 | 385 | 13 | 282 | 205 | 13,414 | 2,617 | 0.6 | 0.6-0.8 | 1.7-1.8 |
+| 16 | 203 | 14 | 129 | 116 | 7,818 | 1,549 | 0.4-0.7 | 0.3 | 0.9-1.0 |
+| 17 | 88 | 15 | 64 | 61 | 4,158 | 867 | 0.2 | 0.2 | 0.6-1.4 |
+| 18 | 34 | 16 | 25 | 25 | 1,717 | 403 | 0.2 | 0.1-0.2 | 0.3-0.5 |
+| 19 | 13 | 17 | 9 | 9 | 623 | 201 | 0.1 | 0.1-0.2 | 0.2 |
 
-A view never holds more than 2,120 dots on this data, at the zoom 13. With 32-pixel cells the
-worst view would hold 1,026 dots and with 8-pixel cells 4,305, but the first merges dots that do
-not touch and the second leaves dots on each other. The time grows with the rows of the tile,
-about 0.8 microseconds a row: for 100,000 properties of one language the whole city in one tile
-(zoom 8 or 9) is expected to take 80-100 ms and the heaviest tile of the zooms 12 to 14 under 20 ms,
-and the worst view is bounded by the 5,278 cells of a window. That is an estimate, not a
-measurement. A full tile of 256 items is about 15 KB of JSON and 3 KB with gzip.
+A view never holds more than 1,026 dots on this data, at the map zoom 13, and the largest answer
+is 43 KB of JSON, 8.3 KB with gzip; a full tile of 1,024 items would be about 61 KB and 12 KB.
+The time grows with the rows of the tile. For 100,000 properties of one language, by a linear
+extrapolation and not by a measurement: without a polygon the whole city in one tile (tile zooms
+6 to 9) is expected to take 60-110 ms and the heaviest tile of the tile zooms 12 to 14 under
+40 ms; with a polygon of 100 vertices over the whole city the same tile is expected to take
+450-550 ms, because every row of the tile is tested against every edge. A view asks for up to 6
+tiles at once, so the block must limit how many requests run together and cancel the requests of
+a view that the visitor has already left.
 
 ### Language model provider
 

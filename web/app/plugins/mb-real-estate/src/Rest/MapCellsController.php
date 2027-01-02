@@ -111,8 +111,9 @@ final class MapCellsController implements Service {
 			return $search;
 		}
 
-		// No property is outside the box of the map, and a tile there is not worth a query.
-		$cells = $tile->touches( PropertiesController::POLYGON_BOUNDS ) ? $this->search->cells( $search[0], $search[1], $tile ) : array();
+		// A property outside the box of the map is in the catalog but not on the map, as an area of the search cannot reach it.
+		$box   = PropertiesController::POLYGON_BOUNDS;
+		$cells = $tile->touches( $box ) ? $this->search->cells( $search[0], $search[1], $tile, $box ) : array();
 
 		if ( null === $cells ) {
 			return $this->properties->unavailable();

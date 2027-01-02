@@ -50,6 +50,11 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 	);
 
 	/**
+	 * Box of the map: west, south, east, north.
+	 */
+	private const BOX = array( 29.8, 49.9, 31.3, 50.9 );
+
+	/**
 	 * Filters to combine with every area.
 	 */
 	private const FILTERS = array(
@@ -200,7 +205,7 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 				foreach ( $columns as $column ) {
 					foreach ( $rows as $row ) {
 						$tile  = MapTile::from_input( $zoom, $column, $row );
-						$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( $filters, $polygon ), 'en', $tile );
+						$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( $filters, $polygon ), 'en', $tile, self::BOX );
 
 						$this->assertIsArray( $cells, $wpdb->last_error );
 						$this->assertLessThanOrEqual( MapTile::GRID ** 2, count( $cells ) );
@@ -224,7 +229,7 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 		$tile          = MapTile::from_input( 13, 4793, 2763 );
 
 		add_filter( 'query', array( $this, 'record_query' ) );
-		$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( array() ), 'en', $tile );
+		$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( array() ), 'en', $tile, self::BOX );
 		remove_filter( 'query', array( $this, 'record_query' ) );
 
 		$this->assertNotEmpty( $cells );
