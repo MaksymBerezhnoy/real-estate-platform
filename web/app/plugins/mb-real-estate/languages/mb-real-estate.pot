@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-02T21:55:01+02:00\n"
+"POT-Creation-Date: 2027-01-02T22:31:32+02:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mb-real-estate\n"
@@ -592,7 +592,7 @@ msgstr ""
 msgid "Call the agency"
 msgstr ""
 
-#: mb-real-estate.php:103
+#: mb-real-estate.php:104
 msgid "MB Real Estate is not running: run \"composer install\" in the plugin directory."
 msgstr ""
 
@@ -1032,6 +1032,42 @@ msgstr ""
 msgid "The index could not be rebuilt."
 msgstr ""
 
+#: src/Rest/MapCellsController.php:80
+msgid "Zoom level of the map tile."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:84
+msgid "Column of the map tile, from the west."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:85
+msgid "Row of the map tile, from the north."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:105
+msgid "The map has no such tile at this zoom level."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:141
+msgid "Latitude of the dot: the mean of the properties in the cell."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:145
+msgid "Longitude of the dot: the mean of the properties in the cell."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:149
+msgid "Number of properties in the cell."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:153
+msgid "Lowest known price in the cell in US dollars; 0 when no price is known."
+msgstr ""
+
+#: src/Rest/MapCellsController.php:157
+msgid "Property ID. Only in a cell with one property."
+msgstr ""
+
 #: src/Rest/ParseController.php:96
 msgid "Search phrase in the words of the visitor."
 msgstr ""
@@ -1040,129 +1076,129 @@ msgstr ""
 msgid "Too many search phrases. Try again later or use the filters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:141
-msgid "The search takes its arguments from the URL only."
-msgstr ""
-
-#: src/Rest/PropertiesController.php:174
+#: src/Rest/PropertiesController.php:153
 msgid "The page number is larger than the number of pages."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:246
+#: src/Rest/PropertiesController.php:217
+msgid "The search takes its arguments from the URL only."
+msgstr ""
+
+#: src/Rest/PropertiesController.php:278
 msgid "The property search is temporarily unavailable."
 msgstr ""
 
 #. translators: 1: argument name, 2: number of bytes.
-#: src/Rest/PropertiesController.php:279
+#: src/Rest/PropertiesController.php:311
 #, php-format
 msgid "%1$s must be at most %2$d bytes long."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:286
+#: src/Rest/PropertiesController.php:318
 #, php-format
 msgid "%s must be numbers separated by commas, with no empty item."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:304
+#: src/Rest/PropertiesController.php:336
 #, php-format
 msgid "%s must be the latitude and the longitude of at least 3 vertices."
 msgstr ""
 
 #. translators: 1: argument name, 2: south, 3: north, 4: west, 5: east, in degrees.
-#: src/Rest/PropertiesController.php:313
+#: src/Rest/PropertiesController.php:345
 #, php-format
 msgid "Every vertex of %1$s must have a latitude from %2$s to %3$s and a longitude from %4$s to %5$s."
 msgstr ""
 
 #. translators: %s: argument name.
-#: src/Rest/PropertiesController.php:320
+#: src/Rest/PropertiesController.php:352
 #, php-format
 msgid "%s must have at least 3 different vertices and edges that neither touch nor cross."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:416
+#: src/Rest/PropertiesController.php:448
 msgid "Property ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:420
+#: src/Rest/PropertiesController.php:452
 msgid "Property page URL."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:425
+#: src/Rest/PropertiesController.php:457
 msgid "Title as plain text."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:429
+#: src/Rest/PropertiesController.php:461
 msgid "Publication date in GMT."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:440
+#: src/Rest/PropertiesController.php:472
 msgid "Compact property card as HTML, in the language of the request. Returned only when _fields names it."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:464
+#: src/Rest/PropertiesController.php:496
 msgid "Property type term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:465
+#: src/Rest/PropertiesController.php:497
 msgid "District term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:466
+#: src/Rest/PropertiesController.php:498
 msgid "Agency term ID."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:468
+#: src/Rest/PropertiesController.php:500
 msgid "Number of rooms; 4 means four or more."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:471
+#: src/Rest/PropertiesController.php:503
 msgid "Lowest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:472
+#: src/Rest/PropertiesController.php:504
 msgid "Highest price in US dollars."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:473
+#: src/Rest/PropertiesController.php:505
 msgid "Smallest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:474
+#: src/Rest/PropertiesController.php:506
 msgid "Largest area in square meters."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:475
+#: src/Rest/PropertiesController.php:507
 msgid "Lowest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:476
+#: src/Rest/PropertiesController.php:508
 msgid "Highest floor; houses have none."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:483
+#: src/Rest/PropertiesController.php:515
 msgid "Language of the properties; the default language of the site when it is missing."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:498
+#: src/Rest/PropertiesController.php:530
 msgid "Words from the title or the address."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:504
+#: src/Rest/PropertiesController.php:536
 msgid "Map area to search in, empty for any place: the latitude and the longitude of each vertex in turn, in degrees (lat1,lng1,lat2,lng2,...). At least 3 vertices in or around Kyiv; the edges may not touch or cross. A property on the border is found."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:512
+#: src/Rest/PropertiesController.php:544
 msgid "Sort order."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:518
+#: src/Rest/PropertiesController.php:550
 msgid "Page number."
 msgstr ""
 
-#: src/Rest/PropertiesController.php:525
+#: src/Rest/PropertiesController.php:557
 msgid "Properties per page."
 msgstr ""
 

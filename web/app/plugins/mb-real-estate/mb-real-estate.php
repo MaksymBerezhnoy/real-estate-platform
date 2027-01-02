@@ -61,6 +61,7 @@ use MB\RealEstate\Meta\PropertyMeta;
 use MB\RealEstate\Meta\TermMeta;
 use MB\RealEstate\PostTypes\Property;
 use MB\RealEstate\Rest\IndexController;
+use MB\RealEstate\Rest\MapCellsController;
 use MB\RealEstate\Rest\ParseController;
 use MB\RealEstate\Rest\PasswordAccess;
 use MB\RealEstate\Rest\PropertiesController;
@@ -186,6 +187,7 @@ function boot(): void {
 		new IndexPage( __DIR__ . '/build/admin' ),
 		new BlockSettings(),
 		$properties,
+		new MapCellsController( $search, $properties ),
 		new ParseController( new QueryParser( $ai_model, $properties ), new RequestLimits(), $properties, $ai_model ),
 		new SearchMode( $ai_model ),
 		$ai_failures,

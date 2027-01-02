@@ -11,6 +11,7 @@ namespace MB\RealEstate\Tests\Integration\Search;
 
 use MB\RealEstate\Search\IndexState;
 use MB\RealEstate\Search\IndexTable;
+use MB\RealEstate\Search\MapTile;
 use MB\RealEstate\Search\PropertySearch;
 use MB\RealEstate\Search\SearchCriteria;
 use MB\RealEstate\Search\SearchPolygon;
@@ -47,6 +48,11 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 		array( 30.401, 50.349, 30.701, 50.551 ),
 		array( 30.329, 50.319, 30.749, 50.581 ),
 	);
+
+	/**
+	 * Box of the map: west, south, east, north.
+	 */
+	private const BOX = array( 29.8, 49.9, 31.3, 50.9 );
 
 	/**
 	 * Filters to combine with every area.
@@ -169,6 +175,92 @@ final class PolygonPlanTest extends WP_UnitTestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The cells of the map tiles over an area count the properties of the area, each of them once, and a tile is read through the key of the map.
+	 *
+	 * @return void
+	 */
+	public function test_cells_of_areas(): void {
+		global $wpdb;
+
+		$search     = new PropertySearch( new IndexTable(), $this->state );
+		$is_mariadb = str_contains( $wpdb->db_server_info(), 'MariaDB' );
+		$zoom       = 11;
+		// The tiles of the zoom over the whole grid of points.
+		$columns = range( self::tile_number( ( 30.3 + 180 ) / 360, $zoom ), self::tile_number( ( 30.8 + 180 ) / 360, $zoom ) );
+		$rows    = range( self::tile_number( self::row_share( 50.61 ), $zoom ), self::tile_number( self::row_share( 50.29 ), $zoom ) );
+
+		foreach ( self::AREAS as list( $west, $south, $east, $north ) ) {
+			$polygon = SearchPolygon::from_vertices( array( array( $west, $south ), array( $east, $south ), array( $east, $north ), array( $west, $north ) ) );
+
+			foreach ( self::FILTERS as $filters ) {
+				$expected      = count( array_filter( range( 0, self::POINTS - 1 ), static fn ( int $number ): bool => self::is_match( self::row( $number ), $filters, $west, $south, $east, $north ) ) );
+				$found         = 0;
+				$this->queries = array();
+
+				add_filter( 'query', array( $this, 'record_query' ) );
+
+				foreach ( $columns as $column ) {
+					foreach ( $rows as $row ) {
+						$tile  = MapTile::from_input( $zoom, $column, $row );
+						$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( $filters, $polygon ), 'en', $tile, self::BOX );
+
+						$this->assertIsArray( $cells, $wpdb->last_error );
+						$this->assertLessThanOrEqual( MapTile::GRID ** 2, count( $cells ) );
+
+						$found += array_sum( array_column( $cells, 'count' ) );
+					}
+				}
+
+				remove_filter( 'query', array( $this, 'record_query' ) );
+
+				$this->assertSame( $expected, $found );
+
+				foreach ( $is_mariadb ? $this->recorded() : array() as $query ) {
+					$this->check_plan( $query );
+				}
+			}
+		}
+
+		// Without an area and a filter: a range of the key that has everything the query reads.
+		$this->queries = array();
+		$tile          = MapTile::from_input( 13, 4793, 2763 );
+
+		add_filter( 'query', array( $this, 'record_query' ) );
+		$cells = null === $tile ? null : $search->cells( SearchCriteria::from_input( array() ), 'en', $tile, self::BOX );
+		remove_filter( 'query', array( $this, 'record_query' ) );
+
+		$this->assertNotEmpty( $cells );
+		$this->assertCount( 1, $this->recorded() );
+
+		$plan = $wpdb->get_row( 'EXPLAIN ' . $this->recorded()[0], ARRAY_A );
+
+		$this->assertIsArray( $plan );
+		$this->assertSame( array( 'range', 'map' ), array( $plan['type'], $plan['key'] ) );
+		$this->assertStringContainsString( 'Using index', (string) $plan['Extra'] );
+	}
+
+	/**
+	 * Returns the column or the row of the tile with a line of the map.
+	 *
+	 * @param float $share Distance from the west or the north edge of the map as a share of its side.
+	 * @param int   $zoom  Zoom level.
+	 * @return int
+	 */
+	private static function tile_number( float $share, int $zoom ): int {
+		return (int) floor( $share * 2 ** $zoom );
+	}
+
+	/**
+	 * Returns the place of a latitude on the Web Mercator map.
+	 *
+	 * @param float $latitude Degrees.
+	 * @return float Distance from the north edge of the map as a share of its height.
+	 */
+	private static function row_share( float $latitude ): float {
+		return ( 1 - log( tan( deg2rad( $latitude ) ) + 1 / cos( deg2rad( $latitude ) ) ) / M_PI ) / 2;
 	}
 
 	/**
