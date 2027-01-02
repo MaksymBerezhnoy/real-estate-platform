@@ -81,7 +81,10 @@ final class BlockRegistrar implements Service {
 		$version = is_readable( $asset ) ? ( require $asset )['version'] : false;
 
 		wp_register_style( self::WAITING_STYLE, plugins_url( basename( $file ), $file ), array(), $version );
-		// A small file: WordPress may print it in the page instead of linking it.
-		wp_style_add_data( self::WAITING_STYLE, 'path', $file );
+
+		// A small file: WordPress may print it in the page instead of linking it. Not without a build.
+		if ( is_readable( $file ) ) {
+			wp_style_add_data( self::WAITING_STYLE, 'path', $file );
+		}
 	}
 }
