@@ -87,7 +87,7 @@ for ( const site of SITES ) {
 			] );
 			expect( new URL( page.url() ).search ).toBe( '?mbre_rooms=2' );
 			await expect( catalog.form.getByText( site.notice ) ).toBeVisible();
-			await expect( catalog.twoRooms ).toBeChecked();
+			await expect( catalog.rooms ).toHaveValue( '2' );
 			// The search of the site has such properties, see the seed in ci.yml.
 			await expect( catalog.cards.first() ).toBeVisible();
 		} );

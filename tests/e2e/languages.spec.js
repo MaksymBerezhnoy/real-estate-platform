@@ -58,7 +58,7 @@ test( 'the language switcher keeps the filters of the catalog and the property',
 	await catalog.type.selectOption( 'Будинок' );
 	await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
 	const houses = await catalog.readTotal();
-	await catalog.rooms( '4+' ).check();
+	await catalog.rooms.selectOption( '4' );
 	await expect.poll( () => catalog.readTotal() ).toBeLessThan( houses );
 	await catalog.expectBigHouses();
 
@@ -73,7 +73,7 @@ test( 'the language switcher keeps the filters of the catalog and the property',
 		await expect( english.type.locator( 'option:checked' ) ).toHaveText(
 			'House'
 		);
-		await expect( english.rooms( '4+' ) ).toBeChecked();
+		await expect( english.rooms ).toHaveValue( '4' );
 		await english.expectBigHouses();
 		expect( await english.readTotal() ).toBe( bigHouses );
 		expect( await english.readPrices() ).toEqual( prices );
