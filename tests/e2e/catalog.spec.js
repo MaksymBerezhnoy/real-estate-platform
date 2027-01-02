@@ -22,7 +22,7 @@ test( 'a visitor filters the catalog, turns a page and opens a property', async 
 
 	await test.step( 'the filter works without a page load', async () => {
 		await catalog.waitForScript();
-		await catalog.twoRooms.check();
+		await catalog.rooms.selectOption( '2' );
 		await catalog.expectTwoRooms( total );
 		await expectNoPageLoad();
 	} );
@@ -92,7 +92,7 @@ for ( const [ path, map, title ] of [
 
 		await test.step( 'the link stays after the router has replaced the panel', async () => {
 			await catalog.waitForScript();
-			await catalog.twoRooms.check();
+			await catalog.rooms.selectOption( '2' );
 			await catalog.expectTwoRooms( total );
 			await expectLink();
 			await catalog.openPage( 2 );
@@ -293,7 +293,7 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 
 	await test.step( 'another filter leads to the wrong floor, also to one that the browser accepts', async () => {
 		await catalog.floorFrom.fill( '1e2' );
-		await catalog.twoRooms.check();
+		await catalog.rooms.selectOption( '2' );
 		await expect( catalog.floorFrom ).toBeFocused();
 		await catalog.expectWrongFloor();
 	} );
@@ -309,23 +309,6 @@ test( 'a wrong floor is explained and stops every filter until it is corrected',
 	expect( await bubbles() ).toBe( 0 );
 	// Once for each of the three times that the floor became wrong, not for every key or pause.
 	expect( await announcements() ).toBe( 3 );
-} );
-
-test( 'the error of a floor does not move the rooms away from a click', async ( {
-	page,
-} ) => {
-	const catalog = await CatalogPage.open( page );
-	await catalog.waitForScript();
-	const announcements = await catalog.recordWrongFloorAnnouncements();
-
-	await catalog.floorFrom.fill( '500' );
-	const moved = await catalog.clickSlowly( catalog.twoRooms );
-
-	expect.soft( moved ).toEqual( { x: 0, y: 0 } );
-	await expect( catalog.twoRooms ).toBeChecked();
-	await catalog.expectWrongFloor();
-	await expect( catalog.floorFrom ).toBeFocused();
-	await expect.poll( announcements ).toBe( 1 );
 } );
 
 test( 'the error of a floor does not move the reset link away from a click', async ( {
@@ -376,7 +359,7 @@ test( 'the panel shows the filters of the results after a wrong floor has stoppe
 	const total = await catalog.readTotal();
 	await catalog.waitForScript();
 
-	await catalog.twoRooms.check();
+	await catalog.rooms.selectOption( '2' );
 	await catalog.expectTwoRooms( total );
 	const found = await catalog.readTotal();
 	const lists = await catalog.readLists();
@@ -393,12 +376,12 @@ test( 'the panel shows the filters of the results after a wrong floor has stoppe
 			await list.selectOption( { index: 1 } );
 		}
 
-		await catalog.rooms( '3' ).check();
+		await catalog.rooms.selectOption( '3' );
 		await catalog.expectWrongFloor();
 	};
 	const expectAppliedFilters = async () => {
 		await expect.poll( () => catalog.readLists() ).toEqual( lists );
-		await expect( catalog.twoRooms ).toBeChecked();
+		await expect( catalog.rooms ).toHaveValue( '2' );
 		await catalog.expectNoWrongFloor();
 		await expect( catalog.floorFrom ).toHaveValue( '' );
 		expect( await catalog.readTotal() ).toBe( found );
@@ -437,7 +420,7 @@ test( 'a late answer does not take back what the visitor has chosen since', asyn
 	await catalog.district.selectOption( { index: 1 } );
 	await catalog.floorFrom.fill( '500' );
 	await catalog.price.selectOption( { index: 1 } );
-	await catalog.twoRooms.check();
+	await catalog.rooms.selectOption( '2' );
 	await catalog.expectWrongFloor();
 	const lists = await catalog.readLists();
 
@@ -447,13 +430,13 @@ test( 'a late answer does not take back what the visitor has chosen since', asyn
 	await catalog.expectWrongFloor();
 	await expect( catalog.floorFrom ).toHaveValue( '500' );
 	expect( await catalog.readLists() ).toEqual( lists );
-	await expect( catalog.twoRooms ).toBeChecked();
+	await expect( catalog.rooms ).toHaveValue( '2' );
 
 	await catalog.floorFrom.fill( '3' );
 	await expect( page ).toHaveURL(
 		( { search } ) =>
 			search ===
-			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_floor_min=3&mbre_rooms=2`
+			`?mbre_district=${ lists.district }&mbre_price_max=${ lists.price }&mbre_rooms=2&mbre_floor_min=3`
 	);
 } );
 
@@ -489,7 +472,7 @@ test( 'a late page does not take back the rooms when only the wrong floor is typ
 	const sendAnswer = await catalog.holdAnswers();
 
 	await catalog.floorFrom.fill( '500' );
-	await catalog.twoRooms.check();
+	await catalog.rooms.selectOption( '2' );
 	await catalog.expectWrongFloor();
 	await catalog.pageLink( 2 ).click();
 	await catalog.floorFrom.fill( '501' );
@@ -498,11 +481,11 @@ test( 'a late page does not take back the rooms when only the wrong floor is typ
 	await catalog.expectPage( 2 );
 	await catalog.waitForAnswer();
 	await expect( catalog.floorFrom ).toHaveValue( '501' );
-	await expect( catalog.twoRooms ).toBeChecked();
+	await expect( catalog.rooms ).toHaveValue( '2' );
 
 	await catalog.floorFrom.fill( '3' );
 	await expect( page ).toHaveURL(
-		( { search } ) => search === '?mbre_floor_min=3&mbre_rooms=2'
+		( { search } ) => search === '?mbre_rooms=2&mbre_floor_min=3'
 	);
 } );
 
@@ -543,7 +526,7 @@ test.describe( 'without JavaScript', () => {
 		const catalog = await CatalogPage.open( page );
 		const total = await catalog.readTotal();
 
-		await catalog.twoRooms.check();
+		await catalog.rooms.selectOption( '2' );
 		await catalog.showButton.click();
 		await catalog.expectTwoRooms( total );
 

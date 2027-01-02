@@ -61,8 +61,6 @@ const getGrid = () => {
 			isFollowing: false,
 			// The form has something that no search has got: a text that is being typed, or what a wrong floor stops.
 			isUnsent: false,
-			// The radio buttons that were checked at that moment.
-			unsentRadios: [],
 			lastKeystroke: 0,
 		} );
 	}
@@ -70,18 +68,15 @@ const getGrid = () => {
 	return grids.get( id );
 };
 
-// The form is newer than the next answer, which would check the radio buttons of its own results.
-const markUnsent = ( form ) =>
-	Object.assign( getGrid(), {
-		isUnsent: true,
-		unsentRadios: [
-			...form.querySelectorAll( 'input[type="radio"]:checked' ),
-		],
-	} );
+// The form is newer than the next answer.
+const markUnsent = () => {
+	getGrid().isUnsent = true;
+};
 
 // The form has nothing that is newer than the next answer.
-const markSent = () =>
-	Object.assign( getGrid(), { isUnsent: false, unsentRadios: [] } );
+const markSent = () => {
+	getGrid().isUnsent = false;
+};
 
 const getUrl = ( form ) =>
 	getFormUrl( window.location.href, new FormData( form ) );
@@ -136,7 +131,7 @@ const stopAtWrongFloor = ( form ) => {
 		return false;
 	}
 
-	markUnsent( form );
+	markUnsent();
 	fields.forEach( checkFloor );
 	fields[ 0 ].focus();
 
@@ -259,7 +254,7 @@ const { actions, state } = store( 'mbre/property-grid', {
 			const { ref } = getElement();
 			const grid = getGrid();
 			const keystroke = ++grid.lastKeystroke;
-			markUnsent( ref.form );
+			markUnsent();
 
 			// A number field reads as empty while it holds something like "12e". The context must say the same:
 			// a value that differs from the field would be written into it when its error appears.
@@ -353,12 +348,7 @@ const { actions, state } = store( 'mbre/property-grid', {
 			context.isBusy = false;
 
 			// What was typed or stopped while the page was loading is newer than the answer.
-			if ( grid.isUnsent ) {
-				// The router has checked the button of the results.
-				for ( const radio of grid.unsentRadios ) {
-					radio.checked = true;
-				}
-			} else {
+			if ( ! grid.isUnsent ) {
 				// The router leaves a choice that was not applied in its list.
 				for ( const list of getElement().ref.querySelectorAll(
 					'select'

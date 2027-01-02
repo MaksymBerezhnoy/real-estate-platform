@@ -139,7 +139,7 @@ final class ControlBorderTest extends TestCase {
 	 */
 	public static function data_controls(): array {
 		return array(
-			'catalog filter' => array( 'property-grid', array( '__control', '__button', '__page', '__room span' ) ),
+			'catalog filter' => array( 'property-grid', array( '__control', '__button', '__page' ) ),
 			'home search'    => array( 'property-search', array( '__control' ) ),
 			'calculator'     => array( 'mortgage-calculator', array( '__price' ) ),
 		);
