@@ -103,6 +103,7 @@ if ( $mbre_is_ai ) {
 				'isAi'      => false,
 				'isBusy'    => false,
 				'isLimited' => false,
+				'isLeaving' => false,
 				'phrase'    => '',
 				'status'    => '',
 			)
@@ -152,7 +153,15 @@ if ( $mbre_is_ai ) {
 				<?php } ?>
 			</select>
 		<?php } ?>
-		<button class="mbre-property-search__button wp-element-button" type="submit"><?php esc_html_e( 'Search', 'mb-real-estate' ); ?></button>
+		<?php if ( ! $mbre_is_ai ) { ?>
+			<button class="mbre-property-search__button wp-element-button" type="submit"><?php esc_html_e( 'Search', 'mb-real-estate' ); ?></button>
+		<?php } else { ?>
+			<?php // The browser is opening the catalog. Not disabled: a loading that the visitor stops leaves the form usable. ?>
+			<button class="mbre-property-search__button wp-element-button mbre-waiting-button" type="submit" data-wp-class--is-waiting="context.isLeaving">
+				<span class="mbre-waiting-button__label"><?php esc_html_e( 'Search', 'mb-real-estate' ); ?></span>
+				<span class="mbre-waiting-button__busy"><span class="mbre-waiting-spinner" aria-hidden="true"></span><?php esc_html_e( 'Searching…', 'mb-real-estate' ); ?></span>
+			</button>
+		<?php } ?>
 	</div>
 	<?php if ( $mbre_is_ai ) { ?>
 		<div class="mbre-property-search__ai" hidden data-wp-bind--hidden="!context.isAi">
@@ -162,9 +171,13 @@ if ( $mbre_is_ai ) {
 				<?php // Without a name: the phrase goes to the parser, and the address of the catalog gets the filters. ?>
 				<input class="mbre-property-search__control mbre-property-search__phrase mbre_search_phrase__js" id="<?php echo esc_attr( "$mbre_id-phrase" ); ?>" type="search" maxlength="<?php echo esc_attr( (string) SearchCriteria::MAX_TEXT_LENGTH ); ?>" placeholder="<?php echo esc_attr( $mbre_examples[0] ); ?>" autocomplete="off" data-wp-bind--value="context.phrase" data-wp-bind--required="context.isAi" data-wp-bind--readonly="context.isBusy" data-wp-on--input="actions.type">
 				<?php // Not disabled while waiting: a disabled button would lose the focus. ?>
-				<button class="mbre-property-search__button wp-element-button" type="submit" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy"><?php echo esc_html_x( 'Find', 'AI search button', 'mb-real-estate' ); ?></button>
+				<button class="mbre-property-search__button wp-element-button mbre-waiting-button" type="submit" aria-disabled="false" data-wp-bind--aria-disabled="context.isBusy" data-wp-class--is-waiting="context.isBusy">
+					<span class="mbre-waiting-button__label"><?php echo esc_html_x( 'Find', 'AI search button', 'mb-real-estate' ); ?></span>
+					<span class="mbre-waiting-button__busy"><span class="mbre-waiting-spinner" aria-hidden="true"></span><?php esc_html_e( 'Searching…', 'mb-real-estate' ); ?></span>
+				</button>
 			</div>
-			<p class="mbre-property-search__status" role="status" data-wp-text="context.status"></p>
+			<?php // While waiting the text is only for a screen reader: the button shows it. The line keeps its room. ?>
+			<p class="mbre-property-search__status" role="status"><span data-wp-class--screen-reader-text="context.isBusy" data-wp-text="context.status"></span></p>
 			<button class="mbre-property-search__plain" type="button" hidden data-wp-bind--hidden="!context.isLimited" data-wp-on--click="actions.searchAsText"><?php esc_html_e( 'Search by text', 'mb-real-estate' ); ?></button>
 			<?php // After a refusal the offer of the plain search stands in their place: an example would be refused too. ?>
 			<div class="mbre-property-search__examples mbre_search_examples__js" role="group" aria-labelledby="<?php echo esc_attr( "$mbre_id-examples" ); ?>" data-wp-bind--hidden="context.isLimited">

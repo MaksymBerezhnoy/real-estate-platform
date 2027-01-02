@@ -646,9 +646,12 @@ tests check this every 12 px from 320 to 764 px and at 1024 and 1440 px, in both
   seconds, no connection), the phrase is searched as plain text and the catalog says so in one
   line. After too many requests the form says when to try again and offers the plain search in
   the place of the examples; the focus on an example goes to the phrase.
-  While the parser reads, the mode cannot be switched and a second "Find" sends nothing.
+  While the parser reads, the mode cannot be switched, a second "Find" sends nothing, the phrase
+  can be read and not changed, and the button waits as described in "Waiting" below. The line
+  under the field shows only what the visitor has to act on, a phrase of spaces or the refusal;
+  "Reading your request…" in it is for a screen reader alone.
 - **Weight.** A site without a key loads no script for the form. With a key the page loads 1.7 KB
-  (the switch and the handlers; the built `view.js` is 1,732 bytes), and 1.7 KB more with the first
+  (the switch and the handlers; the built `view.js` is 1,831 bytes), and 1.7 KB more with the first
   phrase sent (`request.js`, 1,773 bytes). Both are sizes of the built files before compression.
 - **Without JavaScript, or without a key,** the form is the classic one. The block asks the filter
   `mbre_ai_search_offered`, which the plugin answers from the same check as the endpoint (is there
@@ -998,6 +1001,39 @@ its own styles. The site has no such language.
 The grid of properties has the block style "Row on a phone": below 600 px its cards are one line that scrolls sideways.
 A few lines of script bring the card into view when the keyboard comes to it, because Chrome does not scroll to a card
 that is partly in sight.
+
+### Waiting
+
+Waiting is shown by the element that caused it, with one indicator for the whole site. Its style,
+`blocks/waiting.scss`, is built into `build/waiting.css` and registered by `BlockRegistrar` as
+`mbre-waiting`; a block that waits names the handle in its `block.json`
+(`"style": [ "file:./style-index.css", "mbre-waiting" ]`), so WordPress prints the style once, and
+only on pages that have such a block. It has two parts:
+
+- **A button that was pressed** gets the class `mbre-waiting-button` and two children,
+  `mbre-waiting-button__label` with its usual text and `mbre-waiting-button__busy` with an
+  `aria-hidden` `mbre-waiting-spinner` and the text of the wait. The script sets the class
+  `is-waiting` on the button. Both texts stand in one grid cell, so the button keeps its size. The
+  button is not `disabled`: it keeps the focus, and the script ignores a second press.
+- **A region whose content is being replaced** gets an `aria-hidden` element `mbre-waiting-bar` as
+  its first child, and `aria-busy="true"` while it waits. The line takes no room, stays at the top
+  of the window while a long region scrolls, and the old content stays under it; dimming it is
+  left to the block.
+
+Both appear 200 ms after the state is set (`--mbre-waiting-delay`, a delay of a CSS transition, so
+a block needs no timer): an answer that comes sooner, from a cache for one, shows nothing. With
+`prefers-reduced-motion: reduce` nothing turns or slides, the whole ring and the whole line fade
+slowly instead. The moving parts are borders, which forced colors keep.
+
+The search form uses the button in both modes. In the AI mode the text for a screen reader waits
+the same 200 ms, with a timer of the script. In the classic mode the browser itself opens the
+catalog, so the button only shows the wait and blocks nothing; it is used only where the form has
+its script, on a site with an API key. A page restored from the back-forward cache is not waiting.
+Known limit: when the visitor stops the loading of the catalog, the classic button shows the wait
+until the page is left or loaded again, and still works. The catalog uses the line over its
+results, which were dimmed before and still are, at once; the number of found properties is
+announced when the answer is there, and nothing is announced while waiting. The map gets the
+indicator when its rebuild is finished.
 
 ## Languages
 

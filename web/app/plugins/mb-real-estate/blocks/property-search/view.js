@@ -18,6 +18,9 @@ const NOTICE = 'mbre_search_notice';
 // Keeps the chosen mode for the visitor who comes back from the catalog. The phrase is not kept.
 const MODE = 'mbre_search_mode';
 
+// A screen reader hears about the wait when the button shows it: --mbre-waiting-delay of waiting.scss.
+const DELAY = 200;
+
 // Stops the request under way when the form no longer waits for its answer.
 let pending = new AbortController();
 
@@ -94,8 +97,9 @@ const { state } = store( 'mbre/property-search', {
 		submit: withSyncEvent( function* ( event ) {
 			const context = getContext();
 
-			// The classic mode is a plain form.
+			// The classic mode is a plain form: the button waits for the catalog with the browser.
 			if ( ! context.isAi ) {
+				context.isLeaving = true;
 				return;
 			}
 
@@ -116,11 +120,17 @@ const { state } = store( 'mbre/property-search', {
 			Object.assign( context, {
 				isBusy: true,
 				isLimited: false,
-				status: state.texts.pending,
+				status: '',
 			} );
 
 			const form = getElement().ref;
 			const { signal } = ( pending = new AbortController() );
+			// An answer that comes sooner is not announced either.
+			const timer = setTimeout( () => {
+				if ( ! signal.aborted ) {
+					context.status = state.texts.pending;
+				}
+			}, DELAY );
 			let answer = {};
 
 			try {
@@ -133,6 +143,8 @@ const { state } = store( 'mbre/property-search', {
 					notice: 'unavailable',
 				};
 			}
+
+			clearTimeout( timer );
 
 			// The form has stopped waiting, see restore().
 			if ( signal.aborted ) {
@@ -180,6 +192,7 @@ const { state } = store( 'mbre/property-search', {
 				Object.assign( getContext(), {
 					isBusy: false,
 					isLimited: false,
+					isLeaving: false,
 					status: '',
 				} );
 			}

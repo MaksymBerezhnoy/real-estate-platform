@@ -741,12 +741,13 @@ msgstr "Оцінює щомісячний платіж за іпотекою д�
 msgid "Rooms: all"
 msgstr "Кімнат: усі"
 
-#: blocks/property-search/render.php:119
-#: blocks/property-search/render.php:124
+#: blocks/property-search/render.php:120
+#: blocks/property-search/render.php:125
 msgid "Search by parameters"
 msgstr "Пошук за параметрами"
 
-#: blocks/property-search/render.php:155
+#: blocks/property-search/render.php:157
+#: blocks/property-search/render.php:161
 msgid "Search"
 msgstr "Знайти"
 
@@ -1456,12 +1457,12 @@ msgid "Try fewer filters."
 msgstr "Спробуйте менше фільтрів."
 
 #: blocks/property-grid/filters.php:47
-#: blocks/property-search/render.php:145
+#: blocks/property-search/render.php:146
 msgid "Search by district, street or title"
 msgstr "Пошук за районом, вулицею або назвою"
 
 #: blocks/property-grid/filters.php:48
-#: blocks/property-search/render.php:146
+#: blocks/property-search/render.php:147
 msgid "District, street or title"
 msgstr "Район, вулиця або назва"
 
@@ -1746,41 +1747,41 @@ msgstr "Читаємо ваш запит…"
 msgid "The AI search has had too many requests. Try again after %s, or search by text now."
 msgstr "До AI-пошуку надійшло забагато запитів. Спробуйте після %s або шукайте за текстом зараз."
 
-#: blocks/property-search/render.php:125
+#: blocks/property-search/render.php:126
 msgid "Describe what matters to you"
 msgstr "Опишіть, що для вас важливо"
 
-#: blocks/property-search/render.php:127
+#: blocks/property-search/render.php:128
 msgid "Search mode"
 msgstr "Режим пошуку"
 
-#: blocks/property-search/render.php:128
+#: blocks/property-search/render.php:129
 msgctxt "search mode"
 msgid "Classic"
 msgstr "Класичний"
 
-#: blocks/property-search/render.php:132
+#: blocks/property-search/render.php:133
 msgid "AI search"
 msgstr "AI-пошук"
 
-#: blocks/property-search/render.php:160
+#: blocks/property-search/render.php:169
 msgid "Your request"
 msgstr "Ваш запит"
 
-#: blocks/property-search/render.php:161
+#: blocks/property-search/render.php:170
 msgid "Your request in your own words"
 msgstr "Запит своїми словами"
 
-#: blocks/property-search/render.php:165
+#: blocks/property-search/render.php:175
 msgctxt "AI search button"
 msgid "Find"
 msgstr "Знайти"
 
-#: blocks/property-search/render.php:168
+#: blocks/property-search/render.php:181
 msgid "Search by text"
 msgstr "Шукати за текстом"
 
-#: blocks/property-search/render.php:171
+#: blocks/property-search/render.php:184
 msgid "Try:"
 msgstr "Спробуйте:"
 
@@ -1875,3 +1876,8 @@ msgstr "Показати всі %s"
 #: blocks/property-grid/filters.php:119
 msgid "Show on the map"
 msgstr "Показати на карті"
+
+#: blocks/property-search/render.php:162
+#: blocks/property-search/render.php:176
+msgid "Searching…"
+msgstr "Шукаємо…"

@@ -2,6 +2,7 @@ import { CatalogPage } from './catalog-page.js';
 import { expect, test } from './fixtures.js';
 import { HomePage } from './home-page.js';
 import { pickStrings } from './strings.js';
+import { readAnimation, watchForFlash } from './waiting.js';
 
 /*
  * The AI mode of the search form. The parser is never called: every test answers for it, and fixtures.js stops
@@ -361,10 +362,27 @@ test( 'a refusal for too many requests says when to try again and offers the pla
 	await expect( home.phrase ).toHaveValue( PHRASE );
 	expect( new URL( page.url() ).pathname ).toBe( '/' );
 
-	// The visitor may also try again.
+	// The visitor may also try again. This answer is there in no time, the part of the script that asks is loaded:
+	// the button does not flash, and a screen reader hears only the refusal.
+	const stopWatching = await watchForFlash( home.searching );
+	const texts = await home.status.evaluateHandle( ( status ) => {
+		const seen = [];
+		new window.MutationObserver( () =>
+			seen.push( status.textContent )
+		).observe( status, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		} );
+
+		return seen;
+	} );
 	await home.findButton.click();
 	await expect.poll( () => requests.length ).toBe( 2 );
 	await expect( home.plainSearch ).toBeVisible();
+	await expect( home.status ).toHaveText( home.strings.limited );
+	expect( await stopWatching() ).toBe( false );
+	expect( await texts.jsonValue() ).not.toContain( home.strings.pending );
 
 	await home.plainSearch.click();
 	const catalog = await CatalogPage.on( page );
@@ -441,14 +459,47 @@ test( 'the form waits for the answer without a second request, and Back returns 
 	} );
 
 	await home.phrase.fill( PHRASE );
-	await home.findButton.click();
+	const button = await home.findButton.boundingBox();
+	const line = await home.status.boundingBox();
+	// From the field, which keeps the focus.
+	await home.phrase.press( 'Enter' );
 
 	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
-	await expect( home.status ).toHaveText( home.strings.pending );
 	await expect( home.findButton ).toHaveAttribute( 'aria-disabled', 'true' );
 	// The phrase stays readable, and the page is not blocked.
 	await expect( home.phrase ).toHaveValue( PHRASE );
 	await expect( home.phrase ).toHaveJSProperty( 'readOnly', true );
+	await expect( home.phrase ).toBeFocused();
+
+	await test.step( 'the button says that it waits and keeps its size', async () => {
+		await expect( home.searching ).toBeVisible();
+		await expect(
+			home.findButton.getByText( home.strings.find, { exact: true } )
+		).toBeHidden();
+		expect( await home.findButton.boundingBox() ).toEqual( button );
+		// Still a stop of the keyboard.
+		await home.findButton.focus();
+		await expect( home.findButton ).toBeFocused();
+	} );
+
+	await test.step( 'the line under the field keeps its room and tells only a screen reader', async () => {
+		const text = home.status.getByText( home.strings.pending );
+		await expect( text ).toBeAttached();
+		const { width, height } = await text.boundingBox();
+		expect( Math.max( width, height ) ).toBeLessThanOrEqual( 1 );
+		expect( await home.status.boundingBox() ).toEqual( line );
+	} );
+
+	await test.step( 'nothing turns for a visitor who has asked for less motion', async () => {
+		expect( await readAnimation( home.spinner ) ).toBe(
+			'mbre-waiting-spin'
+		);
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		expect( await readAnimation( home.spinner ) ).toBe(
+			'mbre-waiting-pulse'
+		);
+		await page.emulateMedia( { reducedMotion: null } );
+	} );
 
 	// By force: Playwright itself would wait until the button is enabled again.
 	await home.findButton.click( { force: true } );
@@ -494,6 +545,11 @@ test( 'the form waits for the answer without a second request, and Back returns 
 		await show( true );
 		await expect( home.request ).toHaveAttribute( 'aria-busy', 'false' );
 		await expect( home.status ).toBeEmpty();
+		await expect( home.searching ).toBeHidden();
+		await expect( home.findButton ).toHaveAccessibleName(
+			home.strings.find
+		);
+		await expect( home.phrase ).toHaveJSProperty( 'readOnly', false );
 	} );
 
 	await test.step( 'the answer of a request that was given up opens nothing', async () => {
@@ -661,15 +717,46 @@ for ( const path of [ '/', '/en/' ] ) {
 	} ) => {
 		// Over a hundred layouts of the page.
 		test.setTimeout( 120000 );
-		await stubParser( page, refusal );
+		let refuse;
+		const isRefused = new Promise( ( resolve ) => {
+			refuse = resolve;
+		} );
+		await stubParser( page, async ( route ) => {
+			await isRefused;
+			await route.fulfill( refusal );
+		} );
 		const home = await openAiMode( page, path );
 		const readHeight = async ( form ) =>
 			( await form.boundingBox() ).height;
+		const readSize = async ( element ) => {
+			const { width, height } = await element.boundingBox();
+
+			return { width, height };
+		};
+		// The text of the status stands clear of the focus ring of the line above, which reaches 4 px, and of
+		// what is below.
+		const expectClear = async ( text, below, width ) => {
+			const [ above, line, next ] = await Promise.all(
+				[ home.request, home.status.getByText( text ), below ].map(
+					( element ) => element.boundingBox()
+				)
+			);
+			expect(
+				line.y - above.y - above.height,
+				`above the status at ${ width } px`
+			).toBeGreaterThanOrEqual( 8 );
+			expect(
+				next.y - line.y - line.height,
+				`below the status at ${ width } px`
+			).toBeGreaterThanOrEqual( 0 );
+		};
 		const heights = {};
+		const buttons = {};
 
 		for ( const width of WIDTHS ) {
 			await page.setViewportSize( { width, height: 900 } );
 			heights[ width ] = await readHeight( home.aiForm );
+			buttons[ width ] = await readSize( home.findButton );
 
 			await home.classicMode.click();
 			await expect( home.text ).toBeVisible();
@@ -691,11 +778,32 @@ for ( const path of [ '/', '/en/' ] ) {
 				await readHeight( home.aiForm ),
 				`the hint at ${ width } px`
 			).toBe( heights[ width ] );
+			await expectClear(
+				home.strings.emptyPhrase,
+				home.examples.first(),
+				width
+			);
+		}
+
+		// While the parser reads, the button shows it in the room it had.
+		await home.phrase.fill( PHRASE );
+		await home.findButton.click();
+		await expect( home.searching ).toBeVisible();
+
+		for ( const width of WIDTHS ) {
+			await page.setViewportSize( { width, height: 900 } );
+			expect(
+				await readHeight( home.aiForm ),
+				`waiting at ${ width } px`
+			).toBe( heights[ width ] );
+			expect(
+				await readSize( home.findButton ),
+				`the button waiting at ${ width } px`
+			).toEqual( buttons[ width ] );
 		}
 
 		// After a refusal the offer of the plain search stands in the place of the examples.
-		await home.phrase.fill( PHRASE );
-		await home.findButton.click();
+		refuse();
 		await expect( home.plainSearch ).toBeVisible();
 		await expect( home.examples ).toHaveCount( 0 );
 
@@ -705,9 +813,47 @@ for ( const path of [ '/', '/en/' ] ) {
 				await readHeight( home.aiForm ),
 				`the refusal at ${ width } px`
 			).toBe( heights[ width ] );
+			await expectClear( home.strings.limited, home.plainSearch, width );
 		}
 	} );
 }
+
+test( 'the button of the classic mode waits for the catalog, and not on a page restored from the cache', async ( {
+	page,
+} ) => {
+	const home = await openAiMode( page );
+	await home.classicMode.click();
+	// An answer without a page: the browser stays, as when the visitor stops the loading. Playwright itself
+	// would not look at a page that is loading another one.
+	await page.route(
+		( url ) => url.pathname === '/properties/',
+		( route ) => route.fulfill( { status: 204 } ),
+		{ times: 1 }
+	);
+	const button = await home.searchButton.boundingBox();
+	const leaving = home.searchButton.getByText( home.strings.searching );
+
+	await home.text.fill( 'вулиця' );
+	await home.text.press( 'Enter' );
+	await expect( leaving ).toBeVisible();
+	expect( await home.searchButton.boundingBox() ).toEqual( button );
+
+	// The visitor has come back with the button of the browser.
+	await page.evaluate( () =>
+		window.dispatchEvent(
+			new window.PageTransitionEvent( 'pageshow', { persisted: true } )
+		)
+	);
+	await expect( leaving ).toBeHidden();
+	await expect( home.searchButton ).toHaveAccessibleName(
+		home.strings.submit
+	);
+
+	// The button that waits is not blocked.
+	await home.text.press( 'Enter' );
+	const catalog = await CatalogPage.on( page );
+	await expect( catalog.text ).toHaveValue( 'вулиця' );
+} );
 
 test( 'the form has the room of the switch before the script shows it', async ( {
 	page,
@@ -751,7 +897,7 @@ test( 'a refusal that hides the example in focus sends the focus to the phrase',
 
 	await home.phrase.fill( PHRASE );
 	await home.findButton.click();
-	await expect( home.status ).toHaveText( home.strings.pending );
+	await expect( home.request ).toHaveAttribute( 'aria-busy', 'true' );
 	await home.examples.first().focus();
 	await expect( home.examples.first() ).toBeFocused();
 	answer();

@@ -94,6 +94,26 @@ final class BlockRegistrarTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The style of the waiting indicator is registered, and the blocks that wait name it.
+	 *
+	 * @return void
+	 */
+	public function test_register_blocks_registers_the_waiting_style(): void {
+		wp_deregister_style( BlockRegistrar::WAITING_STYLE );
+
+		( new BlockRegistrar( new BlockFinder( self::FIXTURES ) ) )->register_blocks();
+
+		$this->assertTrue( wp_style_is( BlockRegistrar::WAITING_STYLE, 'registered' ) );
+		$this->assertStringEndsWith( '/waiting.css', wp_styles()->registered[ BlockRegistrar::WAITING_STYLE ]->src );
+
+		foreach ( array( 'property-search', 'property-grid' ) as $block ) {
+			$metadata = wp_json_file_decode( __DIR__ . "/../../../blocks/$block/block.json", array( 'associative' => true ) );
+
+			$this->assertContains( BlockRegistrar::WAITING_STYLE, (array) $metadata['style'], $block );
+		}
+	}
+
+	/**
 	 * A render callback replaces the template of its block only.
 	 *
 	 * @return void

@@ -34,4 +34,14 @@ final class BlockFinder {
 
 		return array_map( 'dirname', false === $metadata_files ? array() : $metadata_files );
 	}
+
+	/**
+	 * Returns the path of a built file that belongs to no single block.
+	 *
+	 * @param string $name File name inside the build directory.
+	 * @return string
+	 */
+	public function shared_file( string $name ): string {
+		return $this->build_path . '/' . $name;
+	}
 }

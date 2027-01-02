@@ -22,6 +22,7 @@ const STRINGS = {
 		find: 'Find',
 		examples: 'Try:',
 		plainSearch: 'Search by text',
+		searching: 'Searching…',
 		pending: 'Reading your request…',
 		emptyPhrase: 'Type what you are looking for.',
 		limited:
@@ -45,6 +46,7 @@ const STRINGS = {
 		find: 'Знайти',
 		examples: 'Спробуйте:',
 		plainSearch: 'Шукати за текстом',
+		searching: 'Шукаємо…',
 		pending: 'Читаємо ваш запит…',
 		emptyPhrase: 'Введіть, що ви шукаєте.',
 		limited:
@@ -81,10 +83,15 @@ export class HomePage {
 		this.phrase = aiForm.getByRole( 'searchbox', {
 			name: strings.phrase,
 		} );
+		// While the button waits, its text says so.
 		this.findButton = aiForm.getByRole( 'button', {
-			name: strings.find,
-			exact: true,
+			name: new RegExp(
+				`^(?:${ strings.find }|${ strings.searching })$`
+			),
 		} );
+		this.searching = this.findButton.getByText( strings.searching );
+		// Not for a screen reader, so it has no role and no name.
+		this.spinner = this.findButton.locator( '.mbre-waiting-spinner' );
 		// The line of the phrase and its button, which is busy while the parser reads.
 		this.request = aiForm.getByRole( 'group', {
 			name: strings.request,
@@ -105,8 +112,9 @@ export class HomePage {
 		this.price = form.getByRole( 'combobox', { name: strings.price } );
 		this.rooms = form.getByRole( 'combobox', { name: strings.rooms } );
 		this.searchButton = form.getByRole( 'button', {
-			name: strings.submit,
-			exact: true,
+			name: new RegExp(
+				`^(?:${ strings.submit }|${ strings.searching })$`
+			),
 		} );
 		// The classic fields, without the switch of the modes.
 		this.fields = this.text

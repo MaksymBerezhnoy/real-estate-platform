@@ -289,6 +289,7 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 				'isAi'      => false,
 				'isBusy'    => false,
 				'isLimited' => false,
+				'isLeaving' => false,
 				'phrase'    => '',
 				'status'    => '',
 			),
@@ -321,9 +322,13 @@ final class PropertySearchBlockTest extends WP_UnitTestCase {
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre_search_phrase__js' ) ) );
 		$this->assertSame( array( null, null, '200', null, null ), array_map( array( $tags, 'get_attribute' ), array( 'name', 'required', 'maxlength', 'readonly', 'aria-describedby' ) ) );
 		$this->assertTrue( $tags->next_tag( array( 'tag_name' => 'button' ) ) );
-		$this->assertSame( array( 'submit', 'false' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-disabled' ) ) );
+		$this->assertSame( array( 'submit', 'false', 'context.isBusy' ), array_map( array( $tags, 'get_attribute' ), array( 'type', 'aria-disabled', 'data-wp-class--is-waiting' ) ) );
+		$this->assertTrue( $tags->has_class( 'mbre-waiting-button' ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__status' ) ) );
 		$this->assertSame( 'status', $tags->get_attribute( 'role' ) );
+		// While the form waits, the text of the line is only for a screen reader.
+		$this->assertTrue( $tags->next_tag( 'span' ) );
+		$this->assertSame( array( 'context.isBusy', 'context.status' ), array_map( array( $tags, 'get_attribute' ), array( 'data-wp-class--screen-reader-text', 'data-wp-text' ) ) );
 		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'mbre-property-search__plain' ) ) );
 		$this->assertTrue( $tags->get_attribute( 'hidden' ) );
 

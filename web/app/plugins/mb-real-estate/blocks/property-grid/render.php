@@ -113,6 +113,8 @@ if ( null !== $mbre_panel ) {
 		require __DIR__ . '/filters.php';
 		?>
 		<div class="mbre-property-grid__results" role="region" tabindex="-1" aria-label="<?php esc_attr_e( 'Found properties', 'mb-real-estate' ); ?>" data-wp-bind--aria-busy="context.isBusy" data-wp-watch="callbacks.focusResults">
+			<?php // Shown by the shared style while the region is busy. ?>
+			<div class="mbre-waiting-bar" aria-hidden="true"></div>
 		<?php
 		require __DIR__ . '/message.php';
 	}
