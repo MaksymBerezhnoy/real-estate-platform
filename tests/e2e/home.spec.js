@@ -18,7 +18,7 @@ test( 'a visitor searches on the home page, narrows the results and opens a prop
 	const type = await house.innerText();
 
 	await home.type.selectOption( type );
-	await home.rooms.selectOption( '4+' );
+	await home.rooms.selectOption( '4' );
 	await home.searchButton.click();
 
 	const catalog = await CatalogPage.on( page );
@@ -27,7 +27,7 @@ test( 'a visitor searches on the home page, narrows the results and opens a prop
 
 	await test.step( 'the catalog opens with the filters of the home page', async () => {
 		await expect( chosenType ).toHaveText( type );
-		await expect( catalog.rooms( '4+' ) ).toBeChecked();
+		await expect( catalog.rooms ).toHaveValue( '4' );
 		await catalog.expectBigHouses();
 	} );
 
@@ -37,7 +37,7 @@ test( 'a visitor searches on the home page, narrows the results and opens a prop
 		await expect.poll( () => catalog.readTotal() ).toBeLessThan( total );
 
 		await expect( chosenType ).toHaveText( type );
-		await expect( catalog.rooms( '4+' ) ).toBeChecked();
+		await expect( catalog.rooms ).toHaveValue( '4' );
 		await catalog.expectBigHouses();
 		const prices = await catalog.readPrices();
 		expect( Math.max( ...prices ) ).toBeLessThanOrEqual( PRICE_LIMIT );

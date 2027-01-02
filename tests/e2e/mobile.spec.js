@@ -52,7 +52,7 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 			catalog.areaTo,
 			catalog.floorFrom,
 			catalog.floorTo,
-			catalog.twoRooms,
+			catalog.rooms,
 			catalog.sort,
 		] ) {
 			await control.scrollIntoViewIfNeeded();
@@ -63,7 +63,7 @@ test( 'the catalog, its filters and a property fit a phone', async ( {
 			expect( width ).toBeGreaterThanOrEqual( MIN_FLOOR_WIDTH );
 		}
 
-		await catalog.twoRooms.tap();
+		await catalog.rooms.selectOption( '2' );
 		await catalog.expectTwoRooms( total );
 		await expectNoSideScroll( page );
 	} );

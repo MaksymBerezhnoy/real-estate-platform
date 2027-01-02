@@ -84,7 +84,6 @@
 	&__agency,
 	&__toolbar,
 	&__sort,
-	&__rooms,
 	&__floors,
 	&__pages {
 		position: relative;
@@ -101,8 +100,7 @@
 
 	&__control,
 	&__button,
-	&__page,
-	&__room span {
+	&__page {
 		box-sizing: border-box;
 		min-height: 48px;
 		padding: 0 var(--wp--preset--spacing--40);
@@ -125,11 +123,20 @@
 		flex: 2 1 240px;
 	}
 
-	// The two bounds stay side by side.
+	// Wide enough to leave no place for the rooms in the first row:
+	// they open the second one.
+	@media (min-width: 1160px) {
+
+		&__text {
+			flex: 1 1 34%;
+		}
+	}
+
+	// The two bounds stay side by side. Two lists grow twice as much as one.
 	&__range {
 		position: relative;
 		display: flex;
-		flex: 1 1 344px;
+		flex: 2 1 344px;
 		gap: var(--wp--preset--spacing--20);
 		min-width: 0;
 	}
@@ -140,8 +147,7 @@
 	}
 
 	&__button,
-	&__page,
-	&__room span {
+	&__page {
 		display: inline-grid;
 		place-items: center;
 		text-decoration: none;
@@ -158,12 +164,11 @@
 		display: contents;
 	}
 
-	// A link, not one more button next to the rooms.
+	// A link, not one more button next to the filters.
 	&__reset {
 		display: inline-grid;
 		place-items: center;
 		min-height: 48px;
-		margin-inline-start: var(--wp--preset--spacing--30);
 	}
 
 	// The other view of the catalog: a link drawn as the outline button
@@ -190,26 +195,9 @@
 	&__control:focus-visible,
 	&__button:focus-visible,
 	&__map:focus-visible,
-	&__page:focus-visible,
-	&__radio:focus-visible + span {
+	&__page:focus-visible {
 		outline: 2px solid var(--wp--preset--color--primary);
 		outline-offset: 2px;
-	}
-
-	&__room span {
-		min-width: 48px;
-	}
-
-	&__rooms {
-		gap: var(--wp--preset--spacing--10);
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	&__room {
-		position: relative;
 	}
 
 	// Both bounds stay on one line, because they shrink.
@@ -256,22 +244,6 @@
 		padding: 0;
 	}
 
-	&__rooms &__legend {
-		margin-inline-end: var(--wp--preset--spacing--10);
-	}
-
-	// Covers its label: invisible, but still reachable by keyboard and touch.
-	&__radio {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-
-	&__radio:checked + span,
 	&__page[aria-current] {
 		background: var(--wp--preset--color--contrast);
 		border-color: var(--wp--preset--color--contrast);
@@ -358,14 +330,6 @@
 
 	// A phone. The first properties are more important than the filters.
 	@media (max-width: 599px) {
-
-		&__rooms &__legend {
-			flex-basis: 100%;
-		}
-
-		&__reset {
-			margin-inline-start: 0;
-		}
 
 		// The link to the map is as wide as the screen.
 		&__map {

@@ -174,13 +174,16 @@ final class GridFilters {
 	 * @return array<array-key, string> Labels by value.
 	 */
 	public static function rooms(): array {
-		return array(
-			''  => __( 'All', 'mb-real-estate' ),
-			'1' => '1',
-			'2' => '2',
-			'3' => '3',
-			'4' => '4+',
-		);
+		$options = array( '' => __( 'Rooms: all', 'mb-real-estate' ) );
+
+		foreach ( array( 1, 2, 3 ) as $count ) {
+			/* translators: %d: number of rooms. */
+			$options[ $count ] = sprintf( _n( '%d room', '%d rooms', $count, 'mb-real-estate' ), $count );
+		}
+
+		$options[4] = __( '4+ rooms', 'mb-real-estate' );
+
+		return $options;
 	}
 
 	/**
