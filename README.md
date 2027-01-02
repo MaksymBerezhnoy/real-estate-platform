@@ -1031,7 +1031,8 @@ catalog, so the button only shows the wait and blocks nothing; it is used only w
 its script, on a site with an API key. A page restored from the back-forward cache is not waiting.
 Known limit: when the visitor stops the loading of the catalog, the classic button shows the wait
 until the page is left or loaded again, and still works. The catalog uses the line over its
-results, which were dimmed before and still are, at once; the number of found properties is
+results, which were dimmed before and still are, at once, and turns off the line that the
+router of WordPress draws at the top of the window; the number of found properties is
 announced when the answer is there, and nothing is announced while waiting. The map gets the
 indicator when its rebuild is finished.
 

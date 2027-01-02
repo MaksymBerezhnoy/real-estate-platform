@@ -180,6 +180,8 @@ const { actions, state } = store( 'mbre/property-grid', {
 						replace: replace || href === window.location.href,
 						// followServer() says how many properties were found instead.
 						screenReaderAnnouncement: false,
+						// The line over the results shows the wait, see waiting.scss.
+						loadingAnimation: false,
 					} );
 				}
 			} catch {

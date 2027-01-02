@@ -640,6 +640,13 @@ test( 'a line over the results shows a slow answer, and not a fast one or a rest
 		await expect( catalog.waitingBar ).toBeHidden();
 	} );
 
+	// The line of WordPress itself, which comes after 400 ms, would be a second indicator. Nothing shows that
+	// it was left out, so the test gives it that time.
+	await page.waitForTimeout( 500 );
+	await expect(
+		page.locator( '.wp-interactivity-router-loading-bar.start-animation' )
+	).toHaveCount( 0 );
+
 	sendAnswer();
 	await expect( page ).toHaveURL( /mbre_rooms=2/ );
 	await catalog.waitForAnswer();
