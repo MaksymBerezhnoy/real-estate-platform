@@ -247,19 +247,36 @@ final class MapCellsControllerTest extends WP_UnitTestCase {
 
 		$this->assertSame( $expected, $this->request( self::TILE )->get_data(), 'With a password.' );
 
-		// North of the box, inside the only tile of the lowest zoom that touches it.
-		update_post_meta( $this->post_ids[4], MetaKey::Latitude->value, 50.95 );
-		$this->write_rows();
+		// The only tile of the lowest zoom that touches the box is larger than the box.
+		$world = array(
+			'z' => (string) MapTile::MIN_ZOOM,
+			'x' => '37',
+			'y' => '21',
+		);
 
-		$world = $this->request(
-			array(
-				'z' => (string) MapTile::MIN_ZOOM,
-				'x' => '37',
-				'y' => '21',
-			)
-		)->get_data();
+		list( $west, $south, $east, $north ) = PropertiesController::POLYGON_BOUNDS;
 
-		$this->assertSame( 6, array_sum( array_column( $world, 'count' ) ), 'Without the property outside the box and the one with a password.' );
+		// Each side of the box: a property on it is on the map, one unit of the coordinates further is not.
+		$sides = array(
+			'north' => array( MetaKey::Latitude, $north, $north + 0.000001 ),
+			'south' => array( MetaKey::Latitude, $south, $south - 0.000001 ),
+			'east'  => array( MetaKey::Longitude, $east, $east + 0.000001 ),
+			'west'  => array( MetaKey::Longitude, $west, $west - 0.000001 ),
+		);
+
+		foreach ( $sides as $side => list( $key, $on_the_side, $outside ) ) {
+			update_post_meta( $this->post_ids[4], $key->value, $on_the_side );
+			$this->write_rows();
+
+			$this->assertSame( 7, array_sum( array_column( $this->request( $world )->get_data(), 'count' ) ), "On the $side side of the box." );
+
+			update_post_meta( $this->post_ids[4], $key->value, $outside );
+			$this->write_rows();
+
+			$this->assertSame( 6, array_sum( array_column( $this->request( $world )->get_data(), 'count' ) ), "Outside the $side side of the box." );
+
+			update_post_meta( $this->post_ids[4], $key->value, self::PROPERTIES[4][ MetaKey::Latitude === $key ? 0 : 1 ] );
+		}
 	}
 
 	/**

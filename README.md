@@ -539,11 +539,16 @@ for the 50 newest properties of the visible part, and moves to this route in the
   across a border of the grid: the price of a grid that does not depend on the view.
 - **One query.** `PropertySearch::cells()` runs one grouped query with the conditions of the search
   and the box of the tile, widened by one unit of the stored coordinates (0.000001 degrees); the
-  cell numbers, computed in SQL, decide what belongs to the tile. Without other filters the query
-  reads a range of the key `map (lang, is_sold, lat, lng, price)`, which holds every column it
-  needs, on MariaDB and on MySQL 8.4 alike (a test checks the plan on both). With a filter the
-  optimizer may take the key of that filter, and with `polygon` the spatial key; on MariaDB a query
-  with a polygon runs without the rowid filter, as in the search.
+  cell numbers, computed in SQL, decide what belongs to the tile. The plans, read with `EXPLAIN`
+  on MariaDB 10.11: without other filters a `range` of the key
+  `map (lang, is_sold, lat, lng, price)` with `Using index`, since the key holds every column the
+  query needs (a test checks this plan on MariaDB and on MySQL 8.4). With a small `polygon` a
+  `range` of the spatial key `location` (about 832 rows in the measured case), or a `range` of
+  `map` for a tile of the zoom 14. With a polygon of 100 vertices around the city a `ref` of `map`
+  at the tile zooms 6 and 11, or of `by_price` with `rooms` and `price_max`: every unsold row of
+  the language is examined and tested against the polygon. Every variant groups through a
+  temporary table and a filesort, over the cells of the answer only. On MariaDB a query with a
+  polygon runs without the rowid filter, as in the search.
 - **What is not on the map.** A property without coordinates, and one outside the box of the map
   (latitude 49.9 to 50.9, longitude 29.8 to 31.3): the meta accepts any coordinates, so such a
   property is in the catalog but not in a cell, as an area of the search cannot reach it either. A
